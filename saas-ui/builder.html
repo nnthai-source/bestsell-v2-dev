@@ -23,16 +23,29 @@
             min-height: 620px;
             display: flex;
             justify-content: center;
+            align-items: flex-start;
             overflow-x: auto;
+            position: relative;
+            box-sizing: border-box;
+        }
+        .studio-paper-viewport {
+            position: relative;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            transition: width 0.2s ease, height 0.2s ease;
+            box-sizing: border-box;
         }
         .studio-paper {
-            width: 100%;
             background: #ffffff;
             border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
             box-shadow: var(--shadow-md);
             overflow: hidden;
-            transition: max-width 0.2s ease;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            transition: width 0.2s ease, transform 0.2s ease;
         }
         .canvas-block {
             position: relative;
@@ -42,17 +55,23 @@
         }
         .canvas-block:hover { border-color: #93c5fd; }
         .canvas-block.selected { border-color: var(--primary-accent); }
+        .canvas-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+            min-height: 28px;
+        }
         .block-toolbar {
             display: none;
-            position: absolute;
-            top: 8px;
-            right: 8px;
             background: var(--ink-action);
             color: #fff;
             border-radius: var(--radius-sm);
             padding: 3px;
             gap: 3px;
-            z-index: 10;
+            flex-shrink: 0;
         }
         .canvas-block.selected .block-toolbar,
         .canvas-block:hover .block-toolbar { display: flex; }
@@ -60,15 +79,37 @@
             background: transparent;
             border: none;
             color: #fff;
+            min-width: 26px;
+            min-height: 26px;
             padding: 4px 6px;
             cursor: pointer;
             font-size: 0.72rem;
             border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .block-toolbar button:hover { background: rgba(255,255,255,0.18); }
 
         @media (max-width: 1200px) {
             .studio-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .studio-header-card {
+                padding: 10px 12px !important;
+                gap: 8px !important;
+            }
+            .studio-title-desktop {
+                display: none !important;
+            }
+            .studio-canvas-shell {
+                padding: 10px;
+                min-height: 420px;
+            }
+            .canvas-block {
+                padding-left: 14px !important;
+                padding-right: 14px !important;
+            }
         }
     </style>
 </head>
@@ -80,9 +121,9 @@
 
             <main class="ws-content">
                 <!-- Studio Header Controls -->
-                <div class="card" style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div class="card studio-header-card" style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                        <h1 class="h3-card" style="font-size:1.1rem;">AI Website Builder &amp; Visual Studio</h1>
+                        <h1 class="h3-card studio-title-desktop" style="font-size:1.1rem;">AI Website Builder &amp; Visual Studio</h1>
                         <span class="pill pill-proto">Nguyên mẫu tương tác</span>
                         <select id="studioPageSelect" class="select" style="width:auto;padding:6px 12px;font-size:0.82rem;" onchange="switchStudioPage(this.value)">
                             <option value="home">Trang: Trang chủ (/)</option>
@@ -99,7 +140,7 @@
                             <button type="button" class="lang-btn" id="vpMobile" onclick="setStudioVp('mobile', this)">390px</button>
                         </div>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="saveStudio()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
-                        <button type="button" class="btn btn-primary btn-sm" onclick="publishStudio()"><i class="fa-solid fa-rocket"></i> Xuất bản (Mô phỏng)</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="publishStudio()" style="color:var(--text-secondary);"><i class="fa-solid fa-rocket"></i> Xuất bản (Mô phỏng)</button>
                     </div>
                 </div>
 
@@ -156,8 +197,27 @@
                     </div>
 
                     <!-- Center Canvas -->
-                    <div class="studio-canvas-shell">
-                        <div class="studio-paper" id="studioPaper"></div>
+                    <div class="studio-center-col" style="min-width:0;">
+                        <div id="promptPendingNotice" class="notice-bar notice-info" style="display:none;margin-bottom:10px;padding:10px 12px;font-size:0.8rem;">
+                            <i class="fa-solid fa-circle-info" style="margin-top:2px;flex-shrink:0;"></i>
+                            <span>Đang xem mẫu mặc định. Mô tả đã được nạp và chưa được áp dụng.</span>
+                        </div>
+                        <div class="studio-canvas-subbar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-secondary);">
+                                <i class="fa-solid fa-display" style="color:var(--primary-accent);"></i>
+                                <span id="vpStatusBadge" class="mono" style="font-weight:600;color:var(--text-primary);">Bố cục: 1440px</span>
+                                <span id="vpScaleBadge" class="pill pill-neutral mono" style="font-size:0.68rem;padding:2px 6px;">Thu vừa 100%</span>
+                            </div>
+                            <div class="lang-switch" style="font-size:0.72rem;">
+                                <button type="button" class="lang-btn active" id="vpFitScale" onclick="setStudioFitMode('fit', this)" title="Thu vừa khung nhìn"><i class="fa-solid fa-compress"></i> Thu vừa</button>
+                                <button type="button" class="lang-btn" id="vpFitScroll" onclick="setStudioFitMode('scroll', this)" title="Kích thước thực tế có thanh cuộn"><i class="fa-solid fa-arrows-left-right"></i> Cuộn</button>
+                            </div>
+                        </div>
+                        <div class="studio-canvas-shell" id="studioCanvasShell">
+                            <div class="studio-paper-viewport" id="studioPaperViewport">
+                                <div class="studio-paper" id="studioPaper"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Right Props Drawer -->
@@ -247,12 +307,95 @@
             renderStudio();
         }
 
+        let currentVpMode = 'desktop';
+        let currentFitMode = 'fit';
+
         function setStudioVp(mode, btn) {
-            const paper = document.getElementById('studioPaper');
-            paper.style.maxWidth = mode === 'mobile' ? '390px' : (mode === 'tablet' ? '768px' : '100%');
+            currentVpMode = mode;
             document.querySelectorAll('#vpDesktop, #vpTablet, #vpMobile').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            if (btn) {
+                btn.classList.add('active');
+            } else {
+                const map = { desktop: 'vpDesktop', tablet: 'vpTablet', mobile: 'vpMobile' };
+                const el = document.getElementById(map[mode] || 'vpDesktop');
+                if (el) el.classList.add('active');
+            }
+            applyStudioViewport();
         }
+
+        function setStudioFitMode(fitMode, btn) {
+            currentFitMode = fitMode;
+            document.querySelectorAll('#vpFitScale, #vpFitScroll').forEach(b => b.classList.remove('active'));
+            if (btn) {
+                btn.classList.add('active');
+            } else {
+                const map = { fit: 'vpFitScale', scroll: 'vpFitScroll' };
+                const el = document.getElementById(map[fitMode] || 'vpFitScale');
+                if (el) el.classList.add('active');
+            }
+            applyStudioViewport();
+        }
+
+        function applyStudioViewport() {
+            const paper = document.getElementById('studioPaper');
+            const viewport = document.getElementById('studioPaperViewport');
+            const shell = document.getElementById('studioCanvasShell');
+            const statusBadge = document.getElementById('vpStatusBadge');
+            const scaleBadge = document.getElementById('vpScaleBadge');
+            if (!paper || !viewport || !shell) return;
+
+            const targetW = currentVpMode === 'mobile' ? 390 : (currentVpMode === 'tablet' ? 768 : 1440);
+            
+            paper.style.width = targetW + 'px';
+            paper.style.maxWidth = 'none';
+            paper.style.transform = 'none';
+            paper.dataset.selectedMode = currentVpMode;
+            paper.dataset.layoutWidth = targetW;
+
+            const shellComputed = window.getComputedStyle(shell);
+            const padX = (parseFloat(shellComputed.paddingLeft) || 0) + (parseFloat(shellComputed.paddingRight) || 0);
+            const availableW = Math.max(120, shell.clientWidth - padX);
+            const unscaledH = paper.offsetHeight || 600;
+
+            if (currentFitMode === 'fit' && availableW < targetW) {
+                const scale = availableW / targetW;
+                paper.style.transformOrigin = 'top left';
+                paper.style.transform = 'scale(' + scale + ')';
+                viewport.style.display = 'block';
+                viewport.style.width = availableW + 'px';
+                viewport.style.height = Math.ceil(unscaledH * scale) + 'px';
+                viewport.style.overflow = 'hidden';
+                shell.style.overflowX = 'hidden';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = 'Thu vừa ' + Math.round(scale * 100) + '% (' + Math.round(availableW) + 'px)';
+            } else if (currentFitMode === 'fit' && availableW >= targetW) {
+                paper.style.transformOrigin = 'top center';
+                paper.style.transform = 'none';
+                viewport.style.display = 'flex';
+                viewport.style.justifyContent = 'center';
+                viewport.style.width = targetW + 'px';
+                viewport.style.height = 'auto';
+                viewport.style.overflow = 'visible';
+                shell.style.overflowX = 'hidden';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = '100% (' + targetW + 'px)';
+            } else {
+                paper.style.transformOrigin = 'top center';
+                paper.style.transform = 'none';
+                viewport.style.display = 'block';
+                viewport.style.width = targetW + 'px';
+                viewport.style.height = 'auto';
+                viewport.style.overflow = 'visible';
+                shell.style.overflowX = 'auto';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = 'Cuộn 100% (' + targetW + 'px)';
+            }
+        }
+
+        window.addEventListener('resize', applyStudioViewport);
 
         function switchLeftTab(tab, btn) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -280,13 +423,15 @@
                 const subColor = isDark ? '#a1a1aa' : '#52525b';
                 return `
                     <div class="canvas-block ${b.id === selectedBlockId ? 'selected' : ''}" onclick="selectBlock('${b.id}')" style="background:${b.bg};padding:${b.pad} 28px;color:${textColor};border-bottom:1px solid #e2e8f0;">
-                        <div class="block-toolbar" onclick="event.stopPropagation()">
-                            <button type="button" onclick="moveBlock('${b.id}', -1)" title="Lên"><i class="fa-solid fa-arrow-up"></i></button>
-                            <button type="button" onclick="moveBlock('${b.id}', 1)" title="Xuống"><i class="fa-solid fa-arrow-down"></i></button>
-                            <button type="button" onclick="dupBlock('${b.id}')" title="Nhân bản"><i class="fa-solid fa-copy"></i></button>
-                            <button type="button" onclick="delBlock('${b.id}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                        <div class="canvas-block-head">
+                            <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;color:${isDark ? '#60a5fa' : 'var(--primary-accent)'};font-weight:700;">${b.name}</div>
+                            <div class="block-toolbar" onclick="event.stopPropagation()">
+                                <button type="button" onclick="moveBlock('${b.id}', -1)" title="Lên"><i class="fa-solid fa-arrow-up"></i></button>
+                                <button type="button" onclick="moveBlock('${b.id}', 1)" title="Xuống"><i class="fa-solid fa-arrow-down"></i></button>
+                                <button type="button" onclick="dupBlock('${b.id}')" title="Nhân bản"><i class="fa-solid fa-copy"></i></button>
+                                <button type="button" onclick="delBlock('${b.id}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                            </div>
                         </div>
-                        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;color:${isDark ? '#60a5fa' : 'var(--primary-accent)'};font-weight:700;margin-bottom:4px;">${b.name}</div>
                         <h3 style="font-size:${b.type === 'hero' ? '1.6rem' : '1.15rem'};font-weight:800;margin-bottom:6px;line-height:1.25;">${b.heading}</h3>
                         <p style="font-size:0.86rem;color:${subColor};max-width:680px;margin-bottom:${b.cta ? '12px' : '0'};">${b.subtitle}</p>
                         ${b.cta ? `<span style="display:inline-block;padding:7px 14px;border-radius:6px;background:${isDark ? '#2563eb' : '#09090b'};color:#ffffff;font-size:0.8rem;font-weight:600;">${b.cta}</span>` : ''}
@@ -304,6 +449,7 @@
                 document.getElementById('propBg').value = active.bg || '#ffffff';
                 document.getElementById('propPad').value = active.pad || '32px';
             }
+            applyStudioViewport();
         }
 
         function selectBlock(id) {
@@ -418,6 +564,8 @@
             currentPage = 'home';
             document.getElementById('studioPageSelect').value = 'home';
             selectedBlockId = null;
+            const pendingEl = document.getElementById('promptPendingNotice');
+            if (pendingEl) pendingEl.style.display = 'none';
             renderStudio();
             window.showToast('AI đã dựng xong cấu trúc trang chủ (-25 Credits mô phỏng).');
         }
@@ -457,6 +605,8 @@
         const urlPrompt = new URLSearchParams(window.location.search).get('prompt');
         if (urlPrompt) {
             document.getElementById('builderAiPrompt').value = urlPrompt;
+            const pendingEl = document.getElementById('promptPendingNotice');
+            if (pendingEl) pendingEl.style.display = 'flex';
         }
         renderStudio();
     </script>

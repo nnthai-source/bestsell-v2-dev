@@ -4,6 +4,45 @@
    ========================================================================== */
 
 (function () {
+    // Initialize Theme Tokens from localStorage
+    function initThemeFromStorage() {
+        const savedAccent = localStorage.getItem('bestsell_theme_accent') || 'blue';
+        const savedFont = localStorage.getItem('bestsell_theme_font') || 'sans';
+        const savedStyle = localStorage.getItem('bestsell_theme_style') || 'minimal';
+        document.documentElement.setAttribute('data-accent', savedAccent);
+        document.documentElement.setAttribute('data-font', savedFont);
+        document.documentElement.setAttribute('data-style', savedStyle);
+    }
+    initThemeFromStorage();
+
+    window.setThemeAccent = function (accent, btn) {
+        document.documentElement.setAttribute('data-accent', accent);
+        localStorage.setItem('bestsell_theme_accent', accent);
+        document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    };
+
+    window.setThemeFont = function (font, btn) {
+        document.documentElement.setAttribute('data-font', font);
+        localStorage.setItem('bestsell_theme_font', font);
+        document.querySelectorAll('[data-fg="font"]').forEach(c => c.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    };
+
+    window.setThemeStyle = function (style, btn) {
+        document.documentElement.setAttribute('data-style', style);
+        localStorage.setItem('bestsell_theme_style', style);
+        document.querySelectorAll('[data-fg="style"]').forEach(c => c.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    };
+
+    window.toggleThemeBar = function () {
+        const bar = document.getElementById('themeCustomizerBar');
+        if (bar) {
+            bar.style.display = bar.style.display === 'none' ? 'block' : 'none';
+        }
+    };
+
     function ensureToastRoot() {
         let root = document.getElementById('toastContainer');
         if (!root) {
@@ -38,59 +77,122 @@
         const headerHost = document.getElementById('publicHeaderHost');
         const footerHost = document.getElementById('publicFooterHost');
         const navItems = [
-            { id: 'home', href: 'index.html', key: 'nav_home' },
-            { id: 'platform', href: 'platform.html', key: 'nav_platform' },
-            { id: 'builder', href: 'builder.html', key: 'nav_builder' },
-            { id: 'templates', href: 'templates.html', key: 'nav_templates' },
-            { id: 'showcase', href: 'showcase.html', key: 'nav_showcase' },
-            { id: 'pricing', href: 'pricing.html', key: 'nav_pricing' },
-            { id: 'support', href: 'support.html', key: 'nav_support' }
+            { id: 'home', href: 'index.html', key: 'nav_home', label: 'Trang chủ' },
+            { id: 'platform', href: 'platform.html', key: 'nav_platform', label: 'Nền tảng & AI' },
+            { id: 'templates', href: 'templates.html', key: 'nav_templates', label: 'Kho mẫu & Demo' },
+            { id: 'showcase', href: 'showcase.html', key: 'nav_showcase', label: 'Khách hàng' },
+            { id: 'pricing', href: 'pricing.html', key: 'nav_pricing', label: 'Bảng giá' },
+            { id: 'support', href: 'support.html', key: 'nav_support', label: 'Hỗ trợ' }
         ];
 
         if (headerHost) {
             const linksHtml = navItems.map(item =>
-                `<a href="${item.href}" class="pub-nav-link ${activePage === item.id ? 'active' : ''}" data-i18n="${item.key}"></a>`
+                `<a href="${item.href}" class="pub-nav-link ${activePage === item.id ? 'active' : ''}" data-i18n="${item.key}">${item.label}</a>`
             ).join('');
 
             const mobileLinksHtml = navItems.map(item =>
-                `<a href="${item.href}" class="pub-nav-link ${activePage === item.id ? 'active' : ''}" style="display:block;padding:10px 12px;" data-i18n="${item.key}"></a>`
+                `<a href="${item.href}" class="pub-nav-link ${activePage === item.id ? 'active' : ''}" style="display:block;padding:10px 12px;" data-i18n="${item.key}">${item.label}</a>`
             ).join('');
+
+            const curAccent = document.documentElement.getAttribute('data-accent') || 'blue';
+            const curFont = document.documentElement.getAttribute('data-font') || 'sans';
+            const curStyle = document.documentElement.getAttribute('data-style') || 'minimal';
 
             headerHost.innerHTML = `
                 <header class="pub-topbar">
-                    <div class="container pub-topbar-inner">
-                        <div style="display:flex;align-items:center;gap:12px;">
-                            <a href="index.html" class="brand-mark">
-                                <span class="brand-logo-box"><i class="fa-solid fa-layer-group"></i></span>
-                                <span>BestSell</span>
-                                <span class="brand-tag">SaaS V2+</span>
-                            </a>
-                        </div>
-                        <nav class="pub-nav" aria-label="Primary navigation">${linksHtml}</nav>
-                        <div class="pub-actions">
-                            <div class="lang-switch" role="group" aria-label="Language switcher">
-                                <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
-                                <button type="button" class="lang-btn" data-lang="en" onclick="BestSellI18n.setLang('en')">EN</button>
+                    <!-- Row 1: Brand, Theme Option, Lang, Sign-in & AI Action -->
+                    <div class="pub-header-row-top">
+                        <div class="container pub-topbar-inner">
+                            <div style="display:flex;align-items:center;gap:12px;">
+                                <a href="index.html" class="brand-mark">
+                                    <span class="brand-logo-box"><i class="fa-solid fa-layer-group"></i></span>
+                                    <span>BestSell</span>
+                                    <span class="brand-tag hide-mobile">All-in-One</span>
+                                </a>
                             </div>
-                            <a href="tenant-admin.html" class="btn btn-secondary btn-sm hide-sm" data-i18n="nav_tenant_admin"></a>
-                            <a href="platform-admin.html" class="btn btn-ghost btn-sm hide-sm" data-i18n="nav_platform_admin"></a>
-                            <a href="auth.html" class="btn btn-secondary btn-sm" data-i18n="nav_login"></a>
-                            <a href="builder.html" class="btn btn-primary btn-sm hide-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai"></span></a>
-                            <button type="button" class="mobile-menu-toggle" onclick="document.getElementById('pubMobileDrawer').classList.toggle('open')" aria-label="Menu">
-                                <i class="fa-solid fa-bars"></i>
-                            </button>
+                            <div class="pub-actions">
+                                <button type="button" class="btn btn-ghost btn-sm hide-mobile" onclick="window.toggleThemeBar()">
+                                    <i class="fa-solid fa-palette" style="color:var(--primary-accent);"></i> <span data-i18n="nav_theme_customize">Tùy chỉnh giao diện</span>
+                                </button>
+                                <div class="lang-switch" role="group" aria-label="Language switcher">
+                                    <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
+                                    <button type="button" class="lang-btn" data-lang="en" onclick="BestSellI18n.setLang('en')">EN</button>
+                                </div>
+                                <a href="auth.html" class="btn btn-secondary btn-sm hide-mobile" data-i18n="nav_login">Đăng nhập</a>
+                                <span class="pill pill-proto hide-mobile" style="font-size:0.68rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
+                                <a href="builder.html" class="btn btn-primary btn-sm hide-mobile"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
+                                <button type="button" class="mobile-menu-toggle" onclick="document.getElementById('pubMobileDrawer').classList.toggle('open')" aria-label="Menu">
+                                    <i class="fa-solid fa-bars"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Clean Marketing Navigation (Never breaks into 2-3 lines) -->
+                    <div class="pub-header-row-nav">
+                        <div class="container pub-nav-row-inner">
+                            <nav class="pub-nav" aria-label="Primary navigation">${linksHtml}</nav>
+                            <span class="pill pill-proto hide-mobile" style="font-size:0.7rem;"><i class="fa-solid fa-flask"></i> Theme A Precision Zinc</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Theme Customizer Bar -->
+                    <div id="themeCustomizerBar" class="theme-customizer-bar" style="display:none;">
+                        <div class="container theme-customizer-inner">
+                            <div class="theme-group">
+                                <strong style="color:var(--text-primary);"><i class="fa-solid fa-sliders"></i> Giao diện:</strong>
+                                <button type="button" class="theme-swatch ${curAccent === 'blue' ? 'active' : ''}" style="background:#2563eb;" title="Blue (Chuẩn)" onclick="window.setThemeAccent('blue', this)"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'emerald' ? 'active' : ''}" style="background:#059669;" title="Emerald" onclick="window.setThemeAccent('emerald', this)"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'indigo' ? 'active' : ''}" style="background:#4f46e5;" title="Indigo" onclick="window.setThemeAccent('indigo', this)"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'amber' ? 'active' : ''}" style="background:#d97706;" title="Amber" onclick="window.setThemeAccent('amber', this)"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'zinc' ? 'active' : ''}" style="background:#18181b;" title="Zinc (Tối giản)" onclick="window.setThemeAccent('zinc', this)"></button>
+                            </div>
+                            <div class="theme-group">
+                                <span>Kiểu chữ:</span>
+                                <button type="button" class="theme-opt-chip ${curFont === 'sans' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('sans', this)">Modern Sans</button>
+                                <button type="button" class="theme-opt-chip ${curFont === 'serif' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('serif', this)">Editorial Serif</button>
+                                <button type="button" class="theme-opt-chip ${curFont === 'mono' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('mono', this)">Tech Mono</button>
+                            </div>
+                            <div class="theme-group">
+                                <span>Phong cách:</span>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'minimal' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('minimal', this)">Minimal</button>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'soft' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('soft', this)">Soft</button>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'sharp' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('sharp', this)">Sharp</button>
+                            </div>
                         </div>
                     </div>
                 </header>
+
                 <div id="pubMobileDrawer" class="pub-mobile-drawer">
                     <div style="display:flex;flex-direction:column;gap:4px;">${mobileLinksHtml}</div>
-                    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-                        <a href="tenant-admin.html" class="btn btn-secondary btn-sm" data-i18n="nav_tenant_admin"></a>
-                        <a href="platform-admin.html" class="btn btn-secondary btn-sm" data-i18n="nav_platform_admin"></a>
-                        <a href="builder.html" class="btn btn-primary btn-sm" data-i18n="nav_start_ai"></a>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:6px 4px;">
+                        <span style="font-size:0.74rem;color:var(--text-muted);font-weight:600;">Trạng thái AI Builder:</span>
+                        <span class="pill pill-proto" style="font-size:0.7rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                        <a href="auth.html" class="btn btn-secondary btn-sm" style="flex:1;" data-i18n="nav_login">Đăng nhập</a>
+                        <a href="builder.html" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
+                    </div>
+                    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                        <span style="font-size:0.75rem;color:var(--text-muted);">Màu chủ đạo:</span>
+                        <div style="display:flex;gap:8px;">
+                            <button type="button" class="theme-swatch" style="background:#2563eb;" onclick="window.setThemeAccent('blue', this)"></button>
+                            <button type="button" class="theme-swatch" style="background:#059669;" onclick="window.setThemeAccent('emerald', this)"></button>
+                            <button type="button" class="theme-swatch" style="background:#4f46e5;" onclick="window.setThemeAccent('indigo', this)"></button>
+                            <button type="button" class="theme-swatch" style="background:#18181b;" onclick="window.setThemeAccent('zinc', this)"></button>
+                        </div>
                     </div>
                 </div>
             `;
+
+            if (window.location.hash.includes('open-menu')) {
+                const drawer = document.getElementById('pubMobileDrawer');
+                if (drawer) drawer.classList.add('open');
+            }
+            if (window.location.hash.includes('theme-emerald')) {
+                window.setThemeAccent('emerald');
+                window.setThemeStyle('soft');
+            }
         }
 
         if (footerHost) {

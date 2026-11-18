@@ -18,11 +18,12 @@ window.BestSellI18n = {
             nav_platform: 'Nền tảng & AI',
             nav_builder: 'AI Builder',
             nav_templates: 'Kho mẫu & Demo',
-            nav_showcase: 'Khách hàng thực tế',
-            nav_pricing: 'Bảng giá & Credits',
-            nav_support: 'Hướng dẫn & Hỗ trợ',
+            nav_showcase: 'Khách hàng',
+            nav_pricing: 'Bảng giá',
+            nav_support: 'Hỗ trợ',
             nav_login: 'Đăng nhập',
-            nav_start_ai: 'Mở AI Studio',
+            nav_start_ai: 'Thử AI Builder',
+            nav_theme_customize: 'Tùy chỉnh giao diện',
             nav_tenant_admin: 'Tenant Admin',
             nav_platform_admin: 'Platform Admin',
 
@@ -41,6 +42,7 @@ window.BestSellI18n = {
             // Status Badges
             status_live: 'Đã hoạt động (V1)',
             status_proto: 'Nguyên mẫu (V2)',
+            status_interactive_proto: 'Nguyên mẫu tương tác',
             status_plan: 'Chưa triển khai',
 
             // Credit Wallet Pills
@@ -56,13 +58,13 @@ window.BestSellI18n = {
             footer_note: 'Bản thiết kế giao diện đa trang BestSell V2+ (Theme A – Precision Zinc). Chỉ phục vụ xem trước và thẩm định kiến trúc; chưa kết nối thanh toán thật hoặc dữ liệu production.',
 
             // Home Hero
-            hero_eyebrow: 'Nền tảng SaaS đa trang • Theme A Precision Zinc',
-            hero_title: 'Xây dựng, vận hành và tăng trưởng hệ sinh thái website bằng AI',
-            hero_desc: 'BestSell kết nối AI Website Builder, Visual Studio, quản trị thương mại điện tử đa biến thể, hệ thống đa landing page và phân quyền RBAC trên một kiến trúc SaaS nhiều trang rõ ràng.',
-            hero_cta_primary: 'Thử AI Website Builder',
-            hero_cta_secondary: 'Xem 5 website demo độc lập',
+            hero_eyebrow: 'Giải pháp Website & Bán hàng bằng AI',
+            hero_title: 'Tạo website chuyên nghiệp. Phát triển kinh doanh cùng AI.',
+            hero_desc: 'Thiết kế website doanh nghiệp, cửa hàng trực tuyến và trang bán hàng chỉ trong vài phút. Quản lý sản phẩm, đơn hàng và mở rộng nhiều website trên một hệ thống đồng bộ.',
+            hero_cta_primary: 'Tạo website với AI',
+            hero_cta_secondary: 'Khám phá demo',
             hero_prompt_label: 'Mô tả doanh nghiệp của bạn để khởi tạo sơ đồ trang & cấu trúc AI:',
-            hero_prompt_btn: 'Tạo cấu trúc với AI'
+            hero_prompt_btn: 'Mở AI Builder với mô tả này'
         },
 
         en: {
@@ -71,11 +73,12 @@ window.BestSellI18n = {
             nav_platform: 'Platform & AI',
             nav_builder: 'AI Builder',
             nav_templates: 'Templates & Demos',
-            nav_showcase: 'Showcase',
-            nav_pricing: 'Pricing & Credits',
-            nav_support: 'Docs & Support',
+            nav_showcase: 'Clients',
+            nav_pricing: 'Pricing',
+            nav_support: 'Support',
             nav_login: 'Sign in',
-            nav_start_ai: 'Open AI Studio',
+            nav_start_ai: 'Try AI Builder',
+            nav_theme_customize: 'Customize Theme',
             nav_tenant_admin: 'Tenant Admin',
             nav_platform_admin: 'Platform Admin',
 
@@ -94,6 +97,7 @@ window.BestSellI18n = {
             // Status Badges
             status_live: 'Live (V1)',
             status_proto: 'Prototype (V2)',
+            status_interactive_proto: 'Interactive prototype',
             status_plan: 'Planned / Not Built',
 
             // Credit Wallet Pills
@@ -109,13 +113,13 @@ window.BestSellI18n = {
             footer_note: 'BestSell V2+ Multi-page SaaS UI Design (Theme A – Precision Zinc). Preview & architecture review build only; no live payments or production DB writes.',
 
             // Home Hero
-            hero_eyebrow: 'Multi-page SaaS Architecture • Theme A Precision Zinc',
-            hero_title: 'Build, manage, and scale your website ecosystem with AI',
-            hero_desc: 'BestSell unifies AI Website Builder, Visual Block Studio, multi-variant commerce & inventory, multi-landing page CRO, and RBAC governance inside a structured multi-page SaaS.',
-            hero_cta_primary: 'Launch AI Website Builder',
-            hero_cta_secondary: 'Explore 5 standalone demos',
-            hero_prompt_label: 'Describe your business to generate a multi-page structure with AI:',
-            hero_prompt_btn: 'Generate with AI'
+            hero_eyebrow: 'AI Website & Commerce Solution',
+            hero_title: 'Build professional websites. Grow your business with AI.',
+            hero_desc: 'Design business websites, online stores, and high-converting landing pages in minutes. Manage products, inventory, and multi-site scale on a single unified platform.',
+            hero_cta_primary: 'Build website with AI',
+            hero_cta_secondary: 'Explore demos',
+            hero_prompt_label: 'Describe your business to generate sitemap & AI structures:',
+            hero_prompt_btn: 'Open AI Builder with this prompt'
         }
     },
 

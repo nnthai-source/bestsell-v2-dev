@@ -287,7 +287,7 @@
             permissions: { viewPlatform: true, manageTenants: true, manageBilling: true, manageCommerce: true, editBuilder: true, manageStaff: true, manageModules: true }
         },
         tenant_owner: {
-            label: 'Tenant Owner (Chủ doanh nghiệp)',
+            label: 'Chủ doanh nghiệp',
             scope: 'tenant',
             summary: 'Toàn quyền với mọi website của tổ chức, nhân sự, tài khoản thanh toán cửa hàng, thuê bao & AI Credits.',
             permissions: { viewPlatform: false, manageTenants: false, manageBilling: true, manageCommerce: true, editBuilder: true, manageStaff: true, manageModules: true }
