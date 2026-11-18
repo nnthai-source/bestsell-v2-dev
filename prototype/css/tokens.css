@@ -1,0 +1,117 @@
+/* ==========================================================================
+   BESTSELL V2 - DESIGN TOKENS
+   Theme A: Precision Zinc (Linear / Vercel minimalist style) - DEFAULT
+   Theme B: Corporate Indigo (Stripe / Raycast professional style)
+   ========================================================================== */
+
+:root, [data-theme="theme-a"] {
+    /* Background Canvas & Surface */
+    --bg-canvas: #f8fafc;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f5f9;
+    --bg-hover: #e2e8f0;
+    --bg-active: #cbd5e1;
+
+    /* Borders */
+    --border-default: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --border-subtle: #f1f5f9;
+
+    /* Typography Colors (High Contrast) */
+    --text-primary: #09090b;
+    --text-secondary: #3f3f46;
+    --text-muted: #71717a;
+    --text-inverted: #ffffff;
+
+    /* Brand / Accent Tokens - Precision Zinc Minimalist */
+    --accent-primary: #09090b;
+    --accent-primary-hover: #18181b;
+    --accent-blue: #2563eb;
+    --accent-blue-subtle: #eff6ff;
+    --accent-blue-border: #bfdbfe;
+    --accent-emerald: #059669;
+    --accent-emerald-subtle: #ecfdf5;
+
+    /* Template Lifecycle Stage Badges */
+    --stage-concept-bg: #f4f4f5;
+    --stage-concept-text: #52525b;
+    --stage-concept-border: #d4d4d8;
+
+    --stage-design-bg: #eff6ff;
+    --stage-design-text: #1d4ed8;
+    --stage-design-border: #bfdbfe;
+
+    --stage-built-bg: #fefce8;
+    --stage-built-text: #a16207;
+    --stage-built-border: #fde047;
+
+    --stage-verified-bg: #faf5ff;
+    --stage-verified-text: #7e22ce;
+    --stage-verified-border: #e9d5ff;
+
+    --stage-published-bg: #ecfdf5;
+    --stage-published-text: #047857;
+    --stage-published-border: #a7f3d0;
+
+    /* Geometry & Elevation */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-xl: 14px;
+    --radius-full: 9999px;
+
+    --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+
+    /* Fonts */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme="theme-b"] {
+    /* Theme B: Corporate Indigo / Slate - Refined without harsh violet */
+    --bg-canvas: #f8f9fc;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f1f3f9;
+    --bg-hover: #e8ebf5;
+    --bg-active: #d9dfef;
+
+    --border-default: #e0e5f0;
+    --border-strong: #c7d2e8;
+    --border-subtle: #f1f3f9;
+
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-muted: #6b7280;
+    --text-inverted: #ffffff;
+
+    --accent-primary: #3730a3;
+    --accent-primary-hover: #312e81;
+    --accent-blue: #4f46e5;
+    --accent-blue-subtle: #eef2ff;
+    --accent-blue-border: #c7d2fe;
+    --accent-emerald: #10b981;
+    --accent-emerald-subtle: #ecfdf5;
+
+    --stage-concept-bg: #f3f4f6;
+    --stage-concept-text: #4b5563;
+    --stage-concept-border: #d1d5db;
+
+    --stage-design-bg: #eef2ff;
+    --stage-design-text: #4338ca;
+    --stage-design-border: #c7d2fe;
+
+    --stage-built-bg: #fffbeb;
+    --stage-built-text: #b45309;
+    --stage-built-border: #fcd34d;
+
+    --stage-verified-bg: #fdf4ff;
+    --stage-verified-text: #86198f;
+    --stage-verified-border: #f5d0fe;
+
+    --stage-published-bg: #ecfdf5;
+    --stage-published-text: #065f46;
+    --stage-published-border: #a7f3d0;
+}

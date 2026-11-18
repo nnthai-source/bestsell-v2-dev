@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Platform Admin Dashboard – BestSell Governance</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+
+            <main class="ws-content">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <span class="pill pill-neutral" style="margin-bottom:6px;"><i class="fa-solid fa-shield-halved"></i> Cấp quản trị Nền tảng (Platform Super Admin)</span>
+                        <h1 class="h1-page">Platform Admin Dashboard</h1>
+                        <p class="muted-text">Quản trị toàn bộ Tenants, Gói dịch vụ, Doanh thu SaaS, Giám sát AI Credits &amp; Chi phí vận hành AI.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="tenant-admin.html" class="btn btn-secondary btn-sm">Chuyển sang Tenant Admin</a>
+                    </div>
+                </div>
+
+                <div class="notice-bar notice-warn">
+                    <i class="fa-solid fa-flask"></i>
+                    <div><strong>Minh bạch dữ liệu Sandbox:</strong> Các chỉ số vận hành và danh sách tenant mẫu dưới đây phục vụ đánh giá cấu trúc màn hình Platform Admin (riêng dòng SDVICO `thao-rita.bestsell.vn` được ghi nhận từ hệ thống V1). Chưa kết nối CSDL PostgreSQL RLS thực tế.</div>
+                </div>
+
+                <!-- Platform KPIs -->
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Tenants trong hệ thống (Mẫu)</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;">4 Tenants</div>
+                        <span class="pill pill-live">1 thực tế V1 + 3 mẫu</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Doanh thu SaaS (Thuê bao + Credits)</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;">[Sandbox]</div>
+                        <span class="pill pill-plan">Chưa nối thanh toán thật</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">AI Credits đã tiêu thụ toàn sàn</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;">3.420 Cr</div>
+                        <span class="pill pill-proto">Plan: 2.840 | Top-up: 580</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Chi phí AI (LLM/Vision Token Cost)</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;">$0.00 Thực</div>
+                        <span class="pill pill-live">Chưa gọi API key thật</span>
+                    </div>
+                </div>
+
+                <!-- Platform Tabs -->
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
+                        <button class="tab-btn active" onclick="switchPlatTab('tenants', this)">1. Quản lý Tenants</button>
+                        <button class="tab-btn" onclick="switchPlatTab('aicost', this)">2. AI Credits &amp; Chi phí AI</button>
+                        <button class="tab-btn" onclick="switchPlatTab('plans', this)">3. Gói dịch vụ &amp; Vận hành</button>
+                        <button class="tab-btn" onclick="switchPlatTab('governance', this)">4. Duyệt Kho mẫu &amp; RLS</button>
+                    </div>
+
+                    <div style="padding:20px;">
+                        <!-- Tab 1: Tenants -->
+                        <div class="tab-panel active" id="plat-tenants">
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tổ chức / Tenant</th>
+                                            <th>Subdomain / Domain</th>
+                                            <th>Gói hiện tại</th>
+                                            <th>Ví Plan Credits</th>
+                                            <th>Ví Top-up Credits</th>
+                                            <th>Trạng thái</th>
+                                            <th style="text-align:right;">Điều hành</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="platTenantsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: AI Credits & AI Cost -->
+                        <div class="tab-panel" id="plat-aicost">
+                            <div class="grid-2" style="margin-bottom:16px;">
+                                <div class="card-subtle">
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Giám sát Chi phí Mô hình AI theo Nhóm Tác vụ</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Kiểm soát tỷ lệ quy đổi AI Credit để đảm bảo biên lợi nhuận khi triển khai API LLM/Vision thật.</p>
+                                    <div style="display:flex;flex-direction:column;gap:8px;font-size:0.83rem;">
+                                        <div style="display:flex;justify-content:space-between;"><span>AI Website Builder (Dựng cấu trúc 5 trang)</span><strong>25 Credits / lượt</strong></div>
+                                        <div style="display:flex;justify-content:space-between;"><span>AI Copywriter / Mô tả sản phẩm</span><strong>5–10 Credits / lượt</strong></div>
+                                        <div style="display:flex;justify-content:space-between;"><span>AI Phân loại hình ảnh &amp; Alt-text</span><strong>5 Credits / ảnh</strong></div>
+                                        <div style="display:flex;justify-content:space-between;"><span>AI Dịch đa ngôn ngữ / CSKH RAG</span><strong>2–5 Credits / lượt</strong></div>
+                                    </div>
+                                </div>
+                                <div class="card-subtle">
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Chính sách Bảo vệ Chi phí AI (Guardrails)</h3>
+                                    <ul style="padding-left:18px;font-size:0.83rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:8px;">
+                                        <li>Kiểm tra số dư 2 ví (Plan trước, Top-up sau) ngay tại API Gateway trước khi gọi mô hình AI.</li>
+                                        <li>Ngắt mềm (Soft Limit) ở ngưỡng 80% Plan Credits để cảnh báo chủ shop.</li>
+                                        <li>Cảnh báo bất thường nếu chi phí token thực tế của một tenant vượt ngưỡng quy đổi gói.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: Plans & SaaS Revenue -->
+                        <div class="tab-panel" id="plat-plans">
+                            <div class="notice-bar notice-info" style="margin-bottom:14px;">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <span><strong>Tách biệt dòng tiền:</strong> Doanh thu tại Platform Admin chỉ phản ánh tiền thuê bao SaaS và mua thêm AI Credits của các Tenant — hoàn toàn tách biệt với tiền người mua hàng thanh toán cho từng cửa hàng.</span>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã gói</th>
+                                            <th>Hạn mức Website / LP</th>
+                                            <th>AI Credits theo gói/tháng</th>
+                                            <th>Cho phép mua thêm Credits</th>
+                                            <th>Trạng thái phê duyệt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td><strong>Starter</strong></td><td>1 Website / 10 Landing</td><td>500 Credits</td><td><span class="pill pill-live">Có (Ví Top-up riêng)</span></td><td><span class="pill pill-plan">Chờ duyệt giá</span></td></tr>
+                                        <tr><td><strong>Pro</strong></td><td>3 Website / 50 Landing</td><td>2.000 Credits</td><td><span class="pill pill-live">Có (Ví Top-up riêng)</span></td><td><span class="pill pill-plan">Chờ duyệt giá</span></td></tr>
+                                        <tr><td><strong>Enterprise</strong></td><td>Không giới hạn / Dedicated Silo</td><td>10.000+ Credits</td><td><span class="pill pill-live">Theo hợp đồng</span></td><td><span class="pill pill-plan">Chờ duyệt giá</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Template Governance & Security RLS -->
+                        <div class="tab-panel" id="plat-governance">
+                            <div class="grid-2">
+                                <div class="card-subtle">
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Vòng đời kiểm duyệt Kho mẫu (Từ Prototype 2.4.2)</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">Super Admin kiểm soát mẫu trước khi phát hành ra Template Store khách hàng:</p>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <span class="pill pill-neutral">1. Ý tưởng</span>
+                                        <span class="pill pill-proto">2. Đang thiết kế</span>
+                                        <span class="pill pill-plan">3. Đã dựng demo</span>
+                                        <span class="pill pill-proto">4. Đã kiểm định</span>
+                                        <span class="pill pill-live">5. Đã xuất bản</span>
+                                    </div>
+                                </div>
+                                <div class="card-subtle">
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Trạng thái Bảo mật &amp; Cô lập Dữ liệu (BS-V2-ARCH-15.8.3)</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:8px;">Hồ sơ thiết kế PostgreSQL RLS 18 bảng + HMAC Security Context đã hoàn thành kiểm tra tĩnh.</p>
+                                    <span class="pill pill-plan">POSTGRESQL_16_RUNTIME_TEST = NOT PERFORMED</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'platform', mode: 'platform', title: 'Platform Admin Dashboard' });
+
+        const PLAT_TENANTS = [
+            { id: 'T-001', name: 'SDVICO – Giải pháp hàng hải (Thực tế V1)', domain: 'thao-rita.bestsell.vn', plan: 'Pro Unlimited (V1)', planCr: 'N/A (V1)', topupCr: '0', status: 'active', isReal: true },
+            { id: 'T-002', name: 'Green Harvest Enterprise [Mock Sandbox]', domain: 'mocvi-farm.bestsell.vn', plan: 'Pro', planCr: '1.420 / 2.000', topupCr: '850', status: 'active' },
+            { id: 'T-003', name: 'Horizon Estates Demo [Mock Sandbox]', domain: 'horizon.bestsell.vn', plan: 'Starter', planCr: '210 / 500', topupCr: '200', status: 'trial' },
+            { id: 'T-004', name: 'Việt An Logistics Demo [Mock Sandbox]', domain: 'vietan.bestsell.vn', plan: 'Enterprise', planCr: '8.900 / 10.000', topupCr: '1.500', status: 'grace' }
+        ];
+
+        function switchPlatTab(id, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#plat-tenants, #plat-aicost, #plat-plans, #plat-governance').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('plat-' + id).classList.add('active');
+        }
+
+        function renderPlatTenants() {
+            document.getElementById('platTenantsBody').innerHTML = PLAT_TENANTS.map((t, idx) => {
+                const stPill = t.status === 'active'
+                    ? '<span class="pill pill-live">Active</span>'
+                    : (t.status === 'trial' ? '<span class="pill pill-proto">Trial</span>' : (t.status === 'grace' ? '<span class="pill pill-plan">Grace Period</span>' : '<span class="pill pill-danger">Suspended</span>'));
+                return `
+                    <tr>
+                        <td><strong>${t.name}</strong></td>
+                        <td class="mono">${t.domain}</td>
+                        <td>${t.plan}</td>
+                        <td class="mono">${t.planCr}</td>
+                        <td class="mono">${t.topupCr}</td>
+                        <td>${stPill}</td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <a href="tenant-admin.html" class="btn btn-secondary btn-xs" onclick="window.BestSellStore.setRole('tenant_owner')">Xem Tenant</a>
+                            <button type="button" class="btn btn-ghost btn-xs" onclick="toggleTenantStatus(${idx})">${t.status === 'suspended' ? 'Mở khóa' : 'Tạm khóa'}</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleTenantStatus(idx) {
+            PLAT_TENANTS[idx].status = PLAT_TENANTS[idx].status === 'suspended' ? 'active' : 'suspended';
+            renderPlatTenants();
+            window.showToast('Đã cập nhật trạng thái Tenant (Mô phỏng Platform Admin).');
+        }
+
+        renderPlatTenants();
+    </script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+/* ==========================================================================
+   BESTSELL V2 - MAIN STYLESHEET
+   Clean, modern, international SaaS layout with Sentence case typography
+   ========================================================================== */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+}
+
+/* ==========================================================================
+   TOP PROTOTYPE CONTROLLER BAR
+   ========================================================================== */
+#protoControllerBar {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow-xs);
+}
+
+.proto-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.proto-brand-tag {
+    font-size: 0.65rem;
+    font-family: var(--font-mono);
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border-default);
+}
+
+.proto-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-subtle);
+    padding: 3px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-default);
+    overflow-x: auto;
+}
+
+.proto-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.proto-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+.proto-btn.active {
+    color: var(--accent-primary);
+    background: var(--bg-surface);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+}
+
+.proto-tools-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ==========================================================================
+   BUTTONS & FORM CONTROLS
+   ========================================================================== */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-primary {
+    background: var(--accent-primary);
+    color: var(--text-inverted);
+    border-color: var(--accent-primary);
+}
+
+.btn-primary:hover {
+    background: var(--accent-primary-hover);
+    border-color: var(--accent-primary-hover);
+}
+
+.btn-secondary {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-default);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-subtle);
+    border-color: var(--border-strong);
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border-color: transparent;
+}
+
+.btn-ghost:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.btn-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+    border-color: #fca5a5;
+}
+
+.btn-danger:hover {
+    background: #fecaca;
+}
+
+.btn-xs {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    border-radius: var(--radius-sm);
+}
+
+.btn-sm {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 7px 11px;
+    font-size: 0.82rem;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    transition: border-color 0.15s ease;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 2px var(--accent-blue-subtle);
+}
+
+/* ==========================================================================
+   METADATA BADGES & LIFECYCLE PILLS
+   ========================================================================== */
+.stage-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    border-radius: var(--radius-full);
+    border: 1px solid transparent;
+    line-height: 1.2;
+}
+
+.stage-concept {
+    background: var(--stage-concept-bg);
+    color: var(--stage-concept-text);
+    border-color: var(--stage-concept-border);
+}
+
+.stage-design {
+    background: var(--stage-design-bg);
+    color: var(--stage-design-text);
+    border-color: var(--stage-design-border);
+}
+
+.stage-built {
+    background: var(--stage-built-bg);
+    color: var(--stage-built-text);
+    border-color: var(--stage-built-border);
+}
+
+.stage-verified {
+    background: var(--stage-verified-bg);
+    color: var(--stage-verified-text);
+    border-color: var(--stage-verified-border);
+}
+
+.stage-published {
+    background: var(--stage-published-bg);
+    color: var(--stage-published-text);
+    border-color: var(--stage-published-border);
+}
+
+.meta-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    font-size: 0.68rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border: 1px solid var(--border-default);
+}
+
+/* ==========================================================================
+   SCREENS CONTAINER
+   ========================================================================== */
+.screen-container {
+    display: none;
+    min-height: calc(100vh - 50px);
+}
+
+.screen-container.active {
+    display: block;
+}
+
+/* Viewport Simulation Frame */
+.viewport-frame {
+    margin: 0 auto;
+    transition: max-width 0.3s ease;
+    background: var(--bg-canvas);
+    min-height: calc(100vh - 50px);
+}
+
+.viewport-frame.vp-desktop {
+    max-width: 100%;
+}
+
+.viewport-frame.vp-tablet {
+    max-width: 768px;
+    border-left: 1px solid var(--border-default);
+    border-right: 1px solid var(--border-default);
+    box-shadow: var(--shadow-lg);
+}
+
+.viewport-frame.vp-mobile {
+    max-width: 390px;
+    border-left: 1px solid var(--border-default);
+    border-right: 1px solid var(--border-default);
+    box-shadow: var(--shadow-lg);
+}
+
+/* SAAS Page Header */
+.saas-header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-default);
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}
+
+.saas-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+}
+
+.saas-subtitle {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   SCREEN 1: TEMPLATE CARDS & FILTERS
+   ========================================================================== */
+.tpl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+    padding: 24px;
+}
+
+.tpl-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.tpl-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+}
+
+.tpl-thumb {
+    position: relative;
+    height: 180px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+}
+
+.tpl-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.tpl-card:hover .tpl-thumb img {
+    transform: scale(1.03);
+}
+
+.tpl-body {
+    padding: 14px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.tpl-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.tpl-desc {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tpl-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 8px;
+}
+
+/* ==========================================================================
+   SCREEN 2: TEMPLATE STUDIO (EDITOR & CANVAS)
+   ========================================================================== */
+.studio-container {
+    display: flex;
+    height: calc(100vh - 106px);
+    position: relative;
+    overflow: hidden;
+}
+
+.studio-sidebar {
+    width: 280px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-default);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    transition: transform 0.25s ease;
+}
+
+.studio-sidebar-header {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.studio-layers {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+}
+
+.studio-layer-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    margin-bottom: 3px;
+    transition: background 0.15s ease;
+}
+
+.studio-layer-item:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+}
+
+.studio-layer-item.active {
+    background: var(--accent-blue-subtle);
+    color: var(--accent-blue);
+    font-weight: 600;
+}
+
+.studio-canvas-area {
+    flex: 1;
+    background: var(--bg-subtle);
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    transition: all 0.25s ease;
+}
+
+.studio-canvas-paper {
+    width: 100%;
+    max-width: 1040px;
+    background: var(--bg-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border-default);
+    overflow: hidden;
+    transition: max-width 0.25s ease;
+}
+
+/* Studio Block Interactive Highlight & Toolbar */
+.canvas-block {
+    position: relative;
+    border: 1.5px solid transparent;
+    transition: border-color 0.15s ease;
+}
+
+.canvas-block:hover {
+    border-color: var(--accent-blue-border);
+}
+
+.canvas-block.selected {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.block-floating-bar {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 15;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 3px;
+    display: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.canvas-block:hover .block-floating-bar,
+.canvas-block.selected .block-floating-bar {
+    display: flex;
+}
+
+/* ==========================================================================
+   PROPS DRAWER
+   ========================================================================== */
+.props-drawer {
+    position: fixed;
+    top: 50px;
+    right: -360px;
+    width: 340px;
+    height: calc(100vh - 50px);
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-default);
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+    transition: right 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.props-drawer.open {
+    right: 0;
+}
+
+.props-drawer-header {
+    padding: 14px;
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.props-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* ==========================================================================
+   MODALS & TOAST
+   ========================================================================== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-overlay.open {
+    display: flex;
+}
+
+.modal-window {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalPop 0.2s ease-out;
+}
+
+@keyframes modalPop {
+    from { transform: scale(0.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-body {
+    padding: 18px;
+    overflow-y: auto;
+}
+
+.modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    background: var(--bg-subtle);
+}
+
+/* Toast Notification */
+.toast-msg {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 3000;
+    background: #09090b;
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    font-size: 0.8rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transform: translateY(60px);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    pointer-events: none;
+}
+
+.toast-msg.show {
+    transform: translateY(0);
+    opacity: 1;
+}

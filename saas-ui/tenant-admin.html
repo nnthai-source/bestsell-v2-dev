@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tenant Admin Dashboard – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+
+            <main class="ws-content">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h1 class="h1-page">Tenant Admin Dashboard</h1>
+                        <p class="muted-text">Quản trị toàn bộ website, tên miền, landing page, module, nhân sự và cấu hình thanh toán của cửa hàng.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="builder.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-wand-magic-sparkles"></i> Mở AI Builder</a>
+                        <a href="commerce.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm &amp; Đơn hàng</a>
+                    </div>
+                </div>
+
+                <!-- Dynamic RBAC Role Banner -->
+                <div class="notice-bar notice-info" id="rbacSummaryBanner"></div>
+
+                <!-- Quick KPI Row -->
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Website đang quản lý</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiSitesCount">2 / 3</div>
+                        <span class="pill pill-proto">Hạn mức gói Pro</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Landing Page chiến dịch</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiLpCount">3 / 50</div>
+                        <span class="pill pill-live">Đang chạy CRO</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Module kích hoạt</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiModCount">5 / 8</div>
+                        <span class="pill pill-neutral">Lean Core</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">AI Credits khả dụng (2 ví)</div>
+                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiCreditsTotal">2.270 Cr</div>
+                        <a href="billing.html" class="muted-text" style="font-size:0.76rem;text-decoration:underline;">Xem tách 2 ví &amp; lịch sử →</a>
+                    </div>
+                </div>
+
+                <!-- Tenant Workspace Tabs -->
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
+                        <button class="tab-btn active" onclick="switchTenantTab('sites', this)">1. Website &amp; Tên miền</button>
+                        <button class="tab-btn" onclick="switchTenantTab('lps', this)">2. Đa Landing Page &amp; Modules</button>
+                        <button class="tab-btn" onclick="switchTenantTab('staff', this)">3. Nhân sự &amp; RBAC</button>
+                        <button class="tab-btn" onclick="switchTenantTab('payout', this)">4. Tài khoản thanh toán &amp; AI CSKH</button>
+                    </div>
+
+                    <div style="padding:20px;">
+                        <!-- Tab 1: Websites & Domains -->
+                        <div class="tab-panel active" id="tenant-sites">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+                                <h2 class="h3-card">Danh sách Website thuộc Tổ chức</h2>
+                                <button type="button" class="btn btn-primary btn-sm" id="btnNewSite" onclick="createNewSiteModal()"><i class="fa-solid fa-plus"></i> Tạo Website mới</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tên Website</th>
+                                            <th>Subdomain</th>
+                                            <th>Custom Domain &amp; SSL</th>
+                                            <th>Trạng thái</th>
+                                            <th style="text-align:right;">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tenantSitesBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: Multi-Landing Page & 8 Modules -->
+                        <div class="tab-panel" id="tenant-lps">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+                                <div>
+                                    <h2 class="h3-card">Đa Landing Page chiến dịch</h2>
+                                    <p class="muted-text" style="font-size:0.8rem;">Mỗi landing page có slug riêng và công tắc bật/tắt chiến dịch Ads.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addQuickLp()"><i class="fa-solid fa-plus"></i> Thêm Landing Page nhanh</button>
+                            </div>
+                            <div class="table-wrap" style="margin-bottom:24px;">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tên chiến dịch &amp; URL</th>
+                                            <th>Loại</th>
+                                            <th>Lượt xem (Mẫu)</th>
+                                            <th>Chuyển đổi (Mẫu)</th>
+                                            <th>Trạng thái Ads</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tenantLpBody"></tbody>
+                                </table>
+                            </div>
+
+                            <h3 class="h3-card" style="margin-bottom:10px;">Gian hàng Module cắm ghép (8 Modules)</h3>
+                            <div class="grid-4" id="tenantModulesGrid"></div>
+                        </div>
+
+                        <!-- Tab 3: Staff & RBAC -->
+                        <div class="tab-panel" id="tenant-staff">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+                                <div>
+                                    <h2 class="h3-card">Nhân sự &amp; Phân quyền vai trò (RBAC)</h2>
+                                    <p class="muted-text" style="font-size:0.8rem;">Phân định rõ Tenant Owner, Tenant Admin, Store Manager, Content Editor, Marketing và Analyst.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btnInviteStaff" onclick="inviteStaffModal()"><i class="fa-solid fa-user-plus"></i> Mời nhân viên</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Thành viên (Mẫu)</th>
+                                            <th>Email</th>
+                                            <th>Vai trò RBAC</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tenantStaffBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Store Payment Account + AI CSKH -->
+                        <div class="tab-panel" id="tenant-payout">
+                            <div class="grid-2">
+                                <div class="card-subtle">
+                                    <span class="pill pill-live" style="margin-bottom:8px;">Tài khoản riêng của Cửa hàng</span>
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Nhận tiền thanh toán từ người mua hàng</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Tiền người mua thanh toán trên website thuộc tài khoản riêng của từng cửa hàng — hoàn toàn tách biệt với thanh toán thuê bao BestSell.</p>
+                                    <div style="display:flex;flex-direction:column;gap:10px;">
+                                        <div>
+                                            <label class="field-label">Ngân hàng nhận VietQR của Shop</label>
+                                            <input type="text" id="payoutBank" class="input">
+                                        </div>
+                                        <div>
+                                            <label class="field-label">Số tài khoản cửa hàng</label>
+                                            <input type="text" id="payoutAcc" class="input">
+                                        </div>
+                                        <div>
+                                            <label class="field-label">Chủ tài khoản</label>
+                                            <input type="text" id="payoutHolder" class="input">
+                                        </div>
+                                        <button type="button" class="btn btn-primary btn-sm" id="btnSavePayout" onclick="savePayout()">Lưu cấu hình nhận tiền shop</button>
+                                    </div>
+                                </div>
+                                <div class="card-subtle">
+                                    <span class="pill pill-proto" style="margin-bottom:8px;">AI Business &amp; CSKH Assistant</span>
+                                    <h3 class="h3-card" style="margin-bottom:8px;">Phân tích kinh doanh &amp; Cấu hình Chatbot AI</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">AI đọc danh mục sản phẩm và tồn kho SKU của tenant để hỗ trợ khách mua hàng 24/7.</p>
+                                    <ul style="padding-left:18px;font-size:0.82rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+                                        <li>Phát hiện 2 biến thể tồn kho thấp (&le; 5 sản phẩm) tại mục <a href="commerce.html" style="color:var(--primary-accent);text-decoration:underline;">Commerce Hub</a>.</li>
+                                        <li>Tự động ghi nhận đơn hàng mới và đẩy thông báo qua Mobile App Bestsell Merchant.</li>
+                                    </ul>
+                                    <a href="platform.html" class="btn btn-secondary btn-sm">Thử nghiệm AI Workbench</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Tenant Admin Dashboard' });
+
+        const MODULE_META = [
+            { key: 'ecommerce', name: 'E-Commerce & Giỏ hàng', desc: 'Sản phẩm, biến thể SKU, tồn kho, đơn hàng.' },
+            { key: 'multilanding', name: 'Đa Landing Page CRO', desc: 'Tạo nhiều trang đích chiến dịch quảng cáo.' },
+            { key: 'flashsale', name: 'Flash Sale Countdown', desc: 'Đồng hồ đếm ngược khuyến mãi giờ vàng.' },
+            { key: 'leadcrm', name: 'Lead Form & CRM', desc: 'Thu thập form khách hàng và trạng thái chốt.' },
+            { key: 'blog', name: 'Blog & SEO Articles', desc: 'Quản trị bài viết chuẩn SEO và OpenGraph.' },
+            { key: 'booking', name: 'Booking & Lịch hẹn', desc: 'Đặt lịch dịch vụ theo khung giờ.' },
+            { key: 'multilang', name: 'Đa ngôn ngữ (i18n)', desc: 'Chuyển đổi VI / EN và mở rộng đa ngôn ngữ.' },
+            { key: 'livechat', name: 'AI CSKH & Zalo Widget', desc: 'Nút chat nổi và trợ lý AI tư vấn 24/7.' }
+        ];
+
+        function switchTenantTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#tenant-sites, #tenant-lps, #tenant-staff, #tenant-payout').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tenant-' + tab).classList.add('active');
+        }
+
+        function renderTenantAll() {
+            const st = window.BestSellStore.get();
+            const roleInfo = window.BestSellStore.getRoleInfo(st.currentRole);
+            const perms = roleInfo.permissions;
+
+            document.getElementById('rbacSummaryBanner').innerHTML = `
+                <i class="fa-solid fa-user-shield" style="margin-top:2px;"></i>
+                <div>
+                    <strong>Ngữ cảnh RBAC đang xem: ${roleInfo.label}</strong> — ${roleInfo.summary}
+                    ${!perms.manageStaff ? ' <span class="pill pill-warn" style="margin-left:6px;">Một số thao tác quản trị bị khóa theo phân quyền</span>' : ''}
+                </div>
+            `;
+
+            document.getElementById('kpiSitesCount').textContent = `${st.stores.length} / ${st.subscription.websitesLimit}`;
+            document.getElementById('kpiLpCount').textContent = `${st.landingPages.length} / ${st.subscription.landingLimit}`;
+            const enabledMods = Object.values(st.modules).filter(Boolean).length;
+            document.getElementById('kpiModCount').textContent = `${enabledMods} / 8`;
+            document.getElementById('kpiCreditsTotal').textContent = (st.credits.planRemaining + st.credits.topupRemaining).toLocaleString('vi-VN') + ' Cr';
+
+            document.getElementById('btnNewSite').disabled = !perms.manageModules && st.currentRole !== 'platform_admin';
+            document.getElementById('btnInviteStaff').disabled = !perms.manageStaff && st.currentRole !== 'platform_admin';
+            document.getElementById('btnSavePayout').disabled = !perms.manageBilling && st.currentRole !== 'platform_admin';
+
+            // Websites
+            document.getElementById('tenantSitesBody').innerHTML = st.stores.map((s, idx) => `
+                <tr>
+                    <td><strong>${s.name}</strong><div class="muted-text" style="font-size:0.75rem;">${s.type}</div></td>
+                    <td class="mono">${s.slug}.bestsell.vn</td>
+                    <td>${s.customDomain} ${s.sslStatus === 'active' ? '<span class="pill pill-live">SSL Active</span>' : '<span class="pill pill-neutral">Subdomain</span>'}</td>
+                    <td>${s.published ? '<span class="pill pill-live">Đang xuất bản</span>' : '<span class="pill pill-neutral">Bản nháp</span>'}</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <a href="${s.demoHref}" class="btn btn-secondary btn-xs">Mở trang</a>
+                        <a href="builder.html" class="btn btn-primary btn-xs">Sửa Studio</a>
+                        <button type="button" class="btn btn-ghost btn-xs" onclick="toggleSitePublish(${idx})">${s.published ? 'Ẩn' : 'Bật'}</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Landing Pages
+            document.getElementById('tenantLpBody').innerHTML = st.landingPages.map((lp, idx) => `
+                <tr>
+                    <td><strong>${lp.name}</strong><div class="mono muted-text" style="font-size:0.74rem;">bestsell.vn/lp/${lp.slug}</div></td>
+                    <td>${lp.type}</td>
+                    <td>${lp.views.toLocaleString('vi-VN')}</td>
+                    <td>${lp.conversions}</td>
+                    <td>
+                        <button type="button" class="pill ${lp.adsActive ? 'pill-live' : 'pill-neutral'}" style="cursor:pointer;" onclick="toggleLpAds(${idx})">
+                            ${lp.adsActive ? 'Đang chạy Ads' : 'Tạm dừng'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Modules
+            document.getElementById('tenantModulesGrid').innerHTML = MODULE_META.map(m => {
+                const on = !!st.modules[m.key];
+                return `
+                    <div class="card" style="padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <strong style="font-size:0.86rem;">${m.name}</strong>
+                                <label class="ios-switch">
+                                    <input type="checkbox" ${on ? 'checked' : ''} ${!perms.manageModules && st.currentRole !== 'platform_admin' ? 'disabled' : ''} onchange="toggleMod('${m.key}', this.checked)">
+                                    <span class="ios-slider"></span>
+                                </label>
+                            </div>
+                            <p class="muted-text" style="font-size:0.76rem;">${m.desc}</p>
+                        </div>
+                        <span class="pill ${on ? 'pill-live' : 'pill-neutral'}" style="align-self:flex-start;">${on ? 'Đang bật' : 'Đang tắt'}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Staff
+            document.getElementById('tenantStaffBody').innerHTML = st.staff.map(u => `
+                <tr>
+                    <td><strong>${u.name}</strong></td>
+                    <td class="mono">${u.email}</td>
+                    <td><span class="pill pill-proto">${(window.BestSellStore.roles[u.role] || {}).label || u.role}</span></td>
+                    <td><span class="pill pill-live">${u.status}</span></td>
+                </tr>
+            `).join('');
+
+            // Payout
+            document.getElementById('payoutBank').value = st.merchantPayout.bankName;
+            document.getElementById('payoutAcc').value = st.merchantPayout.accountNumber;
+            document.getElementById('payoutHolder').value = st.merchantPayout.accountHolder;
+        }
+
+        function toggleSitePublish(idx) {
+            window.BestSellStore.update(st => { st.stores[idx].published = !st.stores[idx].published; });
+            renderTenantAll();
+            window.showToast('Đã cập nhật trạng thái xuất bản website.');
+        }
+
+        function toggleLpAds(idx) {
+            window.BestSellStore.update(st => { st.landingPages[idx].adsActive = !st.landingPages[idx].adsActive; });
+            renderTenantAll();
+        }
+
+        function toggleMod(key, val) {
+            window.BestSellStore.update(st => { st.modules[key] = val; });
+            renderTenantAll();
+            window.showToast(`Đã ${val ? 'bật' : 'tắt'} module ${key}.`);
+        }
+
+        function createNewSiteModal() {
+            window.BestSellStore.update(st => {
+                const n = st.stores.length + 1;
+                st.stores.unshift({
+                    id: 'site-' + Date.now(),
+                    name: 'Website Mới #' + n + ' [Mẫu]',
+                    slug: 'website-moi-' + n,
+                    customDomain: 'Chưa gắn tên miền riêng',
+                    sslStatus: 'subdomain',
+                    published: false,
+                    type: 'Storefront',
+                    views: 0,
+                    demoHref: 'builder.html'
+                });
+            });
+            renderTenantAll();
+            window.showToast('Đã tạo Website mới trong giới hạn gói.');
+        }
+
+        function addQuickLp() {
+            window.BestSellStore.update(st => {
+                const n = st.landingPages.length + 1;
+                st.landingPages.unshift({
+                    id: 'lp-' + Date.now(),
+                    name: 'Chiến dịch Quảng cáo #' + n,
+                    slug: 'chien-dich-' + n,
+                    type: 'Ra mắt sản phẩm',
+                    layout: 'CRO (No Nav)',
+                    views: 0,
+                    conversions: 0,
+                    adsActive: true
+                });
+            });
+            renderTenantAll();
+            window.showToast('Đã tạo thêm Landing Page mới.');
+        }
+
+        function inviteStaffModal() {
+            window.BestSellStore.update(st => {
+                st.staff.push({
+                    id: 'STF-' + (st.staff.length + 1),
+                    name: 'Nhân viên mới #' + st.staff.length,
+                    email: `staff${st.staff.length}@bestsell-preview.local`,
+                    role: 'store_manager',
+                    status: 'active'
+                });
+            });
+            renderTenantAll();
+            window.showToast('Đã thêm nhân sự mẫu với vai trò Store Manager.');
+        }
+
+        function savePayout() {
+            window.BestSellStore.update(st => {
+                st.merchantPayout.bankName = document.getElementById('payoutBank').value;
+                st.merchantPayout.accountNumber = document.getElementById('payoutAcc').value;
+                st.merchantPayout.accountHolder = document.getElementById('payoutHolder').value;
+            });
+            window.showToast('Đã lưu tài khoản nhận tiền riêng của cửa hàng.');
+        }
+
+        window.addEventListener('bestsell:rolechange', () => {
+            window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Tenant Admin Dashboard' });
+            renderTenantAll();
+        });
+
+        renderTenantAll();
+    </script>
+</body>
+</html>

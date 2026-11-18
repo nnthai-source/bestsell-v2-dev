@@ -1,0 +1,185 @@
+/* ==========================================================================
+   BESTSELL V2 - RESPONSIVE STYLESHEET
+   Supports Desktop (1440px), Tablet (768px), and Mobile (390px)
+   ========================================================================== */
+
+/* Standalone Studio Preview Mode */
+body.studio-preview-active #protoControllerBar {
+    display: none !important;
+}
+
+body.studio-preview-active #studioTopHeader {
+    display: none !important;
+}
+
+body.studio-preview-active #studioSidebar {
+    display: none !important;
+}
+
+body.studio-preview-active #studioCanvasArea {
+    padding: 0 !important;
+    background: var(--bg-canvas) !important;
+    height: 100vh !important;
+}
+
+body.studio-preview-active #studioCanvasPaper {
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.studio-standalone-bar {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2500;
+    background: rgba(9, 9, 11, 0.88);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 6px 14px;
+    border-radius: var(--radius-full);
+    display: none;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-lg);
+    font-size: 0.78rem;
+}
+
+body.studio-preview-active .studio-standalone-bar {
+    display: flex;
+}
+
+/* Studio Sidebar Backdrop for Mobile/Tablet Offcanvas Drawer */
+#studioSidebarBackdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 1040;
+    display: none;
+}
+
+#studioSidebarBackdrop.active {
+    display: block;
+}
+
+/* Category Filter Responsive Elements */
+#mobileBlockCatWrap {
+    display: none;
+}
+
+.block-cats-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   TABLET & MOBILE BREAKPOINTS (<= 992px)
+   ========================================================================== */
+@media (max-width: 992px) {
+    /* Screen 2: Studio Sidebar converts into an Offcanvas Drawer */
+    #studioSidebar {
+        position: fixed;
+        top: 0;
+        left: -320px;
+        width: 300px;
+        height: 100vh;
+        z-index: 1050;
+        box-shadow: var(--shadow-lg);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #studioSidebar.open {
+        transform: translateX(320px);
+    }
+
+    #studioCanvasArea {
+        padding: 12px;
+        width: 100%;
+    }
+
+    .studio-toggle-sidebar-btn {
+        display: inline-flex !important;
+    }
+
+    /* Template Cards Grid */
+    .tpl-grid {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        padding: 16px;
+        gap: 14px;
+    }
+}
+
+/* ==========================================================================
+   MOBILE BREAKPOINTS (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+    #protoControllerBar {
+        padding: 8px 12px;
+        flex-wrap: wrap;
+    }
+
+    .proto-nav-group {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        padding: 4px;
+        justify-content: flex-start;
+    }
+
+    .saas-header {
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    /* Section Blocks Screen: Hide dense pills, show native select */
+    .block-cats-nav {
+        display: none;
+    }
+
+    #mobileBlockCatWrap {
+        display: block;
+        margin-bottom: 14px;
+    }
+
+    /* Multi-Landing Page Screen: Responsive Table */
+    .lp-table-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Module Store: 1 column on mobile */
+    .module-store-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .props-drawer {
+        width: 100%;
+        right: -100%;
+    }
+
+    .modal-window {
+        max-width: 95%;
+        margin: 10px;
+    }
+}
+
+/* ==========================================================================
+   EXTRA SMALL MOBILE (<= 480px)
+   ========================================================================== */
+@media (max-width: 480px) {
+    .tpl-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .proto-btn {
+        padding: 4px 8px;
+        font-size: 0.72rem;
+    }
+}

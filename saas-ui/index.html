@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BestSell – All-in-One AI Website &amp; Commerce SaaS</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div id="publicHeaderHost"></div>
+
+    <!-- Focused SaaS Hero & AI Command Launchpad -->
+    <section class="page-header-band">
+        <div class="container">
+            <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:32px;align-items:center;" class="hero-split">
+                <div>
+                    <span class="eyebrow"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hero_eyebrow"></span></span>
+                    <h1 class="h1-display" data-i18n="hero_title" style="margin-bottom:16px;"></h1>
+                    <p class="lead-text" data-i18n="hero_desc" style="margin-bottom:22px;max-width:620px;"></p>
+
+                    <!-- Interactive AI Prompt Launchpad -->
+                    <div class="card" style="padding:16px;margin-bottom:20px;border-color:var(--border-strong);">
+                        <label class="field-label" data-i18n="hero_prompt_label"></label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <input type="text" id="homeAiPrompt" class="input" style="flex:1;min-width:220px;" placeholder="Ví dụ: Cửa hàng bán nông sản sạch đa biến thể + landing page bán sỉ...">
+                            <button type="button" class="btn btn-primary" onclick="launchAiBuilder()">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hero_prompt_btn"></span>
+                            </button>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="setQuickPrompt('Website thương mại điện tử bán mỹ phẩm, có biến thể dung tích và giỏ hàng')">Thương mại điện tử</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="setQuickPrompt('Website doanh nghiệp B2B logistics, trang giải pháp và form báo giá RFP')">Doanh nghiệp B2B</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="setQuickPrompt('Website bất động sản dự án căn hộ, tìm kiếm BĐS và tính toán vay')">Bất động sản</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="setQuickPrompt('Website công nghệ thông tin SaaS, bảng giá SLA và tài liệu API')">Công nghệ IT</button>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <a href="builder.html" class="btn btn-ink btn-lg"><i class="fa-solid fa-pen-ruler"></i> <span data-i18n="hero_cta_primary"></span></a>
+                        <a href="templates.html" class="btn btn-secondary btn-lg"><i class="fa-solid fa-window-restore"></i> <span data-i18n="hero_cta_secondary"></span></a>
+                        <span class="pill pill-proto"><i class="fa-solid fa-flask"></i> Prototype UI Đa Trang V2+</span>
+                    </div>
+                </div>
+
+                <!-- Structured SaaS Architecture Console Preview -->
+                <div class="card" style="padding:0;overflow:hidden;border-color:var(--border-strong);box-shadow:var(--shadow-md);">
+                    <div style="background:var(--bg-subtle);padding:10px 14px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                        <span class="mono" style="font-size:0.75rem;color:var(--text-secondary);">bestsell.vn / architecture-navigator</span>
+                        <span class="pill pill-live">Multi-page SaaS</span>
+                    </div>
+                    <div style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+                        <a href="builder.html" class="card-subtle" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div style="font-weight:700;font-size:0.88rem;"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--primary-accent);margin-right:6px;"></i> AI Website Builder &amp; Visual Studio</div>
+                                <div class="muted-text" style="font-size:0.76rem;">Tạo cấu trúc trang bằng AI, kéo/chỉnh khối, SEO &amp; dịch đa ngôn ngữ</div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
+                        </a>
+                        <a href="tenant-admin.html" class="card-subtle" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div style="font-weight:700;font-size:0.88rem;"><i class="fa-solid fa-store" style="color:#059669;margin-right:6px;"></i> Tenant Admin &amp; Commerce Hub</div>
+                                <div class="muted-text" style="font-size:0.76rem;">Website, Sản phẩm/Biến thể, Tồn kho, Đơn hàng, Nhân sự RBAC</div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
+                        </a>
+                        <a href="platform-admin.html" class="card-subtle" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div style="font-weight:700;font-size:0.88rem;"><i class="fa-solid fa-shield-halved" style="color:#09090b;margin-right:6px;"></i> Platform Admin Governance</div>
+                                <div class="muted-text" style="font-size:0.76rem;">Quản trị Tenant, Gói dịch vụ, AI Credits &amp; Chi phí vận hành AI</div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
+                        </a>
+                        <a href="billing.html" class="card-subtle" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+                            <div>
+                                <div style="font-weight:700;font-size:0.88rem;"><i class="fa-solid fa-coins" style="color:#d97706;margin-right:6px;"></i> Dual AI Credits &amp; Store Payout</div>
+                                <div class="muted-text" style="font-size:0.76rem;">Tách biệt Credits gói / Credits mua thêm &amp; Tiền về TK cửa hàng</div>
+                            </div>
+                            <i class="fa-solid fa-arrow-right" style="color:var(--text-muted);"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive AI Core Preview Band -->
+    <section class="page-section">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+                <div>
+                    <h2 class="h2-section">9 năng lực AI cốt lõi trong hệ sinh thái BestSell</h2>
+                    <p class="muted-text" style="margin-top:4px;">Bấm vào từng năng lực để xem cơ chế hoạt động, trạng thái thực tế và mở công cụ tương tác.</p>
+                </div>
+                <a href="platform.html" class="btn btn-secondary btn-sm">Mở AI Workbench đầy đủ <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+
+            <div class="grid-3" id="homeAiGrid"></div>
+        </div>
+    </section>
+
+    <!-- 5 Standalone Industry Demos Gateway -->
+    <section class="page-section" style="background:var(--bg-surface);border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color);">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+                <div>
+                    <span class="pill pill-proto" style="margin-bottom:8px;">5 trải nghiệm website độc lập</span>
+                    <h2 class="h2-section">5 website demo ngành nghề hoàn chỉnh</h2>
+                    <p class="muted-text" style="margin-top:4px;">Mỗi demo có hệ thống điều hướng nhiều trang, bảng màu thương hiệu riêng và luồng nghiệp vụ đặc thù ngành.</p>
+                </div>
+                <a href="templates.html" class="btn btn-secondary btn-sm">Xem toàn bộ kho mẫu <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+
+            <div class="grid-5" id="homeDemosGrid"></div>
+        </div>
+    </section>
+
+    <!-- Real Tenant & Transparent Implementation Classification -->
+    <section class="page-section">
+        <div class="container">
+            <div class="grid-2">
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <span class="pill pill-live"><i class="fa-solid fa-circle-check"></i> Dự án thực tế đã triển khai (V1)</span>
+                        <span class="mono muted-text" style="font-size:0.75rem;">tenants/thao-rita.php</span>
+                    </div>
+                    <h3 class="h3-card" style="margin-bottom:6px;">SDVICO – Giải pháp hàng hải &amp; thiết bị vệ tinh</h3>
+                    <p class="muted-text" style="margin-bottom:14px;">Website thực tế đã xây dựng trên hạ tầng BestSell V1 tại tên miền phụ <span class="mono">thao-rita.bestsell.vn</span>, trưng bày 5 dòng sản phẩm hàng hải và form tiếp nhận báo giá.</p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                        <span class="pill pill-neutral">Starlink Mini</span>
+                        <span class="pill pill-neutral">VIFISH.24</span>
+                        <span class="pill pill-neutral">SEA250</span>
+                        <span class="pill pill-neutral">SF300B</span>
+                        <span class="pill pill-neutral">Thuraya</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="showcase.html" class="btn btn-secondary btn-sm">Xem hồ sơ dự án &amp; nguyên tắc minh bạch <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                        <span class="pill pill-proto"><i class="fa-solid fa-list-check"></i> Minh bạch trạng thái hệ thống</span>
+                        <a href="platform.html#status-matrix" class="muted-text" style="font-size:0.78rem;text-decoration:underline;">Xem ma trận chi tiết</a>
+                    </div>
+                    <h3 class="h3-card" style="margin-bottom:10px;">Phân tách rõ Đã hoạt động / Nguyên mẫu / Chưa triển khai</h3>
+                    <div style="display:flex;flex-direction:column;gap:8px;font-size:0.84rem;">
+                        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg-subtle);border-radius:var(--radius-md);">
+                            <span>Multi-site V1, Auth SQLite, Lead CRM, Mobile API</span>
+                            <span class="pill pill-live">Đã hoạt động V1</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg-subtle);border-radius:var(--radius-md);">
+                            <span>AI Builder Studio, RBAC Switcher, Dual Credits, 5 Demos</span>
+                            <span class="pill pill-proto">Nguyên mẫu V2+</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--bg-subtle);border-radius:var(--radius-md);">
+                            <span>LLM API thật, PostgreSQL RLS, Cổng VietQR/Stripe thật</span>
+                            <span class="pill pill-plan">Chưa triển khai</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="publicFooterHost"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderPublicShell('home');
+
+        const AI_ITEMS = [
+            { icon: 'fa-wand-magic-sparkles', title: 'Tạo website bằng AI', status: 'proto', badge: 'Nguyên mẫu V2+ (V1 regex)', desc: 'Sinh sitemap đa trang, khối nội dung và cấu hình ngành hàng từ mô tả doanh nghiệp.', link: 'builder.html' },
+            { icon: 'fa-palette', title: 'Thiết kế giao diện AI', status: 'proto', badge: 'Nguyên mẫu V2+', desc: 'Đề xuất bảng màu, bố cục section và phong cách phù hợp từng ngành nghề.', link: 'builder.html' },
+            { icon: 'fa-pen-nib', title: 'AI viết nội dung & CRO', status: 'proto', badge: 'Nguyên mẫu V2+', desc: 'Soạn tiêu đề hero, mô tả sản phẩm và kịch bản landing page chuyển đổi cao.', link: 'platform.html' },
+            { icon: 'fa-magnifying-glass-chart', title: 'AI tối ưu SEO', status: 'proto', badge: 'Nguyên mẫu V2+', desc: 'Gợi ý thẻ Meta Title, Description, đường dẫn chuẩn SEO và kiểm tra mật độ từ khóa.', link: 'platform.html' },
+            { icon: 'fa-boxes-stacked', title: 'AI quản lý sản phẩm', status: 'proto', badge: 'Nguyên mẫu V2+', desc: 'Tạo ma trận biến thể SKU, gợi ý giá bán và tóm tắt thông số sản phẩm.', link: 'commerce.html' },
+            { icon: 'fa-image', title: 'AI phân loại hình ảnh', status: 'proto', badge: 'Nguyên mẫu V2+', desc: 'Nhận diện nhóm hàng, gắn nhãn danh mục và sinh văn bản mô tả ảnh (alt-text).', link: 'platform.html' },
+            { icon: 'fa-language', title: 'AI dịch đa ngôn ngữ', status: 'proto', badge: 'UI VI/EN hoạt động', desc: 'Chuyển ngữ VI ↔ EN và kiến trúc mở rộng sang Nhật, Hàn, Trung cho storefront.', link: 'platform.html' },
+            { icon: 'fa-headset', title: 'AI chăm sóc khách hàng', status: 'plan', badge: 'Mô phỏng + Đề xuất', desc: 'Trợ lý tư vấn theo danh mục sản phẩm và đẩy thông tin khách cần báo giá về CRM.', link: 'tenant-admin.html' },
+            { icon: 'fa-chart-line', title: 'AI phân tích kinh doanh', status: 'plan', badge: 'Mô phỏng + Đề xuất', desc: 'Cảnh báo SKU sắp hết tồn kho, phân tích tỷ lệ chuyển đổi landing page.', link: 'tenant-admin.html' }
+        ];
+
+        const DEMOS = [
+            { title: '1. Thương mại điện tử', brand: 'Mộc Vị Farm & Pantry', img: 'assets/images/tpl_01_green_harvest.jpg', href: 'demos/ecommerce/index.html', desc: 'Cửa hàng bán lẻ có chọn biến thể dung tích, giỏ hàng & checkout trực tiếp về TK shop.' },
+            { title: '2. Website doanh nghiệp', brand: 'Việt An Logistics', img: 'assets/images/tpl_06_vanguard_law.jpg', href: 'demos/corporate/index.html', desc: 'Cổng B2B 6 mục: Về chúng tôi, Giải pháp, Năng lực, Tin tức & Form báo giá RFP.' },
+            { title: '3. Landing page bán hàng', brand: 'AuraSleep Pillow CRO', img: 'assets/images/tpl_02_aurelia_spa.jpg', href: 'demos/landing-sales/index.html', desc: 'Trang chiến dịch tối ưu chuyển đổi với chọn combo, đồng hồ đếm ngược & đặt nhanh.' },
+            { title: '4. Website bất động sản', brand: 'The Horizon Riverside', img: 'assets/images/tpl_07_urban_move.jpg', href: 'demos/real-estate/index.html', desc: 'Tìm kiếm BĐS theo bộ lọc, xem mặt bằng căn hộ, tính khoản vay & đặt lịch xem.' },
+            { title: '5. Công nghệ thông tin', brand: 'NovaCloud Platform', img: 'assets/images/tpl_03_techflow_saas.jpg', href: 'demos/it-tech/index.html', desc: 'Website IT/SaaS với tài liệu API tương tác, gói SLA, changelog & đặt demo kỹ thuật.' }
+        ];
+
+        document.getElementById('homeAiGrid').innerHTML = AI_ITEMS.map(item => {
+            const pillClass = item.status === 'live' ? 'pill-live' : (item.status === 'proto' ? 'pill-proto' : 'pill-plan');
+            return `
+                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+                            <span style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--primary-subtle);color:var(--primary-accent);display:flex;align-items:center;justify-content:center;">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </span>
+                            <span class="pill ${pillClass}">${item.badge}</span>
+                        </div>
+                        <h3 class="h3-card" style="margin-bottom:6px;">${item.title}</h3>
+                        <p class="muted-text" style="font-size:0.83rem;">${item.desc}</p>
+                    </div>
+                    <a href="${item.link}" class="btn btn-secondary btn-sm" style="align-self:flex-start;">Trải nghiệm <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('homeDemosGrid').innerHTML = DEMOS.map(d => `
+            <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <img src="${d.img}" alt="${d.brand}" style="width:100%;height:140px;object-fit:cover;">
+                    <div style="padding:14px;">
+                        <div class="muted-text" style="font-size:0.72rem;font-weight:700;color:var(--primary-accent);margin-bottom:4px;">${d.title}</div>
+                        <h3 class="h3-card" style="font-size:0.95rem;margin-bottom:6px;">${d.brand}</h3>
+                        <p class="muted-text" style="font-size:0.78rem;">${d.desc}</p>
+                    </div>
+                </div>
+                <div style="padding:0 14px 14px;display:flex;gap:6px;">
+                    <a href="${d.href}" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở demo</a>
+                </div>
+            </div>
+        `).join('');
+
+        function setQuickPrompt(txt) {
+            document.getElementById('homeAiPrompt').value = txt;
+        }
+
+        function launchAiBuilder() {
+            const p = document.getElementById('homeAiPrompt').value.trim();
+            const q = p ? ('?prompt=' + encodeURIComponent(p)) : '';
+            window.location.href = 'builder.html' + q;
+        }
+    </script>
+    <style>
+        @media (max-width: 900px) {
+            .hero-split { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</body>
+</html>

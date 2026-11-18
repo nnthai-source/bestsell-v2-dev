@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập, Đăng ký &amp; Onboarding – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div id="publicHeaderHost"></div>
+
+    <section class="page-section-sm">
+        <div class="container" style="max-width:980px;">
+            <div class="grid-2" style="align-items:start;">
+                <!-- Auth Card -->
+                <div class="card" style="padding:26px;">
+                    <div class="tab-bar" style="margin-bottom:18px;">
+                        <button class="tab-btn active" id="authTabLogin" onclick="switchAuth('login')">Đăng nhập</button>
+                        <button class="tab-btn" id="authTabReg" onclick="switchAuth('register')">Đăng ký &amp; Onboarding</button>
+                        <button class="tab-btn" id="authTabReset" onclick="switchAuth('reset')">Khôi phục mật khẩu</button>
+                    </div>
+
+                    <!-- Login Panel -->
+                    <div id="panelLogin">
+                        <h1 class="h2-section" style="margin-bottom:6px;">Đăng nhập vào BestSell Workspace</h1>
+                        <p class="muted-text" style="margin-bottom:16px;">Chọn nhanh vai trò để xem trước giao diện phân quyền thực tế hoặc nhập tài khoản thử nghiệm.</p>
+                        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
+                            <div>
+                                <label class="field-label">Email đăng nhập</label>
+                                <input type="email" id="loginEmail" class="input" value="owner.demo@bestsell-preview.local">
+                            </div>
+                            <div>
+                                <label class="field-label">Mật khẩu</label>
+                                <input type="password" id="loginPass" class="input" value="••••••••">
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="demoLogin('tenant_owner', 'tenant-admin.html')">
+                                <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập vào Tenant Admin
+                            </button>
+                        </div>
+
+                        <div style="border-top:1px solid var(--border-color);padding-top:14px;">
+                            <div class="field-label">Đăng nhập nhanh theo vai trò (Role Preview):</div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <button type="button" class="btn btn-ink btn-sm" onclick="demoLogin('platform_admin', 'platform-admin.html')">Platform Admin</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="demoLogin('tenant_owner', 'tenant-admin.html')">Tenant Owner</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="demoLogin('store_manager', 'commerce.html')">Store Manager</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="demoLogin('content_editor', 'builder.html')">Content Editor</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Register & 3-Step Onboarding Panel -->
+                    <div id="panelRegister" style="display:none;">
+                        <h2 class="h2-section" style="margin-bottom:6px;">Khởi tạo Tổ chức &amp; Website mới</h2>
+                        <p class="muted-text" style="margin-bottom:14px;">Thiết lập tài khoản, địa chỉ phụ <span class="mono">*.bestsell.vn</span> và chọn ngành hàng để AI dựng trang ban đầu.</p>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label class="field-label">Họ và tên / Tên doanh nghiệp *</label>
+                                <input type="text" id="regName" class="input" placeholder="Ví dụ: Công ty TNHH Mộc Vị">
+                            </div>
+                            <div>
+                                <label class="field-label">Subdomain khởi tạo tự động *</label>
+                                <div style="display:flex;align-items:center;border:1px solid var(--border-color);border-radius:var(--radius-md);overflow:hidden;">
+                                    <input type="text" id="regSlug" class="input" style="border:none;box-shadow:none;" placeholder="mocvi-shop" oninput="previewSlug()">
+                                    <span class="mono" style="background:var(--bg-subtle);padding:9px 12px;font-size:0.8rem;border-left:1px solid var(--border-color);">.bestsell.vn</span>
+                                </div>
+                                <div class="muted-text" id="slugCheckMsg" style="font-size:0.76rem;margin-top:4px;">Nhập tên ngắn gọn không dấu (chỉ a-z, 0-9, gạch ngang).</div>
+                            </div>
+                            <div>
+                                <label class="field-label">Ngành nghề website ban đầu</label>
+                                <select id="regIndustry" class="select">
+                                    <option value="ecommerce">1. Thương mại điện tử</option>
+                                    <option value="corporate">2. Website doanh nghiệp</option>
+                                    <option value="landing">3. Landing page bán hàng</option>
+                                    <option value="realestate">4. Bất động sản</option>
+                                    <option value="tech">5. Công nghệ thông tin</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="completeOnboarding()">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo Workspace &amp; Mở AI Builder
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Reset Password Panel -->
+                    <div id="panelReset" style="display:none;">
+                        <h2 class="h2-section" style="margin-bottom:6px;">Khôi phục truy cập tài khoản</h2>
+                        <p class="muted-text" style="margin-bottom:14px;">Mô phỏng quy trình gửi liên kết đặt lại mật khẩu và xác thực 2 lớp (2FA).</p>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label class="field-label">Email đã đăng ký</label>
+                                <input type="email" id="resetEmail" class="input" placeholder="email@domain.vn">
+                            </div>
+                            <button type="button" class="btn btn-secondary" onclick="window.showToast('Đã mô phỏng gửi email khôi phục mật khẩu.')">Gửi liên kết khôi phục (Mô phỏng)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Info Column -->
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div class="card">
+                        <span class="pill pill-live" style="margin-bottom:8px;">Tách biệt quyền truy cập</span>
+                        <h3 class="h3-card" style="margin-bottom:8px;">Một tài khoản – Đa tổ chức &amp; Đa vai trò</h3>
+                        <p class="muted-text" style="font-size:0.84rem;margin-bottom:12px;">Kiến trúc RBAC (`BS-V2-ARCH-05`) tách bạch hoàn toàn giữa quản trị viên nền tảng BestSell và chủ cửa hàng/nhân sự của từng Tenant.</p>
+                        <ul style="padding-left:18px;font-size:0.82rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
+                            <li><strong>Platform Admin:</strong> Duyệt mẫu, kiểm soát AI Credits &amp; chi phí AI, quản lý gói thuê bao toàn sàn.</li>
+                            <li><strong>Tenant Owner / Admin:</strong> Sở hữu website, sản phẩm, nhân sự và tài khoản thanh toán riêng.</li>
+                            <li><strong>Nhân viên (Manager / Editor / Ads):</strong> Chỉ thấy đúng phân hệ được phân quyền.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-subtle">
+                        <div style="font-weight:700;font-size:0.86rem;margin-bottom:6px;">Tài khoản quản trị &amp; hồ sơ cá nhân</div>
+                        <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">Sau khi đăng nhập, bạn có thể quản lý hồ sơ, phiên đăng nhập Mobile App (`api/v1`) và ngôn ngữ giao diện tại trang Account.</p>
+                        <a href="account.html" class="btn btn-secondary btn-sm">Đi tới Quản lý tài khoản <i class="fa-solid fa-arrow-right"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="publicFooterHost"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderPublicShell('auth');
+
+        function switchAuth(tab) {
+            document.getElementById('authTabLogin').classList.toggle('active', tab === 'login');
+            document.getElementById('authTabReg').classList.toggle('active', tab === 'register');
+            document.getElementById('authTabReset').classList.toggle('active', tab === 'reset');
+            document.getElementById('panelLogin').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('panelRegister').style.display = tab === 'register' ? 'block' : 'none';
+            document.getElementById('panelReset').style.display = tab === 'reset' ? 'block' : 'none';
+        }
+
+        function demoLogin(role, dest) {
+            window.BestSellStore.setRole(role);
+            window.showToast('Đang chuyển hướng theo vai trò: ' + role);
+            setTimeout(() => { window.location.href = dest; }, 350);
+        }
+
+        function previewSlug() {
+            const raw = document.getElementById('regSlug').value.toLowerCase().replace(/[^a-z0-9-]/g, '');
+            document.getElementById('regSlug').value = raw;
+            const msg = document.getElementById('slugCheckMsg');
+            const reserved = ['admin', 'api', 'www', 'master-admin', 'store-admin'];
+            if (!raw) {
+                msg.textContent = 'Nhập tên ngắn gọn không dấu (chỉ a-z, 0-9, gạch ngang).';
+                msg.style.color = 'var(--text-muted)';
+            } else if (reserved.includes(raw)) {
+                msg.textContent = `Subdomain "${raw}.bestsell.vn" thuộc danh sách bảo lưu hệ thống.`;
+                msg.style.color = '#b91c1c';
+            } else {
+                msg.textContent = `Khả dụng (Mô phỏng): https://${raw}.bestsell.vn`;
+                msg.style.color = '#047857';
+            }
+        }
+
+        function completeOnboarding() {
+            const name = document.getElementById('regName').value.trim();
+            const slug = document.getElementById('regSlug').value.trim();
+            const ind = document.getElementById('regIndustry').value;
+            if (!name || !slug) return window.showToast('Vui lòng nhập tên doanh nghiệp và subdomain.', 'warn');
+
+            window.BestSellStore.setRole('tenant_owner');
+            window.BestSellStore.update(st => {
+                st.user.orgName = name;
+                st.stores.unshift({
+                    id: 'site-' + Date.now(),
+                    name: name,
+                    slug: slug,
+                    customDomain: 'Chưa gắn tên miền riêng',
+                    sslStatus: 'subdomain',
+                    published: false,
+                    type: ind,
+                    views: 0,
+                    demoHref: 'builder.html'
+                });
+            });
+            window.location.href = 'builder.html?prompt=' + encodeURIComponent(name + ' (' + ind + ')');
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('plan')) switchAuth('register');
+    </script>
+</body>
+</html>

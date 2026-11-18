@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraSleep Ergonomic Pillow – Landing Page Bán Hàng (Demo Độc Lập)</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #111827;
+            --accent: #059669;
+            --accent-hover: #047857;
+            --surface: #ffffff;
+            --subtle: #f3f4f6;
+            --ink: #111827;
+            --muted: #4b5563;
+            --border: #e5e7eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #fff; color: var(--ink); line-height: 1.55; padding-bottom: 64px; }
+        a { text-decoration: none; color: inherit; }
+        button, input, select { font-family: inherit; }
+        .container { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+
+        .demo-banner {
+            background: #09090b; color: #e4e4e7; padding: 8px 20px; font-size: 0.78rem;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .demo-banner a { color: #60a5fa; font-weight: 600; }
+
+        .cro-bar {
+            background: var(--bg-dark); color: #fff; padding: 12px 0; position: sticky; top: 0; z-index: 40;
+        }
+        .btn-cro {
+            background: var(--accent); color: #fff; border: none; padding: 11px 20px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+        }
+        .btn-cro:hover { background: var(--accent-hover); }
+
+        .pkg-card {
+            border: 2px solid var(--border); border-radius: 14px; padding: 18px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+        }
+        .pkg-card.active { border-color: var(--accent); background: #ecfdf5; }
+
+        .sticky-mobile-cta {
+            position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border);
+            padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 50; box-shadow: 0 -4px 12px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">
+        <span><strong>Demo 3 / 5: Website Landing Page Bán Hàng (CRO)</strong> • Bố cục tập trung chuyển đổi không menu rời trang</span>
+        <div style="display:flex;gap:14px;">
+            <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
+            <a href="../../builder.html?prompt=Landing%20page%20b%C3%A1n%20h%C3%A0ng%20chuy%E1%BB%83n%20%C4%91%E1%BB%95i%20cao%20ch%E1%BB%8Dn%20combo">Dùng mẫu này trong AI Builder</a>
+        </div>
+    </div>
+
+    <header class="cro-bar">
+        <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="font-weight:800;font-size:1.05rem;">AuraSleep <span style="font-weight:500;color:#9ca3af;font-size:0.82rem;">• Chiến dịch Ra mắt</span></div>
+            <div style="display:flex;align-items:center;gap:12px;font-size:0.84rem;">
+                <span>Ưu đãi kết thúc sau: <strong id="croCountdown" style="color:#34d399;font-family:monospace;">02:45:19</strong></span>
+                <a href="#order-form" class="btn-cro" style="padding:7px 14px;font-size:0.82rem;">Đặt mua ngay</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Offer -->
+    <section style="background:linear-gradient(180deg, #111827 0%, #1f2937 100%);color:#fff;padding:48px 0;">
+        <div class="container" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;align-items:center;" class="cro-hero">
+            <div>
+                <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(5,150,105,0.25);color:#6ee7b7;font-size:0.78rem;font-weight:700;margin-bottom:12px;">Thiết kế Công thái học 2 vùng nâng đỡ cổ</span>
+                <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem);font-weight:800;line-height:1.18;margin-bottom:14px;">Giấc ngủ sâu hơn với gối Memory Foam mật độ cao AuraSleep</h1>
+                <p style="color:#d1d5db;margin-bottom:18px;">Cấu trúc 3 độ cao phù hợp người nằm ngửa và nằm nghiêng. Vỏ bọc Tencel thoáng khí có thể tháo rời giặt máy.</p>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+                    <a href="#order-form" class="btn-cro">Chọn gói Combo ưu đãi ↓</a>
+                    <span style="font-size:0.84rem;color:#d1d5db;"><i class="fa-solid fa-truck-fast"></i> Miễn phí vận chuyển cho Combo Đôi</span>
+                </div>
+            </div>
+            <img src="../../assets/images/tpl_02_aurelia_spa.jpg" alt="AuraSleep" style="border-radius:14px;width:100%;height:300px;object-fit:cover;">
+        </div>
+    </section>
+
+    <!-- Interactive Material Tabs -->
+    <section style="padding:44px 0;background:var(--subtle);">
+        <div class="container">
+            <h2 style="font-size:1.45rem;font-weight:800;margin-bottom:14px;">So sánh cấu tạo kỹ thuật</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                <button type="button" class="btn-cro" onclick="showSpec('core', this)">1. Lõi Memory Foam 50D</button>
+                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" onclick="showSpec('cover', this)">2. Vỏ Tencel Làm Mát</button>
+                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" onclick="showSpec('ergo', this)">3. Đường cong Cổ Vai Gáy</button>
+            </div>
+            <div id="specBox" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;font-size:0.92rem;color:var(--muted);">
+                <strong>Lõi Memory Foam mật độ 50D:</strong> Độ đàn hồi chậm 3–5 giây giúp phân tán áp lực đều tại vùng đốt sống cổ mà không bị xẹp lún sau thời gian dài sử dụng.
+            </div>
+        </div>
+    </section>
+
+    <!-- Combo Package Selector + Instant Order Form -->
+    <section id="order-form" style="padding:48px 0;">
+        <div class="container">
+            <h2 style="font-size:1.55rem;font-weight:800;margin-bottom:6px;">Chọn gói Combo &amp; Đặt hàng trực tiếp</h2>
+            <p style="color:var(--muted);margin-bottom:20px;">Đơn hàng từ Landing Page này được gửi trực tiếp về CRM và thanh toán thẳng về tài khoản riêng của cửa hàng.</p>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;" class="cro-order-grid">
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="pkg-card active" onclick="selectPkg(0, this)">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>Gói 1: 01 Gối AuraSleep Tiêu chuẩn</strong>
+                            <strong style="color:var(--accent);">690.000₫</strong>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Phù hợp dùng thử cá nhân • Tặng 01 vỏ gối dự phòng.</div>
+                    </div>
+                    <div class="pkg-card" onclick="selectPkg(1, this)">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>Gói 2: Combo Đôi (02 Gối) — Tiết kiệm hơn</strong>
+                            <strong style="color:var(--accent);">1.250.000₫</strong>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Miễn phí vận chuyển toàn quốc • Kèm túi bảo quản.</div>
+                    </div>
+                    <div class="pkg-card" onclick="selectPkg(2, this)">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>Gói 3: Combo Gia Đình (04 Gối)</strong>
+                            <strong style="color:var(--accent);">2.360.000₫</strong>
+                        </div>
+                        <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Ưu đãi tối đa cho cả gia đình • Miễn phí vận chuyển.</div>
+                    </div>
+                </div>
+
+                <div style="background:var(--subtle);border:1px solid var(--border);border-radius:14px;padding:24px;">
+                    <h3 style="margin-bottom:12px;">Thông tin nhận hàng</h3>
+                    <div style="background:#fff;border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.85rem;">
+                        Đang chọn: <strong id="selectedPkgName">Gói 1: 01 Gối AuraSleep Tiêu chuẩn</strong> (<strong id="selectedPkgPrice" style="color:var(--accent);">690.000₫</strong>)
+                    </div>
+                    <input type="text" id="croName" placeholder="Họ và tên người nhận *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
+                    <input type="text" id="croPhone" placeholder="Số điện thoại *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
+                    <input type="text" id="croAddr" placeholder="Địa chỉ giao hàng *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff;">
+                    <button type="button" class="btn-cro" style="width:100%;" onclick="placeCroOrder()">Hoàn tất đặt hàng (Mô phỏng)</button>
+                    <div id="croOrderResult" style="display:none;margin-top:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px;border-radius:8px;font-size:0.84rem;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section style="padding:36px 0;background:var(--subtle);">
+        <div class="container">
+            <h2 style="font-size:1.35rem;font-weight:800;margin-bottom:14px;">Câu hỏi thường gặp</h2>
+            <details open style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:8px;">
+                <summary style="font-weight:700;cursor:pointer;">Gối có giặt được vỏ ngoài không?</summary>
+                <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Vỏ Tencel có khóa kéo để tháo rời giặt nhẹ; phần lõi Foam chỉ cần phơi nơi thoáng gió, không giặt máy.</p>
+            </details>
+            <details style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px;">
+                <summary style="font-weight:700;cursor:pointer;">Thanh toán đơn hàng chuyển về đâu?</summary>
+                <p style="color:var(--muted);font-size:0.86rem;margin-top:6px;">Khách thanh toán COD hoặc chuyển khoản VietQR trực tiếp vào tài khoản ngân hàng riêng của cửa hàng phân phối.</p>
+            </details>
+        </div>
+    </section>
+
+    <div class="sticky-mobile-cta">
+        <div style="font-size:0.86rem;">Gói chọn: <strong id="stickyPrice" style="color:var(--accent);">690.000₫</strong></div>
+        <a href="#order-form" class="btn-cro" style="padding:8px 16px;">Đặt hàng ngay</a>
+    </div>
+
+    <script>
+        const PKGS = [
+            { name: 'Gói 1: 01 Gối AuraSleep Tiêu chuẩn', price: '690.000₫' },
+            { name: 'Gói 2: Combo Đôi (02 Gối)', price: '1.250.000₫' },
+            { name: 'Gói 3: Combo Gia Đình (04 Gối)', price: '2.360.000₫' }
+        ];
+
+        function selectPkg(idx, el) {
+            document.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('selectedPkgName').textContent = PKGS[idx].name;
+            document.getElementById('selectedPkgPrice').textContent = PKGS[idx].price;
+            document.getElementById('stickyPrice').textContent = PKGS[idx].price;
+        }
+
+        function showSpec(k, btn) {
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.style.background = '#fff'; b.style.color = 'var(--ink)'; b.style.border = '1px solid var(--border)';
+            });
+            btn.style.background = 'var(--accent)'; btn.style.color = '#fff'; btn.style.border = 'none';
+            const map = {
+                core: '<strong>Lõi Memory Foam mật độ 50D:</strong> Độ đàn hồi chậm 3–5 giây giúp phân tán áp lực đều tại vùng đốt sống cổ mà không bị xẹp lún.',
+                cover: '<strong>Vỏ sợi Tencel tự nhiên:</strong> Bề mặt mềm mịn, thấm hút ẩm tốt và tháo rời dễ dàng bằng khóa kéo ẩn.',
+                ergo: '<strong>Thiết kế 2 độ cao (9cm &amp; 11cm):</strong> Xoay chiều gối để phù hợp người có thói quen nằm ngửa hoặc nằm nghiêng.'
+            };
+            document.getElementById('specBox').innerHTML = map[k];
+        }
+
+        function placeCroOrder() {
+            const name = document.getElementById('croName').value.trim();
+            const phone = document.getElementById('croPhone').value.trim();
+            if (!name || !phone) return alert('Vui lòng nhập họ tên và số điện thoại.');
+            const box = document.getElementById('croOrderResult');
+            box.style.display = 'block';
+            box.textContent = `Đã tiếp nhận đơn mô phỏng cho ${name} (${document.getElementById('selectedPkgName').textContent} - ${document.getElementById('selectedPkgPrice').textContent}).`;
+        }
+
+        let secLeft = 9919;
+        setInterval(() => {
+            if (secLeft > 0) secLeft--;
+            const h = String(Math.floor(secLeft / 3600)).padStart(2, '0');
+            const m = String(Math.floor((secLeft % 3600) / 60)).padStart(2, '0');
+            const s = String(secLeft % 60).padStart(2, '0');
+            document.getElementById('croCountdown').textContent = `${h}:${m}:${s}`;
+        }, 1000);
+    </script>
+    <style>
+        @media (max-width: 780px) {
+            .cro-order-grid, section > .container > div[style*="grid-template-columns:1.1fr"] { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</body>
+</html>
