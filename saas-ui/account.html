@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Tài khoản, Ngôn ngữ &amp; Bảo mật – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+
+            <main class="ws-content">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <h1 class="h1-page">Tài khoản cá nhân, Ngôn ngữ &amp; Bảo mật</h1>
+                        <p class="muted-text">Quản lý thông tin hồ sơ, tùy chọn đa ngôn ngữ UI, phiên đăng nhập Mobile App (`api/v1`) và thiết lập tổ chức.</p>
+                    </div>
+                    <span class="pill pill-proto">Prototype State + LocalStorage</span>
+                </div>
+
+                <div class="grid-2">
+                    <!-- Profile Settings -->
+                    <div class="card">
+                        <h2 class="h3-card" style="margin-bottom:14px;">Thông tin hồ sơ tài khoản</h2>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label class="field-label">Tên hiển thị</label>
+                                <input type="text" id="accName" class="input">
+                            </div>
+                            <div>
+                                <label class="field-label">Email tài khoản</label>
+                                <input type="email" id="accEmail" class="input" disabled>
+                            </div>
+                            <div>
+                                <label class="field-label">Tên tổ chức (Tenant Organization)</label>
+                                <input type="text" id="accOrg" class="input">
+                            </div>
+                            <div>
+                                <label class="field-label">Số điện thoại liên hệ</label>
+                                <input type="text" id="accPhone" class="input">
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" style="align-self:flex-start;" onclick="saveProfile()">
+                                <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi hồ sơ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Language & Security -->
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="card">
+                            <h2 class="h3-card" style="margin-bottom:10px;">Cấu hình Đa ngôn ngữ Nền tảng (i18n)</h2>
+                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Hỗ trợ chuyển đổi tức thì Tiếng Việt / English và sẵn sàng cấu trúc mở rộng cho các ngôn ngữ khác.</p>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="BestSellI18n.setLang('vi');renderLocaleTable();">Tiếng Việt (Active)</button>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="BestSellI18n.setLang('en');renderLocaleTable();">English (Active)</button>
+                            </div>
+                            <div id="localeList" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                        </div>
+
+                        <div class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <h2 class="h3-card">Bảo mật 2 lớp (2FA) &amp; Mobile App Tokens</h2>
+                                <label class="ios-switch">
+                                    <input type="checkbox" id="twoFactorToggle" onchange="toggle2FA(this.checked)">
+                                    <span class="ios-slider"></span>
+                                </label>
+                            </div>
+                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Kiến trúc kết nối ứng dụng di động Bestsell Merchant (Flutter `api/v1/auth/login.php` &amp; `devices/register.php`).</p>
+                            <div class="card-subtle" style="padding:12px;font-size:0.8rem;">
+                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                                    <strong>Web Session (Trình duyệt hiện tại)</strong>
+                                    <span class="pill pill-live">Active</span>
+                                </div>
+                                <div class="muted-text">Mobile App Bearer Token (`api/v1` V1): Hỗ trợ Push Notification đơn hàng mới.</div>
+                            </div>
+                            <div style="margin-top:12px;display:flex;gap:8px;">
+                                <button type="button" class="btn btn-danger-outline btn-xs" onclick="resetSandbox()">Khôi phục dữ liệu Sandbox mặc định</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
+
+        function hydrateAccount() {
+            const st = window.BestSellStore.get();
+            document.getElementById('accName').value = st.user.name;
+            document.getElementById('accEmail').value = st.user.email;
+            document.getElementById('accOrg').value = st.user.orgName;
+            document.getElementById('accPhone').value = st.user.phone;
+            document.getElementById('twoFactorToggle').checked = !!st.user.twoFactorEnabled;
+        }
+
+        function renderLocaleTable() {
+            const cur = window.BestSellI18n.getLang();
+            document.getElementById('localeList').innerHTML = window.BestSellI18n.supportedLocales.map(l => `
+                <span class="pill ${l.status === 'active' ? (cur === l.code ? 'pill-proto' : 'pill-live') : 'pill-plan'}">
+                    ${l.label} (${l.status === 'active' ? (cur === l.code ? 'Đang chọn' : 'Sẵn sàng') : 'Mở rộng'})
+                </span>
+            `).join('');
+        }
+
+        function saveProfile() {
+            window.BestSellStore.update(st => {
+                st.user.name = document.getElementById('accName').value.trim() || st.user.name;
+                st.user.orgName = document.getElementById('accOrg').value.trim() || st.user.orgName;
+                st.user.phone = document.getElementById('accPhone').value.trim() || st.user.phone;
+            });
+            window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
+            window.showToast('Đã lưu thông tin hồ sơ tài khoản.');
+        }
+
+        function toggle2FA(val) {
+            window.BestSellStore.update(st => { st.user.twoFactorEnabled = val; });
+            window.showToast(val ? 'Đã bật xác thực 2 lớp (Mô phỏng).' : 'Đã tắt xác thực 2 lớp (Mô phỏng).');
+        }
+
+        function resetSandbox() {
+            window.BestSellStore.reset();
+            hydrateAccount();
+            window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
+            window.showToast('Đã khôi phục toàn bộ dữ liệu Sandbox về mặc định.');
+        }
+
+        hydrateAccount();
+        renderLocaleTable();
+    </script>
+</body>
+</html>

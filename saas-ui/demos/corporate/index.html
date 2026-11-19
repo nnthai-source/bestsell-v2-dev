@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Việt An Logistics &amp; Supply Chain – Website Doanh nghiệp (Demo Độc Lập)</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --navy: #0f172a;
+            --slate: #334155;
+            --gold: #b45309;
+            --gold-bg: #fffbeb;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--navy); line-height: 1.6; }
+        a { text-decoration: none; color: inherit; }
+        button, input, select, textarea { font-family: inherit; }
+
+        .demo-banner {
+            background: #09090b; color: #e4e4e7; padding: 8px 20px; font-size: 0.78rem;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .demo-banner a { color: #60a5fa; font-weight: 600; }
+        .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+        .corp-header { background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 40; }
+        .header-inner { height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .corp-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+        .corp-nav button {
+            border: none; background: transparent; color: #cbd5e1; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+        }
+        .corp-nav button.active, .corp-nav button:hover { background: #1e293b; color: #fff; }
+        .btn-gold { background: var(--gold); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
+
+        .view { display: none; padding: 40px 0 60px; }
+        .view.active { display: block; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+
+        @media (max-width: 860px) {
+            .grid-3, .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">
+        <span><strong>Demo 2 / 5: Website Doanh nghiệp B2B</strong> • Giao diện tập đoàn điều hướng 6 trang &amp; quy trình báo giá RFP</span>
+        <div style="display:flex;gap:14px;">
+            <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
+            <a href="../../builder.html?prompt=Website%20doanh%20nghi%E1%BB%87p%20B2B%20logistics">Dùng mẫu này trong AI Builder</a>
+        </div>
+    </div>
+
+    <header class="corp-header">
+        <div class="container header-inner">
+            <a href="#" onclick="goCorp('home');return false;" style="font-weight:800;font-size:1.15rem;display:flex;align-items:center;gap:10px;">
+                <span style="width:30px;height:30px;background:var(--gold);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-ship"></i></span>
+                Việt An Logistics
+            </a>
+            <nav class="corp-nav">
+                <button class="active" data-v="home" onclick="goCorp('home')">Trang chủ</button>
+                <button data-v="about" onclick="goCorp('about')">Về doanh nghiệp</button>
+                <button data-v="services" onclick="goCorp('services')">Giải pháp &amp; Dịch vụ</button>
+                <button data-v="projects" onclick="goCorp('projects')">Năng lực &amp; Lĩnh vực</button>
+                <button data-v="news" onclick="goCorp('news')">Tin tức</button>
+                <button data-v="rfp" onclick="goCorp('rfp')">Liên hệ &amp; RFP</button>
+            </nav>
+            <button class="btn-gold" onclick="goCorp('rfp')">Yêu cầu báo giá</button>
+        </div>
+    </header>
+
+    <!-- HOME -->
+    <section class="view active" id="corp-home">
+        <div class="container">
+            <div class="card" style="background:linear-gradient(120deg, #0f172a 0%, #1e293b 100%);color:#fff;padding:42px;margin-bottom:28px;">
+                <div class="grid-2" style="align-items:center;">
+                    <div>
+                        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(180,83,9,0.25);color:#fbbf24;font-size:0.78rem;font-weight:700;margin-bottom:12px;">B2B Supply Chain &amp; Cross-border Freight</span>
+                        <h1 style="font-size:clamp(1.8rem,3vw,2.5rem);font-weight:800;line-height:1.2;margin-bottom:14px;">Giải pháp vận tải đa phương thức và kho vận doanh nghiệp</h1>
+                        <p style="color:#cbd5e1;margin-bottom:20px;">Kết nối cảng biển trọng điểm, thủ tục thông quan điện tử và quản trị tồn kho B2B minh bạch theo từng hợp đồng SLA.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button class="btn-gold" onclick="goCorp('services')">Xem danh mục giải pháp</button>
+                            <button onclick="goCorp('rfp')" style="background:transparent;color:#fff;border:1px solid #475569;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Gửi hồ sơ mời thầu (RFP)</button>
+                        </div>
+                    </div>
+                    <img src="../../assets/images/tpl_06_vanguard_law.jpg" alt="Corporate" style="border-radius:10px;width:100%;height:280px;object-fit:cover;">
+                </div>
+            </div>
+
+            <h2 style="font-size:1.35rem;font-weight:800;margin-bottom:14px;">4 trụ cột dịch vụ B2B</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-anchor" style="color:var(--gold);margin-right:8px;"></i> Vận tải đường biển &amp; container</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;">Tuyến FCL/LCL nội địa Bắc – Trung – Nam và kết nối cảng quốc tế Cát Lái, Cái Mép, Hải Phòng.</p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-warehouse" style="color:var(--gold);margin-right:8px;"></i> Kho ngoại quan &amp; Kho lạnh</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;">Quản lý xuất nhập theo lô, kiểm soát nhiệt độ cho thực phẩm và dược phẩm.</p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-file-signature" style="color:var(--gold);margin-right:8px;"></i> Khai báo hải quan &amp; C/O</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;">Tư vấn mã HS, kiểm tra chuyên ngành và xử lý chứng từ xuất nhập khẩu trọn gói.</p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-diagram-project" style="color:var(--gold);margin-right:8px;"></i> Điều phối giao nhận chặng cuối</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;">Phân bổ tuyến xe tải chuyên dụng từ kho trung tâm tới hệ thống phân phối tỉnh.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="view" id="corp-about">
+        <div class="container">
+            <div class="card">
+                <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:10px;">Giới thiệu doanh nghiệp (Trang mẫu Về chúng tôi)</h1>
+                <p style="color:var(--slate);margin-bottom:16px;">Trình bày cấu trúc hồ sơ năng lực, ban điều hành, triết lý vận hành và mạng lưới văn phòng — cho phép chuyển đổi chi nhánh ngay bên dưới.</p>
+                <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+                    <button class="btn-gold" onclick="showOffice('hcm')">Trụ sở TP.HCM</button>
+                    <button class="btn-gold" style="background:#334155;" onclick="showOffice('hp')">Chi nhánh Hải Phòng</button>
+                    <button class="btn-gold" style="background:#334155;" onclick="showOffice('dn')">Trung tâm Đà Nẵng</button>
+                </div>
+                <div id="officeBox" style="background:var(--bg);border:1px solid var(--border);padding:16px;border-radius:8px;font-size:0.9rem;">
+                    <strong>Trụ sở TP.HCM (Mẫu):</strong> Khu vực kết nối cảng Cát Lái &amp; KCN Tân Thuận • Bộ phận vận hành FCL, Kho lạnh và Tư vấn RFP doanh nghiệp.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="view" id="corp-services">
+        <div class="container">
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:16px;">Giải pháp theo ngành hàng sản xuất &amp; phân phối</h1>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+                <button class="btn-gold" onclick="selectSvc('cold')">Chuỗi lạnh Thực phẩm</button>
+                <button class="btn-gold" style="background:#334155;" onclick="selectSvc('ind')">Thiết bị Công nghiệp</button>
+                <button class="btn-gold" style="background:#334155;" onclick="selectSvc('ecom')">Fulfillment TMĐT</button>
+            </div>
+            <div class="card" id="svcDetailBox">
+                <h2 style="margin-bottom:8px;">Chuỗi cung ứng lạnh (Cold-Chain Logistics)</h2>
+                <p style="color:var(--slate);">Duy trì nhiệt độ ổn định từ kho bảo quản tới xe tải đông lạnh, theo dõi nhật ký nhiệt độ theo từng chuyến hàng mẫu.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROJECTS / CAPABILITY -->
+    <section class="view" id="corp-projects">
+        <div class="container">
+            <div class="card">
+                <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:8px;">Khu vực Năng lực &amp; Dự án đã thực hiện</h1>
+                <p style="color:var(--slate);margin-bottom:14px;">Tuân thủ nguyên tắc minh bạch: không tự tạo tên khách hàng hoặc số liệu hợp đồng giả; các ô hồ sơ dưới đây là cấu trúc sẵn sàng nhập dữ liệu thật của doanh nghiệp.</p>
+                <div class="grid-3">
+                    <div style="border:1px dashed var(--border);padding:16px;border-radius:8px;">
+                        <strong>Slot Dự án Vận tải Biển</strong>
+                        <p style="font-size:0.84rem;color:var(--slate);margin-top:6px;">Dành cho doanh nghiệp điền tuyến vận chuyển và thời gian thực hiện đã nghiệm thu.</p>
+                    </div>
+                    <div style="border:1px dashed var(--border);padding:16px;border-radius:8px;">
+                        <strong>Slot Dự án Kho Vận</strong>
+                        <p style="font-size:0.84rem;color:var(--slate);margin-top:6px;">Dành cho thông số diện tích kho và quy trình SLA thực tế được khách hàng cho phép công bố.</p>
+                    </div>
+                    <div style="border:1px dashed var(--border);padding:16px;border-radius:8px;">
+                        <strong>Slot Hồ sơ Năng lực (PDF)</strong>
+                        <p style="font-size:0.84rem;color:var(--slate);margin-top:6px;">Liên kết tải brochure năng lực doanh nghiệp chuẩn B2B.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- NEWS -->
+    <section class="view" id="corp-news">
+        <div class="container">
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:16px;">Bản tin Chuyên ngành &amp; Hải quan (Blog SEO)</h1>
+            <div class="grid-2">
+                <div class="card">
+                    <span style="font-size:0.75rem;color:var(--gold);font-weight:700;">HẢI QUAN &amp; PHÁP LÝ</span>
+                    <h3 style="margin:6px 0;">Hướng dẫn chuẩn bị bộ chứng từ xuất khẩu hàng nông sản chế biến</h3>
+                    <p style="font-size:0.86rem;color:var(--slate);">Bài viết mẫu trình bày bố cục tin tức B2B chuẩn thẻ Meta &amp; cấu trúc mục lục SEO.</p>
+                </div>
+                <div class="card">
+                    <span style="font-size:0.75rem;color:var(--gold);font-weight:700;">CHUỖI CUNG ỨNG</span>
+                    <h3 style="margin:6px 0;">Tối ưu chi phí container ghép hàng LCL cho doanh nghiệp vừa và nhỏ</h3>
+                    <p style="font-size:0.86rem;color:var(--slate);">Phân tích quy trình gom hàng tại cảng và lịch tàu định kỳ hàng tuần.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- RFP FORM -->
+    <section class="view" id="corp-rfp">
+        <div class="container" style="max-width:760px;">
+            <div class="card">
+                <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Gửi Yêu cầu Báo giá B2B (RFP)</h1>
+                <p style="color:var(--slate);margin-bottom:18px;">Thông tin gửi từ biểu mẫu này sẽ được đồng bộ về Lead CRM trong Tenant Admin.</p>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <input type="text" id="rfpCompany" placeholder="Tên công ty / Đơn vị *" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
+                    <input type="text" id="rfpContact" placeholder="Email hoặc Số điện thoại *" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
+                    <select id="rfpScope" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
+                        <option>Vận tải đường biển FCL / LCL</option>
+                        <option>Thuê kho &amp; Quản trị tồn kho</option>
+                        <option>Thủ tục hải quan trọn gói</option>
+                    </select>
+                    <textarea id="rfpNote" rows="3" placeholder="Tuyến đường, sản lượng dự kiến hoặc yêu cầu đặc thù..." style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;"></textarea>
+                    <button type="button" class="btn-gold" onclick="submitRfp()">Gửi yêu cầu báo giá (Mô phỏng)</button>
+                    <div id="rfpConfirm" style="display:none;background:#ecfdf5;color:#065f46;padding:12px;border-radius:8px;font-size:0.86rem;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        function goCorp(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.corp-nav button').forEach(b => b.classList.toggle('active', b.dataset.v === id));
+            document.getElementById('corp-' + id).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function showOffice(city) {
+            const m = {
+                hcm: '<strong>Trụ sở TP.HCM (Mẫu):</strong> Kết nối cảng Cát Lái &amp; KCN Tân Thuận • Bộ phận vận hành FCL, Kho lạnh và Tư vấn RFP.',
+                hp: '<strong>Chi nhánh Hải Phòng (Mẫu):</strong> Phụ trách tuyến hàng hóa khu vực phía Bắc, thông quan cảng Đình Vũ &amp; Lạch Huyện.',
+                dn: '<strong>Trung tâm Đà Nẵng (Mẫu):</strong> Điều phối trung chuyển hành lang kinh tế miền Trung.'
+            };
+            document.getElementById('officeBox').innerHTML = m[city];
+        }
+        function selectSvc(k) {
+            const m = {
+                cold: '<h2>Chuỗi cung ứng lạnh (Cold-Chain Logistics)</h2><p style="color:var(--slate);margin-top:8px;">Duy trì nhiệt độ ổn định từ kho bảo quản tới xe tải đông lạnh, theo dõi nhật ký nhiệt độ theo từng chuyến hàng mẫu.</p>',
+                ind: '<h2>Vận chuyển Máy móc &amp; Thiết bị Công nghiệp</h2><p style="color:var(--slate);margin-top:8px;">Giải pháp hàng siêu trường siêu trọng, đóng kiện gỗ tiêu chuẩn xuất khẩu và bảo hiểm hàng hóa.</p>',
+                ecom: '<h2>Kho Fulfillment cho Thương mại Điện tử</h2><p style="color:var(--slate);margin-top:8px;">Lưu trữ theo mã SKU biến thể, đóng gói đơn hàng theo ngày và bàn giao đơn vị vận chuyển chặng cuối.</p>'
+            };
+            document.getElementById('svcDetailBox').innerHTML = m[k];
+        }
+        function submitRfp() {
+            const c = document.getElementById('rfpCompany').value.trim();
+            const ct = document.getElementById('rfpContact').value.trim();
+            if (!c || !ct) return alert('Vui lòng nhập tên công ty và thông tin liên hệ.');
+            const box = document.getElementById('rfpConfirm');
+            box.style.display = 'block';
+            box.textContent = `Đã ghi nhận yêu cầu báo giá mô phỏng cho "${c}" (${document.getElementById('rfpScope').value}).`;
+        }
+    </script>
+</body>
+</html>

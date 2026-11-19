@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Website Builder &amp; Visual Studio – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        .studio-grid {
+            display: grid;
+            grid-template-columns: 310px 1fr 290px;
+            gap: 16px;
+            align-items: start;
+        }
+        .studio-canvas-shell {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            min-height: 620px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-x: auto;
+            position: relative;
+            box-sizing: border-box;
+        }
+        .studio-paper-viewport {
+            position: relative;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            transition: width 0.2s ease, height 0.2s ease;
+            box-sizing: border-box;
+        }
+        .studio-paper {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            transition: width 0.2s ease, transform 0.2s ease;
+        }
+        .canvas-block {
+            position: relative;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .canvas-block:hover { border-color: #93c5fd; }
+        .canvas-block.selected { border-color: var(--primary-accent); }
+        .canvas-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+            min-height: 28px;
+        }
+        .block-toolbar {
+            display: none;
+            background: var(--ink-action);
+            color: #fff;
+            border-radius: var(--radius-sm);
+            padding: 3px;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+        .canvas-block.selected .block-toolbar,
+        .canvas-block:hover .block-toolbar { display: flex; }
+        .block-toolbar button {
+            background: transparent;
+            border: none;
+            color: #fff;
+            min-width: 26px;
+            min-height: 26px;
+            padding: 4px 6px;
+            cursor: pointer;
+            font-size: 0.72rem;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .block-toolbar button:hover { background: rgba(255,255,255,0.18); }
+
+        @media (max-width: 1200px) {
+            .studio-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .studio-header-card {
+                padding: 10px 12px !important;
+                gap: 8px !important;
+            }
+            .studio-title-desktop {
+                display: none !important;
+            }
+            .studio-canvas-shell {
+                padding: 10px;
+                min-height: 420px;
+            }
+            .canvas-block {
+                padding-left: 14px !important;
+                padding-right: 14px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+
+            <main class="ws-content">
+                <!-- Studio Header Controls -->
+                <div class="card studio-header-card" style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <h1 class="h3-card studio-title-desktop" style="font-size:1.1rem;">AI Website Builder &amp; Visual Studio</h1>
+                        <span class="pill pill-proto">Nguyên mẫu tương tác</span>
+                        <select id="studioPageSelect" class="select" style="width:auto;padding:6px 12px;font-size:0.82rem;" onchange="switchStudioPage(this.value)">
+                            <option value="home">Trang: Trang chủ (/)</option>
+                            <option value="products">Trang: Sản phẩm (/san-pham)</option>
+                            <option value="about">Trang: Giới thiệu (/gioi-thieu)</option>
+                            <option value="landing">Trang: Landing CRO (/uu-dai)</option>
+                            <option value="contact">Trang: Liên hệ (/lien-he)</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div class="lang-switch">
+                            <button type="button" class="lang-btn active" id="vpDesktop" onclick="setStudioVp('desktop', this)">1440px</button>
+                            <button type="button" class="lang-btn" id="vpTablet" onclick="setStudioVp('tablet', this)">768px</button>
+                            <button type="button" class="lang-btn" id="vpMobile" onclick="setStudioVp('mobile', this)">390px</button>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="saveStudio()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="publishStudio()" style="color:var(--text-secondary);"><i class="fa-solid fa-rocket"></i> Xuất bản (Mô phỏng)</button>
+                    </div>
+                </div>
+
+                <div class="studio-grid">
+                    <!-- Left Rail: AI Prompt, Layers, 12 Section Blocks, AI Co-Pilot -->
+                    <div class="card" style="padding:0;overflow:hidden;">
+                        <div class="tab-bar" style="padding:0 8px;background:var(--bg-subtle);">
+                            <button class="tab-btn active" style="padding:10px 8px;font-size:0.78rem;" onclick="switchLeftTab('ai', this)">AI Prompt</button>
+                            <button class="tab-btn" style="padding:10px 8px;font-size:0.78rem;" onclick="switchLeftTab('layers', this)">Layers</button>
+                            <button class="tab-btn" style="padding:10px 8px;font-size:0.78rem;" onclick="switchLeftTab('blocks', this)">12 Khối</button>
+                            <button class="tab-btn" style="padding:10px 8px;font-size:0.78rem;" onclick="switchLeftTab('copilot', this)">Co-Pilot</button>
+                        </div>
+
+                        <div style="padding:14px;">
+                            <!-- Tab AI Prompt -->
+                            <div class="tab-panel active" id="left-ai">
+                                <label class="field-label">Mô tả website cần AI dựng cấu trúc:</label>
+                                <textarea id="builderAiPrompt" class="textarea" rows="3" placeholder="Ví dụ: Website bất động sản cao cấp có lọc dự án và tính khoản vay..."></textarea>
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;">
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="presetPrompt('ecommerce')">TMĐT</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="presetPrompt('corporate')">Doanh nghiệp</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="presetPrompt('realestate')">Bất động sản</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="presetPrompt('tech')">Công nghệ IT</button>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" style="width:100%;" onclick="runAiGenerateSite()">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Dựng cấu trúc (-25 Credits)
+                                </button>
+                                <div class="muted-text" style="font-size:0.74rem;margin-top:8px;">Mô phỏng cục bộ: tự động sinh các khối nội dung phù hợp ngành hàng và ghi nhận trừ ví AI Credits.</div>
+                            </div>
+
+                            <!-- Tab Layers -->
+                            <div class="tab-panel" id="left-layers">
+                                <div class="field-label">Cây khối của trang hiện tại:</div>
+                                <div id="studioLayersList" style="display:flex;flex-direction:column;gap:6px;"></div>
+                            </div>
+
+                            <!-- Tab 12 Section Blocks -->
+                            <div class="tab-panel" id="left-blocks">
+                                <div class="field-label">Bấm để chèn vào Canvas (12 nhóm chuẩn):</div>
+                                <div id="sectionBlocksPalette" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"></div>
+                            </div>
+
+                            <!-- Tab AI Co-Pilot -->
+                            <div class="tab-panel" id="left-copilot">
+                                <div class="field-label">Trợ lý AI cho trang đang chọn:</div>
+                                <div style="display:flex;flex-direction:column;gap:8px;">
+                                    <button type="button" class="btn btn-secondary btn-sm" style="justify-content:flex-start;" onclick="copilotAction('copy')"><i class="fa-solid fa-pen-nib"></i> Tối ưu câu chữ khối đang chọn (-5 Cr)</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" style="justify-content:flex-start;" onclick="copilotAction('seo')"><i class="fa-solid fa-magnifying-glass-chart"></i> Sinh thẻ SEO Meta cho trang (-5 Cr)</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" style="justify-content:flex-start;" onclick="copilotAction('translate')"><i class="fa-solid fa-language"></i> Dịch khối sang Tiếng Anh (-5 Cr)</button>
+                                </div>
+                                <div id="copilotOutput" class="card-subtle" style="margin-top:10px;padding:10px;font-size:0.78rem;display:none;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center Canvas -->
+                    <div class="studio-center-col" style="min-width:0;">
+                        <div id="promptPendingNotice" class="notice-bar notice-info" style="display:none;margin-bottom:10px;padding:10px 12px;font-size:0.8rem;">
+                            <i class="fa-solid fa-circle-info" style="margin-top:2px;flex-shrink:0;"></i>
+                            <span>Đang xem mẫu mặc định. Mô tả đã được nạp và chưa được áp dụng.</span>
+                        </div>
+                        <div class="studio-canvas-subbar" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:6px;font-size:0.75rem;color:var(--text-secondary);">
+                                <i class="fa-solid fa-display" style="color:var(--primary-accent);"></i>
+                                <span id="vpStatusBadge" class="mono" style="font-weight:600;color:var(--text-primary);">Bố cục: 1440px</span>
+                                <span id="vpScaleBadge" class="pill pill-neutral mono" style="font-size:0.68rem;padding:2px 6px;">Thu vừa 100%</span>
+                            </div>
+                            <div class="lang-switch" style="font-size:0.72rem;">
+                                <button type="button" class="lang-btn active" id="vpFitScale" onclick="setStudioFitMode('fit', this)" title="Thu vừa khung nhìn"><i class="fa-solid fa-compress"></i> Thu vừa</button>
+                                <button type="button" class="lang-btn" id="vpFitScroll" onclick="setStudioFitMode('scroll', this)" title="Kích thước thực tế có thanh cuộn"><i class="fa-solid fa-arrows-left-right"></i> Cuộn</button>
+                            </div>
+                        </div>
+                        <div class="studio-canvas-shell" id="studioCanvasShell">
+                            <div class="studio-paper-viewport" id="studioPaperViewport">
+                                <div class="studio-paper" id="studioPaper"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Props Drawer -->
+                    <div class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                            <h2 class="h3-card"><i class="fa-solid fa-sliders" style="color:var(--primary-accent);margin-right:6px;"></i> Thuộc tính khối</h2>
+                            <span class="pill pill-neutral mono" id="propBlockId" style="font-size:0.7rem;">-</span>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:12px;">
+                            <div>
+                                <label class="field-label">Tiêu đề khối (Heading)</label>
+                                <input type="text" id="propHeading" class="input" oninput="liveUpdateProp('heading', this.value)">
+                            </div>
+                            <div>
+                                <label class="field-label">Mô tả / Nội dung phụ</label>
+                                <textarea id="propSubtitle" class="textarea" rows="3" oninput="liveUpdateProp('subtitle', this.value)"></textarea>
+                            </div>
+                            <div>
+                                <label class="field-label">Chữ nút bấm (CTA)</label>
+                                <input type="text" id="propCta" class="input" oninput="liveUpdateProp('cta', this.value)">
+                            </div>
+                            <div>
+                                <label class="field-label">Nền khối (Token)</label>
+                                <select id="propBg" class="select" onchange="liveUpdateProp('bg', this.value)">
+                                    <option value="#ffffff">Trắng chuẩn (#ffffff)</option>
+                                    <option value="#f8fafc">Xám nhạt Canvas (#f8fafc)</option>
+                                    <option value="#eff6ff">Xanh nhạt Accent (#eff6ff)</option>
+                                    <option value="#09090b">Nền tối Zinc 950 (#09090b)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="field-label">Khoảng đệm dọc</label>
+                                <select id="propPad" class="select" onchange="liveUpdateProp('pad', this.value)">
+                                    <option value="16px">Gọn (16px)</option>
+                                    <option value="32px">Vừa (32px)</option>
+                                    <option value="48px">Thoáng (48px)</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="copilotAction('copy')">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> AI viết lại khối này (-5 Cr)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'builder', mode: 'tenant', title: 'AI Website Builder & Visual Studio' });
+
+        let currentPage = 'home';
+        let selectedBlockId = null;
+
+        const BLOCK_CATALOG = [
+            { type: 'header', name: 'Header & Nav', icon: 'fa-bars' },
+            { type: 'hero', name: 'Hero Banner', icon: 'fa-desktop' },
+            { type: 'features', name: 'Features Grid', icon: 'fa-cubes' },
+            { type: 'ecommerce', name: 'Product Grid', icon: 'fa-bag-shopping' },
+            { type: 'pricing', name: 'Pricing Table', icon: 'fa-tags' },
+            { type: 'testimonials', name: 'Case Slot', icon: 'fa-quote-left' },
+            { type: 'form', name: 'Lead Form', icon: 'fa-envelope' },
+            { type: 'faq', name: 'FAQ Accordion', icon: 'fa-circle-question' },
+            { type: 'cta', name: 'CTA Banner', icon: 'fa-bullhorn' },
+            { type: 'gallery', name: 'Media Gallery', icon: 'fa-images' },
+            { type: 'stats', name: 'Specs & Metrics', icon: 'fa-chart-bar' },
+            { type: 'footer', name: 'Footer Multi-col', icon: 'fa-shoe-prints' }
+        ];
+
+        document.getElementById('sectionBlocksPalette').innerHTML = BLOCK_CATALOG.map(b => `
+            <button type="button" class="btn btn-secondary btn-xs" style="justify-content:flex-start;padding:8px;" onclick="addBlock('${b.type}', '${b.name}')">
+                <i class="fa-solid ${b.icon}" style="color:var(--primary-accent);"></i> ${b.name}
+            </button>
+        `).join('');
+
+        function getBlocks() {
+            const st = window.BestSellStore.get();
+            return (st.studioPages && st.studioPages[currentPage]) ? st.studioPages[currentPage] : [];
+        }
+
+        function switchStudioPage(pageKey) {
+            currentPage = pageKey;
+            selectedBlockId = null;
+            renderStudio();
+        }
+
+        let currentVpMode = 'desktop';
+        let currentFitMode = 'fit';
+
+        function setStudioVp(mode, btn) {
+            currentVpMode = mode;
+            document.querySelectorAll('#vpDesktop, #vpTablet, #vpMobile').forEach(b => b.classList.remove('active'));
+            if (btn) {
+                btn.classList.add('active');
+            } else {
+                const map = { desktop: 'vpDesktop', tablet: 'vpTablet', mobile: 'vpMobile' };
+                const el = document.getElementById(map[mode] || 'vpDesktop');
+                if (el) el.classList.add('active');
+            }
+            applyStudioViewport();
+        }
+
+        function setStudioFitMode(fitMode, btn) {
+            currentFitMode = fitMode;
+            document.querySelectorAll('#vpFitScale, #vpFitScroll').forEach(b => b.classList.remove('active'));
+            if (btn) {
+                btn.classList.add('active');
+            } else {
+                const map = { fit: 'vpFitScale', scroll: 'vpFitScroll' };
+                const el = document.getElementById(map[fitMode] || 'vpFitScale');
+                if (el) el.classList.add('active');
+            }
+            applyStudioViewport();
+        }
+
+        function applyStudioViewport() {
+            const paper = document.getElementById('studioPaper');
+            const viewport = document.getElementById('studioPaperViewport');
+            const shell = document.getElementById('studioCanvasShell');
+            const statusBadge = document.getElementById('vpStatusBadge');
+            const scaleBadge = document.getElementById('vpScaleBadge');
+            if (!paper || !viewport || !shell) return;
+
+            const targetW = currentVpMode === 'mobile' ? 390 : (currentVpMode === 'tablet' ? 768 : 1440);
+            
+            paper.style.width = targetW + 'px';
+            paper.style.maxWidth = 'none';
+            paper.style.transform = 'none';
+            paper.dataset.selectedMode = currentVpMode;
+            paper.dataset.layoutWidth = targetW;
+
+            const shellComputed = window.getComputedStyle(shell);
+            const padX = (parseFloat(shellComputed.paddingLeft) || 0) + (parseFloat(shellComputed.paddingRight) || 0);
+            const availableW = Math.max(120, shell.clientWidth - padX);
+            const unscaledH = paper.offsetHeight || 600;
+
+            if (currentFitMode === 'fit' && availableW < targetW) {
+                const scale = availableW / targetW;
+                paper.style.transformOrigin = 'top left';
+                paper.style.transform = 'scale(' + scale + ')';
+                viewport.style.display = 'block';
+                viewport.style.width = availableW + 'px';
+                viewport.style.height = Math.ceil(unscaledH * scale) + 'px';
+                viewport.style.overflow = 'hidden';
+                shell.style.overflowX = 'hidden';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = 'Thu vừa ' + Math.round(scale * 100) + '% (' + Math.round(availableW) + 'px)';
+            } else if (currentFitMode === 'fit' && availableW >= targetW) {
+                paper.style.transformOrigin = 'top center';
+                paper.style.transform = 'none';
+                viewport.style.display = 'flex';
+                viewport.style.justifyContent = 'center';
+                viewport.style.width = targetW + 'px';
+                viewport.style.height = 'auto';
+                viewport.style.overflow = 'visible';
+                shell.style.overflowX = 'hidden';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = '100% (' + targetW + 'px)';
+            } else {
+                paper.style.transformOrigin = 'top center';
+                paper.style.transform = 'none';
+                viewport.style.display = 'block';
+                viewport.style.width = targetW + 'px';
+                viewport.style.height = 'auto';
+                viewport.style.overflow = 'visible';
+                shell.style.overflowX = 'auto';
+
+                if (statusBadge) statusBadge.textContent = 'Bố cục: ' + targetW + 'px';
+                if (scaleBadge) scaleBadge.textContent = 'Cuộn 100% (' + targetW + 'px)';
+            }
+        }
+
+        window.addEventListener('resize', applyStudioViewport);
+
+        function switchLeftTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#left-ai, #left-layers, #left-blocks, #left-copilot').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('left-' + tab).classList.add('active');
+        }
+
+        function renderStudio() {
+            const blocks = getBlocks();
+            if (!selectedBlockId && blocks.length) selectedBlockId = blocks[0].id;
+
+            // Layers
+            document.getElementById('studioLayersList').innerHTML = blocks.map((b, i) => `
+                <div onclick="selectBlock('${b.id}')" style="padding:8px 10px;border-radius:var(--radius-md);border:1px solid ${b.id === selectedBlockId ? 'var(--primary-accent)' : 'var(--border-color)'};background:${b.id === selectedBlockId ? 'var(--primary-subtle)' : 'var(--bg-surface)'};cursor:pointer;font-size:0.8rem;display:flex;justify-content:space-between;align-items:center;">
+                    <span><strong>${i + 1}.</strong> ${b.name}</span>
+                    <span class="mono muted-text" style="font-size:0.7rem;">${b.type}</span>
+                </div>
+            `).join('');
+
+            // Canvas
+            document.getElementById('studioPaper').innerHTML = blocks.map(b => {
+                const isDark = b.bg === '#09090b';
+                const textColor = isDark ? '#ffffff' : '#09090b';
+                const subColor = isDark ? '#a1a1aa' : '#52525b';
+                return `
+                    <div class="canvas-block ${b.id === selectedBlockId ? 'selected' : ''}" onclick="selectBlock('${b.id}')" style="background:${b.bg};padding:${b.pad} 28px;color:${textColor};border-bottom:1px solid #e2e8f0;">
+                        <div class="canvas-block-head">
+                            <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;color:${isDark ? '#60a5fa' : 'var(--primary-accent)'};font-weight:700;">${b.name}</div>
+                            <div class="block-toolbar" onclick="event.stopPropagation()">
+                                <button type="button" onclick="moveBlock('${b.id}', -1)" title="Lên"><i class="fa-solid fa-arrow-up"></i></button>
+                                <button type="button" onclick="moveBlock('${b.id}', 1)" title="Xuống"><i class="fa-solid fa-arrow-down"></i></button>
+                                <button type="button" onclick="dupBlock('${b.id}')" title="Nhân bản"><i class="fa-solid fa-copy"></i></button>
+                                <button type="button" onclick="delBlock('${b.id}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <h3 style="font-size:${b.type === 'hero' ? '1.6rem' : '1.15rem'};font-weight:800;margin-bottom:6px;line-height:1.25;">${b.heading}</h3>
+                        <p style="font-size:0.86rem;color:${subColor};max-width:680px;margin-bottom:${b.cta ? '12px' : '0'};">${b.subtitle}</p>
+                        ${b.cta ? `<span style="display:inline-block;padding:7px 14px;border-radius:6px;background:${isDark ? '#2563eb' : '#09090b'};color:#ffffff;font-size:0.8rem;font-weight:600;">${b.cta}</span>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            // Props Drawer sync
+            const active = blocks.find(b => b.id === selectedBlockId);
+            if (active) {
+                document.getElementById('propBlockId').textContent = active.id;
+                document.getElementById('propHeading').value = active.heading;
+                document.getElementById('propSubtitle').value = active.subtitle;
+                document.getElementById('propCta').value = active.cta || '';
+                document.getElementById('propBg').value = active.bg || '#ffffff';
+                document.getElementById('propPad').value = active.pad || '32px';
+            }
+            applyStudioViewport();
+        }
+
+        function selectBlock(id) {
+            selectedBlockId = id;
+            renderStudio();
+        }
+
+        function liveUpdateProp(field, val) {
+            window.BestSellStore.update(st => {
+                const list = st.studioPages[currentPage] || [];
+                const blk = list.find(b => b.id === selectedBlockId);
+                if (blk) blk[field] = val;
+            });
+            renderStudio();
+        }
+
+        function moveBlock(id, dir) {
+            window.BestSellStore.update(st => {
+                const list = st.studioPages[currentPage];
+                const idx = list.findIndex(b => b.id === id);
+                const next = idx + dir;
+                if (idx >= 0 && next >= 0 && next < list.length) {
+                    const [item] = list.splice(idx, 1);
+                    list.splice(next, 0, item);
+                }
+            });
+            renderStudio();
+        }
+
+        function dupBlock(id) {
+            window.BestSellStore.update(st => {
+                const list = st.studioPages[currentPage];
+                const idx = list.findIndex(b => b.id === id);
+                if (idx >= 0) {
+                    const copy = JSON.parse(JSON.stringify(list[idx]));
+                    copy.id = 'blk-' + Date.now();
+                    copy.name += ' (Bản sao)';
+                    list.splice(idx + 1, 0, copy);
+                    selectedBlockId = copy.id;
+                }
+            });
+            renderStudio();
+            window.showToast('Đã nhân bản khối giao diện.');
+        }
+
+        function delBlock(id) {
+            const blocks = getBlocks();
+            if (blocks.length <= 1) return window.showToast('Phải giữ tối thiểu 1 khối trên trang.', 'warn');
+            window.BestSellStore.update(st => {
+                st.studioPages[currentPage] = st.studioPages[currentPage].filter(b => b.id !== id);
+            });
+            selectedBlockId = null;
+            renderStudio();
+        }
+
+        function addBlock(type, name) {
+            const newId = 'blk-' + Date.now();
+            window.BestSellStore.update(st => {
+                st.studioPages[currentPage].push({
+                    id: newId,
+                    type,
+                    name,
+                    heading: 'Khối ' + name + ' mới',
+                    subtitle: 'Chỉnh sửa tiêu đề, mô tả và CTA tại Props Drawer bên phải.',
+                    cta: 'Hành động ngay',
+                    bg: '#ffffff',
+                    pad: '32px'
+                });
+            });
+            selectedBlockId = newId;
+            renderStudio();
+            window.showToast('Đã thêm khối ' + name + ' vào Canvas.');
+        }
+
+        function presetPrompt(ind) {
+            const map = {
+                ecommerce: 'Website thương mại điện tử bán lẻ với trang danh mục biến thể SKU, giỏ hàng và thanh toán trực tiếp tài khoản shop.',
+                corporate: 'Website doanh nghiệp B2B chuyên nghiệp với trang Giới thiệu, Dịch vụ, Năng lực dự án và Form nhận báo giá RFP.',
+                realestate: 'Website bất động sản dự án với tìm kiếm căn hộ theo bộ lọc, mặt bằng chi tiết, tính toán vay và đặt lịch xem nhà.',
+                tech: 'Website công nghệ thông tin SaaS với giới thiệu sản phẩm, tài liệu API, bảng giá SLA và form đặt lịch demo kỹ thuật.'
+            };
+            document.getElementById('builderAiPrompt').value = map[ind] || '';
+        }
+
+        function runAiGenerateSite() {
+            const promptText = document.getElementById('builderAiPrompt').value.trim() || 'Website doanh nghiệp hiện đại';
+            const res = window.BestSellStore.consumeAiCredits(25, 'AI Website Builder Generator');
+            if (!res.ok) return window.showToast(res.reason, 'error');
+
+            const lower = promptText.toLowerCase();
+            let heroTitle = 'Giải pháp chuyên nghiệp từ ' + promptText.slice(0, 42);
+            let cta = 'Khám phá ngay';
+            if (lower.includes('bất động sản')) {
+                heroTitle = 'Không gian sống kiến trúc bền vững ven sông';
+                cta = 'Đặt lịch tham quan thực tế';
+            } else if (lower.includes('công nghệ') || lower.includes('saas')) {
+                heroTitle = 'Nền tảng hạ tầng số tự động hóa &amp; bảo mật cao';
+                cta = 'Xem tài liệu API &amp; Demo';
+            } else if (lower.includes('doanh nghiệp') || lower.includes('logistics')) {
+                heroTitle = 'Đối tác vận hành chuỗi cung ứng B2B tin cậy';
+                cta = 'Yêu cầu hồ sơ năng lực &amp; RFP';
+            }
+
+            window.BestSellStore.update(st => {
+                st.studioPages.home = [
+                    { id: 'blk-nav-' + Date.now(), type: 'header', name: 'Header & điều hướng AI', heading: 'Thương hiệu khởi tạo bởi AI', subtitle: 'Trang chủ • Giải pháp • Sản phẩm • Liên hệ', cta: 'Bắt đầu', bg: '#ffffff', pad: '16px' },
+                    { id: 'blk-hero-' + Date.now(), type: 'hero', name: 'Hero theo Prompt AI', heading: heroTitle, subtitle: 'Cấu trúc được dựng tự động từ yêu cầu: "' + promptText + '"', cta, bg: '#eff6ff', pad: '48px' },
+                    { id: 'blk-feat-' + Date.now(), type: 'features', name: 'Khối giá trị cốt lõi AI', heading: 'Điểm khác biệt theo ngành nghề', subtitle: 'Hỗ trợ đa ngôn ngữ VI/EN, tối ưu tốc độ tải và SEO cấu trúc chuẩn.', cta: 'Tìm hiểu thêm', bg: '#ffffff', pad: '40px' },
+                    { id: 'blk-form-' + Date.now(), type: 'form', name: 'Khối thu thập chuyển đổi', heading: 'Nhận tư vấn trực tiếp từ đội ngũ chuyên trách', subtitle: 'Thông tin kết nối trực tiếp vào CRM của Tenant.', cta: 'Gửi thông tin', bg: '#f8fafc', pad: '40px' }
+                ];
+            });
+            currentPage = 'home';
+            document.getElementById('studioPageSelect').value = 'home';
+            selectedBlockId = null;
+            const pendingEl = document.getElementById('promptPendingNotice');
+            if (pendingEl) pendingEl.style.display = 'none';
+            renderStudio();
+            window.showToast('AI đã dựng xong cấu trúc trang chủ (-25 Credits mô phỏng).');
+        }
+
+        function copilotAction(type) {
+            const res = window.BestSellStore.consumeAiCredits(5, 'AI Studio Co-Pilot (' + type + ')');
+            if (!res.ok) return window.showToast(res.reason, 'error');
+            const out = document.getElementById('copilotOutput');
+            out.style.display = 'block';
+
+            if (type === 'copy') {
+                window.BestSellStore.update(st => {
+                    const blk = st.studioPages[currentPage].find(b => b.id === selectedBlockId);
+                    if (blk) blk.heading = blk.heading + ' — Tối ưu chuyển đổi';
+                });
+                renderStudio();
+                out.innerHTML = '<strong>AI Copywriter (-5 Cr):</strong> Đã tinh chỉnh tiêu đề khối đang chọn.';
+            } else if (type === 'seo') {
+                out.innerHTML = '<strong>AI SEO Meta (-5 Cr):</strong> Title: BestSell Site • Slug: /trang-toi-uu-seo • Schema JSON-LD Ready.';
+            } else {
+                window.BestSellStore.update(st => {
+                    const blk = st.studioPages[currentPage].find(b => b.id === selectedBlockId);
+                    if (blk) {
+                        blk.heading = '[EN Draft] ' + blk.heading;
+                        blk.subtitle = '[EN Draft] Translated structure ready for multi-language storefront.';
+                    }
+                });
+                renderStudio();
+                out.innerHTML = '<strong>AI Translator (-5 Cr):</strong> Đã tạo bản nháp Tiếng Anh cho khối đang chọn.';
+            }
+            window.showToast('Đã chạy AI Co-Pilot (-5 Credits mô phỏng).');
+        }
+
+        function saveStudio() { window.showToast('Đã lưu bản nháp Studio vào LocalStorage.'); }
+        function publishStudio() { window.showToast('Mô phỏng xuất bản thành công (Chưa ghi production).'); }
+
+        const urlPrompt = new URLSearchParams(window.location.search).get('prompt');
+        if (urlPrompt) {
+            document.getElementById('builderAiPrompt').value = urlPrompt;
+            const pendingEl = document.getElementById('promptPendingNotice');
+            if (pendingEl) pendingEl.style.display = 'flex';
+        }
+        renderStudio();
+    </script>
+</body>
+</html>

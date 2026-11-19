@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaCloud DevOps &amp; Data Platform – Website Công nghệ IT (Demo Độc Lập)</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --obsidian: #0b1120;
+            --obsidian-card: #111827;
+            --cyan: #0284c7;
+            --cyan-light: #38bdf8;
+            --slate: #475569;
+            --surface: #ffffff;
+            --bg: #f8fafc;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: #0f172a; line-height: 1.55; }
+        a { text-decoration: none; color: inherit; }
+        button, input, select { font-family: inherit; }
+        .mono { font-family: 'JetBrains Mono', Consolas, monospace; }
+        .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+        .demo-banner {
+            background: #09090b; color: #e4e4e7; padding: 8px 20px; font-size: 0.78rem;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+        }
+        .demo-banner a { color: #60a5fa; font-weight: 600; }
+
+        .tech-header { background: var(--obsidian); color: #fff; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 40; }
+        .header-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .tech-nav { display: flex; gap: 4px; flex-wrap: wrap; }
+        .tech-nav button {
+            border: none; background: transparent; color: #94a3b8; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+        }
+        .tech-nav button.active, .tech-nav button:hover { background: #1e293b; color: var(--cyan-light); }
+
+        .btn-cyan { background: var(--cyan); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+        .btn-cyan:hover { background: #0369a1; }
+
+        .view { display: none; padding: 38px 0 60px; }
+        .view.active { display: block; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+
+        .code-block {
+            background: var(--obsidian); color: #e2e8f0; border-radius: 10px; padding: 16px; font-size: 0.8rem; overflow-x: auto; border: 1px solid #1e293b;
+        }
+
+        @media (max-width: 860px) {
+            .grid-3, .grid-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-banner">
+        <span><strong>Demo 5 / 5: Website Công nghệ Thông tin (IT/SaaS)</strong> • Tài liệu API tương tác, tính SLA &amp; đặt Demo kỹ thuật</span>
+        <div style="display:flex;gap:14px;">
+            <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
+            <a href="../../builder.html?prompt=Website%20c%C3%B4ng%20ngh%E1%BB%87%20th%C3%B4ng%20tin%20SaaS%20t%C3%A0i%20li%E1%BB%87u%20API">Dùng mẫu này trong AI Builder</a>
+        </div>
+    </div>
+
+    <header class="tech-header">
+        <div class="container header-inner">
+            <a href="#" onclick="goTech('platform');return false;" style="font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+                <i class="fa-solid fa-terminal" style="color:var(--cyan-light);"></i> NovaCloud
+            </a>
+            <nav class="tech-nav">
+                <button class="active" data-v="platform" onclick="goTech('platform')">Nền tảng</button>
+                <button data-v="modules" onclick="goTech('modules')">Sản phẩm &amp; Kiến trúc</button>
+                <button data-v="api" onclick="goTech('api')">Tài liệu API</button>
+                <button data-v="sla" onclick="goTech('sla')">Bảng giá &amp; SLA</button>
+                <button data-v="changelog" onclick="goTech('changelog')">Changelog</button>
+                <button data-v="demo" onclick="goTech('demo')">Đặt Demo kỹ thuật</button>
+            </nav>
+            <button class="btn-cyan" onclick="goTech('demo')">Yêu cầu Demo</button>
+        </div>
+    </header>
+
+    <!-- PLATFORM -->
+    <section class="view active" id="tech-platform" style="padding-top:0;">
+        <div style="background:var(--obsidian);color:#fff;padding:52px 0;border-bottom:1px solid #1e293b;">
+            <div class="container grid-2" style="align-items:center;">
+                <div>
+                    <span class="mono" style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.14);color:var(--cyan-light);font-size:0.76rem;margin-bottom:12px;">API-First Cloud Infrastructure</span>
+                    <h1 style="font-size:clamp(1.8rem,3.2vw,2.6rem);font-weight:800;line-height:1.18;margin-bottom:14px;">Hạ tầng triển khai dữ liệu, Webhook &amp; Telemetry cho đội ngũ kỹ thuật</h1>
+                    <p style="color:#94a3b8;margin-bottom:20px;">Trình bày đặc thù cho doanh nghiệp phần mềm/IT: tích hợp SDK, ví dụ API đa ngôn ngữ, gói cam kết SLA và nhật ký phát hành phiên bản.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button class="btn-cyan" onclick="goTech('api')">Xem API &amp; SDK Docs</button>
+                        <button onclick="goTech('sla')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Tính chi phí Node SLA</button>
+                    </div>
+                </div>
+                <img src="../../assets/images/tpl_03_techflow_saas.jpg" alt="NovaCloud" style="border-radius:12px;width:100%;height:300px;object-fit:cover;border:1px solid #1e293b;">
+            </div>
+        </div>
+
+        <div class="container" style="margin-top:36px;">
+            <div class="grid-3">
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-code-branch" style="color:var(--cyan);margin-right:6px;"></i> Edge Webhook Gateway</h3>
+                    <p style="color:var(--slate);font-size:0.86rem;">Xác thực chữ ký HMAC SHA-256 và hàng đợi thử lại tự động theo cấp số nhân.</p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-database" style="color:var(--cyan);margin-right:6px;"></i> Multi-region Telemetry</h3>
+                    <p style="color:var(--slate);font-size:0.86rem;">Thu thập log hiệu năng, cảnh báo độ trễ và phân tích truy vấn thời gian thực.</p>
+                </div>
+                <div class="card">
+                    <h3 style="margin-bottom:6px;"><i class="fa-solid fa-lock" style="color:var(--cyan);margin-right:6px;"></i> Role-based API Keys</h3>
+                    <p style="color:var(--slate);font-size:0.86rem;">Cấp token theo phạm vi đọc/ghi riêng cho từng môi trường Staging và Production.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODULES -->
+    <section class="view" id="tech-modules">
+        <div class="container">
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:16px;">Kiến trúc phân hệ sản phẩm IT (Modules)</h1>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>1. NovaIngestion Pipeline</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;margin-top:6px;">Tiếp nhận sự kiện qua HTTPS / gRPC và định tuyến theo tenant ID cô lập.</p>
+                </div>
+                <div class="card">
+                    <h3>2. NovaGuard Audit &amp; RBAC</h3>
+                    <p style="color:var(--slate);font-size:0.88rem;margin-top:6px;">Ghi nhận nhật ký truy cập không thể chỉnh sửa và phân quyền API theo vai trò.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- API DOCS -->
+    <section class="view" id="tech-api">
+        <div class="container">
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:8px;">Tài liệu tích hợp API &amp; SDK (Tương tác)</h1>
+            <p style="color:var(--slate);margin-bottom:16px;">Chuyển đổi ngôn ngữ để xem cú pháp gọi API khởi tạo môi trường mẫu.</p>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button class="btn-cyan" onclick="showCode('curl')">cURL</button>
+                <button class="btn-cyan" style="background:#334155;" onclick="showCode('ts')">TypeScript SDK</button>
+                <button class="btn-cyan" style="background:#334155;" onclick="showCode('py')">Python</button>
+                <button class="btn-cyan" style="background:#334155;" onclick="showCode('json')">Webhook JSON</button>
+                <button type="button" onclick="copyCode()" style="margin-left:auto;background:#fff;border:1px solid var(--border);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.82rem;">Sao chép mã</button>
+            </div>
+            <pre class="code-block mono" id="apiCodePre"></pre>
+        </div>
+    </section>
+
+    <!-- SLA & PRICING -->
+    <section class="view" id="tech-sla">
+        <div class="container">
+            <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:14px;">Ước tính Cấu hình Hạ tầng &amp; Gói SLA (Tham chiếu)</h1>
+            <div class="card" style="margin-bottom:20px;">
+                <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:8px;">Số lượng Worker Nodes dự kiến: <strong id="nodeCountLabel">4</strong> Nodes</label>
+                <input type="range" min="1" max="20" value="4" id="nodeRange" oninput="calcSla()" style="width:100%;margin-bottom:14px;">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--bg);padding:14px;border-radius:8px;border:1px solid var(--border);">
+                    <span>Gói đề xuất: <strong id="slaTierText">Growth Cluster (99.95% SLA)</strong></span>
+                    <span>Chi phí tham chiếu: <strong id="slaCostText" style="color:var(--cyan);">1.960.000₫ / tháng</strong></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CHANGELOG -->
+    <section class="view" id="tech-changelog">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+                <h1 style="font-size:1.75rem;font-weight:800;">Nhật ký phát hành (Changelog mẫu)</h1>
+                <select id="chgFilter" onchange="renderChangelog()" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <option value="all">Tất cả bản phát hành</option>
+                    <option value="Security">Bảo mật</option>
+                    <option value="Feature">Tính năng</option>
+                </select>
+            </div>
+            <div id="chgList" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+    </section>
+
+    <!-- BOOK DEMO -->
+    <section class="view" id="tech-demo">
+        <div class="container" style="max-width:720px;">
+            <div class="card">
+                <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch Demo Kiến trúc Kỹ thuật</h1>
+                <p style="color:var(--slate);margin-bottom:16px;">Kết nối trực tiếp với kỹ sư giải pháp để đánh giá tích hợp API/SSO.</p>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <input type="text" id="techName" placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <input type="email" id="techEmail" placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <select id="techStack" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                        <option>Tích hợp REST API &amp; Webhooks</option>
+                        <option>Triển khai Hybrid / Private VPC</option>
+                        <option>SSO SAML / OAuth2 doanh nghiệp</option>
+                    </select>
+                    <button type="button" class="btn-cyan" onclick="submitTechDemo()">Đăng ký Demo kỹ thuật (Mô phỏng)</button>
+                    <div id="techDemoOut" style="display:none;background:#ecfdf5;color:#065f46;padding:12px;border-radius:8px;font-size:0.86rem;"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const CODE_SNIPPETS = {
+            curl: `curl -X POST https://api.novacloud.demo/v2/workspaces \\\n  -H "Authorization: Bearer <API_TOKEN>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"name":"tenant-prod","region":"ap-southeast-1"}'`,
+            ts: `import { NovaClient } from '@novacloud/sdk';\nconst client = new NovaClient({ token: process.env.NOVA_TOKEN });\nconst ws = await client.workspaces.create({ name: 'tenant-prod', region: 'ap-southeast-1' });`,
+            py: `from novacloud import Client\nclient = Client(token="YOUR_TOKEN")\nws = client.workspaces.create(name="tenant-prod", region="ap-southeast-1")`,
+            json: `{\n  "event": "cluster.provisioned",\n  "tenant_id": "ten_01J9X...",\n  "signature_alg": "HMAC-SHA256",\n  "status": "ready"\n}`
+        };
+
+        const CHANGELOG = [
+            { ver: 'v2.4.0', tag: 'Feature', title: 'Bổ sung HMAC Signature Verification cho Webhook Events', desc: 'Tăng cường an toàn xác thực payload đầu cuối.' },
+            { ver: 'v2.3.2', tag: 'Security', title: 'Cập nhật cơ chế xoay vòng API Key không gián đoạn', desc: 'Cho phép dual-key trong cửa sổ 24 giờ khi thay đổi khóa.' }
+        ];
+
+        function goTech(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tech-nav button').forEach(b => b.classList.toggle('active', b.dataset.v === id));
+            document.getElementById('tech-' + id).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showCode(k) {
+            document.getElementById('apiCodePre').textContent = CODE_SNIPPETS[k];
+        }
+
+        function copyCode() {
+            const txt = document.getElementById('apiCodePre').textContent;
+            if (navigator.clipboard) navigator.clipboard.writeText(txt);
+            alert('Đã sao chép đoạn mã mẫu.');
+        }
+
+        function calcSla() {
+            const n = Number(document.getElementById('nodeRange').value);
+            document.getElementById('nodeCountLabel').textContent = n;
+            const cost = n * 490000;
+            document.getElementById('slaCostText').textContent = cost.toLocaleString('vi-VN') + '₫ / tháng';
+            document.getElementById('slaTierText').textContent = n >= 10 ? 'Enterprise Cluster (99.99% SLA)' : 'Growth Cluster (99.95% SLA)';
+        }
+
+        function renderChangelog() {
+            const f = document.getElementById('chgFilter').value;
+            const list = CHANGELOG.filter(c => f === 'all' || c.tag === f);
+            document.getElementById('chgList').innerHTML = list.map(c => `
+                <div class="card">
+                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;">
+                        <strong class="mono">${c.ver}</strong>
+                        <span style="padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.74rem;font-weight:700;">${c.tag}</span>
+                    </div>
+                    <h3>${c.title}</h3>
+                    <p style="color:var(--slate);font-size:0.86rem;margin-top:4px;">${c.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        function submitTechDemo() {
+            const n = document.getElementById('techName').value.trim();
+            const e = document.getElementById('techEmail').value.trim();
+            if (!n || !e) return alert('Vui lòng nhập tên và email.');
+            const out = document.getElementById('techDemoOut');
+            out.style.display = 'block';
+            out.textContent = `Đã đặt lịch Demo kỹ thuật mô phỏng cho ${n} (${document.getElementById('techStack').value}).`;
+        }
+
+        showCode('curl');
+        calcSla();
+        renderChangelog();
+    </script>
+</body>
+</html>

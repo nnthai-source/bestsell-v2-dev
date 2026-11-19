@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng giá, Gói Dịch vụ &amp; AI Credits – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <div id="publicHeaderHost"></div>
+
+    <section class="page-header-band">
+        <div class="container">
+            <span class="eyebrow"><i class="fa-solid fa-tags"></i> Gói dịch vụ SaaS &amp; Hệ thống AI Credits</span>
+            <h1 class="h1-page" style="margin-bottom:10px;">Bảng giá minh bạch, tách biệt ví AI Credits &amp; dòng tiền cửa hàng</h1>
+            <p class="lead-text" style="max-width:780px;margin-bottom:18px;">Mỗi gói thuê bao đi kèm định mức AI Credits hàng tháng và cho phép mua thêm gói nạp riêng. Tiền người mua hàng thanh toán trên website thuộc 100% tài khoản riêng của từng cửa hàng.</p>
+
+            <div class="notice-bar notice-warn" style="margin-bottom:18px;">
+                <i class="fa-solid fa-triangle-exclamation" style="margin-top:2px;"></i>
+                <div><strong>Lưu ý phê duyệt thương mại (BS-V2-ARCH-08 &amp; Mục 6):</strong> Các mức giá và hạn mức dưới đây là <strong>khung đề xuất tham chiếu kỹ thuật</strong> để minh họa giao diện, chưa phải biểu giá thương mại chính thức và chưa kết nối cổng thanh toán thật.</div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-size:0.85rem;font-weight:600;">Chu kỳ thanh toán:</span>
+                <div class="lang-switch">
+                    <button type="button" class="lang-btn active" id="cycleMonthlyBtn" onclick="setBillingCycle('monthly')">Hàng tháng</button>
+                    <button type="button" class="lang-btn" id="cycleYearlyBtn" onclick="setBillingCycle('yearly')">Hàng năm (Giảm 20% đề xuất)</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Subscription Plans -->
+    <section class="page-section-sm">
+        <div class="container">
+            <div class="grid-3" id="plansGrid"></div>
+        </div>
+    </section>
+
+    <!-- Dual AI Credits & Direct Merchant Payment Architecture -->
+    <section class="page-section-sm" style="background:var(--bg-surface);border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color);">
+        <div class="container">
+            <div class="grid-2" style="margin-bottom:24px;">
+                <div class="card">
+                    <span class="pill pill-proto" style="margin-bottom:10px;">Định hướng đã phê duyệt</span>
+                    <h2 class="h2-section" style="margin-bottom:8px;">Quản lý tách biệt 2 ví AI Credits</h2>
+                    <p class="muted-text" style="margin-bottom:14px;">Hệ thống không gộp chung credits theo gói và credits mua thêm để bảo vệ quyền lợi người dùng:</p>
+                    <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
+                        <div class="card-subtle" style="padding:12px;">
+                            <strong>1. Ví Plan AI Credits (Theo gói thuê bao):</strong> Cấp phát tự động mỗi chu kỳ gói (`Starter / Pro / Enterprise`), ưu tiên trừ trước khi dùng tác vụ AI, làm mới theo chu kỳ gói.
+                        </div>
+                        <div class="card-subtle" style="padding:12px;">
+                            <strong>2. Ví Top-up AI Credits (Mua thêm riêng):</strong> Không hết hạn theo tháng, được bảo lưu riêng biệt và chỉ trừ khi Ví Plan Credits đã sử dụng hết.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <span class="pill pill-live" style="margin-bottom:10px;">Nguyên tắc dòng tiền Storefront</span>
+                    <h2 class="h2-section" style="margin-bottom:8px;">Tiền mua hàng thuộc tài khoản riêng của cửa hàng</h2>
+                    <p class="muted-text" style="margin-bottom:14px;">Phân tách rạch ròi giữa phí phần mềm SaaS BestSell và doanh thu bán hàng trên website của Tenant:</p>
+                    <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
+                        <div class="card-subtle" style="padding:12px;">
+                            <strong>• Checkout trên Website khách lẻ:</strong> Khách mua hàng thanh toán trực tiếp qua VietQR / tài khoản ngân hàng / key cổng thanh toán riêng của chính chủ cửa hàng.
+                        </div>
+                        <div class="card-subtle" style="padding:12px;">
+                            <strong>• Thanh toán trên BestSell Billing:</strong> Chỉ thu phí gói thuê bao SaaS và gói mua thêm AI Credits của chủ cửa hàng.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-up Credit Packs -->
+            <h3 class="h3-card" style="margin-bottom:12px;">Gói mua thêm AI Credits (Quản lý ở ví riêng — Mô phỏng)</h3>
+            <div class="grid-3">
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong>Gói Nạp 500 Credits</strong>
+                        <span class="pill pill-neutral">Top-up Wallet</span>
+                    </div>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">199.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
+                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Không giới hạn ngày sử dụng, cộng trực tiếp vào Ví Mua Thêm.</p>
+                    <a href="billing.html" class="btn btn-secondary btn-sm" style="width:100%;">Xem thử trong Billing Workspace</a>
+                </div>
+                <div class="card" style="border-color:var(--primary-accent);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong>Gói Nạp 2.000 Credits</strong>
+                        <span class="pill pill-proto">Phổ biến (Đề xuất)</span>
+                    </div>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">599.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
+                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Phù hợp cửa hàng tạo nhiều mô tả SKU, phân loại ảnh &amp; dịch đa ngôn ngữ.</p>
+                    <a href="billing.html" class="btn btn-primary btn-sm" style="width:100%;">Mô phỏng nạp trong Billing</a>
+                </div>
+                <div class="card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong>Gói Nạp 10.000 Credits</strong>
+                        <span class="pill pill-neutral">Scale Pack</span>
+                    </div>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">2.490.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
+                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Dành cho đội marketing sản xuất hàng loạt landing page &amp; CSKH AI.</p>
+                    <a href="billing.html" class="btn btn-secondary btn-sm" style="width:100%;">Xem chi tiết ví Credits</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Credits Cost Estimator -->
+    <section class="page-section-sm">
+        <div class="container">
+            <div class="card">
+                <h2 class="h2-section" style="margin-bottom:6px;">Công cụ ước tính nhu cầu AI Credits hàng tháng</h2>
+                <p class="muted-text" style="margin-bottom:18px;">Kéo chọn số lượng tác vụ dự kiến để xem gói thuê bao và lượng Credits bổ sung phù hợp.</p>
+                <div class="grid-3">
+                    <div>
+                        <label class="field-label">Số trang/landing page tạo bằng AI/tháng: <strong id="estPagesVal">4</strong></label>
+                        <input type="range" min="1" max="30" value="4" id="estPages" oninput="calcEstimator()" style="width:100%;">
+                    </div>
+                    <div>
+                        <label class="field-label">Số sản phẩm cần AI viết mô tả &amp; phân loại ảnh: <strong id="estProdsVal">40</strong></label>
+                        <input type="range" min="0" max="300" step="10" value="40" id="estProds" oninput="calcEstimator()" style="width:100%;">
+                    </div>
+                    <div>
+                        <label class="field-label">Số lượt AI dịch &amp; CSKH bot/tháng: <strong id="estChatVal">100</strong></label>
+                        <input type="range" min="0" max="1000" step="50" value="100" id="estChat" oninput="calcEstimator()" style="width:100%;">
+                    </div>
+                </div>
+                <div class="card-subtle" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <div class="muted-text" style="font-size:0.78rem;">Ước tính nhu cầu AI Credits (Tham chiếu):</div>
+                        <div style="font-size:1.3rem;font-weight:800;"><span id="estTotalCredits">760</span> AI Credits / tháng</div>
+                    </div>
+                    <div id="estRecommend" class="pill pill-proto">Gợi ý: Gói Starter (500 Credits) + Nạp 500 Top-up hoặc Gói Pro</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="publicFooterHost"></div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script>
+        window.renderPublicShell('pricing');
+
+        let cycle = 'monthly';
+        const PLANS = [
+            {
+                id: 'starter',
+                name: 'Starter (Đề xuất)',
+                monthly: 290000,
+                yearly: 232000,
+                credits: '500 AI Credits/tháng',
+                badge: 'Khởi sự',
+                items: ['1 Website chính thức', 'Tối đa 10 Landing Page', '1 Tên miền riêng + SSL tự động', '2 Tài khoản nhân sự RBAC', '5 GB lưu trữ Media CDN', 'Tài khoản nhận tiền riêng của shop']
+            },
+            {
+                id: 'pro',
+                name: 'Pro (Đề xuất)',
+                monthly: 790000,
+                yearly: 632000,
+                credits: '2.000 AI Credits/tháng',
+                badge: 'Tăng trưởng & Ads',
+                highlight: true,
+                items: ['3 Website độc lập', 'Tối đa 50 Landing Page CRO', 'Không giới hạn tên miền riêng', '10 Tài khoản nhân sự + Phân quyền chi tiết', 'Đầy đủ 8 Module cắm ghép + Đa ngôn ngữ', 'Ưu tiên hàng đợi AI & Phân tích kinh doanh']
+            },
+            {
+                id: 'enterprise',
+                name: 'Enterprise (Theo hợp đồng)',
+                monthly: 2490000,
+                yearly: 1990000,
+                credits: '10.000+ AI Credits/tháng',
+                badge: 'Chuỗi & Tập đoàn',
+                items: ['Không giới hạn Website & Landing Page', 'Không giới hạn tài khoản nhân sự RBAC', 'Phương án Dedicated Database Silo riêng', 'Kết nối ERP / Webhook / API doanh nghiệp', 'Mẫu thiết kế độc quyền & SLA cam kết', 'Quản lý hạn mức AI theo từng phòng ban']
+            }
+        ];
+
+        function setBillingCycle(next) {
+            cycle = next;
+            document.getElementById('cycleMonthlyBtn').classList.toggle('active', next === 'monthly');
+            document.getElementById('cycleYearlyBtn').classList.toggle('active', next === 'yearly');
+            renderPlans();
+        }
+
+        function renderPlans() {
+            document.getElementById('plansGrid').innerHTML = PLANS.map(p => {
+                const price = cycle === 'monthly' ? p.monthly : p.yearly;
+                return `
+                    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;${p.highlight ? 'border:2px solid var(--primary-accent);box-shadow:var(--shadow-md);' : ''}">
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <h3 class="h3-card">${p.name}</h3>
+                                <span class="pill ${p.highlight ? 'pill-proto' : 'pill-neutral'}">${p.badge}</span>
+                            </div>
+                            <div style="font-size:1.75rem;font-weight:800;margin-bottom:4px;">${price.toLocaleString('vi-VN')}₫ <span class="muted-text" style="font-size:0.82rem;font-weight:500;">/ tháng</span></div>
+                            <div style="margin-bottom:14px;">
+                                <span class="pill pill-live"><i class="fa-solid fa-bolt"></i> Bao gồm ${p.credits}</span>
+                            </div>
+                            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;color:var(--text-secondary);margin-bottom:18px;">
+                                ${p.items.map(i => `<li><i class="fa-solid fa-check" style="color:#059669;margin-right:8px;"></i>${i}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <a href="auth.html?plan=${p.id}" class="btn ${p.highlight ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex:1;">Chọn gói (Xem trước)</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function calcEstimator() {
+            const pages = Number(document.getElementById('estPages').value);
+            const prods = Number(document.getElementById('estProds').value);
+            const chat = Number(document.getElementById('estChat').value);
+            document.getElementById('estPagesVal').textContent = pages;
+            document.getElementById('estProdsVal').textContent = prods;
+            document.getElementById('estChatVal').textContent = chat;
+
+            const total = pages * 40 + prods * 8 + chat * 2;
+            document.getElementById('estTotalCredits').textContent = total.toLocaleString('vi-VN');
+            const recEl = document.getElementById('estRecommend');
+            if (total <= 500) recEl.textContent = 'Gợi ý: Gói Starter (đã gồm 500 Credits/tháng)';
+            else if (total <= 2000) recEl.textContent = 'Gợi ý: Gói Pro (2.000 Credits/tháng) hoặc Starter + Nạp Top-up';
+            else recEl.textContent = 'Gợi ý: Gói Pro + Gói Nạp Top-up hoặc Enterprise';
+        }
+
+        renderPlans();
+        calcEstimator();
+    </script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+/* ==========================================================================
+   BESTSELL ALL-IN-ONE V2+ DESIGN SYSTEM TOKENS
+   Locked Official Standard: Theme A - Precision Zinc (BS-V2-DES-APP-01)
+   ========================================================================== */
+
+:root {
+    /* Core Text Tokens */
+    --text-primary: #09090b;      /* Zinc 950 */
+    --text-secondary: #52525b;    /* Zinc 600 */
+    --text-muted: #71717a;        /* Zinc 500 */
+    --text-inverted: #ffffff;
+
+    /* Surface & Canvas Tokens */
+    --bg-canvas: #f8fafc;         /* Slate 50 */
+    --bg-surface: #ffffff;        /* Pure white */
+    --bg-subtle: #f4f4f5;         /* Zinc 100 */
+    --bg-hover: #e4e4e7;          /* Zinc 200 */
+    --border-color: #e2e8f0;      /* Slate 200 */
+    --border-strong: #cbd5e1;     /* Slate 300 */
+
+    /* Brand & Primary Action Tokens - Default Blue */
+    --primary-accent: #2563eb;    /* Accent Blue */
+    --primary-hover: #1d4ed8;     /* Blue 700 */
+    --primary-subtle: #eff6ff;    /* Blue 50 */
+    --primary-border: #bfdbfe;    /* Blue 200 */
+    --emerald: #059669;
+
+    /* Neutral Dark Action Token */
+    --ink-action: #09090b;
+    --ink-action-hover: #18181b;
+
+    /* Semantic Status Tokens */
+    --status-live-bg: #ecfdf5;
+    --status-live-text: #047857;
+    --status-live-border: #a7f3d0;
+
+    --status-proto-bg: #eff6ff;
+    --status-proto-text: #1d4ed8;
+    --status-proto-border: #bfdbfe;
+
+    --status-plan-bg: #fefce8;
+    --status-plan-text: #a16207;
+    --status-plan-border: #fde68a;
+
+    --status-danger-bg: #fef2f2;
+    --status-danger-text: #b91c1c;
+    --status-danger-border: #fecaca;
+
+    /* Platform Admin Dark Rail Distinction */
+    --platform-rail-bg: #09090b;
+    --platform-rail-border: #27272a;
+    --platform-rail-text: #a1a1aa;
+
+    /* Typography */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Geometry & Elevation */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 9999px;
+
+    --shadow-xs: 0 1px 2px 0 rgba(9, 9, 11, 0.04);
+    --shadow-sm: 0 1px 3px 0 rgba(9, 9, 11, 0.06), 0 1px 2px -1px rgba(9, 9, 11, 0.04);
+    --shadow-md: 0 4px 12px -2px rgba(9, 9, 11, 0.08), 0 2px 4px -2px rgba(9, 9, 11, 0.04);
+    --shadow-lg: 0 16px 32px -8px rgba(9, 9, 11, 0.12);
+
+    /* Layout Metrics */
+    --topbar-h: 64px;
+    --sidebar-w: 256px;
+    --container-max: 1280px;
+}
+
+/* Dynamic Theme Customizer Tokens: Accent Colors */
+[data-accent="emerald"] {
+    --primary-accent: #059669;
+    --primary-hover: #047857;
+    --primary-subtle: #ecfdf5;
+    --primary-border: #a7f3d0;
+}
+[data-accent="indigo"] {
+    --primary-accent: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-subtle: #eef2ff;
+    --primary-border: #c7d2fe;
+}
+[data-accent="amber"] {
+    --primary-accent: #d97706;
+    --primary-hover: #b45309;
+    --primary-subtle: #fffbeb;
+    --primary-border: #fde68a;
+}
+[data-accent="zinc"] {
+    --primary-accent: #18181b;
+    --primary-hover: #09090b;
+    --primary-subtle: #f4f4f5;
+    --primary-border: #d4d4d8;
+}
+[data-accent="blue"] {
+    --primary-accent: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-subtle: #eff6ff;
+    --primary-border: #bfdbfe;
+}
+
+/* Dynamic Theme Customizer Tokens: Font Families */
+[data-font="serif"] {
+    --font-sans: Georgia, 'Times New Roman', serif;
+}
+[data-font="mono"] {
+    --font-sans: 'JetBrains Mono', Consolas, monospace;
+}
+[data-font="sans"] {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Dynamic Theme Customizer Tokens: Corner Radii & Shadows */
+[data-style="soft"] {
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --shadow-xs: 0 2px 6px rgba(9, 9, 11, 0.05);
+    --shadow-sm: 0 4px 14px rgba(9, 9, 11, 0.07);
+}
+[data-style="sharp"] {
+    --radius-sm: 2px;
+    --radius-md: 3px;
+    --radius-lg: 4px;
+    --radius-xl: 6px;
+    --radius-full: 4px;
+    --shadow-xs: none;
+    --shadow-sm: none;
+}
+[data-style="minimal"] {
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 9999px;
+}
