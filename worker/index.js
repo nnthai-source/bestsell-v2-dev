@@ -4,6 +4,26 @@
 const COOKIE_NAME = "bs_staging_sid";
 const MAX_BODY_BYTES = 65536;
 const SESSION_TTL_SECONDS = 43200; // 12 hours
+const DELIVERY_FEE_VND = 30000;
+
+const PICKUP_POINTS = {
+  "mocvi-farm": [
+    {
+      id: "mocvi-q1",
+      label: "Mộc Vị Farm – Điểm bán Quận 1 (128 Đường Lá Xanh, P. Bến Thành, TP.HCM [Giả lập])",
+    },
+    {
+      id: "mocvi-q3",
+      label: "Mộc Vị Farm – Kho vườn Thảo Mộc (45 Đường Hoa Nhãn, P. Võ Thị Sáu, TP.HCM [Giả lập])",
+    },
+  ],
+  "aurasleep-demo": [
+    {
+      id: "aura-showroom",
+      label: "AuraSleep Demo – Showroom Mẫu (88 Đường Mây Trắng, TP.HCM [Giả lập])",
+    },
+  ],
+};
 
 const LOCAL_DEFAULT_PASSWORDS = new Set([
   "MocVi@Staging2026",
@@ -226,14 +246,29 @@ function rowToOrder(row) {
   } catch {
     items = [];
   }
+  const totalVnd = Number(row.total_vnd || 0);
+  const shippingFeeVnd = Number(row.shipping_fee_vnd || 0);
+  const rawSubtotal = Number(row.subtotal_vnd || 0);
+  const subtotalVnd = rawSubtotal > 0 ? rawSubtotal : Math.max(0, totalVnd - shippingFeeVnd);
+  const fulfillmentMethod = row.fulfillment_method === "delivery" ? "delivery" : "pickup";
+  const pickupPointId = row.pickup_point_id || "";
+  const pickupPointLabel = row.pickup_point_label || "";
+  const deliveryAddress = row.delivery_address || "";
+
   return {
     orderCode: row.order_code,
     storeId: row.store_id,
     storeName: row.store_name,
     status: row.status,
     paymentMethod: row.payment_method,
-    totalVnd: Number(row.total_vnd),
+    subtotalVnd,
+    shippingFeeVnd,
+    totalVnd,
     totalQty: Number(row.total_qty),
+    fulfillmentMethod,
+    pickupPointId,
+    pickupPointLabel,
+    deliveryAddress,
     items,
     customer: {
       name: row.customer_name,
@@ -311,7 +346,7 @@ async function handleCreateOrder(request, env, storeId) {
   }
 
   const normalizedItems = [];
-  let totalVnd = 0;
+  let subtotalVnd = 0;
   let totalQty = 0;
 
   for (const rawItem of body.items) {
@@ -338,9 +373,51 @@ async function handleCreateOrder(request, env, storeId) {
       qty,
       lineTotalVnd,
     });
-    totalVnd += lineTotalVnd;
+    subtotalVnd += lineTotalVnd;
     totalQty += qty;
   }
+
+  // Validate fulfillment method & compute shipping fee server-side (backward compatible with legacy clients)
+  const rawMethod = body.fulfillmentMethod == null ? "" : String(body.fulfillmentMethod).trim().toLowerCase();
+  const fulfillmentMethod = rawMethod === "" ? "pickup" : rawMethod;
+  if (fulfillmentMethod !== "pickup" && fulfillmentMethod !== "delivery") {
+    return errorResponse(400, "INVALID_FULFILLMENT_METHOD", "Phương thức nhận hàng chỉ chấp nhận 'pickup' hoặc 'delivery'.");
+  }
+
+  const storePickupPoints = PICKUP_POINTS[storeId] || [];
+  let shippingFeeVnd = 0;
+  let pickupPointId = "";
+  let pickupPointLabel = "";
+  let deliveryAddress = "";
+
+  if (fulfillmentMethod === "pickup") {
+    const requestedPointId = typeof body.pickupPointId === "string" ? body.pickupPointId.trim() : "";
+    const chosenPoint = requestedPointId
+      ? storePickupPoints.find((pt) => pt.id === requestedPointId)
+      : storePickupPoints[0];
+    if (!chosenPoint) {
+      return errorResponse(400, "INVALID_PICKUP_POINT", "Điểm nhận hàng không hợp lệ cho cửa hàng này.");
+    }
+    shippingFeeVnd = 0;
+    pickupPointId = chosenPoint.id;
+    pickupPointLabel = chosenPoint.label;
+    deliveryAddress = "";
+  } else {
+    const addr = trimMax(body.deliveryAddress, 240);
+    if (!addr || addr.length < 6) {
+      return errorResponse(
+        400,
+        "MISSING_DELIVERY_ADDRESS",
+        "Vui lòng nhập địa chỉ giao hàng đầy đủ (tối thiểu 6 ký tự) khi chọn Giao tận nơi."
+      );
+    }
+    shippingFeeVnd = DELIVERY_FEE_VND;
+    pickupPointId = "";
+    pickupPointLabel = "";
+    deliveryAddress = addr;
+  }
+
+  const totalVnd = subtotalVnd + shippingFeeVnd;
 
   const customerName = trimMax(body.customerName, 120) || "Khách thử nghiệm Mộc Vị";
   const customerPhone = trimMax(body.customerPhone, 30) || "0900 111 222";
@@ -369,7 +446,7 @@ async function handleCreateOrder(request, env, storeId) {
     try {
       await env.DB
         .prepare(
-          "INSERT INTO staging_orders (order_code, store_id, store_name, status, payment_method, total_vnd, total_qty, items_json, customer_name, customer_phone, customer_note, created_at, is_test_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
+          "INSERT INTO staging_orders (order_code, store_id, store_name, status, payment_method, subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty, fulfillment_method, pickup_point_id, pickup_point_label, delivery_address, items_json, customer_name, customer_phone, customer_note, created_at, is_test_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
         )
         .bind(
           candidate,
@@ -377,8 +454,14 @@ async function handleCreateOrder(request, env, storeId) {
           meta.storeName,
           "NEW_TEST_ORDER",
           paymentMethod,
+          subtotalVnd,
+          shippingFeeVnd,
           totalVnd,
           totalQty,
+          fulfillmentMethod,
+          pickupPointId,
+          pickupPointLabel,
+          deliveryAddress,
           itemsJson,
           customerName,
           customerPhone,
@@ -407,8 +490,14 @@ async function handleCreateOrder(request, env, storeId) {
     storeName: meta.storeName,
     status: "NEW_TEST_ORDER",
     paymentMethod,
+    subtotalVnd,
+    shippingFeeVnd,
     totalVnd,
     totalQty,
+    fulfillmentMethod,
+    pickupPointId,
+    pickupPointLabel,
+    deliveryAddress,
     items: normalizedItems,
     customer: {
       name: customerName,
@@ -546,6 +635,10 @@ async function handleApi(request, env, url) {
           storeId,
           storeName: meta.storeName,
           items: Object.values(catalog),
+          fulfillmentOptions: {
+            pickup: { feeVnd: 0, points: PICKUP_POINTS[storeId] || [] },
+            delivery: { feeVnd: DELIVERY_FEE_VND, addressRequired: true },
+          },
         });
       }
       if (sub === "orders" && method === "POST") {

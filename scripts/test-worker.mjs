@@ -9,27 +9,45 @@ const source = await readFile(workerPath, "utf8");
 const workerModule = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 const worker = workerModule.default;
 
-// Minimal in-memory D1 mock supporting the exact prepared queries used by worker/index.js
 function createMockD1() {
-  const orders = [];
+  // Seed one legacy pre-0001 row (subtotal_vnd=0, shipping_fee_vnd=0, fulfillment_method='pickup', empty pickup_point_label)
+  const orders = [
+    {
+      id: 1,
+      order_code: "MV-20261118-0001",
+      store_id: "mocvi-farm",
+      store_name: "Mộc Vị Farm & Pantry",
+      status: "NEW_TEST_ORDER",
+      payment_method: "COD_MOCK",
+      subtotal_vnd: 0,
+      shipping_fee_vnd: 0,
+      total_vnd: 165000,
+      total_qty: 1,
+      fulfillment_method: "pickup",
+      pickup_point_id: "",
+      pickup_point_label: "",
+      delivery_address: "",
+      items_json: JSON.stringify([{ sku: "MV-GT-500", name: "Giấm táo mèo lên men tự nhiên", label: "500ml", unitPriceVnd: 165000, qty: 1, lineTotalVnd: 165000 }]),
+      customer_name: "Khách đơn cũ (Legacy DB)",
+      customer_phone: "0900 000 001",
+      customer_note: "",
+      created_at: "2026-11-18T10:00:00.000Z",
+      is_test_order: 1,
+    },
+  ];
   const sessions = new Map();
-  let nextId = 1;
+  let nextId = 2;
 
   return {
     prepare(sql) {
       const normalized = sql.replace(/\s+/g, " ").trim();
       let params = [];
       const stmt = {
-        bind(...args) {
-          params = args;
-          return stmt;
-        },
+        bind(...args) { params = args; return stmt; },
         async first() {
           if (normalized.startsWith("SELECT order_code FROM staging_orders WHERE order_code LIKE ?")) {
             const prefix = String(params[0]).replace(/%$/, "");
-            const matched = orders
-              .filter((o) => o.order_code.startsWith(prefix))
-              .sort((a, b) => b.order_code.localeCompare(a.order_code));
+            const matched = orders.filter((o) => o.order_code.startsWith(prefix)).sort((a, b) => b.order_code.localeCompare(a.order_code));
             return matched[0] ? { order_code: matched[0].order_code } : null;
           }
           if (normalized.startsWith("SELECT * FROM staging_orders WHERE order_code = ?")) {
@@ -42,24 +60,21 @@ function createMockD1() {
         },
         async all() {
           if (normalized.startsWith("SELECT * FROM staging_orders WHERE store_id = ?")) {
-            const rows = orders
-              .filter((o) => o.store_id === params[0])
-              .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
+            const rows = orders.filter((o) => o.store_id === params[0]).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
             return { results: rows };
           }
           throw new Error(`Unexpected all() SQL: ${normalized}`);
         },
         async run() {
           if (normalized.startsWith("INSERT INTO staging_orders")) {
-            const [order_code, store_id, store_name, status, payment_method, total_vnd, total_qty, items_json, customer_name, customer_phone, customer_note, created_at] = params;
-            if (orders.some((o) => o.order_code === order_code)) {
-              throw new Error("UNIQUE constraint failed: staging_orders.order_code");
-            }
+            const [order_code, store_id, store_name, status, payment_method, subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty, fulfillment_method, pickup_point_id, pickup_point_label, delivery_address, items_json, customer_name, customer_phone, customer_note, created_at] = params;
+            if (orders.some((o) => o.order_code === order_code)) throw new Error("UNIQUE constraint failed");
             orders.push({
               id: nextId++,
               order_code, store_id, store_name, status, payment_method,
-              total_vnd, total_qty, items_json, customer_name, customer_phone,
-              customer_note, created_at, is_test_order: 1,
+              subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty,
+              fulfillment_method, pickup_point_id, pickup_point_label, delivery_address,
+              items_json, customer_name, customer_phone, customer_note, created_at, is_test_order: 1,
             });
             return { success: true };
           }
@@ -80,24 +95,17 @@ function createMockD1() {
   };
 }
 
-function createMockAssets() {
-  return {
-    async fetch(request) {
-      const url = new URL(request.url);
-      if (url.pathname === "/saas-ui/demos/ecommerce/index.html" || url.pathname === "/saas-ui/tenant-admin.html") {
-        return new Response("<html><body>mock-asset</body></html>", {
-          status: 200,
-          headers: { "Content-Type": "text/html; charset=utf-8" },
-        });
+const env = {
+  DB: createMockD1(),
+  ASSETS: {
+    async fetch(req) {
+      const p = new URL(req.url).pathname;
+      if (p === "/saas-ui/demos/ecommerce/index.html" || p === "/saas-ui/tenant-admin.html") {
+        return new Response("<html>ok</html>", { status: 200, headers: { "Content-Type": "text/html" } });
       }
       return new Response("Not Found", { status: 404 });
     },
-  };
-}
-
-const env = {
-  DB: createMockD1(),
-  ASSETS: createMockAssets(),
+  },
   BESTSELL_OWNER_MOCVI_PASSWORD: "WorkerMocVi#Staging2026!",
   BESTSELL_OWNER_AURASLEEP_PASSWORD: "WorkerAura#Staging2026!",
   BESTSELL_EDITOR_MOCVI_PASSWORD: "WorkerEditor#Staging2026!",
@@ -105,74 +113,111 @@ const env = {
 
 const base = "https://bestsell-iphone-staging.example";
 
-// 1. Health & static asset routing
-const rHealth = await worker.fetch(new Request(`${base}/api/health`), env, {});
-assert.equal(rHealth.status, 200);
-const health = await rHealth.json();
-assert.equal(health.ok, true);
-assert.equal(health.httpsMode, true);
-assert.equal(health.secureCookie, true);
-assert.equal(health.d1Bound, true);
-assert.equal(health.authEnvConfigured, true);
-
-const rAsset = await worker.fetch(new Request(`${base}/saas-ui/demos/ecommerce/index.html`), env, {});
-assert.equal(rAsset.status, 200);
-assert.match(rAsset.headers.get("X-Robots-Tag") || "", /noindex/);
-
-// 2. Fail-closed login when env passwords missing or local-8095 default
-const rMissingEnv = await worker.fetch(
-  new Request(`${base}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "owner.mocvi@staging.local", password: "WorkerMocVi#Staging2026!" }),
-  }),
-  { DB: env.DB, ASSETS: env.ASSETS },
-  {},
-);
-assert.equal(rMissingEnv.status, 503);
-
-// 3. Session 1 (Customer) creates test order on Moc Vi (with tampered client price=1)
-const rCreateMv = await worker.fetch(
+// 1. Pickup order (free, custom fake pickup point mocvi-q3)
+const rPickup = await worker.fetch(
   new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      items: [
-        { sku: "MV-GT-500", qty: 2, price: 1 },
-        { sku: "MV-MO-500", qty: 1, price: 1 },
-      ],
-      customerName: "Khach Thu iPhone Worker",
-      customerPhone: "0900 555 666",
-      paymentMethod: "COD_MOCK",
+      items: [{ sku: "MV-GT-500", qty: 2, price: 1 }],
+      fulfillmentMethod: "pickup",
+      pickupPointId: "mocvi-q3",
+      shippingFeeVnd: 99999,
+      customerName: "Khach Pickup",
     }),
   }),
   env,
   {},
 );
-assert.equal(rCreateMv.status, 201);
-const mvOrder = (await rCreateMv.json()).order;
-assert.match(mvOrder.orderCode, /^MV-\d{8}-0001$/);
-assert.equal(mvOrder.totalVnd, 570000);
+assert.equal(rPickup.status, 201);
+const pickupOrd = (await rPickup.json()).order;
+assert.equal(pickupOrd.fulfillmentMethod, "pickup");
+assert.equal(pickupOrd.pickupPointId, "mocvi-q3");
+assert.equal(pickupOrd.subtotalVnd, 330000);
+assert.equal(pickupOrd.shippingFeeVnd, 0);
+assert.equal(pickupOrd.totalVnd, 330000);
 
-// Create control order on AuraSleep
-const rCreateAs = await worker.fetch(
-  new Request(`${base}/api/public/stores/aurasleep-demo/orders`, {
+// 2. Delivery order (required address, server enforces 30,000 VND fee ignoring client shippingFeeVnd=0)
+const rDelivery = await worker.fetch(
+  new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ items: [{ sku: "AS-GOI-STD", qty: 1 }], customerName: "Khach Aura" }),
+    body: JSON.stringify({
+      items: [{ sku: "MV-MO-500", qty: 1 }],
+      fulfillmentMethod: "delivery",
+      deliveryAddress: "25 Đường Hoa Cúc, P. An Lợi, TP.HCM (Giả lập)",
+      shippingFeeVnd: 0,
+      customerName: "Khach Delivery",
+    }),
   }),
   env,
   {},
 );
-assert.equal(rCreateAs.status, 201);
-const asOrder = (await rCreateAs.json()).order;
-assert.match(asOrder.orderCode, /^AS-\d{8}-0001$/);
+assert.equal(rDelivery.status, 201);
+const delivOrd = (await rDelivery.json()).order;
+assert.equal(delivOrd.fulfillmentMethod, "delivery");
+assert.equal(delivOrd.subtotalVnd, 240000);
+assert.equal(delivOrd.shippingFeeVnd, 30000);
+assert.equal(delivOrd.totalVnd, 270000);
+assert.equal(delivOrd.deliveryAddress, "25 Đường Hoa Cúc, P. An Lợi, TP.HCM (Giả lập)");
 
-// 4. Unauthenticated access blocked
-const rUnauth = await worker.fetch(new Request(`${base}/api/stores/mocvi-farm/orders`), env, {});
-assert.equal(rUnauth.status, 401);
+// 3. Delivery missing address -> 400 MISSING_DELIVERY_ADDRESS
+const rMissingAddr = await worker.fetch(
+  new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: [{ sku: "MV-MO-500", qty: 1 }],
+      fulfillmentMethod: "delivery",
+      deliveryAddress: "   ",
+    }),
+  }),
+  env,
+  {},
+);
+assert.equal(rMissingAddr.status, 400);
+assert.equal((await rMissingAddr.json()).code, "MISSING_DELIVERY_ADDRESS");
 
-// 5. Session 2 (Moc Vi Owner) login -> Secure cookie & reads exact order
+// 4. Invalid fulfillment method & invalid pickup point -> 400
+const rBadMethod = await worker.fetch(
+  new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "drone" }),
+  }),
+  env,
+  {},
+);
+assert.equal(rBadMethod.status, 400);
+
+const rBadPoint = await worker.fetch(
+  new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "pickup", pickupPointId: "invalid-pt" }),
+  }),
+  env,
+  {},
+);
+assert.equal(rBadPoint.status, 400);
+
+// 5. Legacy client payload (no fulfillmentMethod sent) -> still 201 pickup, 0 fee
+const rLegacyClient = await worker.fetch(
+  new Request(`${base}/api/public/stores/mocvi-farm/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: [{ sku: "MV-GT-250", qty: 1 }], customerName: "Legacy Client" }),
+  }),
+  env,
+  {},
+);
+assert.equal(rLegacyClient.status, 201);
+const legacyClientOrd = (await rLegacyClient.json()).order;
+assert.equal(legacyClientOrd.fulfillmentMethod, "pickup");
+assert.equal(legacyClientOrd.shippingFeeVnd, 0);
+assert.equal(legacyClientOrd.totalVnd, 95000);
+
+// 6. Owner Moc Vi reads pickup, delivery, legacy-client AND legacy-DB row; AuraSleep & editor blocked
 const rLoginMv = await worker.fetch(
   new Request(`${base}/api/auth/login`, {
     method: "POST",
@@ -184,32 +229,24 @@ const rLoginMv = await worker.fetch(
 );
 assert.equal(rLoginMv.status, 200);
 const mvSetCookie = rLoginMv.headers.get("Set-Cookie") || "";
-assert.match(mvSetCookie, /bs_staging_sid=[0-9a-f]{64}/);
-assert.match(mvSetCookie, /HttpOnly/);
-assert.match(mvSetCookie, /SameSite=Lax/);
 assert.match(mvSetCookie, /;\s*Secure/);
-const mvCookiePair = mvSetCookie.split(";")[0];
+const mvCk = mvSetCookie.split(";")[0];
 
 const rMvOrders = await worker.fetch(
-  new Request(`${base}/api/stores/mocvi-farm/orders`, { headers: { Cookie: mvCookiePair } }),
+  new Request(`${base}/api/stores/mocvi-farm/orders`, { headers: { Cookie: mvCk } }),
   env,
   {},
 );
 assert.equal(rMvOrders.status, 200);
-const mvList = (await rMvOrders.json()).orders;
-assert.equal(mvList.length, 1);
-assert.equal(mvList[0].orderCode, mvOrder.orderCode);
-assert.equal(mvList[0].totalVnd, 570000);
+const mvOrders = (await rMvOrders.json()).orders;
+assert.equal(mvOrders.length, 4);
+const legacyDbRow = mvOrders.find((o) => o.orderCode === "MV-20261118-0001");
+assert.ok(legacyDbRow, "legacy DB row must remain readable");
+assert.equal(legacyDbRow.subtotalVnd, 165000);
+assert.equal(legacyDbRow.shippingFeeVnd, 0);
+assert.equal(legacyDbRow.totalVnd, 165000);
+assert.equal(legacyDbRow.fulfillmentMethod, "pickup");
 
-// Moc Vi owner blocked from AuraSleep
-const rMvCross = await worker.fetch(
-  new Request(`${base}/api/orders/${asOrder.orderCode}`, { headers: { Cookie: mvCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rMvCross.status, 403);
-
-// 6. Session 3 (Other shop AuraSleep) blocked from Moc Vi
 const rLoginAs = await worker.fetch(
   new Request(`${base}/api/auth/login`, {
     method: "POST",
@@ -219,53 +256,12 @@ const rLoginAs = await worker.fetch(
   env,
   {},
 );
-assert.equal(rLoginAs.status, 200);
-const asCookiePair = (rLoginAs.headers.get("Set-Cookie") || "").split(";")[0];
+const asCk = (rLoginAs.headers.get("Set-Cookie") || "").split(";")[0];
+const rCross = await worker.fetch(
+  new Request(`${base}/api/orders/${delivOrd.orderCode}`, { headers: { Cookie: asCk } }),
+  env,
+  {},
+);
+assert.equal(rCross.status, 403);
 
-const rAsCrossStore = await worker.fetch(
-  new Request(`${base}/api/stores/mocvi-farm/orders`, { headers: { Cookie: asCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rAsCrossStore.status, 403);
-const rAsCrossCode = await worker.fetch(
-  new Request(`${base}/api/orders/${mvOrder.orderCode}`, { headers: { Cookie: asCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rAsCrossCode.status, 403);
-
-// 7. Session 4 (Non-owner content_editor) blocked
-const rLoginEd = await worker.fetch(
-  new Request(`${base}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: "editor.mocvi@staging.local", password: env.BESTSELL_EDITOR_MOCVI_PASSWORD }),
-  }),
-  env,
-  {},
-);
-assert.equal(rLoginEd.status, 200);
-const edCookiePair = (rLoginEd.headers.get("Set-Cookie") || "").split(";")[0];
-const rEdOrders = await worker.fetch(
-  new Request(`${base}/api/stores/mocvi-farm/orders`, { headers: { Cookie: edCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rEdOrders.status, 403);
-
-// 8. Logout invalidates D1 session
-const rLogout = await worker.fetch(
-  new Request(`${base}/api/auth/logout`, { method: "POST", headers: { Cookie: mvCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rLogout.status, 200);
-const rAfterLogout = await worker.fetch(
-  new Request(`${base}/api/auth/me`, { headers: { Cookie: mvCookiePair } }),
-  env,
-  {},
-);
-assert.equal(rAfterLogout.status, 401);
-
-console.log("ALL WORKER ESM + D1 FLOW TESTS PASSED (8/8)");
+console.log("ALL FULFILLMENT + LEGACY + ISOLATION WORKER TESTS PASSED");

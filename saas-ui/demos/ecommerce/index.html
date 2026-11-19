@@ -86,6 +86,31 @@
         .staging-field {
             width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem; background: #fff;
         }
+        .fulfillment-group {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+        }
+        .fulfillment-opt {
+            display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border: 1.5px solid var(--border);
+            border-radius: 9px; background: #fff; cursor: pointer; text-align: left; font-size: 0.8rem;
+        }
+        .fulfillment-opt.active {
+            border-color: var(--forest); background: #f0fdf4; color: var(--forest);
+        }
+        .fulfillment-opt small {
+            font-size: 0.72rem; color: var(--muted); font-weight: 500;
+        }
+        .fulfillment-opt.active small {
+            color: #166534;
+        }
+        .summary-rows {
+            display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 0.86rem;
+        }
+        .summary-row {
+            display: flex; justify-content: space-between; align-items: center; color: var(--muted);
+        }
+        .summary-row.total {
+            font-weight: 800; font-size: 1.05rem; color: var(--ink); padding-top: 6px; border-top: 1px dashed var(--border);
+        }
         .order-receipt {
             margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid #86efac; background: #f0fdf4; color: #14532d; font-size: 0.82rem;
         }
@@ -227,7 +252,32 @@
                 <div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:10px;border-radius:8px;font-size:0.78rem;color:#065f46;margin-bottom:10px;">
                     <i class="fa-solid fa-building-columns"></i> <strong>Đơn thử cục bộ (Staging):</strong> Không thanh toán thật, dữ liệu giả được lưu trên máy chủ cục bộ để chủ shop đối chiếu.
                 </div>
-                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+                    <div style="font-size:0.78rem;font-weight:700;color:var(--ink);">Phương thức nhận hàng</div>
+                    <div class="fulfillment-group" role="radiogroup" aria-label="Phương thức nhận hàng">
+                        <button type="button" id="optPickup" class="fulfillment-opt active" aria-pressed="true" onclick="setFulfillmentMethod('pickup')">
+                            <strong><i class="fa-solid fa-store"></i> Nhận tại điểm bán</strong>
+                            <small>Miễn phí • 0₫</small>
+                        </button>
+                        <button type="button" id="optDelivery" class="fulfillment-opt" aria-pressed="false" onclick="setFulfillmentMethod('delivery')">
+                            <strong><i class="fa-solid fa-truck-fast"></i> Giao tận nơi</strong>
+                            <small>Phí thử • 30.000₫</small>
+                        </button>
+                    </div>
+
+                    <div id="pickupPointWrap">
+                        <label for="orderPickupPoint" style="display:block;font-size:0.75rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Chọn điểm bán Mộc Vị (giả lập)</label>
+                        <select id="orderPickupPoint" class="staging-field">
+                            <option value="mocvi-q1">Mộc Vị Farm – Điểm bán Quận 1 (128 Đường Lá Xanh, P. Bến Thành, TP.HCM [Giả lập])</option>
+                            <option value="mocvi-q3">Mộc Vị Farm – Kho vườn Thảo Mộc (45 Đường Hoa Nhãn, P. Võ Thị Sáu, TP.HCM [Giả lập])</option>
+                        </select>
+                    </div>
+
+                    <div id="deliveryAddressWrap" style="display:none;">
+                        <label for="orderDeliveryAddress" style="display:block;font-size:0.75rem;font-weight:600;color:var(--muted);margin-bottom:4px;">Địa chỉ giao hàng (bắt buộc — dữ liệu giả)</label>
+                        <input type="text" id="orderDeliveryAddress" class="staging-field" placeholder="VD: 25 Đường Hoa Cúc, P. An Lợi, TP.HCM (Giả lập)" value="">
+                    </div>
+
                     <input type="text" id="orderCustomerName" class="staging-field" placeholder="Tên khách thử (dữ liệu giả)" value="Khách thử nghiệm Mộc Vị">
                     <input type="text" id="orderCustomerPhone" class="staging-field" placeholder="SĐT giả lập" value="0900 111 222">
                     <select id="orderPaymentMethod" class="staging-field">
@@ -236,9 +286,19 @@
                     </select>
                     <input type="text" id="orderCustomerNote" class="staging-field" placeholder="Ghi chú đơn thử (tùy chọn)" value="Giao giờ hành chính (staging)">
                 </div>
-                <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.05rem;margin-bottom:12px;">
-                    <span>Tạm tính:</span>
-                    <span id="cartTotal">0₫</span>
+                <div class="summary-rows">
+                    <div class="summary-row">
+                        <span>Tiền hàng:</span>
+                        <span id="cartSubtotal">0₫</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Phí giao hàng:</span>
+                        <span id="cartShippingFee">Miễn phí (0₫)</span>
+                    </div>
+                    <div class="summary-row total">
+                        <span>Thành tiền:</span>
+                        <span id="cartTotal">0₫</span>
+                    </div>
                 </div>
                 <button type="button" id="btnCheckoutOrder" class="btn btn-forest" style="width:100%;" onclick="checkoutDemo()">Xác nhận đơn thử (Tạo mã đơn)</button>
             </div>
@@ -289,9 +349,32 @@
             }
         ];
 
+        const DELIVERY_FEE_VND = 30000;
         const selectedVar = { 1: 0, 2: 0, 3: 0, 4: 0 };
         let cart = [];
         let detailProdId = 1;
+        let fulfillmentMethod = 'pickup';
+
+        function setFulfillmentMethod(method) {
+            fulfillmentMethod = method === 'delivery' ? 'delivery' : 'pickup';
+            const optPickup = document.getElementById('optPickup');
+            const optDelivery = document.getElementById('optDelivery');
+            const pickupWrap = document.getElementById('pickupPointWrap');
+            const deliveryWrap = document.getElementById('deliveryAddressWrap');
+            if (optPickup) {
+                optPickup.classList.toggle('active', fulfillmentMethod === 'pickup');
+                optPickup.setAttribute('aria-pressed', fulfillmentMethod === 'pickup' ? 'true' : 'false');
+            }
+            if (optDelivery) {
+                optDelivery.classList.toggle('active', fulfillmentMethod === 'delivery');
+                optDelivery.setAttribute('aria-pressed', fulfillmentMethod === 'delivery' ? 'true' : 'false');
+            }
+            if (pickupWrap) pickupWrap.style.display = fulfillmentMethod === 'pickup' ? 'block' : 'none';
+            if (deliveryWrap) deliveryWrap.style.display = fulfillmentMethod === 'delivery' ? 'block' : 'none';
+            const errBox = document.getElementById('orderErrorBox');
+            if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+            renderCart();
+        }
 
         function goPage(page) {
             document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
@@ -372,8 +455,18 @@
 
         function renderCart() {
             const count = cart.reduce((s, i) => s + i.qty, 0);
-            const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
+            const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
+            const shippingFee = (count > 0 && fulfillmentMethod === 'delivery') ? DELIVERY_FEE_VND : 0;
+            const total = subtotal + shippingFee;
             document.getElementById('cartCount').textContent = count;
+            const subEl = document.getElementById('cartSubtotal');
+            const feeEl = document.getElementById('cartShippingFee');
+            if (subEl) subEl.textContent = subtotal.toLocaleString('vi-VN') + '₫';
+            if (feeEl) {
+                feeEl.textContent = fulfillmentMethod === 'delivery'
+                    ? (count > 0 ? shippingFee.toLocaleString('vi-VN') + '₫' : '30.000₫ (khi có sản phẩm)')
+                    : 'Miễn phí (0₫)';
+            }
             document.getElementById('cartTotal').textContent = total.toLocaleString('vi-VN') + '₫';
             document.getElementById('cartItemsList').innerHTML = cart.length ? cart.map((item, idx) => `
                 <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:8px;padding:10px;">
@@ -422,8 +515,19 @@
                 return;
             }
 
+            const deliveryAddress = (document.getElementById('orderDeliveryAddress').value || '').trim();
+            if (fulfillmentMethod === 'delivery' && deliveryAddress.length < 6) {
+                errBox.textContent = 'Vui lòng nhập địa chỉ giao hàng đầy đủ (tối thiểu 6 ký tự) khi chọn Giao tận nơi.';
+                errBox.style.display = 'block';
+                document.getElementById('orderDeliveryAddress').focus();
+                return;
+            }
+
             const payload = {
                 items: cart.map(item => ({ sku: item.sku, qty: item.qty })),
+                fulfillmentMethod,
+                pickupPointId: fulfillmentMethod === 'pickup' ? (document.getElementById('orderPickupPoint').value || 'mocvi-q1') : '',
+                deliveryAddress: fulfillmentMethod === 'delivery' ? deliveryAddress : '',
                 customerName: (document.getElementById('orderCustomerName').value || '').trim(),
                 customerPhone: (document.getElementById('orderCustomerPhone').value || '').trim(),
                 customerNote: (document.getElementById('orderCustomerNote').value || '').trim(),
@@ -449,16 +553,26 @@
                 const itemsHtml = (ord.items || []).map(it =>
                     `<li>${escapeHtml(it.name)} (${escapeHtml(it.label)}) × ${it.qty} = <strong>${Number(it.lineTotalVnd).toLocaleString('vi-VN')}₫</strong></li>`
                 ).join('');
+                const methodLabel = ord.fulfillmentMethod === 'delivery' ? 'Giao tận nơi' : 'Nhận tại điểm bán Mộc Vị';
+                const placeLabel = ord.fulfillmentMethod === 'delivery'
+                    ? `Địa chỉ giao: ${escapeHtml(ord.deliveryAddress)}`
+                    : `Điểm nhận: ${escapeHtml(ord.pickupPointLabel || 'Điểm bán Mộc Vị')}`;
+                const feeText = Number(ord.shippingFeeVnd || 0) > 0
+                    ? Number(ord.shippingFeeVnd).toLocaleString('vi-VN') + '₫'
+                    : 'Miễn phí (0₫)';
 
                 receiptBox.innerHTML = `
                     <div style="font-weight:800;font-size:0.9rem;margin-bottom:6px;">
                         <i class="fa-solid fa-circle-check"></i> Đã xác nhận đơn thử thành công!
                     </div>
                     <div style="margin-bottom:4px;">Mã đơn hàng: <strong id="confirmedOrderCode" style="font-family:monospace;font-size:0.95rem;background:#dcfce7;padding:2px 6px;border-radius:4px;">${escapeHtml(ord.orderCode)}</strong></div>
-                    <div style="margin-bottom:4px;">Tổng tiền xác thực: <strong id="confirmedOrderTotal">${Number(ord.totalVnd).toLocaleString('vi-VN')}₫</strong></div>
+                    <div style="margin-bottom:4px;">Phương thức nhận: <strong>${methodLabel}</strong></div>
+                    <div style="margin-bottom:4px;font-size:0.78rem;color:#166534;">${placeLabel}</div>
+                    <div style="margin-bottom:4px;font-size:0.78rem;">Tiền hàng: <strong>${Number(ord.subtotalVnd ?? ord.totalVnd).toLocaleString('vi-VN')}₫</strong> • Phí giao: <strong>${feeText}</strong></div>
+                    <div style="margin-bottom:4px;">Thành tiền xác thực: <strong id="confirmedOrderTotal">${Number(ord.totalVnd).toLocaleString('vi-VN')}₫</strong></div>
                     <div style="margin-bottom:6px;font-size:0.76rem;color:#166534;">Cửa hàng: ${escapeHtml(ord.storeName)} • Trạng thái: ${escapeHtml(ord.status)}</div>
                     <ul style="padding-left:16px;font-size:0.76rem;margin-bottom:6px;">${itemsHtml}</ul>
-                    <div style="font-size:0.74rem;color:#166534;">Đơn đã được lưu phía máy chủ cục bộ. Chủ shop có thể mở Tenant Admin ở phiên riêng để kiểm tra đúng mã này.</div>
+                    <div style="font-size:0.74rem;color:#166534;">Đơn đã được lưu phía máy chủ staging. Chủ shop có thể mở Tenant Admin ở phiên riêng để kiểm tra đúng mã này.</div>
                 `;
                 receiptBox.style.display = 'block';
 

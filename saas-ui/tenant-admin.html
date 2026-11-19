@@ -612,14 +612,27 @@
                         `<li>${escapeOrderHtml(it.name)} (${escapeOrderHtml(it.label)} • <span class="mono">${escapeOrderHtml(it.sku)}</span>) × ${it.qty} — <strong>${Number(it.lineTotalVnd || 0).toLocaleString('vi-VN')}₫</strong></li>`
                     ).join('');
                     const cust = ord.customer || {};
+                    const isDelivery = ord.fulfillmentMethod === 'delivery';
+                    const methodBadge = isDelivery ? 'Giao tận nơi' : 'Nhận tại điểm bán';
+                    const feeNum = Number(ord.shippingFeeVnd || 0);
+                    const subNum = Number(ord.subtotalVnd || 0) > 0 ? Number(ord.subtotalVnd) : Math.max(0, Number(ord.totalVnd || 0) - feeNum);
+                    const feeLabel = feeNum > 0 ? feeNum.toLocaleString('vi-VN') + '₫' : 'Miễn phí (0₫)';
+                    const placeHtml = isDelivery
+                        ? `Địa chỉ giao: <strong>${escapeOrderHtml(ord.deliveryAddress || '—')}</strong>`
+                        : `Điểm nhận: <strong>${escapeOrderHtml(ord.pickupPointLabel || 'Điểm bán cửa hàng (đơn cũ)')}</strong>`;
                     return `
-                        <article class="staging-order-card" data-order-code="${escapeOrderHtml(ord.orderCode)}" data-order-total="${Number(ord.totalVnd || 0)}">
+                        <article class="staging-order-card" data-order-code="${escapeOrderHtml(ord.orderCode)}" data-order-total="${Number(ord.totalVnd || 0)}" data-fulfillment="${escapeOrderHtml(ord.fulfillmentMethod || 'pickup')}">
                             <div class="staging-order-head">
                                 <div>
                                     <span class="staging-order-code">${escapeOrderHtml(ord.orderCode)}</span>
                                     <span class="pill pill-live" style="margin-left:6px;">${escapeOrderHtml(ord.status)}</span>
+                                    <span class="pill pill-proto" style="margin-left:4px;">${methodBadge}</span>
                                 </div>
                                 <div class="staging-order-total">${Number(ord.totalVnd || 0).toLocaleString('vi-VN')}₫</div>
+                            </div>
+                            <div class="muted-text" style="font-size:0.78rem;line-height:1.45;">
+                                ${placeHtml}<br>
+                                Tiền hàng: <strong>${subNum.toLocaleString('vi-VN')}₫</strong> • Phí giao: <strong>${feeLabel}</strong> • Thành tiền: <strong>${Number(ord.totalVnd || 0).toLocaleString('vi-VN')}₫</strong>
                             </div>
                             <div class="muted-text" style="font-size:0.78rem;">
                                 Khách thử: <strong>${escapeOrderHtml(cust.name)}</strong> (${escapeOrderHtml(cust.phone)}) • Thanh toán: ${escapeOrderHtml(ord.paymentMethod)} • ${escapeOrderHtml(ord.createdAt)}
