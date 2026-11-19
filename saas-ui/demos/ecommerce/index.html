@@ -77,11 +77,19 @@
             .hero-box, .contact-grid { grid-template-columns: 1fr !important; padding: 22px; }
             .prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        @media (max-width: 600px) {
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; max-width: 100%; }
             .prod-grid { grid-template-columns: 1fr; }
+            .prod-card, .hero-box > * { min-width: 0; max-width: 100%; }
             .header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 10px; }
-            .nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
-            .nav-btn { white-space: nowrap; }
+            .logo { white-space: nowrap; }
+            .nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+            .nav-btn { white-space: nowrap; min-height: 40px; }
+            .btn { min-height: 44px; }
+            .var-btn { min-height: 36px; padding: 6px 12px; }
+            .cart-drawer { max-width: 100%; width: 100%; padding: 16px; }
+            .cart-drawer .staging-field { min-height: 44px; font-size: 16px; }
+            .fulfillment-opt { min-height: 54px; }
         }
         .staging-field {
             width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem; background: #fff;
