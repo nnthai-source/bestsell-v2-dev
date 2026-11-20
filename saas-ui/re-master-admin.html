@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Quản trị Shop BĐS Đa Dự Án (100+ Dự án) – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        .project-deck {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .deck-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .project-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .proj-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-canvas);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        .proj-pill.active {
+            background: #0f172a;
+            color: #fff;
+            border-color: #0f172a;
+        }
+        .proj-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        .swatch-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .swatch-card {
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 12px;
+            background: var(--bg-surface);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+        }
+        .swatch-card.active { border-color: var(--primary-accent); background: #eff6ff; }
+        .swatch-pair { display: inline-flex; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
+        .swatch-pair span { width: 18px; height: 28px; display: block; }
+
+        .toggle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .toggle-card {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            background: var(--bg-canvas);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        .toggle-card input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary-accent); flex-shrink: 0; }
+
+        .item-box {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            background: var(--bg-canvas);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .preset-opt {
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            background: var(--bg-surface);
+            text-align: left;
+        }
+        .preset-opt.active { border-color: var(--primary-accent); background: #eff6ff; }
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            background: rgba(15, 23, 42, 0.58);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 640px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.24);
+        }
+        .status-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: #ecfdf5;
+            border: 1px solid #86efac;
+            color: #065f46;
+            font-size: 0.84rem;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 900px) {
+            .swatch-grid, .toggle-grid, .preset-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+            <main class="ws-content">
+                <div class="page-head">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                            <span class="pill pill-live"><i class="fa-solid fa-layer-group"></i> Mẫu Shop BĐS Đa Dự Án</span>
+                            <span class="pill pill-proto mono" id="totalProjectsBadge">4 dự án • Sẵn sàng 100+ dự án</span>
+                            <a href="izumi-shop-admin.html" class="pill pill-proto" style="text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Sang bản Izumi City riêng</a>
+                        </div>
+                        <h1 class="h1-page">BestSell Real Estate Studio — 1 Mẫu chạy 100+ Dự án</h1>
+                        <p class="muted-text" style="font-size:0.9rem;">Tạo mới hoặc nhân bản không giới hạn dự án BĐS (Chung cư, Khu đô thị, Đất nền, Nghỉ dưỡng), bật/tắt 10 khối chức năng, đổi bảng màu và xuất bản trang độc lập.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary" onclick="openCreateModal()"><i class="fa-solid fa-plus"></i> Tạo dự án BĐS mới</button>
+                        <button type="button" class="btn btn-secondary" onclick="handleDuplicateProject()"><i class="fa-solid fa-copy"></i> Nhân bản dự án</button>
+                    </div>
+                </div>
+
+                <!-- MULTI-PROJECT SWITCHER DECK -->
+                <div class="project-deck">
+                    <div class="deck-row">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;">
+                            <strong style="font-size:0.84rem;white-space:nowrap;"><i class="fa-solid fa-building-user"></i> Chọn dự án đang sửa:</strong>
+                            <input type="text" id="projSearchInput" class="input" style="max-width:260px;" placeholder="Tìm nhanh trong 100 dự án..." oninput="renderProjectSwitcher()">
+                            <select id="projSelectDropdown" class="select" style="max-width:300px;" onchange="selectProject(this.value)"></select>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="saveCurrentDraft()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="publishCurrentProject()"><i class="fa-solid fa-rocket"></i> Bắn ra trang web</button>
+                            <a id="btnPreviewSite" href="#" target="_blank" class="btn btn-ink btn-sm"><i class="fa-solid fa-eye"></i> Xem trang Public</a>
+                            <button type="button" class="btn btn-danger-outline btn-sm" onclick="handleDeleteProject()" title="Xóa dự án này"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="project-pills" id="projectPillsBar"></div>
+                </div>
+
+                <div class="status-strip" id="publishStatusStrip"></div>
+
+                <!-- KPI ROW -->
+                <div class="grid-4" style="margin-bottom:18px;">
+                    <div class="card">
+                        <div class="kpi-label">Loại hình Preset</div>
+                        <div class="kpi-value" style="font-size:1.05rem;" id="kpiPreset">—</div>
+                        <span class="pill pill-proto" id="kpiSlug" style="margin-top:6px;"></span>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-label">Khối đang bật</div>
+                        <div class="kpi-value" id="kpiBlocks">10 / 10</div>
+                        <span class="pill pill-live" style="margin-top:6px;">Bật/tắt linh hoạt</span>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-label">Dòng bảng giá</div>
+                        <div class="kpi-value" id="kpiPricing">0</div>
+                        <span class="pill pill-proto" style="margin-top:6px;">+ Công cụ tính vay</span>
+                    </div>
+                    <div class="card">
+                        <div class="kpi-label">Khách đăng ký (CRM)</div>
+                        <div class="kpi-value" id="kpiLeads">0</div>
+                        <span class="pill pill-ai" style="margin-top:6px;" id="kpiLeadsSub">Riêng dự án này</span>
+                    </div>
+                </div>
+
+                <!-- MAIN EDITOR TABS -->
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div class="tabs-bar" style="padding:0 18px;margin-bottom:0;">
+                        <button type="button" class="tab-btn active" onclick="switchTab('brand', this)">1. Nhận diện, Màu &amp; 10 Khối</button>
+                        <button type="button" class="tab-btn" onclick="switchTab('hero', this)">2. Hero, Tổng quan &amp; Vị trí</button>
+                        <button type="button" class="tab-btn" onclick="switchTab('layouts', this)">3. Mặt bằng, Tiện ích &amp; Pháp lý</button>
+                        <button type="button" class="tab-btn" onclick="switchTab('pricing', this)">4. Bảng giá &amp; Chính sách vay</button>
+                        <button type="button" class="tab-btn" onclick="switchTab('news', this)">5. Tin tức &amp; Nhà mẫu</button>
+                        <button type="button" class="tab-btn" id="leadsTabBtn" onclick="switchTab('leads', this)">6. Hộp Lead CRM (<span id="leadsTabCount">0</span>)</button>
+                    </div>
+
+                    <div style="padding:20px;">
+                        <!-- TAB 1: BRAND, THEME & 10 MODULAR BLOCKS -->
+                        <div class="tab-panel active" id="tab-brand">
+                            <div class="grid-2" style="margin-bottom:18px;">
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Thông tin dự án &amp; Tên miền đích</h2>
+                                    <div>
+                                        <label class="field-label" for="fProjectName">Tên thương mại dự án</label>
+                                        <input type="text" id="fProjectName" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fTagline">Câu định vị ngắn (Tagline)</label>
+                                        <input type="text" id="fTagline" class="input">
+                                    </div>
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="fDomain">Tên miền đích trên BestSell</label>
+                                            <input type="text" id="fDomain" class="input mono">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="fDeveloper">Chủ đầu tư / Đơn vị phát triển</label>
+                                            <input type="text" id="fDeveloper" class="input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLegalSummary">Tóm tắt pháp lý nổi bật</label>
+                                        <input type="text" id="fLegalSummary" class="input">
+                                    </div>
+                                </div>
+
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Liên lạc trực tiếp (Hotline / Zalo / Email)</h2>
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="fHotline">Số Hotline (chỉ số)</label>
+                                            <input type="tel" id="fHotline" class="input mono">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="fHotlineDisplay">Hotline hiển thị đẹp</label>
+                                            <input type="text" id="fHotlineDisplay" class="input mono">
+                                        </div>
+                                    </div>
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="fZalo">Số Zalo trực tiếp</label>
+                                            <input type="tel" id="fZalo" class="input mono">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="fEmail">Email phòng kinh doanh</label>
+                                            <input type="email" id="fEmail" class="input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fSalesOffice">Địa chỉ Nhà mẫu / Văn phòng bán hàng</label>
+                                        <input type="text" id="fSalesOffice" class="input">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="margin-bottom:20px;">
+                                <h2 class="h3-card" style="margin-bottom:8px;">Bảng màu thương hiệu (1 click đổi toàn bộ màu trang dự án)</h2>
+                                <div class="swatch-grid" id="themeSwatchGrid"></div>
+                            </div>
+
+                            <div>
+                                <h2 class="h3-card" style="margin-bottom:4px;">Bật / Tắt 10 khối chức năng chuẩn BĐS (linh hoạt theo từng dự án)</h2>
+                                <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">VD: dự án đất nền có thể tắt Tin tức; dự án chung cư giữ trọn 10 khối gồm Mặt bằng tầng &amp; Công cụ tính vay.</p>
+                                <div class="toggle-grid" id="sectionToggleGrid"></div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: HERO, QUICK FACTS & LOCATION -->
+                        <div class="tab-panel" id="tab-hero">
+                            <div class="grid-2" style="margin-bottom:18px;">
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Khối 1: Hero &amp; Thông điệp mở bán</h2>
+                                    <div>
+                                        <label class="field-label" for="fHeroEyebrow">Nhãn chính sách nổi bật trên Hero</label>
+                                        <input type="text" id="fHeroEyebrow" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fHeroTitle">Tiêu đề chính (H1)</label>
+                                        <input type="text" id="fHeroTitle" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fHeroSub">Mô tả ngắn dưới tiêu đề</label>
+                                        <textarea id="fHeroSub" class="textarea" rows="3"></textarea>
+                                    </div>
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="fHeroCta1">Nút chính</label>
+                                            <input type="text" id="fHeroCta1" class="input">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="fHeroCta2">Nút Zalo</label>
+                                            <input type="text" id="fHeroCta2" class="input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fHeroImg">Ảnh nền Hero (chọn từ kho mẫu hoặc dán URL)</label>
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                            <input type="text" id="fHeroImg" class="input" style="flex:1;min-width:180px;">
+                                            <select id="heroImgPicker" class="select" style="max-width:210px;" onchange="if(this.value){document.getElementById('fHeroImg').value=this.value;}">
+                                                <option value="">Chọn nhanh ảnh mẫu...</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Khối 3: Vị trí &amp; Liên kết vùng</h2>
+                                    <div>
+                                        <label class="field-label" for="fLocHeading">Tiêu đề vị trí</label>
+                                        <input type="text" id="fLocHeading" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLocAddr">Địa chỉ dự án</label>
+                                        <input type="text" id="fLocAddr" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLocDesc">Mô tả lợi thế hạ tầng &amp; kết nối</label>
+                                        <textarea id="fLocDesc" class="textarea" rows="3"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLocImg">Ảnh bản đồ / phối cảnh vị trí</label>
+                                        <input type="text" id="fLocImg" class="input">
+                                    </div>
+                                    <div>
+                                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                            <label class="field-label" style="margin:0;">Mốc kết nối (5 phút / 10 phút...)</label>
+                                            <button type="button" class="btn btn-secondary btn-xs" onclick="addConnectionRow()"><i class="fa-solid fa-plus"></i> Thêm mốc</button>
+                                        </div>
+                                        <div id="connectionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-subtle">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                                    <h2 class="h3-card">Khối 2: 6 Thông số Tổng quan (Quick Facts)</h2>
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="addFactRow()"><i class="fa-solid fa-plus"></i> Thêm thông số</button>
+                                </div>
+                                <div class="grid-2" id="factsEditorList"></div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: LAYOUTS, UTILITIES & LEGAL -->
+                        <div class="tab-panel" id="tab-layouts">
+                            <div style="margin-bottom:20px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                                    <div>
+                                        <h2 class="h3-card">Khối 4: Mặt bằng &amp; Layout chi tiết (1PN / 2PN / Phân khu)</h2>
+                                        <p class="muted-text" style="font-size:0.82rem;">Mỗi mục tạo thành 1 tab tương tác ngay trên trang public.</p>
+                                    </div>
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="addLayoutRow()"><i class="fa-solid fa-plus"></i> Thêm mặt bằng / phân khu</button>
+                                </div>
+                                <div id="layoutsEditorList" style="display:flex;flex-direction:column;gap:12px;"></div>
+                            </div>
+
+                            <div class="grid-2">
+                                <div>
+                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                        <h2 class="h3-card">Khối 5: Nhóm Tiện ích</h2>
+                                        <button type="button" class="btn btn-secondary btn-xs" onclick="addUtilGroup()"><i class="fa-solid fa-plus"></i> Thêm nhóm</button>
+                                    </div>
+                                    <div id="utilsEditorList" style="display:flex;flex-direction:column;gap:10px;"></div>
+                                </div>
+                                <div>
+                                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                        <h2 class="h3-card">Khối 8: Mốc Pháp lý &amp; Tiến độ</h2>
+                                        <button type="button" class="btn btn-secondary btn-xs" onclick="addLegalRow()"><i class="fa-solid fa-plus"></i> Thêm mốc</button>
+                                    </div>
+                                    <div id="legalEditorList" style="display:flex;flex-direction:column;gap:10px;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: PRICING & LOAN POLICY -->
+                        <div class="tab-panel" id="tab-pricing">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                                <div>
+                                    <h2 class="h3-card">Khối 6: Bảng giá &amp; Giỏ sản phẩm (có nút Tính vay từng dòng)</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Nhập thêm cột Giá số (tỷ VNĐ) để khi khách bấm "Tính vay" ở dòng sản phẩm, máy tính trả góp tự điền đúng mức giá đó.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addPricingRow()"><i class="fa-solid fa-plus"></i> Thêm dòng sản phẩm</button>
+                            </div>
+                            <div style="margin-bottom:14px;">
+                                <label class="field-label" for="fPricingNotice">Ghi chú minh bạch trên bảng giá</label>
+                                <textarea id="fPricingNotice" class="textarea" rows="2"></textarea>
+                            </div>
+                            <div id="pricingEditorList" style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;"></div>
+
+                            <div class="card-subtle">
+                                <h2 class="h3-card" style="margin-bottom:10px;">Khối 7: Cấu hình mặc định Công cụ tính trả góp &amp; Chính sách bán hàng</h2>
+                                <div class="grid-3" style="margin-bottom:12px;">
+                                    <div>
+                                        <label class="field-label" for="fLoanPct">Tỷ lệ vay mặc định (%)</label>
+                                        <input type="number" id="fLoanPct" class="input" min="10" max="85">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLoanRate">Lãi suất tham chiếu (%/năm)</label>
+                                        <input type="number" id="fLoanRate" class="input" step="0.1" min="0" max="20">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="fLoanYears">Thời hạn mặc định (năm)</label>
+                                        <input type="number" id="fLoanYears" class="input" min="5" max="35">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label" for="fPolicyLines">Các gạch đầu dòng chính sách bán hàng (mỗi dòng 1 ý)</label>
+                                    <textarea id="fPolicyLines" class="textarea" rows="4"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 5: NEWS -->
+                        <div class="tab-panel" id="tab-news">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <h2 class="h3-card">Khối 9: Tin tức &amp; Bài viết dự án (bấm mở popup đọc đầy đủ)</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Hỗ trợ đăng bài cập nhật tiến độ, khai trương nhà mẫu, phân tích đầu tư.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addNewsRow()"><i class="fa-solid fa-plus"></i> Thêm bài viết</button>
+                            </div>
+                            <div id="newsEditorList" style="display:flex;flex-direction:column;gap:12px;"></div>
+                        </div>
+
+                        <!-- TAB 6: CRM LEADS -->
+                        <div class="tab-panel" id="tab-leads">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                                <div>
+                                    <h2 class="h3-card">Hộp Lead CRM — Khách đăng ký từ tất cả dự án BĐS</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Lọc theo từng dự án hoặc xem gộp toàn bộ 100 dự án của sàn/đại lý.</p>
+                                </div>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <select id="leadProjectFilter" class="select" style="min-width:220px;" onchange="renderLeads()">
+                                        <option value="current">Chỉ dự án đang mở</option>
+                                        <option value="all">Tất cả dự án</option>
+                                    </select>
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="exportLeadsCsv()"><i class="fa-solid fa-download"></i> Xuất CSV</button>
+                                </div>
+                            </div>
+                            <div id="leadsListBox" style="display:flex;flex-direction:column;gap:12px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- CREATE NEW PROJECT MODAL (4 PRESETS) -->
+    <div class="modal-bg" id="createModal" onclick="if(event.target===this) closeCreateModal()">
+        <div class="modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h2 class="h2-section" style="margin:0;">Tạo dự án BĐS mới từ 1 Mẫu chuẩn</h2>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeCreateModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="muted-text" style="font-size:0.84rem;margin-bottom:14px;">Bước 1: Chọn loại hình BĐS phù hợp — hệ thống sẽ dựng sẵn cấu trúc 10 khối, bảng giá mẫu và mặt bằng tương ứng.</p>
+
+            <div class="preset-grid" id="modalPresetGrid"></div>
+
+            <div class="grid-2" style="margin-bottom:12px;">
+                <div>
+                    <label class="field-label" for="newProjName">Tên dự án mới *</label>
+                    <input type="text" id="newProjName" class="input" placeholder="VD: Vinhomes Grand Park / Waterpoint" oninput="autoFillNewSlug()">
+                </div>
+                <div>
+                    <label class="field-label" for="newProjSlug">Mã đường dẫn (subdomain)</label>
+                    <input type="text" id="newProjSlug" class="input mono" placeholder="vd: waterpoint">
+                </div>
+            </div>
+            <div class="grid-2" style="margin-bottom:12px;">
+                <div>
+                    <label class="field-label" for="newProjHotline">Số Hotline &amp; Zalo nhận khách *</label>
+                    <input type="tel" id="newProjHotline" class="input mono" value="0819005040">
+                </div>
+                <div>
+                    <label class="field-label" for="newProjEmail">Email phòng kinh doanh</label>
+                    <input type="email" id="newProjEmail" class="input" value="admin@bestsell.vn">
+                </div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label class="field-label" for="newProjTheme">Bảng màu thương hiệu</label>
+                <select id="newProjTheme" class="select"></select>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Hủy</button>
+                <button type="button" class="btn btn-primary" onclick="confirmCreateProject()"><i class="fa-solid fa-wand-magic-sparkles"></i> Khởi tạo &amp; Xuất bản dự án</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/re-master-store.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Real Estate Studio (100+ Projects)' });
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let activeSlug = urlParams.get('project') || '';
+        let workingProj = window.ReMasterStore.getDraft(activeSlug);
+        activeSlug = workingProj.slug;
+        let selectedPresetForCreate = 'condo';
+
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function switchTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#tab-brand, #tab-hero, #tab-layouts, #tab-pricing, #tab-news, #tab-leads').forEach(p => p.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+            if (tab === 'leads') renderLeads();
+        }
+
+        function populateImagePicker() {
+            const sel = document.getElementById('heroImgPicker');
+            sel.innerHTML = '<option value="">Chọn nhanh ảnh mẫu...</option>' + window.ReMasterStore.IMAGE_LIBRARY.map(im =>
+                `<option value="${esc(im.path)}">${esc(im.label)}</option>`
+            ).join('');
+        }
+
+        function renderProjectSwitcher() {
+            const list = window.ReMasterStore.listProjects();
+            const q = (document.getElementById('projSearchInput').value || '').toLowerCase().trim();
+            const filtered = q ? list.filter(p => (p.projectName + ' ' + p.slug + ' ' + p.targetDomain).toLowerCase().includes(q)) : list;
+
+            document.getElementById('totalProjectsBadge').textContent = `${list.length} dự án đang hoạt động • Sẵn sàng 100+ dự án`;
+
+            const dd = document.getElementById('projSelectDropdown');
+            dd.innerHTML = list.map(p => `<option value="${esc(p.slug)}" ${p.slug === activeSlug ? 'selected' : ''}>${esc(p.projectName)} (${esc(p.targetDomain)})</option>`).join('');
+
+            document.getElementById('projectPillsBar').innerHTML = filtered.slice(0, 12).map(p => {
+                const theme = window.ReMasterStore.THEMES[p.themeKey] || window.ReMasterStore.THEMES['navy-gold'];
+                return `<button type="button" class="proj-pill ${p.slug === activeSlug ? 'active' : ''}" onclick="selectProject('${esc(p.slug)}')">
+                    <span class="proj-dot" style="background:${theme.accent};"></span>
+                    <span>${esc(p.projectName)}</span>
+                </button>`;
+            }).join('') + (filtered.length > 12 ? `<span class="muted-text" style="font-size:0.78rem;">+${filtered.length - 12} dự án khác (dùng ô tìm kiếm)</span>` : '');
+        }
+
+        function selectProject(slug) {
+            activeSlug = slug;
+            workingProj = window.ReMasterStore.getDraft(slug);
+            bindAllFields();
+            renderProjectSwitcher();
+        }
+
+        function renderSwatchesAndToggles() {
+            const themes = Object.values(window.ReMasterStore.THEMES);
+            document.getElementById('themeSwatchGrid').innerHTML = themes.map(t => `
+                <button type="button" class="swatch-card ${workingProj.themeKey === t.key ? 'active' : ''}" onclick="workingProj.themeKey='${t.key}';renderSwatchesAndToggles();">
+                    <span class="swatch-pair"><span style="background:${t.primary};"></span><span style="background:${t.accent};"></span></span>
+                    <div>
+                        <strong style="font-size:0.83rem;display:block;color:var(--text-primary);">${esc(t.name)}</strong>
+                        <span style="font-size:0.72rem;color:var(--text-secondary);" class="mono">${t.primary} / ${t.accent}</span>
+                    </div>
+                </button>
+            `).join('');
+
+            const sec = workingProj.sections || {};
+            document.getElementById('sectionToggleGrid').innerHTML = window.ReMasterStore.SECTION_DEFS.map(d => `
+                <label class="toggle-card">
+                    <div>
+                        <strong style="font-size:0.84rem;display:block;">${esc(d.label)}</strong>
+                        <span style="font-size:0.75rem;color:var(--text-secondary);">${esc(d.desc)}</span>
+                    </div>
+                    <input type="checkbox" ${sec[d.key] !== false ? 'checked' : ''} onchange="workingProj.sections['${d.key}']=this.checked;updateKpis();">
+                </label>
+            `).join('');
+        }
+
+        function renderConnectionsEditor() {
+            const list = workingProj.location.connections || [];
+            document.getElementById('connectionsList').innerHTML = list.map((c, idx) => `
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" class="input" style="max-width:110px;" value="${esc(c.time)}" placeholder="05 phút" oninput="workingProj.location.connections[${idx}].time=this.value">
+                    <input type="text" class="input" style="flex:1;" value="${esc(c.place)}" placeholder="Địa điểm kết nối" oninput="workingProj.location.connections[${idx}].place=this.value">
+                    <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.location.connections.splice(${idx},1);renderConnectionsEditor();"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addConnectionRow() {
+            workingProj.location.connections.push({ time: '10 phút', place: 'Tiện ích / trục giao thông mới' });
+            renderConnectionsEditor();
+        }
+
+        function renderFactsEditor() {
+            const list = workingProj.quickFacts || [];
+            document.getElementById('factsEditorList').innerHTML = list.map((f, idx) => `
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" class="input" style="max-width:160px;" value="${esc(f.label)}" placeholder="Nhãn" oninput="workingProj.quickFacts[${idx}].label=this.value">
+                    <input type="text" class="input" style="flex:1;" value="${esc(f.value)}" placeholder="Giá trị" oninput="workingProj.quickFacts[${idx}].value=this.value">
+                    <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.quickFacts.splice(${idx},1);renderFactsEditor();"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addFactRow() {
+            workingProj.quickFacts.push({ label: 'Thông số mới', value: 'Nhập giá trị...' });
+            renderFactsEditor();
+        }
+
+        function renderLayoutsEditor() {
+            const list = workingProj.layouts || [];
+            document.getElementById('layoutsEditorList').innerHTML = list.map((l, idx) => `
+                <div class="item-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <strong>Tab Mặt bằng #${idx + 1}: ${esc(l.label)}</strong>
+                        <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.layouts.splice(${idx},1);renderLayoutsEditor();"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label">Tên tab (VD: Căn hộ 2PN / Phân khu A)</label>
+                            <input type="text" class="input" value="${esc(l.label)}" oninput="workingProj.layouts[${idx}].label=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Tiêu đề layout</label>
+                            <input type="text" class="input" value="${esc(l.title)}" oninput="workingProj.layouts[${idx}].title=this.value">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label">Thông số diện tích &amp; kết cấu</label>
+                            <input type="text" class="input" value="${esc(l.specs)}" oninput="workingProj.layouts[${idx}].specs=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Đường dẫn ảnh layout</label>
+                            <input type="text" class="input" value="${esc(l.image)}" oninput="workingProj.layouts[${idx}].image=this.value">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">Mô tả thiết kế</label>
+                        <textarea class="textarea" rows="2" oninput="workingProj.layouts[${idx}].desc=this.value">${esc(l.desc)}</textarea>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addLayoutRow() {
+            workingProj.layouts.push({
+                key: 'ly-' + Date.now(),
+                label: 'Loại sản phẩm mới',
+                title: 'Thiết kế tối ưu công năng & ánh sáng tự nhiên',
+                specs: 'Diện tích: 85 m² • 2PN – 2WC',
+                desc: 'Mô tả điểm mạnh layout căn hộ/nhà phố.',
+                image: 'assets/images/tpl_re_7_hero.jpg'
+            });
+            renderLayoutsEditor();
+        }
+
+        function renderUtilsEditor() {
+            const list = workingProj.utilityGroups || [];
+            document.getElementById('utilsEditorList').innerHTML = list.map((g, idx) => `
+                <div class="item-box">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="text" class="input" style="flex:1;" value="${esc(g.label)}" placeholder="Tên nhóm tiện ích" oninput="workingProj.utilityGroups[${idx}].label=this.value">
+                        <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.utilityGroups.splice(${idx},1);renderUtilsEditor();"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <textarea class="textarea" rows="4" placeholder="Mỗi dòng 1 tiện ích" oninput="workingProj.utilityGroups[${idx}].items=this.value.split('\\n').map(s=>s.trim()).filter(Boolean)">${esc((g.items || []).join('\n'))}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function addUtilGroup() {
+            workingProj.utilityGroups.push({ key: 'u-' + Date.now(), label: 'Nhóm tiện ích mới', items: ['Tiện ích 1', 'Tiện ích 2'] });
+            renderUtilsEditor();
+        }
+
+        function renderLegalEditor() {
+            const list = workingProj.legalProgress || [];
+            document.getElementById('legalEditorList').innerHTML = list.map((lp, idx) => `
+                <div class="item-box">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="text" class="input" style="max-width:140px;" value="${esc(lp.time)}" placeholder="Thời điểm" oninput="workingProj.legalProgress[${idx}].time=this.value">
+                        <input type="text" class="input" style="flex:1;" value="${esc(lp.stage)}" placeholder="Tên giai đoạn / pháp lý" oninput="workingProj.legalProgress[${idx}].stage=this.value">
+                        <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.legalProgress.splice(${idx},1);renderLegalEditor();"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <textarea class="textarea" rows="2" oninput="workingProj.legalProgress[${idx}].detail=this.value">${esc(lp.detail)}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function addLegalRow() {
+            workingProj.legalProgress.push({ stage: 'Cập nhật tiến độ mới', time: 'Quý I/2027', detail: 'Mô tả chi tiết hồ sơ pháp lý hoặc tiến độ công trường.' });
+            renderLegalEditor();
+        }
+
+        function renderPricingEditor() {
+            const list = workingProj.pricing || [];
+            const statuses = ['Đang mở bán', 'Giữ chỗ ưu tiên', 'Quỹ căn ngoại giao', 'Đã bán'];
+            document.getElementById('pricingEditorList').innerHTML = list.map((p, idx) => `
+                <div class="item-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                        <div><span class="pill pill-proto mono">${esc(p.id)}</span> <strong style="margin-left:6px;">${esc(p.name)}</strong></div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                                <input type="checkbox" ${p.visible !== false ? 'checked' : ''} onchange="workingProj.pricing[${idx}].visible=this.checked;updateKpis();"> Hiển thị
+                            </label>
+                            <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.pricing.splice(${idx},1);renderPricingEditor();updateKpis();"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="grid-3">
+                        <div>
+                            <label class="field-label">Phân khu / Tháp / Block</label>
+                            <input type="text" class="input" value="${esc(p.group)}" oninput="workingProj.pricing[${idx}].group=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Loại sản phẩm</label>
+                            <input type="text" class="input" value="${esc(p.name)}" oninput="workingProj.pricing[${idx}].name=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Trạng thái mở bán</label>
+                            <select class="select" onchange="workingProj.pricing[${idx}].status=this.value">
+                                ${statuses.map(st => `<option value="${st}" ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-4">
+                        <div>
+                            <label class="field-label">Diện tích</label>
+                            <input type="text" class="input" value="${esc(p.area)}" oninput="workingProj.pricing[${idx}].area=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Kết cấu</label>
+                            <input type="text" class="input" value="${esc(p.structure)}" oninput="workingProj.pricing[${idx}].structure=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Khung giá hiển thị</label>
+                            <input type="text" class="input" value="${esc(p.priceDisplay)}" oninput="workingProj.pricing[${idx}].priceDisplay=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Giá số cho máy tính vay (tỷ)</label>
+                            <input type="number" step="0.1" class="input" value="${Number(p.priceBillion || 4.5)}" oninput="workingProj.pricing[${idx}].priceBillion=parseFloat(this.value)||4.5">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">Chính sách ưu đãi</label>
+                        <input type="text" class="input" value="${esc(p.policy)}" oninput="workingProj.pricing[${idx}].policy=this.value">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addPricingRow() {
+            const idx = (workingProj.pricing || []).length + 1;
+            workingProj.pricing.push({
+                id: 'SP-0' + idx,
+                group: 'Phân khu mới',
+                name: 'Sản phẩm mới #' + idx,
+                area: '75 m²',
+                structure: '2PN • 2WC',
+                priceDisplay: '4,2 – 4,8 tỷ',
+                priceBillion: 4.5,
+                status: 'Đang mở bán',
+                policy: 'Thanh toán giãn • Hỗ trợ lãi suất 0%',
+                visible: true
+            });
+            renderPricingEditor();
+            updateKpis();
+        }
+
+        function renderNewsEditor() {
+            const list = workingProj.news || [];
+            document.getElementById('newsEditorList').innerHTML = list.length ? list.map((n, idx) => `
+                <div class="item-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <strong>Bài viết #${idx + 1}</strong>
+                        <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.news.splice(${idx},1);renderNewsEditor();"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <div class="grid-3">
+                        <div style="grid-column:span 2;">
+                            <label class="field-label">Tiêu đề bài viết</label>
+                            <input type="text" class="input" value="${esc(n.title)}" oninput="workingProj.news[${idx}].title=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Ngày đăng</label>
+                            <input type="text" class="input" value="${esc(n.date)}" oninput="workingProj.news[${idx}].date=this.value">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label">Tóm tắt ngắn</label>
+                            <input type="text" class="input" value="${esc(n.summary)}" oninput="workingProj.news[${idx}].summary=this.value">
+                        </div>
+                        <div>
+                            <label class="field-label">Ảnh bìa bài viết</label>
+                            <input type="text" class="input" value="${esc(n.image)}" oninput="workingProj.news[${idx}].image=this.value">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">Nội dung đầy đủ (hiện khi khách bấm đọc chi tiết)</label>
+                        <textarea class="textarea" rows="3" oninput="workingProj.news[${idx}].content=this.value">${esc(n.content || '')}</textarea>
+                    </div>
+                </div>
+            `).join('') : '<div class="muted-text">Dự án này chưa có bài viết (khối Tin tức sẽ tự ẩn trên trang public cho tới khi bạn thêm bài).</div>';
+        }
+
+        function addNewsRow() {
+            workingProj.news.unshift({
+                title: 'Cập nhật tiến độ & chính sách ưu đãi tháng này',
+                date: '20/11/2026',
+                image: 'assets/images/tpl_re_7_hero.jpg',
+                summary: 'Tóm tắt nhanh thông tin mới nhất dành cho khách hàng quan tâm dự án.',
+                content: 'Nội dung chi tiết bài viết dự án hiển thị đầy đủ trong hộp thoại đọc nhanh khi khách bấm vào thẻ tin tức.'
+            });
+            renderNewsEditor();
+        }
+
+        function updateKpis() {
+            const pm = window.ReMasterStore.PRESET_META[workingProj.presetKey] || window.ReMasterStore.PRESET_META.condo;
+            document.getElementById('kpiPreset').textContent = pm.label;
+            document.getElementById('kpiSlug').textContent = workingProj.targetDomain;
+            const enabledCount = window.ReMasterStore.SECTION_DEFS.filter(d => workingProj.sections[d.key] !== false).length;
+            document.getElementById('kpiBlocks').textContent = `${enabledCount} / 10`;
+            document.getElementById('kpiPricing').textContent = (workingProj.pricing || []).filter(p => p.visible !== false).length;
+
+            const projLeads = window.ReMasterStore.getLeads(workingProj.slug);
+            const allLeads = window.ReMasterStore.getLeads('all');
+            document.getElementById('kpiLeads').textContent = projLeads.length;
+            document.getElementById('kpiLeadsSub').textContent = `Tổng tất cả dự án: ${allLeads.length}`;
+            document.getElementById('leadsTabCount').textContent = allLeads.length;
+
+            const cleanUrl = `demos/re-master/index.html?project=${encodeURIComponent(workingProj.slug)}`;
+            const previewUrl = `${cleanUrl}&preview=1`;
+            document.getElementById('btnPreviewSite').href = cleanUrl;
+            document.getElementById('publishStatusStrip').innerHTML = `
+                <div><i class="fa-solid fa-circle-check"></i> <strong>${esc(workingProj.projectName)}</strong> (${esc(workingProj.targetDomain)}) • Xuất bản gần nhất: ${esc(workingProj.publishedAt || 'Chưa xuất bản')} • Hotline/Zalo: <strong>${esc(workingProj.contact.hotlineDisplay)}</strong></div>
+                <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    <a href="${previewUrl}" target="_blank" style="font-weight:700;text-decoration:underline;color:#065f46;">Xem trước bản nháp →</a>
+                    <a href="${cleanUrl}" target="_blank" style="font-weight:700;text-decoration:underline;color:#065f46;">Mở bản Public sạch →</a>
+                </div>
+            `;
+        }
+
+        function bindAllFields() {
+            const p = workingProj;
+            document.getElementById('fProjectName').value = p.projectName || '';
+            document.getElementById('fTagline').value = p.tagline || '';
+            document.getElementById('fDomain').value = p.targetDomain || '';
+            document.getElementById('fDeveloper').value = p.developer || '';
+            document.getElementById('fLegalSummary').value = p.legalSummary || '';
+
+            document.getElementById('fHotline').value = p.contact.hotline || '';
+            document.getElementById('fHotlineDisplay').value = p.contact.hotlineDisplay || '';
+            document.getElementById('fZalo').value = p.contact.zalo || '';
+            document.getElementById('fEmail').value = p.contact.email || '';
+            document.getElementById('fSalesOffice').value = p.contact.salesOffice || '';
+
+            document.getElementById('fHeroEyebrow').value = p.hero.eyebrow || '';
+            document.getElementById('fHeroTitle').value = p.hero.title || '';
+            document.getElementById('fHeroSub').value = p.hero.subtitle || '';
+            document.getElementById('fHeroCta1').value = p.hero.ctaPrimary || '';
+            document.getElementById('fHeroCta2').value = p.hero.ctaSecondary || '';
+            document.getElementById('fHeroImg').value = p.hero.coverImage || '';
+
+            document.getElementById('fLocHeading').value = p.location.heading || '';
+            document.getElementById('fLocAddr').value = p.location.address || '';
+            document.getElementById('fLocDesc').value = p.location.desc || '';
+            document.getElementById('fLocImg').value = p.location.mapImage || '';
+
+            document.getElementById('fPricingNotice').value = p.pricingNotice || '';
+            document.getElementById('fLoanPct').value = (p.salesPolicy && p.salesPolicy.defaultLoanPercent) || 70;
+            document.getElementById('fLoanRate').value = (p.salesPolicy && p.salesPolicy.defaultRate) || 8.5;
+            document.getElementById('fLoanYears').value = (p.salesPolicy && p.salesPolicy.defaultYears) || 20;
+            document.getElementById('fPolicyLines').value = ((p.salesPolicy && p.salesPolicy.highlights) || []).join('\n');
+
+            renderSwatchesAndToggles();
+            renderConnectionsEditor();
+            renderFactsEditor();
+            renderLayoutsEditor();
+            renderUtilsEditor();
+            renderLegalEditor();
+            renderPricingEditor();
+            renderNewsEditor();
+            updateKpis();
+            renderLeads();
+        }
+
+        function collectFieldsIntoWorking() {
+            const p = workingProj;
+            p.projectName = document.getElementById('fProjectName').value.trim() || 'Dự án BĐS';
+            p.tagline = document.getElementById('fTagline').value.trim();
+            p.targetDomain = document.getElementById('fDomain').value.trim() || (p.slug + '.bestsell.vn');
+            p.developer = document.getElementById('fDeveloper').value.trim();
+            p.legalSummary = document.getElementById('fLegalSummary').value.trim();
+
+            p.contact.hotline = document.getElementById('fHotline').value.trim().replace(/\s+/g, '') || '0819005040';
+            p.contact.hotlineDisplay = document.getElementById('fHotlineDisplay').value.trim() || p.contact.hotline;
+            p.contact.zalo = document.getElementById('fZalo').value.trim().replace(/\s+/g, '') || p.contact.hotline;
+            p.contact.email = document.getElementById('fEmail').value.trim() || 'admin@bestsell.vn';
+            p.contact.salesOffice = document.getElementById('fSalesOffice').value.trim();
+
+            p.hero.eyebrow = document.getElementById('fHeroEyebrow').value.trim();
+            p.hero.title = document.getElementById('fHeroTitle').value.trim();
+            p.hero.subtitle = document.getElementById('fHeroSub').value.trim();
+            p.hero.ctaPrimary = document.getElementById('fHeroCta1').value.trim();
+            p.hero.ctaSecondary = document.getElementById('fHeroCta2').value.trim();
+            p.hero.coverImage = document.getElementById('fHeroImg').value.trim() || 'assets/images/tpl_re_5_hero.jpg';
+
+            p.location.heading = document.getElementById('fLocHeading').value.trim();
+            p.location.address = document.getElementById('fLocAddr').value.trim();
+            p.location.desc = document.getElementById('fLocDesc').value.trim();
+            p.location.mapImage = document.getElementById('fLocImg').value.trim() || 'assets/images/tpl_07_urban_move.jpg';
+
+            p.pricingNotice = document.getElementById('fPricingNotice').value.trim();
+            p.salesPolicy = {
+                defaultLoanPercent: parseFloat(document.getElementById('fLoanPct').value) || 70,
+                defaultRate: parseFloat(document.getElementById('fLoanRate').value) || 8.5,
+                defaultYears: parseInt(document.getElementById('fLoanYears').value, 10) || 20,
+                highlights: document.getElementById('fPolicyLines').value.split('\n').map(s => s.trim()).filter(Boolean)
+            };
+            return p;
+        }
+
+        function saveCurrentDraft() {
+            collectFieldsIntoWorking();
+            workingProj = window.ReMasterStore.saveDraft(activeSlug, workingProj);
+            renderProjectSwitcher();
+            updateKpis();
+            window.showToast(`Đã lưu nháp cho dự án ${workingProj.projectName}!`);
+        }
+
+        function publishCurrentProject() {
+            collectFieldsIntoWorking();
+            workingProj = window.ReMasterStore.publishProject(activeSlug, workingProj);
+            renderProjectSwitcher();
+            updateKpis();
+            window.showToast(`Đã bắn bản mới ra trang Public: ${workingProj.targetDomain}!`);
+        }
+
+        function handleDuplicateProject() {
+            collectFieldsIntoWorking();
+            window.ReMasterStore.saveDraft(activeSlug, workingProj);
+            const copy = window.ReMasterStore.duplicateProject(activeSlug, workingProj.projectName + ' – Giai đoạn mới');
+            if (copy) {
+                activeSlug = copy.slug;
+                workingProj = copy;
+                bindAllFields();
+                renderProjectSwitcher();
+                window.showToast(`Đã nhân bản thành dự án mới: ${copy.projectName}!`);
+            }
+        }
+
+        function handleDeleteProject() {
+            const all = window.ReMasterStore.listProjects();
+            if (all.length <= 1) {
+                window.showToast('Cần giữ lại ít nhất 1 dự án trong Studio.', 'warn');
+                return;
+            }
+            const deletedName = workingProj.projectName;
+            if (window.ReMasterStore.deleteProject(activeSlug)) {
+                const remain = window.ReMasterStore.listProjects();
+                activeSlug = remain[0].slug;
+                workingProj = window.ReMasterStore.getDraft(activeSlug);
+                bindAllFields();
+                renderProjectSwitcher();
+                window.showToast(`Đã xóa dự án ${deletedName}.`);
+            }
+        }
+
+        function renderLeads() {
+            const filterMode = document.getElementById('leadProjectFilter').value;
+            const leads = window.ReMasterStore.getLeads(filterMode === 'all' ? 'all' : activeSlug);
+            const statuses = ['Mới đăng ký', 'Đã liên hệ', 'Đã hẹn xem nhà mẫu', 'Đã giữ chỗ / Chốt'];
+            document.getElementById('leadsListBox').innerHTML = leads.length ? leads.map(ld => {
+                const digits = String(ld.phone || '').replace(/\D/g, '');
+                return `
+                    <div class="item-box">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="pill pill-proto mono">${esc(ld.id)}</span>
+                                <span class="pill pill-live">${esc(ld.projectName)}</span>
+                                <strong>${esc(ld.name)}</strong>
+                                <span class="mono" style="color:var(--primary-accent);font-weight:700;">${esc(ld.phone)}</span>
+                                <span class="muted-text" style="font-size:0.78rem;">${esc(ld.createdAt)} • ${esc(ld.source || '')}</span>
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                                <select class="select" style="width:auto;min-width:170px;" onchange="window.ReMasterStore.updateLeadStatus('${esc(ld.id)}', this.value);window.showToast('Đã cập nhật trạng thái khách ${esc(ld.id)}');">
+                                    ${statuses.map(st => `<option value="${st}" ${ld.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                </select>
+                                <a href="tel:${digits}" class="btn btn-secondary btn-xs"><i class="fa-solid fa-phone"></i> Gọi</a>
+                                <a href="https://zalo.me/${digits}" target="_blank" rel="noopener" class="btn btn-primary btn-xs"><i class="fa-solid fa-comments"></i> Zalo</a>
+                            </div>
+                        </div>
+                        <div style="font-size:0.84rem;"><strong>Quan tâm:</strong> ${esc(ld.interest)}${ld.email ? ` • <strong>Email:</strong> ${esc(ld.email)}` : ''}</div>
+                        ${ld.note ? `<div class="muted-text" style="font-size:0.82rem;"><strong>Ghi chú:</strong> ${esc(ld.note)}</div>` : ''}
+                    </div>
+                `;
+            }).join('') : '<div class="muted-text">Chưa có khách đăng ký cho bộ lọc này.</div>';
+        }
+
+        function exportLeadsCsv() {
+            const filterMode = document.getElementById('leadProjectFilter').value;
+            const leads = window.ReMasterStore.getLeads(filterMode === 'all' ? 'all' : activeSlug);
+            const rows = [['MaLead', 'DuAn', 'HoTen', 'SDT', 'Email', 'QuanTam', 'Nguon', 'TrangThai', 'ThoiGian', 'GhiChu']];
+            leads.forEach(l => rows.push([l.id, l.projectName, l.name, l.phone, l.email, l.interest, l.source, l.status, l.createdAt, l.note]));
+            const csv = '\uFEFF' + rows.map(r => r.map(c => '"' + String(c || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `bestsell-re-leads-${activeSlug}.csv`;
+            a.click();
+            window.showToast(`Đã xuất ${leads.length} khách hàng ra file CSV!`);
+        }
+
+        /* CREATE MODAL */
+        function renderModalPresets() {
+            const presets = Object.values(window.ReMasterStore.PRESET_META);
+            document.getElementById('modalPresetGrid').innerHTML = presets.map(pr => `
+                <button type="button" class="preset-opt ${selectedPresetForCreate === pr.key ? 'active' : ''}" onclick="selectedPresetForCreate='${pr.key}';renderModalPresets();">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                        <i class="fa-solid ${pr.icon}" style="color:var(--primary-accent);"></i>
+                        <strong style="font-size:0.86rem;">${esc(pr.label)}</strong>
+                    </div>
+                    <div style="font-size:0.76rem;color:var(--text-secondary);line-height:1.4;">${esc(pr.desc)}</div>
+                </button>
+            `).join('');
+
+            const tSel = document.getElementById('newProjTheme');
+            if (!tSel.options.length) {
+                tSel.innerHTML = Object.values(window.ReMasterStore.THEMES).map(t => `<option value="${t.key}">${esc(t.name)}</option>`).join('');
+            }
+        }
+
+        function openCreateModal() {
+            renderModalPresets();
+            document.getElementById('newProjName').value = '';
+            document.getElementById('newProjSlug').value = '';
+            document.getElementById('createModal').classList.add('open');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('createModal').classList.remove('open');
+        }
+
+        function autoFillNewSlug() {
+            const nm = document.getElementById('newProjName').value;
+            document.getElementById('newProjSlug').value = window.ReMasterStore.slugify(nm);
+        }
+
+        function confirmCreateProject() {
+            const name = document.getElementById('newProjName').value.trim();
+            if (name.length < 2) {
+                window.showToast('Vui lòng nhập tên dự án mới.', 'warn');
+                return;
+            }
+            const created = window.ReMasterStore.createProject({
+                presetKey: selectedPresetForCreate,
+                projectName: name,
+                slug: document.getElementById('newProjSlug').value.trim() || name,
+                hotline: document.getElementById('newProjHotline').value.trim() || '0819005040',
+                email: document.getElementById('newProjEmail').value.trim() || 'admin@bestsell.vn',
+                themeKey: document.getElementById('newProjTheme').value
+            });
+            closeCreateModal();
+            activeSlug = created.slug;
+            workingProj = created;
+            bindAllFields();
+            renderProjectSwitcher();
+            window.showToast(`Đã tạo & xuất bản dự án mới: ${created.projectName} (${created.targetDomain})!`);
+        }
+
+        populateImagePicker();
+        bindAllFields();
+        renderProjectSwitcher();
+
+        if (window.location.hash === '#leads') {
+            switchTab('leads', document.getElementById('leadsTabBtn'));
+        }
+        if (urlParams.get('action') === 'new') {
+            openCreateModal();
+        }
+    </script>
+</body>
+</html>

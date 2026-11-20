@@ -140,6 +140,20 @@
                 href: 'demos/it-tech/index.html',
                 pages: ['Nền tảng', 'Modules', 'Tài liệu API', 'Bảng giá &amp; SLA', 'Changelog', 'Đặt Demo'],
                 features: 'Trình xem code API (cURL / TypeScript / Python), bảng cam kết SLA, đặt lịch tư vấn kỹ thuật.'
+            },
+            {
+                id: 'demo-re-master',
+                cat: 'realestate',
+                style: 'luxury',
+                industry: '6. Mẫu Shop BĐS Đa Dự Án (100+ dự án)',
+                name: 'BestSell Real Estate Master Studio',
+                palette: ['#0f2440', '#c5963e', '#0b3a35'],
+                img: 'assets/images/tpl_re_6_hero.jpg',
+                href: 'demos/re-master/index.html?project=the-solaris-tower',
+                actionHref: 're-master-admin.html?action=new',
+                actionLabel: 'Dùng mẫu tạo dự án mới',
+                pages: ['Chung cư', 'Khu đô thị', 'Đất nền', 'Nghỉ dưỡng', '10 khối bật/tắt', 'Tính vay & CRM'],
+                features: '1 mẫu Shop BĐS chuẩn cho 100+ dự án: 4 loại hình dựng sẵn, 6 bảng màu, bật/tắt 10 khối, bảng giá lọc nhanh, máy tính vay & hộp Lead CRM.'
             }
         ];
 
@@ -193,7 +207,7 @@
                     </div>
                     <div style="padding:0 16px 16px;display:flex;gap:8px;">
                         <a href="${d.href}" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở website demo</a>
-                        <a href="builder.html?prompt=${encodeURIComponent(d.industry + ': ' + d.name)}" class="btn btn-secondary btn-sm">Dùng trong AI Builder</a>
+                        <a href="${d.actionHref || ('builder.html?prompt=' + encodeURIComponent(d.industry + ': ' + d.name))}" class="btn btn-secondary btn-sm">${d.actionLabel || 'Dùng trong AI Builder'}</a>
                     </div>
                 </div>
             `).join('') : '<div class="card-subtle">Không có demo nào khớp bộ lọc hiện tại.</div>';

@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị Shop Izumi City (izumicity.bestsell.vn) – BestSell</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        .shop-hero-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .preview-thumb-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .preview-thumb-item {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: var(--bg-surface);
+        }
+        .preview-thumb-item img {
+            width: 100%;
+            height: 92px;
+            object-fit: cover;
+        }
+        .preview-thumb-item div {
+            padding: 6px 8px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pricing-edit-card {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            background: var(--bg-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .lead-card-mobile {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            background: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        @media (max-width: 768px) {
+            .tab-bar {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                -webkit-overflow-scrolling: touch;
+            }
+            .tab-btn {
+                white-space: nowrap;
+                flex-shrink: 0;
+                min-height: 44px;
+            }
+            .input, .select, .textarea {
+                min-height: 44px;
+                font-size: 16px;
+            }
+            .btn {
+                min-height: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ws-layout">
+        <div id="wsSidebarHost"></div>
+        <div class="ws-main">
+            <div id="wsTopbarHost"></div>
+
+            <main class="ws-content">
+                <div class="shop-hero-bar">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                            <span class="pill pill-live"><i class="fa-solid fa-building"></i> Tenant Shop BĐS: izumicity</span>
+                            <span class="pill pill-proto mono">izumicity.bestsell.vn</span>
+                        </div>
+                        <h1 class="h1-page">Quản trị Shop Izumi City → Bắn ra Website Public</h1>
+                        <p class="muted-text">Cấu hình thông tin liên lạc (Hotline/Zalo/Email), nội dung dự án, bảng giá và nhận khách hàng đăng ký từ website xuất bản.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="saveShopDraft()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp Shop</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPublishIzumi" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Bắn ra trang web (Xuất bản)</button>
+                        <a href="demos/izumicity/index.html" target="_blank" rel="noopener" class="btn btn-ink btn-sm" id="btnOpenIzumiSite"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở trang Izumi City</a>
+                    </div>
+                </div>
+
+                <div class="notice-bar notice-live" id="publishStatusBar">
+                    <i class="fa-solid fa-circle-check" style="margin-top:2px;"></i>
+                    <div id="publishStatusText">Đang tải trạng thái xuất bản Shop Izumi City...</div>
+                </div>
+
+                <!-- Summary KPIs -->
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Hotline &amp; Zalo trực tiếp</div>
+                        <div style="font-size:1.25rem;font-weight:800;margin:4px 0;" id="kpiHotline">0819 005 040</div>
+                        <span class="pill pill-live">Gắn toàn trang</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Email nhận đăng ký</div>
+                        <div style="font-size:1.05rem;font-weight:800;margin:6px 0;word-break:break-all;" id="kpiEmail">admin@bestssell.vn</div>
+                        <span class="pill pill-proto">BestSell Lead</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Dòng sản phẩm &amp; Bảng giá</div>
+                        <div style="font-size:1.45rem;font-weight:800;margin:4px 0;" id="kpiPricingCount">4</div>
+                        <span class="pill pill-neutral">Canaria &amp; Gardenia</span>
+                    </div>
+                    <div class="card">
+                        <div class="muted-text" style="font-size:0.78rem;">Khách đăng ký nhận bảng giá</div>
+                        <div style="font-size:1.45rem;font-weight:800;margin:4px 0;" id="kpiLeadCount">1</div>
+                        <span class="pill pill-live">Đổ trực tiếp về Shop</span>
+                    </div>
+                </div>
+
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
+                        <button type="button" class="tab-btn active" id="tabBtnContact" onclick="switchIzumiTab('contact', this)">1. Liên lạc &amp; Tên miền</button>
+                        <button type="button" class="tab-btn" id="tabBtnPricing" onclick="switchIzumiTab('pricing', this)">2. Phân khu &amp; Bảng giá</button>
+                        <button type="button" class="tab-btn" id="tabBtnContent" onclick="switchIzumiTab('content', this)">3. Nội dung &amp; Hình ảnh</button>
+                        <button type="button" class="tab-btn" id="tabBtnLeads" onclick="switchIzumiTab('leads', this)">4. Khách đăng ký bảng giá (<span id="tabLeadBadge">1</span>)</button>
+                    </div>
+
+                    <div style="padding:20px;">
+                        <!-- TAB 1: CONTACT & DOMAIN -->
+                        <div class="tab-panel active" id="izumi-contact">
+                            <div class="grid-2">
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:12px;">
+                                    <h2 class="h3-card">Cấu hình liên lạc trực tiếp của Shop</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Khi bạn đổi số điện thoại / Zalo / Email rồi bấm <strong>Bắn ra trang web</strong>, toàn bộ Header, Footer, nút nổi Zalo/Gọi và Form trên trang Izumi City sẽ tự cập nhật theo.</p>
+                                    <div>
+                                        <label class="field-label" for="cfgHotline">Số Hotline (chỉ số, dùng cho nút gọi trực tiếp)</label>
+                                        <input type="text" id="cfgHotline" class="input" placeholder="0819005040">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgHotlineDisplay">Số Hotline hiển thị đẹp</label>
+                                        <input type="text" id="cfgHotlineDisplay" class="input" placeholder="0819 005 040">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgZalo">Số Zalo trực tiếp (liên kết zalo.me)</label>
+                                        <input type="text" id="cfgZalo" class="input" placeholder="0819005040">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgEmail">Email nhận thông tin khách đăng ký</label>
+                                        <input type="email" id="cfgEmail" class="input" placeholder="admin@bestssell.vn">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgHours">Giờ tư vấn</label>
+                                        <input type="text" id="cfgHours" class="input">
+                                    </div>
+                                </div>
+
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:12px;">
+                                    <h2 class="h3-card">Thông tin dự án &amp; Tên miền đích</h2>
+                                    <div>
+                                        <label class="field-label" for="cfgShopName">Tên dự án / Tên Shop</label>
+                                        <input type="text" id="cfgShopName" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgTagline">Mô tả ngắn thương hiệu</label>
+                                        <input type="text" id="cfgTagline" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgDomain">Tên miền đích trên BestSell</label>
+                                        <input type="text" id="cfgDomain" class="input mono">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgDeveloper">Chủ đầu tư / Đối tác</label>
+                                        <input type="text" id="cfgDeveloper" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgAddress">Địa chỉ dự án / Văn phòng</label>
+                                        <input type="text" id="cfgAddress" class="input">
+                                    </div>
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Lưu &amp; Bắn ra trang web</button>
+                                        <button type="button" class="btn btn-danger-outline btn-sm" onclick="resetShopData()"><i class="fa-solid fa-rotate-left"></i> Khôi phục gốc izumicity.vn</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: PRICING & PRODUCTS -->
+                        <div class="tab-panel" id="izumi-pricing">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                                <div>
+                                    <h2 class="h3-card">Bảng giá &amp; Giỏ sản phẩm (Chuẩn BestSell)</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Chỉnh sửa trực tiếp khung giá tham chiếu, chính sách thanh toán hoặc thêm loại căn mới rồi bấm Xuất bản.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="addPricingRow()"><i class="fa-solid fa-plus"></i> Thêm dòng sản phẩm / bảng giá</button>
+                            </div>
+                            <div style="margin-bottom:14px;">
+                                <label class="field-label" for="cfgPricingNotice">Ghi chú minh bạch bảng giá (hiển thị ngay trên bảng giá public)</label>
+                                <textarea id="cfgPricingNotice" class="textarea" rows="2"></textarea>
+                            </div>
+                            <div id="pricingEditorList" style="display:flex;flex-direction:column;gap:12px;"></div>
+                        </div>
+
+                        <!-- TAB 3: CONTENT & REAL IMAGES -->
+                        <div class="tab-panel" id="izumi-content">
+                            <div class="grid-2" style="margin-bottom:18px;">
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Khối Hero trang chủ</h2>
+                                    <div>
+                                        <label class="field-label" for="cfgHeroEyebrow">Nhãn nổi bật trên Hero</label>
+                                        <input type="text" id="cfgHeroEyebrow" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgHeroTitle">Tiêu đề chính (H1)</label>
+                                        <input type="text" id="cfgHeroTitle" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgHeroSubtitle">Mô tả Hero</label>
+                                        <textarea id="cfgHeroSubtitle" class="textarea" rows="3"></textarea>
+                                    </div>
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="cfgHeroCta1">Nút CTA chính</label>
+                                            <input type="text" id="cfgHeroCta1" class="input">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="cfgHeroCta2">Nút CTA phụ (Zalo)</label>
+                                            <input type="text" id="cfgHeroCta2" class="input">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
+                                    <h2 class="h3-card">Khối Câu chuyện IZUMI &amp; Quy hoạch</h2>
+                                    <div>
+                                        <label class="field-label" for="cfgStoryHeading">Tiêu đề khối giới thiệu</label>
+                                        <input type="text" id="cfgStoryHeading" class="input">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgStoryLead">Đoạn mở đầu (ý nghĩa IZUMI)</label>
+                                        <textarea id="cfgStoryLead" class="textarea" rows="3"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="cfgStoryBody">Đoạn phát triển đô thị</label>
+                                        <textarea id="cfgStoryBody" class="textarea" rows="3"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 class="h3-card">Kho hình ảnh công khai đã nạp từ izumicity.vn (12 ảnh chính)</h3>
+                                <p class="muted-text" style="font-size:0.8rem;">Tự động gắn vào trang public khi xuất bản (lưu cục bộ trong `saas-ui/assets/images/izumicity/`).</p>
+                                <div class="preview-thumb-grid" id="izumiMediaGrid"></div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 4: LEADS FROM PUBLIC SITE -->
+                        <div class="tab-panel" id="izumi-leads">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                                <div>
+                                    <h2 class="h3-card">Khách hàng đăng ký nhận bảng giá &amp; tư vấn</h2>
+                                    <p class="muted-text" style="font-size:0.82rem;">Mọi biểu mẫu khách gửi từ trang `izumicity.bestsell.vn` được đẩy trực tiếp về đây.</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="renderLeads()"><i class="fa-solid fa-rotate"></i> Làm mới danh sách</button>
+                            </div>
+                            <div id="izumiLeadsList" style="display:flex;flex-direction:column;gap:12px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/izumi-shop-store.js"></script>
+    <script>
+        window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Shop Admin – Izumi City' });
+
+        let workingConfig = window.IzumiShopStore.getDraft();
+
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function switchIzumiTab(tab, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#izumi-contact, #izumi-pricing, #izumi-content, #izumi-leads').forEach(p => p.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.getElementById('izumi-' + tab).classList.add('active');
+            if (tab === 'leads') renderLeads();
+        }
+
+        function bindFormFromConfig() {
+            const c = workingConfig;
+            document.getElementById('cfgHotline').value = c.contact.hotline || '';
+            document.getElementById('cfgHotlineDisplay').value = c.contact.hotlineDisplay || '';
+            document.getElementById('cfgZalo').value = c.contact.zalo || '';
+            document.getElementById('cfgEmail').value = c.contact.email || '';
+            document.getElementById('cfgHours').value = c.contact.workingHours || '';
+
+            document.getElementById('cfgShopName').value = c.shopMeta.shopName || '';
+            document.getElementById('cfgTagline').value = c.shopMeta.tagline || '';
+            document.getElementById('cfgDomain').value = c.shopMeta.targetDomain || '';
+            document.getElementById('cfgDeveloper').value = c.shopMeta.developer || '';
+            document.getElementById('cfgAddress').value = c.shopMeta.projectAddress || '';
+
+            document.getElementById('cfgPricingNotice').value = c.pricingNotice || '';
+
+            document.getElementById('cfgHeroEyebrow').value = c.hero.eyebrow || '';
+            document.getElementById('cfgHeroTitle').value = c.hero.title || '';
+            document.getElementById('cfgHeroSubtitle').value = c.hero.subtitle || '';
+            document.getElementById('cfgHeroCta1').value = c.hero.ctaPrimary || '';
+            document.getElementById('cfgHeroCta2').value = c.hero.ctaSecondary || '';
+
+            document.getElementById('cfgStoryHeading').value = c.story.heading || '';
+            document.getElementById('cfgStoryLead').value = c.story.lead || '';
+            document.getElementById('cfgStoryBody').value = c.story.body || '';
+
+            renderPricingEditor();
+            renderMediaGrid();
+            renderKpisAndStatus();
+            renderLeads();
+        }
+
+        function collectConfigFromForm() {
+            const c = workingConfig;
+            c.contact.hotline = document.getElementById('cfgHotline').value.trim().replace(/\s+/g, '') || '0819005040';
+            c.contact.hotlineDisplay = document.getElementById('cfgHotlineDisplay').value.trim() || c.contact.hotline;
+            c.contact.zalo = document.getElementById('cfgZalo').value.trim().replace(/\s+/g, '') || c.contact.hotline;
+            c.contact.email = document.getElementById('cfgEmail').value.trim() || 'admin@bestssell.vn';
+            c.contact.workingHours = document.getElementById('cfgHours').value.trim();
+
+            c.shopMeta.shopName = document.getElementById('cfgShopName').value.trim() || 'Izumi City';
+            c.shopMeta.tagline = document.getElementById('cfgTagline').value.trim();
+            c.shopMeta.targetDomain = document.getElementById('cfgDomain').value.trim() || 'izumicity.bestsell.vn';
+            c.shopMeta.developer = document.getElementById('cfgDeveloper').value.trim();
+            c.shopMeta.projectAddress = document.getElementById('cfgAddress').value.trim();
+            c.contact.officeAddress = c.shopMeta.projectAddress;
+
+            c.pricingNotice = document.getElementById('cfgPricingNotice').value.trim();
+
+            c.hero.eyebrow = document.getElementById('cfgHeroEyebrow').value.trim();
+            c.hero.title = document.getElementById('cfgHeroTitle').value.trim();
+            c.hero.subtitle = document.getElementById('cfgHeroSubtitle').value.trim();
+            c.hero.ctaPrimary = document.getElementById('cfgHeroCta1').value.trim();
+            c.hero.ctaSecondary = document.getElementById('cfgHeroCta2').value.trim();
+
+            c.story.heading = document.getElementById('cfgStoryHeading').value.trim();
+            c.story.lead = document.getElementById('cfgStoryLead').value.trim();
+            c.story.body = document.getElementById('cfgStoryBody').value.trim();
+
+            return c;
+        }
+
+        function renderPricingEditor() {
+            const list = workingConfig.productsPricing || [];
+            document.getElementById('pricingEditorList').innerHTML = list.map((item, idx) => `
+                <div class="pricing-edit-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <span class="pill pill-proto mono">${esc(item.id)}</span>
+                            <strong style="margin-left:6px;">${esc(item.name)}</strong>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <label style="font-size:0.78rem;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                                <input type="checkbox" ${item.visible !== false ? 'checked' : ''} onchange="updatePricingField(${idx}, 'visible', this.checked)"> Hiển thị
+                            </label>
+                            <button type="button" class="btn btn-danger-outline btn-xs" onclick="removePricingRow(${idx})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div class="grid-3">
+                        <div>
+                            <label class="field-label">Phân khu</label>
+                            <input type="text" class="input" value="${esc(item.zone)}" oninput="updatePricingField(${idx}, 'zone', this.value)">
+                        </div>
+                        <div>
+                            <label class="field-label">Loại sản phẩm</label>
+                            <input type="text" class="input" value="${esc(item.name)}" oninput="updatePricingField(${idx}, 'name', this.value)">
+                        </div>
+                        <div>
+                            <label class="field-label">Trạng thái bán hàng</label>
+                            <input type="text" class="input" value="${esc(item.status)}" oninput="updatePricingField(${idx}, 'status', this.value)">
+                        </div>
+                    </div>
+                    <div class="grid-3">
+                        <div>
+                            <label class="field-label">Diện tích</label>
+                            <input type="text" class="input" value="${esc(item.area)}" oninput="updatePricingField(${idx}, 'area', this.value)">
+                        </div>
+                        <div>
+                            <label class="field-label">Kết cấu</label>
+                            <input type="text" class="input" value="${esc(item.structure)}" oninput="updatePricingField(${idx}, 'structure', this.value)">
+                        </div>
+                        <div>
+                            <label class="field-label">Khung giá hiển thị</label>
+                            <input type="text" class="input" value="${esc(item.priceDisplay)}" oninput="updatePricingField(${idx}, 'priceDisplay', this.value)">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">Chính sách / Ưu đãi nổi bật</label>
+                        <input type="text" class="input" value="${esc(item.policy)}" oninput="updatePricingField(${idx}, 'policy', this.value)">
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updatePricingField(idx, field, val) {
+            if (!workingConfig.productsPricing[idx]) return;
+            workingConfig.productsPricing[idx][field] = val;
+        }
+
+        function addPricingRow() {
+            const nextNum = workingConfig.productsPricing.length + 1;
+            workingConfig.productsPricing.push({
+                id: 'IZM-SP-0' + nextNum,
+                zone: 'IZUMI Canaria',
+                name: 'Sản phẩm mới #' + nextNum,
+                area: '7m × 20m (140 m²)',
+                structure: '1 trệt 2 lầu',
+                priceDisplay: 'Liên hệ nhận bảng giá',
+                policy: 'Ưu đãi đặt chỗ sớm • Tư vấn qua Zalo',
+                status: 'Đang mở bán',
+                visible: true
+            });
+            renderPricingEditor();
+            renderKpisAndStatus();
+            window.showToast('Đã thêm dòng sản phẩm mới (bấm Bắn ra trang web để cập nhật).');
+        }
+
+        function removePricingRow(idx) {
+            if (workingConfig.productsPricing.length <= 1) return window.showToast('Cần giữ tối thiểu 1 dòng sản phẩm.', 'warn');
+            workingConfig.productsPricing.splice(idx, 1);
+            renderPricingEditor();
+            renderKpisAndStatus();
+        }
+
+        function renderMediaGrid() {
+            const mediaItems = [
+                { label: 'Hero Cover', src: 'assets/images/izumicity/hero_cover.jpg' },
+                { label: 'Banner Gardenia', src: 'assets/images/izumicity/hero_gardenia.png' },
+                { label: 'Giới thiệu IZUMI', src: 'assets/images/izumicity/intro_izumi.jpg' },
+                { label: 'Bản đồ Vị trí', src: 'assets/images/izumicity/location_map.jpg' },
+                { label: 'Tổng thể 170ha', src: 'assets/images/izumicity/masterplan_overview.png' },
+                { label: 'Quy hoạch phân khu', src: 'assets/images/izumicity/masterplan_zones.jpg' },
+                { label: 'Mặt bằng tiện ích', src: 'assets/images/izumicity/utilities_map.png' },
+                { label: 'IZUMI Canaria', src: 'assets/images/izumicity/zone_canaria.jpg' },
+                { label: 'IZUMI Gardenia', src: 'assets/images/izumicity/zone_gardenia.jpg' },
+                { label: 'Tin tức 1', src: 'assets/images/izumicity/news_1.png' },
+                { label: 'Tin tức 2', src: 'assets/images/izumicity/news_2.jpg' },
+                { label: 'Tin tức 3', src: 'assets/images/izumicity/news_3.png' }
+            ];
+            document.getElementById('izumiMediaGrid').innerHTML = mediaItems.map(m => `
+                <div class="preview-thumb-item">
+                    <img src="${m.src}" alt="${esc(m.label)}">
+                    <div>${esc(m.label)}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderKpisAndStatus() {
+            const pub = window.IzumiShopStore.getPublished();
+            const leads = window.IzumiShopStore.getLeads();
+            document.getElementById('kpiHotline').textContent = workingConfig.contact.hotlineDisplay || workingConfig.contact.hotline;
+            document.getElementById('kpiEmail').textContent = workingConfig.contact.email;
+            document.getElementById('kpiPricingCount').textContent = (workingConfig.productsPricing || []).filter(p => p.visible !== false).length;
+            document.getElementById('kpiLeadCount').textContent = leads.length;
+            document.getElementById('tabLeadBadge').textContent = leads.length;
+            document.getElementById('publishStatusText').innerHTML = `
+                <strong>Trạng thái xuất bản (${esc(pub.shopMeta.targetDomain)}):</strong>
+                Đã sẵn sàng bản xuất bản (${esc(pub.publishedAt || 'Mặc định')}) •
+                Hotline/Zalo đang gắn: <strong>${esc(pub.contact.hotlineDisplay)}</strong> •
+                Email: <strong>${esc(pub.contact.email)}</strong>.
+                <a href="demos/izumicity/index.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;margin-left:6px;">Xem trang vừa bắn ra →</a>
+            `;
+        }
+
+        function renderLeads() {
+            const leads = window.IzumiShopStore.getLeads();
+            document.getElementById('kpiLeadCount').textContent = leads.length;
+            document.getElementById('tabLeadBadge').textContent = leads.length;
+            const host = document.getElementById('izumiLeadsList');
+            if (!leads.length) {
+                host.innerHTML = '<div class="card-subtle muted-text">Chưa có khách hàng đăng ký bảng giá nào.</div>';
+                return;
+            }
+            host.innerHTML = leads.map(ld => `
+                <article class="lead-card-mobile" data-lead-id="${esc(ld.id)}">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+                        <div>
+                            <strong class="mono">${esc(ld.id)}</strong>
+                            <strong style="margin-left:6px;">${esc(ld.name)}</strong>
+                            <span class="pill pill-proto" style="margin-left:6px;">${esc(ld.phone)}</span>
+                        </div>
+                        <span class="muted-text" style="font-size:0.76rem;">${esc(ld.createdAt)}</span>
+                    </div>
+                    <div style="font-size:0.84rem;"><strong>Quan tâm:</strong> ${esc(ld.interest)}</div>
+                    ${ld.email ? `<div class="muted-text" style="font-size:0.78rem;">Email: ${esc(ld.email)}</div>` : ''}
+                    ${ld.note ? `<div class="muted-text" style="font-size:0.78rem;">Ghi chú: ${esc(ld.note)}</div>` : ''}
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:6px;border-top:1px dashed var(--border-color);">
+                        <select class="select" style="width:auto;min-width:190px;padding:6px 10px;font-size:0.82rem;" onchange="changeLeadStatus('${esc(ld.id)}', this.value)">
+                            <option value="new" ${ld.status === 'new' ? 'selected' : ''}>Mới đăng ký</option>
+                            <option value="contacted" ${ld.status === 'contacted' ? 'selected' : ''}>Đã gọi / Nhắn Zalo</option>
+                            <option value="sent_price" ${ld.status === 'sent_price' ? 'selected' : ''}>Đã gửi bảng giá</option>
+                            <option value="site_visit" ${ld.status === 'site_visit' ? 'selected' : ''}>Hẹn tham quan thực tế</option>
+                        </select>
+                        <a href="tel:${esc(ld.phone.replace(/\s+/g, ''))}" class="btn btn-secondary btn-xs"><i class="fa-solid fa-phone"></i> Gọi khách</a>
+                        <a href="https://zalo.me/${esc(ld.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener" class="btn btn-secondary btn-xs"><i class="fa-solid fa-comments"></i> Nhắn Zalo</a>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function changeLeadStatus(id, val) {
+            window.IzumiShopStore.updateLeadStatus(id, val);
+            window.showToast('Đã cập nhật trạng thái xử lý khách hàng ' + id + '.');
+        }
+
+        function saveShopDraft() {
+            workingConfig = window.IzumiShopStore.saveDraft(collectConfigFromForm());
+            renderKpisAndStatus();
+            window.showToast('Đã lưu bản nháp cấu hình Shop Izumi City.');
+        }
+
+        function publishShopSite() {
+            workingConfig = window.IzumiShopStore.publish(collectConfigFromForm());
+            renderKpisAndStatus();
+            window.showToast('Đã bắn cấu hình mới ra trang Izumi City (izumicity.bestsell.vn cục bộ)!');
+        }
+
+        function resetShopData() {
+            workingConfig = window.IzumiShopStore.resetAll();
+            bindFormFromConfig();
+            window.showToast('Đã khôi phục dữ liệu gốc của Shop Izumi City.');
+        }
+
+        bindFormFromConfig();
+        if (window.location.hash === '#leads' || new URLSearchParams(window.location.search).get('tab') === 'leads') {
+            switchIzumiTab('leads', document.getElementById('tabBtnLeads'));
+        }
+    </script>
+</body>
+</html>

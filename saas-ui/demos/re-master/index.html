@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự án Bất Động Sản – BestSell Real Estate</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --re-primary: #0f2440;
+            --re-mid: #1a3a63;
+            --re-soft: #eef3f9;
+            --re-accent: #c5963e;
+            --re-accent-light: #f6ecd7;
+            --re-cream: #f8f9fb;
+            --re-footer: #091628;
+            --surface: #ffffff;
+            --ink: #182026;
+            --muted: #566370;
+            --border: #e2e6ec;
+            --shadow-sm: 0 6px 20px rgba(15, 36, 64, 0.07);
+            --shadow-md: 0 18px 42px rgba(15, 36, 64, 0.14);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--re-cream);
+            color: var(--ink);
+            line-height: 1.6;
+        }
+        a { text-decoration: none; color: inherit; }
+        button, input, select, textarea { font-family: inherit; }
+        img { display: block; max-width: 100%; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        /* Preview-only bar (hidden on real public visits without ?preview=1) */
+        .preview-bar {
+            display: none;
+            background: #111827;
+            color: #e5e7eb;
+            padding: 7px 20px;
+            font-size: 0.78rem;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .preview-bar.visible { display: flex; }
+        .preview-bar a { color: #fbbf24; font-weight: 700; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: var(--re-primary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .header-inner {
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            min-width: 0;
+        }
+        .brand-monogram {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--re-accent);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            letter-spacing: 0.04em;
+        }
+        .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+        .brand-text strong { font-size: 0.98rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .brand-text span { font-size: 0.7rem; color: rgba(255, 255, 255, 0.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .nav-links { display: flex; gap: 4px; align-items: center; }
+        .nav-links a {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            white-space: nowrap;
+        }
+        .nav-links a:hover { background: rgba(255, 255, 255, 0.14); color: var(--re-accent-light); }
+        .header-cta { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s, background-color 0.15s, transform 0.1s;
+        }
+        .btn:hover { opacity: 0.93; }
+        .btn-accent { background: var(--re-accent); color: #fff; }
+        .btn-primary { background: var(--re-primary); color: #fff; }
+        .btn-outline-light { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+        .btn-outline { background: #fff; color: var(--re-primary); border-color: var(--border); }
+        .btn-outline:hover { background: var(--re-soft); }
+        .btn-zalo { background: #0068ff; color: #fff; }
+        .btn-sm { padding: 7px 12px; font-size: 0.79rem; border-radius: 8px; }
+
+        /* 1. HERO + QUICK LEAD FORM */
+        .hero {
+            position: relative;
+            min-height: 560px;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+            background: var(--re-primary);
+            padding: 54px 0;
+        }
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, rgba(8, 18, 34, 0.9) 0%, rgba(8, 18, 34, 0.68) 55%, rgba(8, 18, 34, 0.42) 100%);
+        }
+        .hero-grid {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 32px;
+            align-items: center;
+        }
+        .hero-grid.single-col { grid-template-columns: 1fr; max-width: 720px; }
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: var(--re-accent-light);
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+            font-weight: 800;
+            line-height: 1.16;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+        .hero-sub { font-size: 0.98rem; color: rgba(255, 255, 255, 0.9); margin-bottom: 22px; }
+        .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .hero-quick-card {
+            background: rgba(255, 255, 255, 0.97);
+            color: var(--ink);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-md);
+            border-top: 4px solid var(--re-accent);
+        }
+        .hero-quick-card h2 { font-size: 1.08rem; font-weight: 800; color: var(--re-primary); margin-bottom: 4px; }
+        .hero-quick-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+
+        /* Sections */
+        .section { padding: 62px 0; }
+        .section-white { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .section-dark { background: var(--re-primary); color: #fff; }
+        .eyebrow-tag {
+            display: inline-block;
+            font-size: 0.73rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--re-accent);
+            margin-bottom: 6px;
+        }
+        .section-title {
+            font-size: clamp(1.48rem, 2.6vw, 2.15rem);
+            font-weight: 800;
+            line-height: 1.22;
+            letter-spacing: -0.02em;
+            color: var(--re-primary);
+            margin-bottom: 10px;
+        }
+        .section-dark .section-title { color: #fff; }
+
+        /* 2. Quick Facts */
+        .facts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 22px;
+        }
+        .fact-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--re-accent);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .fact-lbl { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+        .fact-val { font-size: 0.98rem; font-weight: 800; color: var(--re-primary); }
+
+        /* 3. Location */
+        .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+        .conn-list { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .conn-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 11px 14px;
+        }
+        .conn-badge {
+            min-width: 78px;
+            text-align: center;
+            padding: 5px 8px;
+            border-radius: 8px;
+            background: var(--re-accent);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* 4. Interactive Layouts */
+        .pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .pill-tab {
+            padding: 9px 15px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pill-tab.active { background: var(--re-primary); color: #fff; border-color: var(--re-primary); }
+        .layout-stage {
+            background: var(--re-cream);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+            align-items: center;
+        }
+        .layout-stage img { width: 100%; height: 340px; object-fit: cover; border-radius: 12px; }
+
+        /* 5. Utilities */
+        .util-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .util-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 15px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .util-item i { color: var(--re-accent); margin-top: 3px; }
+
+        /* 6. Pricing Table & Mobile Cards */
+        .pricing-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .pricing-table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        .pricing-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+        .pricing-table th {
+            background: var(--re-primary);
+            color: #fff;
+            text-align: left;
+            padding: 13px 15px;
+            font-size: 0.77rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .pricing-table td { padding: 14px 15px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .pricing-table tr:last-child td { border-bottom: none; }
+        .price-val { font-size: 1rem; font-weight: 800; color: var(--re-primary); }
+        .status-chip {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--re-soft);
+            color: var(--re-primary);
+        }
+        .status-chip.vip { background: var(--re-accent-light); color: #8c621d; }
+        .status-chip.sold { background: #fee2e2; color: #991b1b; }
+
+        .pricing-mobile-list { display: none; flex-direction: column; gap: 12px; }
+        .pricing-mobile-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* 7. Loan Calculator */
+        .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+        .calc-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+        }
+        .calc-result-card {
+            background: var(--re-primary);
+            color: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .calc-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .calc-kpi {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 13px;
+        }
+        .calc-kpi-lbl { font-size: 0.74rem; color: rgba(255, 255, 255, 0.78); }
+        .calc-kpi-val { font-size: 1.15rem; font-weight: 800; color: var(--re-accent-light); margin-top: 2px; }
+        .policy-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .policy-list li { display: flex; gap: 9px; font-size: 0.87rem; color: var(--ink); }
+        .policy-list li i { color: var(--re-accent); margin-top: 4px; flex-shrink: 0; }
+
+        /* 8. Legal & Progress Timeline */
+        .timeline-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+        .timeline-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .timeline-time {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--re-accent-light);
+            color: #7c5617;
+            font-size: 0.74rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        /* 9. News */
+        .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+        .news-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .news-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .news-card img { width: 100%; height: 180px; object-fit: cover; }
+        .news-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .news-body h3 { font-size: 0.96rem; font-weight: 800; color: var(--re-primary); line-height: 1.38; }
+
+        /* 10. Lead Form & Inputs */
+        .lead-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 32px; align-items: start; }
+        .lead-card {
+            background: var(--surface);
+            color: var(--ink);
+            border-radius: 18px;
+            padding: 26px;
+            box-shadow: var(--shadow-md);
+        }
+        .field-group { margin-bottom: 12px; }
+        .field-label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; color: var(--ink); }
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.9rem;
+            background: #fff;
+            color: var(--ink);
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus { outline: 2px solid var(--re-accent); border-color: var(--re-accent); }
+        .form-alert {
+            display: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            margin-bottom: 12px;
+        }
+        .form-alert.ok { background: #ecfdf5; border: 1px solid #86efac; color: #065f46; }
+        .form-alert.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+        /* Footer */
+        .footer { background: var(--re-footer); color: #cbd5e1; padding: 34px 0; font-size: 0.84rem; }
+        .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .footer-right { text-align: right; }
+
+        /* Floating & Mobile Bar */
+        .float-rail {
+            position: fixed;
+            right: 18px;
+            bottom: 24px;
+            z-index: 70;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .float-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.1rem;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+        }
+        .mobile-sticky-bar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 80;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            padding: 8px 10px;
+            gap: 8px;
+            box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+        }
+        .mobile-sticky-bar a { flex: 1; min-height: 44px; font-size: 0.8rem; padding: 8px 6px; }
+
+        /* News Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.68);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #fff;
+            border-radius: 18px;
+            max-width: 680px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+        }
+        .modal-card img { width: 100%; height: 240px; object-fit: cover; }
+        .modal-body { padding: 22px; }
+
+        @media (max-width: 960px) {
+            .hero-grid, .split-2, .layout-stage, .calc-grid, .lead-grid { grid-template-columns: 1fr; }
+            .facts-grid, .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .timeline-grid, .util-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; max-width: 100%; }
+            body { padding-bottom: 68px; }
+            .container { padding: 0 14px; }
+            .header-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+            .nav-links {
+                order: 3;
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 2px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+            .nav-links a { min-height: 40px; display: inline-flex; align-items: center; }
+            .header-cta .hide-sm { display: none; }
+            .hero { padding: 34px 0; min-height: auto; }
+            .section { padding: 40px 0; }
+            .facts-grid, .news-grid, .calc-kpi-grid { grid-template-columns: 1fr; }
+            .pricing-table-wrap { display: none; }
+            .pricing-mobile-list { display: flex; }
+            .float-rail { display: none; }
+            .mobile-sticky-bar { display: flex; }
+            .footer-right { text-align: left; }
+            .field-input, .field-select, .field-textarea { min-height: 44px; font-size: 16px; }
+            .btn { min-height: 44px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Shown ONLY when opened with ?preview=1 from BestSell Studio -->
+    <div class="preview-bar" id="previewBar">
+        <span>Chế độ xem trước từ BestSell Studio • Dự án: <strong id="prevSlug"></strong> (<span id="prevDomain"></span>)</span>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a id="prevBackLink" href="../../re-master-admin.html"><i class="fa-solid fa-sliders"></i> Quay lại Studio chỉnh sửa</a>
+            <a id="prevCleanLink" href="#"><i class="fa-solid fa-eye"></i> Xem bản Public sạch (không thanh xem trước)</a>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#hero" class="brand-mark">
+                <span class="brand-monogram" id="brandMono">BS</span>
+                <span class="brand-text">
+                    <strong id="brandName">Dự án BĐS</strong>
+                    <span id="brandDomain">project.bestsell.vn</span>
+                </span>
+            </a>
+            <nav class="nav-links" id="mainNav" aria-label="Điều hướng dự án"></nav>
+            <div class="header-cta">
+                <a id="hdrCallBtn" href="tel:0819005040" class="btn btn-accent btn-sm"><i class="fa-solid fa-phone"></i> <span id="hdrHotline">0819 005 040</span></a>
+                <a id="hdrZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo btn-sm hide-sm"><i class="fa-solid fa-comments"></i> Zalo</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 1. HERO + QUICK FORM -->
+    <section class="hero" id="hero">
+        <img id="heroBg" class="hero-bg" src="../../assets/images/tpl_re_6_hero.jpg" alt="Phối cảnh dự án">
+        <div class="hero-overlay"></div>
+        <div class="container">
+            <div class="hero-grid" id="heroGrid">
+                <div>
+                    <div class="hero-eyebrow" id="heroEyebrow"></div>
+                    <h1 id="heroTitle"></h1>
+                    <p class="hero-sub" id="heroSubtitle"></p>
+                    <div class="hero-actions">
+                        <a href="#dang-ky" class="btn btn-accent" id="heroCta1"></a>
+                        <a id="heroCta2" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-outline-light"></a>
+                    </div>
+                </div>
+
+                <div class="hero-quick-card" id="sec_heroQuickForm">
+                    <h2>Nhận Bảng Giá &amp; Mặt Bằng PDF Ngay</h2>
+                    <p>Phòng kinh doanh gửi trực tiếp qua Zalo / Email trong 5 phút. Cam kết bảo mật thông tin.</p>
+                    <form id="heroLeadForm" onsubmit="submitLeadForm(event, 'hero')">
+                        <div class="field-group">
+                            <input type="text" id="heroName" class="field-input" required placeholder="Họ và tên của bạn *">
+                        </div>
+                        <div class="field-group">
+                            <input type="tel" id="heroPhone" class="field-input" inputmode="tel" required placeholder="Số điện thoại / Zalo *">
+                        </div>
+                        <div class="field-group">
+                            <select id="heroInterest" class="field-select"></select>
+                        </div>
+                        <div id="heroFormAlert" class="form-alert" role="status"></div>
+                        <button type="submit" class="btn btn-accent" style="width:100%;"><i class="fa-solid fa-paper-plane"></i> Tải bảng giá đợt mới ngay</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. QUICK FACTS -->
+    <section class="section" id="tong-quan" data-sec="quickFacts">
+        <div class="container">
+            <span class="eyebrow-tag">Tổng quan dự án</span>
+            <h2 class="section-title" id="factsHeading">Thông số nổi bật</h2>
+            <p style="color:var(--muted);max-width:760px;font-size:0.94rem;" id="factsSub"></p>
+            <div class="facts-grid" id="factsGrid"></div>
+        </div>
+    </section>
+
+    <!-- 3. LOCATION & CONNECTIONS -->
+    <section class="section section-dark" id="vi-tri" data-sec="location">
+        <div class="container">
+            <div class="split-2">
+                <div>
+                    <span class="eyebrow-tag">Vị trí chiến lược &amp; Liên kết vùng</span>
+                    <h2 class="section-title" id="locHeading"></h2>
+                    <p style="color:rgba(255,255,255,0.88);font-size:0.94rem;margin-bottom:10px;" id="locDesc"></p>
+                    <div style="font-size:0.86rem;color:var(--re-accent-light);font-weight:700;">
+                        <i class="fa-solid fa-location-dot" style="margin-right:6px;"></i><span id="locAddr"></span>
+                    </div>
+                    <div class="conn-list" id="locConnections"></div>
+                </div>
+                <div style="background:rgba(255,255,255,0.07);padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,0.16);">
+                    <img id="locMapImg" src="../../assets/images/tpl_07_urban_move.jpg" alt="Vị trí dự án" style="border-radius:12px;width:100%;height:340px;object-fit:cover;">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. INTERACTIVE LAYOUTS -->
+    <section class="section section-white" id="mat-bang" data-sec="layouts">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+                <div>
+                    <span class="eyebrow-tag">Mặt bằng &amp; Thiết kế sản phẩm</span>
+                    <h2 class="section-title" style="margin-bottom:0;">Layout chi tiết từng loại hình</h2>
+                </div>
+                <a id="layoutZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-pdf"></i> Tải trọn bộ Mặt bằng PDF qua Zalo</a>
+            </div>
+            <div class="pill-tabs" id="layoutTabs"></div>
+            <div class="layout-stage" id="layoutStage"></div>
+        </div>
+    </section>
+
+    <!-- 5. UTILITIES -->
+    <section class="section" id="tien-ich" data-sec="utilities">
+        <div class="container">
+            <span class="eyebrow-tag">Hệ sinh thái tiện ích</span>
+            <h2 class="section-title">Tiện ích Nội khu &amp; Đặc quyền cư dân</h2>
+            <div class="pill-tabs" id="utilTabs" style="margin-top:16px;"></div>
+            <div class="util-grid" id="utilGrid"></div>
+        </div>
+    </section>
+
+    <!-- 6. PRICING TABLE + FILTERS -->
+    <section class="section section-white" id="bang-gia" data-sec="pricing">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+                <div>
+                    <span class="eyebrow-tag">Bảng giá &amp; Giỏ hàng tham chiếu</span>
+                    <h2 class="section-title" style="margin-bottom:4px;">Khung giá &amp; Trạng thái mở bán</h2>
+                    <p style="color:var(--muted);font-size:0.89rem;max-width:740px;" id="pricingNotice"></p>
+                </div>
+                <a id="pricingZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo btn-sm"><i class="fa-solid fa-comments"></i> Nhận bảng hàng Excel qua Zalo</a>
+            </div>
+
+            <div class="pricing-filters" id="pricingFilters"></div>
+
+            <div class="pricing-table-wrap">
+                <table class="pricing-table">
+                    <thead>
+                        <tr>
+                            <th>Phân khu / Tháp</th>
+                            <th>Sản phẩm</th>
+                            <th>Diện tích &amp; Kết cấu</th>
+                            <th>Khung giá</th>
+                            <th>Chính sách</th>
+                            <th style="text-align:right;">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pricingBody"></tbody>
+                </table>
+            </div>
+            <div class="pricing-mobile-list" id="pricingMobile"></div>
+        </div>
+    </section>
+
+    <!-- 7. SALES POLICY & BANK LOAN CALCULATOR -->
+    <section class="section" id="tinh-vay" data-sec="loanCalc">
+        <div class="container">
+            <span class="eyebrow-tag">Chính sách tài chính &amp; Ước tính trả góp</span>
+            <h2 class="section-title">Chính sách bán hàng &amp; Công cụ tính vay ngân hàng</h2>
+
+            <div class="calc-grid" style="margin-top:20px;">
+                <div class="calc-box">
+                    <h3 style="font-size:1.05rem;font-weight:800;color:var(--re-primary);margin-bottom:12px;">Nhập thông số tài chính của bạn</h3>
+                    <div class="field-group">
+                        <label class="field-label" for="calcPrice">Giá trị bất động sản (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);">4,8 tỷ</strong></label>
+                        <input type="range" id="calcPrice" min="1" max="30" step="0.1" value="4.8" style="width:100%;" oninput="recalcLoan()">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="field-group">
+                            <label class="field-label" for="calcPercent">Tỷ lệ vay (%)</label>
+                            <select id="calcPercent" class="field-select" onchange="recalcLoan()">
+                                <option value="30">Vay 30%</option>
+                                <option value="50">Vay 50%</option>
+                                <option value="60">Vay 60%</option>
+                                <option value="65">Vay 65%</option>
+                                <option value="70" selected>Vay 70%</option>
+                                <option value="80">Vay 80%</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="calcYears">Thời hạn vay (năm)</label>
+                            <select id="calcYears" class="field-select" onchange="recalcLoan()">
+                                <option value="10">10 năm</option>
+                                <option value="15">15 năm</option>
+                                <option value="20" selected>20 năm</option>
+                                <option value="25">25 năm</option>
+                                <option value="30">30 năm</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="field-group">
+                            <label class="field-label" for="calcRate">Lãi suất ước tính (%/năm)</label>
+                            <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="20" oninput="recalcLoan()">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="calcMethod">Phương thức trả nợ</label>
+                            <select id="calcMethod" class="field-select" onchange="recalcLoan()">
+                                <option value="reducing">Dư nợ giảm dần</option>
+                                <option value="equal">Trả góp đều hàng tháng</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+                        <strong style="font-size:0.86rem;color:var(--re-primary);">Chính sách ưu đãi hiện hành:</strong>
+                        <ul class="policy-list" id="policyList"></ul>
+                    </div>
+                </div>
+
+                <div class="calc-result-card">
+                    <div>
+                        <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--re-accent-light);font-weight:700;">Kết quả dự tính hàng tháng</span>
+                        <div id="resMonthlyMain" style="font-size:2rem;font-weight:800;line-height:1.2;margin-top:6px;">0 triệu / tháng</div>
+                        <div id="resMonthlySub" style="font-size:0.82rem;color:rgba(255,255,255,0.8);margin-top:4px;"></div>
+                    </div>
+                    <div class="calc-kpi-grid">
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Vốn tự có ban đầu</div>
+                            <div class="calc-kpi-val" id="resOwn">0 tỷ</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Số tiền ngân hàng vay</div>
+                            <div class="calc-kpi-val" id="resLoan">0 tỷ</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Gốc trả hàng tháng (TB)</div>
+                            <div class="calc-kpi-val" id="resPrincipal">0 tr</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Tổng lãi dự kiến</div>
+                            <div class="calc-kpi-val" id="resTotalInterest">0 tỷ</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-accent" style="flex:1;" onclick="requestLoanSchedule()"><i class="fa-solid fa-file-invoice-dollar"></i> Nhận bảng tính dòng tiền chi tiết</button>
+                    </div>
+                    <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Bảng tính mang tính chất tham khảo. Trong giai đoạn hỗ trợ lãi suất 0%, số tiền trả ngân hàng = 0đ/tháng.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. LEGAL & PROGRESS -->
+    <section class="section section-white" id="phap-ly" data-sec="legalProgress">
+        <div class="container">
+            <span class="eyebrow-tag">Minh bạch pháp lý &amp; Thi công thực tế</span>
+            <h2 class="section-title">Pháp lý dự án &amp; Lộ trình bàn giao</h2>
+            <p style="color:var(--muted);font-size:0.92rem;" id="legalSummaryText"></p>
+            <div class="timeline-grid" id="legalTimeline"></div>
+        </div>
+    </section>
+
+    <!-- 9. NEWS & SHOWHOUSE -->
+    <section class="section" id="tin-tuc" data-sec="galleryNews">
+        <div class="container">
+            <span class="eyebrow-tag">Cập nhật &amp; Phân tích thị trường</span>
+            <h2 class="section-title" style="margin-bottom:20px;">Tin tức dự án &amp; Trải nghiệm nhà mẫu</h2>
+            <div class="news-grid" id="newsGrid"></div>
+        </div>
+    </section>
+
+    <!-- 10. FINAL LEAD FORM -->
+    <section class="section section-dark" id="dang-ky" data-sec="leadForm">
+        <div class="container">
+            <div class="lead-grid">
+                <div>
+                    <span class="eyebrow-tag">Phòng Kinh Doanh Dự Án</span>
+                    <h2 class="section-title">Đăng ký tham quan nhà mẫu &amp; Nhận bảng giá gốc</h2>
+                    <p style="color:rgba(255,255,255,0.88);font-size:0.94rem;margin-bottom:20px;">Để lại thông tin để chuyên viên gửi bộ tài liệu đầy đủ (mặt bằng PDF, bảng hàng còn trống, chính sách chiết khấu) qua Zalo hoặc Email.</p>
+                    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-phone"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Hotline 24/7</div>
+                                <a id="botCallLink" href="tel:0819005040" style="font-weight:800;font-size:1.05rem;color:#fff;">0819 005 040</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(0,104,255,0.3);display:inline-flex;align-items:center;justify-content:center;color:#93c5fd;"><i class="fa-solid fa-comments"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Zalo tư vấn trực tiếp</div>
+                                <a id="botZaloLink" href="https://zalo.me/0819005040" target="_blank" rel="noopener" style="font-weight:800;color:#fff;text-decoration:underline;">zalo.me/0819005040</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-envelope"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Email phòng kinh doanh</div>
+                                <a id="botEmailLink" href="mailto:admin@bestsell.vn" style="font-weight:700;color:#fff;">admin@bestsell.vn</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-location-dot"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Văn phòng bán hàng / Nhà mẫu</div>
+                                <div id="botOffice" style="font-size:0.86rem;color:rgba(255,255,255,0.92);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lead-card">
+                    <h3 style="font-size:1.18rem;font-weight:800;color:var(--re-primary);margin-bottom:4px;">Nhận Bảng Giá &amp; Đặt Lịch Xem Nhà Mẫu</h3>
+                    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Thông tin của quý khách được bảo mật tuyệt đối, không làm phiền.</p>
+                    <form id="bottomLeadForm" onsubmit="submitLeadForm(event, 'bottom')">
+                        <div class="field-group">
+                            <label class="field-label" for="leadName">Họ và tên *</label>
+                            <input type="text" id="leadName" class="field-input" required placeholder="VD: Nguyễn Văn An">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadPhone">Số điện thoại / Zalo *</label>
+                            <input type="tel" id="leadPhone" class="field-input" inputmode="tel" required placeholder="VD: 0909 xxx xxx">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadEmail">Email (tùy chọn)</label>
+                            <input type="email" id="leadEmail" class="field-input" placeholder="email@domain.vn">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadInterest">Sản phẩm quan tâm</label>
+                            <select id="leadInterest" class="field-select"></select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadNote">Ghi chú / Lịch hẹn xem nhà mẫu (tùy chọn)</label>
+                            <textarea id="leadNote" rows="3" class="field-textarea" placeholder="VD: Gửi bảng tính vay 70% và đặt lịch xem nhà mẫu sáng Thứ 7..."></textarea>
+                        </div>
+                        <div id="bottomFormAlert" class="form-alert" role="status"></div>
+                        <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu nhận bảng giá ngay</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <div>
+                <strong id="ftrName" style="color:#fff;"></strong> — <span id="ftrDev"></span><br>
+                <span style="font-size:0.78rem;opacity:0.8;" id="ftrAddr"></span>
+            </div>
+            <div class="footer-right">
+                <div>Hotline / Zalo: <strong id="ftrHotline" style="color:var(--re-accent-light);"></strong> • Email: <span id="ftrEmail"></span></div>
+                <div style="font-size:0.75rem;opacity:0.74;">* Thông tin, hình ảnh và bảng giá mang tính tham chiếu tại thời điểm công bố.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Desktop Floating Contact Rail -->
+    <div class="float-rail">
+        <a id="floatCall" href="tel:0819005040" class="float-btn" style="background:var(--re-primary);" title="Gọi Hotline"><i class="fa-solid fa-phone"></i></a>
+        <a id="floatZalo" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="float-btn" style="background:#0068ff;" title="Chat Zalo"><i class="fa-solid fa-comments"></i></a>
+        <a href="#dang-ky" class="float-btn" style="background:var(--re-accent);" title="Nhận bảng giá"><i class="fa-solid fa-file-invoice-dollar"></i></a>
+    </div>
+
+    <!-- Mobile Sticky Bottom Bar -->
+    <div class="mobile-sticky-bar">
+        <a id="mobCall" href="tel:0819005040" class="btn btn-primary"><i class="fa-solid fa-phone"></i> Gọi ngay</a>
+        <a id="mobZalo" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo"><i class="fa-solid fa-comments"></i> Chat Zalo</a>
+        <a href="#dang-ky" class="btn btn-accent"><i class="fa-solid fa-tags"></i> Bảng giá</a>
+    </div>
+
+    <!-- News Article Modal -->
+    <div class="modal-backdrop" id="newsModal" onclick="if(event.target===this) closeNewsModal()">
+        <div class="modal-card">
+            <img id="modalImg" src="" alt="">
+            <div class="modal-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span id="modalDate" style="font-size:0.78rem;font-weight:700;color:var(--re-accent);"></span>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeNewsModal()"><i class="fa-solid fa-xmark"></i> Đóng</button>
+                </div>
+                <h3 id="modalTitle" style="font-size:1.25rem;font-weight:800;color:var(--re-primary);margin-bottom:12px;"></h3>
+                <p id="modalContent" style="font-size:0.94rem;color:var(--ink);white-space:pre-line;margin-bottom:18px;"></p>
+                <a href="#dang-ky" class="btn btn-accent" onclick="closeNewsModal()">Đăng ký nhận thông tin chi tiết</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/re-master-store.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const requestedSlug = params.get('project') || '';
+        const isPreview = params.get('preview') === '1';
+
+        const PROJECT = isPreview
+            ? window.ReMasterStore.getDraft(requestedSlug)
+            : window.ReMasterStore.getPublished(requestedSlug);
+
+        let activeLayoutIdx = 0;
+        let activeUtilIdx = 0;
+        let activePriceFilter = 'all';
+
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function assetUrl(rel) {
+            if (!rel) return '../../assets/images/tpl_re_6_hero.jpg';
+            if (rel.startsWith('http') || rel.startsWith('data:') || rel.startsWith('/') || rel.startsWith('..')) return rel;
+            return '../../' + rel;
+        }
+
+        function applyTheme() {
+            const t = window.ReMasterStore.THEMES[PROJECT.themeKey] || window.ReMasterStore.THEMES['navy-gold'];
+            const root = document.documentElement.style;
+            root.setProperty('--re-primary', t.primary);
+            root.setProperty('--re-mid', t.primaryMid);
+            root.setProperty('--re-soft', t.soft);
+            root.setProperty('--re-accent', t.accent);
+            root.setProperty('--re-accent-light', t.accentLight);
+            root.setProperty('--re-cream', t.cream);
+            root.setProperty('--re-footer', t.footerBg);
+        }
+
+        function renderNavAndVisibility() {
+            const sec = PROJECT.sections || {};
+            const navMap = [
+                { key: 'quickFacts', href: '#tong-quan', label: 'Tổng quan' },
+                { key: 'location', href: '#vi-tri', label: 'Vị trí' },
+                { key: 'layouts', href: '#mat-bang', label: 'Mặt bằng' },
+                { key: 'utilities', href: '#tien-ich', label: 'Tiện ích' },
+                { key: 'pricing', href: '#bang-gia', label: 'Bảng giá' },
+                { key: 'loanCalc', href: '#tinh-vay', label: 'Tính vay' },
+                { key: 'legalProgress', href: '#phap-ly', label: 'Pháp lý' },
+                { key: 'galleryNews', href: '#tin-tuc', label: 'Tin tức' },
+                { key: 'leadForm', href: '#dang-ky', label: 'Liên hệ' }
+            ];
+
+            document.querySelectorAll('[data-sec]').forEach(el => {
+                const k = el.getAttribute('data-sec');
+                let show = sec[k] !== false;
+                if (k === 'galleryNews' && (!PROJECT.news || PROJECT.news.length === 0)) show = false;
+                el.style.display = show ? '' : 'none';
+            });
+
+            const heroFormEl = document.getElementById('sec_heroQuickForm');
+            const heroGrid = document.getElementById('heroGrid');
+            if (sec.heroQuickForm === false) {
+                heroFormEl.style.display = 'none';
+                heroGrid.classList.add('single-col');
+            }
+
+            document.getElementById('mainNav').innerHTML = navMap
+                .filter(n => {
+                    if (sec[n.key] === false) return false;
+                    if (n.key === 'galleryNews' && (!PROJECT.news || PROJECT.news.length === 0)) return false;
+                    return true;
+                })
+                .map(n => `<a href="${n.href}">${n.label}</a>`)
+                .join('');
+        }
+
+        function renderLayouts() {
+            const list = PROJECT.layouts || [];
+            if (!list.length) return;
+            if (activeLayoutIdx >= list.length) activeLayoutIdx = 0;
+            const cur = list[activeLayoutIdx];
+            const zaloHref = 'https://zalo.me/' + String(PROJECT.contact.zalo || '').replace(/\D/g, '');
+
+            document.getElementById('layoutTabs').innerHTML = list.map((l, i) => `
+                <button type="button" class="pill-tab ${i === activeLayoutIdx ? 'active' : ''}" onclick="activeLayoutIdx=${i};renderLayouts();">${esc(l.label)}</button>
+            `).join('');
+
+            document.getElementById('layoutStage').innerHTML = `
+                <img src="${assetUrl(cur.image)}" alt="${esc(cur.title)}">
+                <div>
+                    <span class="eyebrow-tag">${esc(cur.label)}</span>
+                    <h3 style="font-size:1.3rem;font-weight:800;color:var(--re-primary);margin-bottom:8px;">${esc(cur.title)}</h3>
+                    <div style="font-size:0.84rem;font-weight:700;color:var(--re-accent);margin-bottom:10px;">${esc(cur.specs)}</div>
+                    <p style="font-size:0.92rem;color:var(--muted);margin-bottom:18px;">${esc(cur.desc)}</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="focusLeadWith('${esc(cur.label)}')"><i class="fa-solid fa-tags"></i> Nhận giá dòng này</button>
+                        <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm"><i class="fa-solid fa-comments"></i> Nhận mặt bằng qua Zalo</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderUtilities() {
+            const groups = PROJECT.utilityGroups || [];
+            if (!groups.length) return;
+            if (activeUtilIdx >= groups.length) activeUtilIdx = 0;
+            document.getElementById('utilTabs').innerHTML = groups.map((g, i) => `
+                <button type="button" class="pill-tab ${i === activeUtilIdx ? 'active' : ''}" onclick="activeUtilIdx=${i};renderUtilities();">${esc(g.label)}</button>
+            `).join('');
+            document.getElementById('utilGrid').innerHTML = (groups[activeUtilIdx].items || []).map(it => `
+                <div class="util-item"><i class="fa-solid fa-circle-check"></i><span>${esc(it)}</span></div>
+            `).join('');
+        }
+
+        function statusClass(st) {
+            const s = String(st || '').toLowerCase();
+            if (s.includes('ngoại giao') || s.includes('giữ chỗ')) return 'vip';
+            if (s.includes('đã bán')) return 'sold';
+            return '';
+        }
+
+        function renderPricing() {
+            const allVisible = (PROJECT.pricing || []).filter(p => p.visible !== false);
+            const statuses = Array.from(new Set(allVisible.map(p => p.status).filter(Boolean)));
+            const filterBtns = [{ key: 'all', label: `Tất cả (${allVisible.length})` }]
+                .concat(statuses.map(st => ({ key: st, label: st })));
+
+            document.getElementById('pricingFilters').innerHTML = filterBtns.map(f => `
+                <button type="button" class="pill-tab ${activePriceFilter === f.key ? 'active' : ''}" onclick="activePriceFilter='${esc(f.key)}';renderPricing();">${esc(f.label)}</button>
+            `).join('');
+
+            const rows = activePriceFilter === 'all' ? allVisible : allVisible.filter(p => p.status === activePriceFilter);
+            const zaloHref = 'https://zalo.me/' + String(PROJECT.contact.zalo || '').replace(/\D/g, '');
+
+            document.getElementById('pricingBody').innerHTML = rows.map(p => `
+                <tr>
+                    <td><strong>${esc(p.group)}</strong><div style="margin-top:4px;"><span class="status-chip ${statusClass(p.status)}">${esc(p.status)}</span></div></td>
+                    <td><strong>${esc(p.name)}</strong><div style="font-size:0.74rem;color:var(--muted);">Mã: ${esc(p.id)}</div></td>
+                    <td><div>${esc(p.area)}</div><div style="font-size:0.78rem;color:var(--muted);">${esc(p.structure)}</div></td>
+                    <td class="price-val">${esc(p.priceDisplay)}</td>
+                    <td style="font-size:0.82rem;color:var(--muted);">${esc(p.policy)}</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <div style="display:inline-flex;gap:6px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="jumpToCalc(${Number(p.priceBillion || 4.5)})" title="Tính trả góp"><i class="fa-solid fa-calculator"></i> Tính vay</button>
+                            <button type="button" class="btn btn-accent btn-sm" onclick="focusLeadWith('${esc(p.name)} — ${esc(p.group)}')">Nhận giá</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('pricingMobile').innerHTML = rows.map(p => `
+                <article class="pricing-mobile-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong style="font-size:0.76rem;color:var(--re-accent);text-transform:uppercase;">${esc(p.group)}</strong>
+                        <span class="status-chip ${statusClass(p.status)}">${esc(p.status)}</span>
+                    </div>
+                    <h3 style="font-size:1rem;font-weight:800;color:var(--re-primary);">${esc(p.name)}</h3>
+                    <div style="font-size:0.82rem;color:var(--muted);">${esc(p.area)} • ${esc(p.structure)}</div>
+                    <div class="price-val" style="font-size:1.1rem;">${esc(p.priceDisplay)}</div>
+                    <div style="font-size:0.8rem;color:var(--muted);">${esc(p.policy)}</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="jumpToCalc(${Number(p.priceBillion || 4.5)})"><i class="fa-solid fa-calculator"></i> Tính vay</button>
+                        <button type="button" class="btn btn-accent btn-sm" onclick="focusLeadWith('${esc(p.name)} — ${esc(p.group)}')">Nhận bảng giá</button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function jumpToCalc(priceBillion) {
+            const slider = document.getElementById('calcPrice');
+            const clamped = Math.max(1, Math.min(30, Number(priceBillion) || 4.5));
+            slider.value = clamped.toFixed(1);
+            recalcLoan();
+            const el = document.getElementById('tinh-vay');
+            if (el && el.style.display !== 'none') el.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function recalcLoan() {
+            const priceTy = parseFloat(document.getElementById('calcPrice').value) || 4.5;
+            const pct = parseFloat(document.getElementById('calcPercent').value) || 70;
+            const years = parseInt(document.getElementById('calcYears').value, 10) || 20;
+            const rateYear = parseFloat(document.getElementById('calcRate').value) || 8.5;
+            const method = document.getElementById('calcMethod').value;
+
+            document.getElementById('calcPriceLbl').textContent = priceTy.toFixed(1).replace('.', ',') + ' tỷ VNĐ';
+
+            const totalVnd = priceTy * 1e9;
+            const loanVnd = totalVnd * (pct / 100);
+            const ownVnd = totalVnd - loanVnd;
+            const months = years * 12;
+            const r = (rateYear / 100) / 12;
+
+            let monthlyFirst = 0;
+            let totalInterest = 0;
+            const principalMonthly = loanVnd / months;
+
+            if (r === 0) {
+                monthlyFirst = principalMonthly;
+                totalInterest = 0;
+            } else if (method === 'reducing') {
+                monthlyFirst = principalMonthly + loanVnd * r;
+                // Arithmetic progression sum of interest on reducing balance
+                totalInterest = loanVnd * r * (months + 1) / 2;
+            } else {
+                const factor = Math.pow(1 + r, months);
+                monthlyFirst = loanVnd * (r * factor) / (factor - 1);
+                totalInterest = monthlyFirst * months - loanVnd;
+            }
+
+            const fmtTr = (v) => (v / 1e6).toFixed(1).replace('.', ',') + ' triệu';
+            const fmtTy = (v) => (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ';
+
+            document.getElementById('resMonthlyMain').textContent = fmtTr(monthlyFirst) + ' / tháng';
+            document.getElementById('resMonthlySub').textContent = method === 'reducing'
+                ? `Tháng đầu cao nhất (giảm dần về ~${fmtTr(principalMonthly + principalMonthly * r)}/tháng ở cuối kỳ).`
+                : `Trả cố định hàng tháng trong ${years} năm (${months} kỳ).`;
+            document.getElementById('resOwn').textContent = fmtTy(ownVnd);
+            document.getElementById('resLoan').textContent = fmtTy(loanVnd);
+            document.getElementById('resPrincipal').textContent = fmtTr(principalMonthly);
+            document.getElementById('resTotalInterest').textContent = fmtTy(totalInterest);
+        }
+
+        function requestLoanSchedule() {
+            const priceTy = document.getElementById('calcPrice').value;
+            const pct = document.getElementById('calcPercent').value;
+            const years = document.getElementById('calcYears').value;
+            const noteEl = document.getElementById('leadNote');
+            if (noteEl) {
+                noteEl.value = `Nhờ gửi bảng tính trả góp chi tiết cho căn ${priceTy} tỷ, vay ${pct}% trong ${years} năm.`;
+            }
+            document.getElementById('dang-ky').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('leadName').focus(), 400);
+        }
+
+        function focusLeadWith(label) {
+            const sel = document.getElementById('leadInterest');
+            if (sel) {
+                const exists = Array.from(sel.options).some(o => o.value === label);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = label;
+                    opt.textContent = label;
+                    sel.appendChild(opt);
+                }
+                sel.value = label;
+            }
+            document.getElementById('dang-ky').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('leadName').focus(), 400);
+        }
+
+        function openNewsModal(idx) {
+            const item = (PROJECT.news || [])[idx];
+            if (!item) return;
+            document.getElementById('modalImg').src = assetUrl(item.image);
+            document.getElementById('modalDate').textContent = item.date || '';
+            document.getElementById('modalTitle').textContent = item.title || '';
+            document.getElementById('modalContent').textContent = item.content || item.summary || '';
+            document.getElementById('newsModal').classList.add('open');
+        }
+
+        function closeNewsModal() {
+            document.getElementById('newsModal').classList.remove('open');
+        }
+
+        function submitLeadForm(ev, origin) {
+            ev.preventDefault();
+            const isHero = origin === 'hero';
+            const name = document.getElementById(isHero ? 'heroName' : 'leadName').value.trim();
+            const phone = document.getElementById(isHero ? 'heroPhone' : 'leadPhone').value.trim();
+            const email = isHero ? '' : document.getElementById('leadEmail').value.trim();
+            const interest = document.getElementById(isHero ? 'heroInterest' : 'leadInterest').value;
+            const note = isHero ? '' : document.getElementById('leadNote').value.trim();
+            const alertEl = document.getElementById(isHero ? 'heroFormAlert' : 'bottomFormAlert');
+
+            if (name.length < 2 || phone.replace(/\D/g, '').length < 8) {
+                alertEl.className = 'form-alert err';
+                alertEl.textContent = 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 8 chữ số).';
+                alertEl.style.display = 'block';
+                return;
+            }
+
+            const saved = window.ReMasterStore.addLead(PROJECT.slug, {
+                name, phone, email, interest, note,
+                source: isHero ? 'Form nhanh màn hình Hero' : 'Form bảng giá cuối trang'
+            });
+            alertEl.className = 'form-alert ok';
+            alertEl.innerHTML = `<strong>Đăng ký thành công (${esc(saved.id)})!</strong> Chuyên viên phụ trách <strong>${esc(PROJECT.projectName)}</strong> sẽ gửi bảng giá &amp; mặt bằng qua Zalo/SĐT <strong>${esc(phone)}</strong> trong 5–15 phút.`;
+            alertEl.style.display = 'block';
+            document.getElementById(isHero ? 'heroLeadForm' : 'bottomLeadForm').reset();
+        }
+
+        function initPage() {
+            applyTheme();
+
+            if (isPreview) {
+                document.getElementById('previewBar').classList.add('visible');
+                document.getElementById('prevSlug').textContent = PROJECT.slug;
+                document.getElementById('prevDomain').textContent = PROJECT.targetDomain;
+                document.getElementById('prevBackLink').href = `../../re-master-admin.html?project=${encodeURIComponent(PROJECT.slug)}`;
+                document.getElementById('prevCleanLink').href = `index.html?project=${encodeURIComponent(PROJECT.slug)}`;
+            }
+
+            const c = PROJECT.contact;
+            const telHref = 'tel:' + String(c.hotline || '').replace(/\D/g, '');
+            const zaloHref = 'https://zalo.me/' + String(c.zalo || c.hotline || '').replace(/\D/g, '');
+            const mailHref = 'mailto:' + (c.email || 'admin@bestsell.vn');
+
+            document.title = `${PROJECT.projectName} – ${PROJECT.tagline}`;
+            const mono = (PROJECT.projectName || 'BS').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+            document.getElementById('brandMono').textContent = mono;
+            document.getElementById('brandName').textContent = PROJECT.projectName;
+            document.getElementById('brandDomain').textContent = PROJECT.targetDomain;
+            document.getElementById('hdrHotline').textContent = c.hotlineDisplay;
+
+            ['hdrCallBtn', 'botCallLink', 'floatCall', 'mobCall'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = telHref;
+            });
+            ['hdrZaloBtn', 'heroCta2', 'layoutZaloBtn', 'pricingZaloBtn', 'botZaloLink', 'floatZalo', 'mobZalo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = zaloHref;
+            });
+            document.getElementById('botCallLink').textContent = c.hotlineDisplay;
+            document.getElementById('botZaloLink').textContent = 'zalo.me/' + String(c.zalo || c.hotline).replace(/\D/g, '');
+            document.getElementById('botEmailLink').href = mailHref;
+            document.getElementById('botEmailLink').textContent = c.email;
+            document.getElementById('botOffice').textContent = c.salesOffice || PROJECT.location.address;
+
+            // Hero
+            document.getElementById('heroBg').src = assetUrl(PROJECT.hero.coverImage);
+            document.getElementById('heroEyebrow').innerHTML = '<i class="fa-solid fa-sparkles"></i> ' + esc(PROJECT.hero.eyebrow);
+            document.getElementById('heroTitle').textContent = PROJECT.hero.title;
+            document.getElementById('heroSubtitle').textContent = PROJECT.hero.subtitle;
+            document.getElementById('heroCta1').innerHTML = '<i class="fa-solid fa-tags"></i> ' + esc(PROJECT.hero.ctaPrimary);
+            document.getElementById('heroCta2').innerHTML = '<i class="fa-solid fa-comments"></i> ' + esc(PROJECT.hero.ctaSecondary);
+
+            // Quick Facts
+            document.getElementById('factsHeading').textContent = `Tổng quan ${PROJECT.projectName}`;
+            document.getElementById('factsSub').textContent = PROJECT.tagline;
+            document.getElementById('factsGrid').innerHTML = (PROJECT.quickFacts || []).map(f => `
+                <div class="fact-card">
+                    <div class="fact-lbl">${esc(f.label)}</div>
+                    <div class="fact-val">${esc(f.value)}</div>
+                </div>
+            `).join('');
+
+            // Location
+            document.getElementById('locHeading').textContent = PROJECT.location.heading;
+            document.getElementById('locDesc').textContent = PROJECT.location.desc;
+            document.getElementById('locAddr').textContent = PROJECT.location.address;
+            document.getElementById('locMapImg').src = assetUrl(PROJECT.location.mapImage);
+            document.getElementById('locConnections').innerHTML = (PROJECT.location.connections || []).map(cn => `
+                <div class="conn-item">
+                    <span class="conn-badge">${esc(cn.time)}</span>
+                    <span style="font-size:0.88rem;color:rgba(255,255,255,0.92);">${esc(cn.place)}</span>
+                </div>
+            `).join('');
+
+            // Layouts & Utilities & Pricing
+            renderLayouts();
+            renderUtilities();
+            document.getElementById('pricingNotice').textContent = PROJECT.pricingNotice || '';
+            renderPricing();
+
+            // Interest selects (hero + bottom)
+            const visiblePricing = (PROJECT.pricing || []).filter(p => p.visible !== false);
+            const optHtml = visiblePricing.map(p => `<option value="${esc(p.name)} — ${esc(p.group)}">${esc(p.name)} (${esc(p.priceDisplay)})</option>`).join('')
+                + `<option value="Tư vấn tổng quan & đặt lịch xem nhà mẫu">Tư vấn tổng quan &amp; đặt lịch xem nhà mẫu</option>`;
+            document.getElementById('heroInterest').innerHTML = optHtml;
+            document.getElementById('leadInterest').innerHTML = optHtml;
+
+            // Loan calculator defaults & policy
+            const sp = PROJECT.salesPolicy || {};
+            const firstPrice = visiblePricing[0] ? Number(visiblePricing[0].priceBillion || 4.8) : 4.8;
+            document.getElementById('calcPrice').value = Math.max(1, Math.min(30, firstPrice)).toFixed(1);
+            if (sp.defaultLoanPercent) document.getElementById('calcPercent').value = String(sp.defaultLoanPercent);
+            if (sp.defaultYears) document.getElementById('calcYears').value = String(sp.defaultYears);
+            if (sp.defaultRate) document.getElementById('calcRate').value = String(sp.defaultRate);
+            document.getElementById('policyList').innerHTML = (sp.highlights || []).map(h => `<li><i class="fa-solid fa-check-circle"></i><span>${esc(h)}</span></li>`).join('');
+            recalcLoan();
+
+            // Legal & Progress
+            document.getElementById('legalSummaryText').textContent = 'Pháp lý: ' + (PROJECT.legalSummary || '');
+            document.getElementById('legalTimeline').innerHTML = (PROJECT.legalProgress || []).map(lp => `
+                <div class="timeline-card">
+                    <span class="timeline-time">${esc(lp.time)}</span>
+                    <h3 style="font-size:1rem;font-weight:800;color:var(--re-primary);margin-bottom:6px;">${esc(lp.stage)}</h3>
+                    <p style="font-size:0.86rem;color:var(--muted);">${esc(lp.detail)}</p>
+                </div>
+            `).join('');
+
+            // News
+            document.getElementById('newsGrid').innerHTML = (PROJECT.news || []).map((n, idx) => `
+                <article class="news-card" onclick="openNewsModal(${idx})">
+                    <img src="${assetUrl(n.image)}" alt="${esc(n.title)}">
+                    <div class="news-body">
+                        <span style="font-size:0.74rem;font-weight:700;color:var(--re-accent);">${esc(n.date)}</span>
+                        <h3>${esc(n.title)}</h3>
+                        <p style="font-size:0.84rem;color:var(--muted);flex:1;">${esc(n.summary)}</p>
+                        <span style="font-size:0.8rem;font-weight:700;color:var(--re-primary);">Đọc chi tiết →</span>
+                    </div>
+                </article>
+            `).join('');
+
+            // Footer
+            document.getElementById('ftrName').textContent = PROJECT.projectName;
+            document.getElementById('ftrDev').textContent = PROJECT.developer;
+            document.getElementById('ftrAddr').textContent = PROJECT.location.address;
+            document.getElementById('ftrHotline').textContent = c.hotlineDisplay;
+            document.getElementById('ftrEmail').textContent = c.email;
+
+            renderNavAndVisibility();
+        }
+
+        initPage();
+    </script>
+</body>
+</html>
