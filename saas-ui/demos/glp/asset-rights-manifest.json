@@ -1,0 +1,128 @@
+{
+  "spec": "SPEC-GLP-ML-V1.1",
+  "phase": "P0-Demo-Foundation",
+  "policyNote": "Zero-watermark does NOT equal cleared commercial copyright. Every asset below is tracked with explicit provenance and marked for internal local/dev demo preview only until commercial licensing/brand replacement is approved prior to Production Go-Live.",
+  "generatedAt": "2026-11-21",
+  "assets": [
+    {
+      "path": "/assets/images/glp/lp01_vn_hero.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP01 Vietnam Commerce Hero demo; replace or clear brand photography before production."
+    },
+    {
+      "path": "/assets/images/glp/lp01_vn_combo.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP01 Vietnam Commerce Combo/Gift demo."
+    },
+    {
+      "path": "/assets/images/fnb_mega_tea_packaging_gallery.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for tea & honey demo."
+    },
+    {
+      "path": "/assets/images/prod_mat_ong.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "existing_repo_asset_needs_rights_verification",
+      "rightsStatus": "pending_commercial_license_audit",
+      "commercialProductionCleared": false,
+      "notes": "Pre-existing local repository sample asset; requires copyright/license verification before commercial production."
+    },
+    {
+      "path": "/assets/images/prod_combo_hop_qua.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "existing_repo_asset_needs_rights_verification",
+      "rightsStatus": "pending_commercial_license_audit",
+      "commercialProductionCleared": false,
+      "notes": "Pre-existing local repository sample asset; requires copyright/license verification before commercial production."
+    },
+    {
+      "path": "/assets/images/farm_hero_banner.jpg",
+      "usedIn": ["LP01"],
+      "sourceType": "existing_repo_asset_needs_rights_verification",
+      "rightsStatus": "pending_commercial_license_audit",
+      "commercialProductionCleared": false,
+      "notes": "Pre-existing local repository sample asset; requires copyright/license verification before commercial production."
+    },
+    {
+      "path": "/assets/images/glp/lp03_seoul_hero.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP03 Seoul Minimal Hero Editorial demo."
+    },
+    {
+      "path": "/assets/images/glp/lp03_seoul_collection.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP03 Seoul Minimal skincare collection demo."
+    },
+    {
+      "path": "/assets/images/glp/lp03_seoul_botanical.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP03 Seoul Minimal camellia ingredients demo."
+    },
+    {
+      "path": "/assets/images/spa_pro_luxury_wellness_hero.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for wellness lifestyle gallery."
+    },
+    {
+      "path": "/assets/images/spa_mega_treatment_layout.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for serene ritual gallery."
+    },
+    {
+      "path": "/assets/images/fnb_mega_boutique_store_layout.jpg",
+      "usedIn": ["LP03"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for flagship lifestyle gallery."
+    },
+    {
+      "path": "/assets/images/glp/lp08_london_hero.jpg",
+      "usedIn": ["LP08"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally for LP08 London Professional executive B2B Hero demo."
+    },
+    {
+      "path": "/assets/images/corp_pro_smart_office_hero.jpg",
+      "usedIn": ["LP08"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for enterprise case study visual."
+    },
+    {
+      "path": "/assets/images/corp_mega_boardroom_layout.jpg",
+      "usedIn": ["LP08"],
+      "sourceType": "ai_generated_internal_demo",
+      "rightsStatus": "demo_preview_only",
+      "commercialProductionCleared": false,
+      "notes": "Generated internally in BestSell Media Pro library for B2B executive advisory visual."
+    }
+  ]
+}

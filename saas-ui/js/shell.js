@@ -118,7 +118,7 @@
                                     <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
                                     <button type="button" class="lang-btn" data-lang="en" onclick="BestSellI18n.setLang('en')">EN</button>
                                 </div>
-                                <a href="auth.html" class="btn btn-secondary btn-sm hide-mobile" data-i18n="nav_login">Đăng nhập</a>
+                                <a href="auth.html" id="pubAuthActionBtn" class="btn btn-secondary btn-sm hide-mobile" data-i18n="nav_login">Đăng nhập</a>
                                 <span class="pill pill-proto hide-mobile" style="font-size:0.68rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
                                 <a href="builder.html" class="btn btn-primary btn-sm hide-mobile"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
                                 <button type="button" class="mobile-menu-toggle" onclick="document.getElementById('pubMobileDrawer').classList.toggle('open')" aria-label="Menu">
@@ -170,7 +170,7 @@
                         <span class="pill pill-proto" style="font-size:0.7rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
                     </div>
                     <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
-                        <a href="auth.html" class="btn btn-secondary btn-sm" style="flex:1;" data-i18n="nav_login">Đăng nhập</a>
+                        <a href="auth.html" id="pubAuthMobileBtn" class="btn btn-secondary btn-sm" style="flex:1;" data-i18n="nav_login">Đăng nhập</a>
                         <a href="builder.html" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
                     </div>
                     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
@@ -263,6 +263,7 @@
         }
 
         if (window.BestSellI18n) window.BestSellI18n.applyTranslations();
+        hydratePublicAuthBadge();
     };
 
     window.renderWorkspaceShell = function (options) {
@@ -296,6 +297,9 @@
                             <span class="ws-nav-item-left"><i class="fa-solid fa-wand-magic-sparkles"></i><span data-i18n="ws_builder"></span></span>
                             <span class="pill pill-proto">AI</span>
                         </a>
+                        <a href="media.html" class="ws-nav-item ${opts.active === 'media' ? 'active' : ''}">
+                            <span class="ws-nav-item-left"><i class="fa-solid fa-images"></i><span>Kho ảnh độc lập (DAM)</span></span>
+                        </a>
                         <a href="commerce.html" class="ws-nav-item ${opts.active === 'commerce' ? 'active' : ''} ${!perms.manageCommerce && st.currentRole !== 'analyst' && st.currentRole !== 'platform_admin' ? 'disabled-by-rbac' : ''}">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-boxes-stacked"></i><span data-i18n="ws_commerce"></span></span>
                         </a>
@@ -307,9 +311,9 @@
                         </a>
 
                         <div class="ws-nav-group-label" data-i18n="ws_group_platform"></div>
-                        <a href="platform-admin.html" class="ws-nav-item ${opts.active === 'platform' ? 'active' : ''}">
+                        <a href="platform-admin.html" id="wsNavPlatformAdmin" class="ws-nav-item ${opts.active === 'platform' ? 'active' : ''}">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-shield-halved"></i><span data-i18n="ws_platform_dashboard"></span></span>
-                            <span class="pill pill-neutral">Super</span>
+                            <span class="pill pill-neutral" id="wsNavPlatformPill">Super</span>
                         </a>
 
                         <div class="ws-nav-group-label" data-i18n="ws_group_public"></div>
@@ -321,7 +325,7 @@
                         </a>
                     </nav>
 
-                    <div class="ws-sidebar-footer">
+                    <div class="ws-sidebar-footer" id="wsSidebarFooter">
                         <div style="font-weight:700;margin-bottom:4px;">${st.user.orgName}</div>
                         <div class="muted-text" style="${isPlatform ? 'color:#a1a1aa;' : ''}">Role: <strong>${roleInfo.label}</strong></div>
                     </div>
@@ -354,11 +358,12 @@
                             <span style="color:var(--border-strong);">|</span>
                             <span><span data-i18n="wallet_topup_label"></span>: <strong id="topTopupCredits" style="color:#047857;">${st.credits.topupRemaining.toLocaleString('vi-VN')}</strong></span>
                         </a>
-                        <div style="display:flex;align-items:center;gap:6px;">
+                        <div id="wsTopbarAuthSlot" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                             <span class="muted-text" style="font-size:0.75rem;">RBAC:</span>
                             <select id="globalRoleSwitcher" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" onchange="handleRoleSwitch(this.value)">
                                 ${roleOpts}
                             </select>
+                            <a href="auth.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
                         </div>
                         <div class="lang-switch">
                             <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
@@ -378,6 +383,119 @@
         }
 
         if (window.BestSellI18n) window.BestSellI18n.applyTranslations();
+        hydrateWorkspaceLiveAuth(isPlatform);
+    };
+
+    const LIVE_ROLE_LABELS = {
+        platform_admin: 'Platform Super Admin',
+        tenant_owner: 'Chủ cửa hàng',
+        store_manager: 'Quản lý cửa hàng',
+        sales_agent: 'Chuyên viên Sale',
+        content_editor: 'Biên tập viên',
+    };
+
+    function escShell(v) {
+        return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    async function hydratePublicAuthBadge() {
+        try {
+            const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data?.authenticated || !data.user) return;
+            window.BestSellLiveAuth = data;
+            const label = data.user.alias || data.user.name || data.user.email;
+            const href = data.user.role === 'platform_admin' ? 'platform-admin.html' : 'account.html';
+            ['pubAuthActionBtn', 'pubAuthMobileBtn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.href = href;
+                el.removeAttribute('data-i18n');
+                el.innerHTML = `<i class="fa-solid fa-user-check" style="color:#059669;"></i> ${escShell(label.slice(0, 22))}`;
+            });
+        } catch {}
+    }
+
+    async function hydrateWorkspaceLiveAuth(isPlatform) {
+        try {
+            const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data?.authenticated || !data.user) return;
+            window.BestSellLiveAuth = data;
+            const u = data.user;
+            const mems = Array.isArray(data.memberships) ? data.memberships : [];
+            const roleLabel = LIVE_ROLE_LABELS[u.role] || u.role;
+            const displayAlias = u.alias || u.name || u.email;
+            const isSuper = u.role === 'platform_admin' || u.platformRole === 'platform_admin';
+
+            const footer = document.getElementById('wsSidebarFooter');
+            if (footer) {
+                footer.innerHTML = `
+                    <div style="font-weight:700;font-size:0.82rem;margin-bottom:2px;overflow-wrap:anywhere;">${escShell(displayAlias)}</div>
+                    <div class="mono" style="font-size:0.7rem;opacity:0.8;margin-bottom:4px;overflow-wrap:anywhere;" title="${escShell(u.email)}">${escShell(u.email)}</div>
+                    <div style="font-size:0.74rem;margin-bottom:8px;${isPlatform ? 'color:#cbd5e1;' : 'color:var(--text-secondary);'}">
+                        <strong>${escShell(u.storeName || u.storeId)}</strong> • ${escShell(roleLabel)}
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" onclick="window.bestSellShellLogout()">
+                        <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                    </button>
+                `;
+            }
+
+            const platPill = document.getElementById('wsNavPlatformPill');
+            if (platPill && isSuper) {
+                platPill.className = 'pill pill-live';
+                platPill.textContent = 'Active';
+            }
+
+            const slot = document.getElementById('wsTopbarAuthSlot');
+            if (slot) {
+                const storeControl = mems.length > 1
+                    ? `<select id="globalStoreSwitcher" class="select" style="width:auto;max-width:210px;padding:5px 10px;font-size:0.78rem;" title="Chuyển cửa hàng đang quản trị" onchange="window.bestSellSwitchStore(this.value)">
+                        ${mems.map(m => `<option value="${escShell(m.storeId)}" ${m.storeId === u.storeId ? 'selected' : ''}>${escShell(m.storeName)} (${escShell(m.role)})</option>`).join('')}
+                       </select>`
+                    : `<span class="pill pill-neutral" style="font-size:0.74rem;" title="${escShell(u.storeId)}"><i class="fa-solid fa-store" style="margin-right:4px;"></i>${escShell(u.storeName || u.storeId)}</span>`;
+                const mfaIcon = u.mfaEnabled ? '<i class="fa-solid fa-shield-halved" style="color:#059669;" title="TOTP MFA đang bật"></i>' : '<i class="fa-solid fa-circle-user" style="color:#2563eb;"></i>';
+                slot.innerHTML = `
+                    ${storeControl}
+                    <a href="account.html" class="btn btn-secondary btn-xs" title="${escShell(u.email)} — ${escShell(roleLabel)}" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        ${mfaIcon} ${escShell(displayAlias.slice(0, 20))}
+                    </a>
+                `;
+            }
+
+            window.dispatchEvent(new CustomEvent('bestsell:authready', { detail: data }));
+        } catch {}
+    }
+
+    window.bestSellSwitchStore = async function (storeId) {
+        if (!storeId) return;
+        try {
+            const res = await fetch('/api/auth/switch-store', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Không thể chuyển cửa hàng.');
+            window.showToast(data.message || 'Đã chuyển cửa hàng.');
+            setTimeout(() => window.location.reload(), 300);
+        } catch (err) {
+            window.showToast(err.message, 'error');
+        }
+    };
+
+    window.bestSellShellLogout = async function () {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        window.location.href = '/auth';
+    };
+
+    window.refreshBestSellShellAuth = function () {
+        const isPlat = Boolean(document.getElementById('wsSidebar')?.classList.contains('platform-mode'));
+        return hydrateWorkspaceLiveAuth(isPlat);
     };
 
     window.toggleWsSidebar = function (open) {

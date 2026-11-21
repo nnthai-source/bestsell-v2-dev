@@ -3,262 +3,1196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mộc Vị Farm &amp; Pantry – Website Thương mại Điện tử (Demo Độc Lập)</title>
+    <title>Mộc Vị Farm &amp; Pantry – Cửa hàng Nông sản &amp; Đặt hàng trực tuyến</title>
     <link rel="stylesheet" href="../../assets/fonts/fonts.css">
     <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
     <style>
         :root {
             --forest: #14532d;
             --forest-hover: #166534;
-            --cream: #faf9f5;
+            --forest-soft: #ecfdf5;
+            --forest-border: #bbf7d0;
+            --cream: #f8f7f3;
             --surface: #ffffff;
-            --amber: #d97706;
-            --ink: #1c1917;
-            --muted: #57534e;
-            --border: #e7e5e4;
+            --surface-subtle: #f4f3ee;
+            --amber: #b45309;
+            --amber-soft: #fef3c7;
+            --ink: #18181b;
+            --ink-soft: #3f3f46;
+            --muted: #64748b;
+            --border: #e5e4df;
+            --border-strong: #d4d3cc;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.05);
+            --shadow-sm: 0 4px 12px rgba(24, 24, 27, 0.06);
+            --shadow-md: 0 12px 28px rgba(24, 24, 27, 0.09);
         }
+
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--cream); color: var(--ink); line-height: 1.55; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--cream);
+            color: var(--ink);
+            line-height: 1.55;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
         a { text-decoration: none; color: inherit; }
-        button, input, select { font-family: inherit; }
+        button, input, select, textarea { font-family: inherit; }
+        img { display: block; max-width: 100%; }
 
+        /* Top Demo Bar */
         .demo-banner {
-            background: #09090b; color: #e4e4e7; padding: 8px 20px; font-size: 0.78rem;
-            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+            background: #111827;
+            color: #e5e7eb;
+            padding: 8px 20px;
+            font-size: 0.78rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
-        .demo-banner a { color: #60a5fa; font-weight: 600; }
+        .demo-banner-links { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+        .demo-banner a { color: #93c5fd; font-weight: 600; }
+        .demo-banner a:hover { text-decoration: underline; }
 
+        /* Sticky Header */
         .site-header {
-            background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
         }
-        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
-        .header-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-        .logo { font-weight: 800; font-size: 1.2rem; color: var(--forest); display: flex; align-items: center; gap: 8px; }
-        .nav { display: flex; gap: 6px; flex-wrap: wrap; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+        .header-inner {
+            min-height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .logo {
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: var(--forest);
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            white-space: nowrap;
+        }
+        .logo-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--forest);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+        }
+        .nav { display: flex; gap: 4px; align-items: center; }
         .nav-btn {
-            border: none; background: transparent; padding: 8px 12px; border-radius: 8px; font-size: 0.86rem; font-weight: 600; color: var(--muted); cursor: pointer;
+            border: none;
+            background: transparent;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.15s, color 0.15s;
+            white-space: nowrap;
         }
-        .nav-btn.active, .nav-btn:hover { background: #ecfdf5; color: var(--forest); }
+        .nav-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+        .nav-btn.active {
+            background: var(--forest-soft);
+            color: var(--forest);
+            box-shadow: inset 0 0 0 1px var(--forest-border);
+        }
+        .nav-count {
+            background: var(--forest);
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
 
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.86rem; border: 1px solid transparent; cursor: pointer; }
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s;
+            white-space: nowrap;
+        }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
         .btn-forest { background: var(--forest); color: #fff; }
-        .btn-forest:hover { background: var(--forest-hover); }
-        .btn-outline { background: #fff; color: var(--ink); border-color: var(--border); }
+        .btn-forest:hover:not(:disabled) { background: var(--forest-hover); }
+        .btn-outline { background: #fff; color: var(--ink); border-color: var(--border-strong); }
+        .btn-outline:hover:not(:disabled) { background: var(--surface-subtle); }
+        .btn-soft { background: var(--forest-soft); color: var(--forest); border-color: var(--forest-border); }
+        .btn-soft:hover:not(:disabled) { background: #dcfce7; }
+        .btn-lg { padding: 13px 22px; font-size: 0.95rem; }
+        .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; }
 
-        .page-view { display: none; padding: 36px 0 56px; }
+        /* Page Views */
+        main { flex: 1; }
+        .page-view { display: none; padding: 28px 0 56px; }
         .page-view.active { display: block; }
 
-        .hero-box {
-            display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center;
-            background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 36px; margin-bottom: 32px;
+        /* Cards & Pills */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            box-shadow: var(--shadow-xs);
         }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .pill-green { background: var(--forest-soft); color: var(--forest); border: 1px solid var(--forest-border); }
+        .pill-amber { background: var(--amber-soft); color: var(--amber); }
+        .pill-gray { background: var(--surface-subtle); color: var(--ink-soft); }
+
+        /* Hero & Trust Bar */
+        .hero-box {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 32px;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 36px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+        }
+        .trust-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 30px;
+        }
+        .trust-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .trust-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--forest-soft);
+            color: var(--forest);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        /* Product Grid */
         .prod-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
         .prod-card {
-            background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: var(--shadow-xs);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
         }
-        .prod-card img { width: 100%; height: 190px; object-fit: cover; }
-        .prod-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .prod-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+        .prod-img-wrap { position: relative; overflow: hidden; cursor: pointer; }
+        .prod-img-wrap img { width: 100%; height: 200px; object-fit: cover; }
+        .prod-badge-top {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--forest);
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            box-shadow: var(--shadow-xs);
+        }
+        .prod-body { padding: 15px 16px 10px; display: flex; flex-direction: column; gap: 9px; }
+        .prod-title { font-size: 0.96rem; font-weight: 700; line-height: 1.35; cursor: pointer; color: var(--ink); }
+        .prod-title:hover { color: var(--forest); }
         .variant-pills { display: flex; gap: 6px; flex-wrap: wrap; }
         .var-btn {
-            padding: 4px 9px; font-size: 0.74rem; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            border-radius: 7px;
+            border: 1px solid var(--border-strong);
+            background: #fff;
+            color: var(--ink-soft);
+            cursor: pointer;
         }
         .var-btn.active { background: var(--forest); color: #fff; border-color: var(--forest); }
+        .prod-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .prod-price { font-size: 1.12rem; font-weight: 800; color: var(--forest); }
+        .prod-sku { font-size: 0.7rem; color: var(--muted); font-family: monospace; }
+        .prod-actions { padding: 8px 16px 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 
+        /* Dedicated Checkout Stepper */
+        .stepper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .step-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .step-pill .step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--surface-subtle);
+            color: var(--ink-soft);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.74rem;
+            font-weight: 800;
+        }
+        .step-pill.active { border-color: var(--forest); background: var(--forest-soft); color: var(--forest); }
+        .step-pill.active .step-num, .step-pill.done .step-num { background: var(--forest); color: #fff; }
+        .step-pill.done { color: var(--forest); border-color: var(--forest-border); }
+        .step-sep { color: var(--border-strong); font-size: 0.8rem; }
+
+        /* Dedicated Checkout 2-Column Layout */
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+            gap: 24px;
+            align-items: start;
+        }
+        .checkout-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+        .checkout-summary-col { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .section-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .section-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--forest);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .section-head h2 { font-size: 1.02rem; font-weight: 800; }
+
+        /* Form Elements */
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .field-group { display: flex; flex-direction: column; gap: 5px; }
+        .field-label { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); }
+        .field-label .req { color: var(--danger); }
+        .field-input, .field-select, .field-textarea, .staging-field {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            font-size: 0.88rem;
+            background: #fff;
+            color: var(--ink);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus, .staging-field:focus {
+            outline: none;
+            border-color: var(--forest);
+            box-shadow: 0 0 0 3px rgba(20, 83, 45, 0.12);
+        }
+
+        /* Selectable Option Cards */
+        .choice-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .choice-card {
+            border: 1.5px solid var(--border-strong);
+            border-radius: 12px;
+            padding: 14px;
+            background: #fff;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+            width: 100%;
+        }
+        .choice-card:hover { border-color: #86efac; }
+        .choice-card.active {
+            border-color: var(--forest);
+            background: var(--forest-soft);
+            box-shadow: 0 0 0 2px rgba(20, 83, 45, 0.1);
+        }
+        .choice-radio {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2px solid var(--border-strong);
+            margin-top: 2px;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .choice-card.active .choice-radio { border-color: var(--forest); }
+        .choice-card.active .choice-radio::after {
+            content: "";
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background: var(--forest);
+        }
+        .choice-title { font-weight: 700; font-size: 0.88rem; color: var(--ink); display: block; }
+        .choice-sub { font-size: 0.76rem; color: var(--muted); display: block; margin-top: 2px; }
+        .choice-price { font-size: 0.76rem; font-weight: 700; color: var(--forest); display: inline-block; margin-top: 4px; }
+        .branch-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+        /* VietQR Box */
+        .vietqr-box {
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            display: grid;
+            grid-template-columns: 112px 1fr;
+            gap: 16px;
+            align-items: center;
+        }
+        .vietqr-code {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .vietqr-meta { font-size: 0.82rem; display: flex; flex-direction: column; gap: 5px; }
+        .copy-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-strong);
+            background: #fff;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+
+        /* Summary Items */
+        .summary-items { display: flex; flex-direction: column; gap: 12px; max-height: 340px; overflow-y: auto; padding-right: 2px; }
+        .summary-item {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .summary-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .summary-thumb {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .qty-stepper {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .qty-stepper button {
+            border: none;
+            background: transparent;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--ink);
+        }
+        .qty-stepper button:hover { background: var(--surface-subtle); }
+        .qty-stepper span { min-width: 26px; text-align: center; font-weight: 700; font-size: 0.84rem; }
+
+        .summary-calc {
+            border-top: 1px dashed var(--border-strong);
+            padding-top: 14px;
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.88rem;
+        }
+        .calc-row { display: flex; justify-content: space-between; align-items: center; color: var(--ink-soft); }
+        .calc-row.total {
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+            margin-top: 4px;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: var(--ink);
+        }
+        .calc-row.total strong { color: var(--forest); font-size: 1.25rem; }
+
+        .alert-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            display: none;
+            gap: 8px;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        .alert-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); }
+
+        /* Order Success Page */
+        .success-wrap { max-width: 780px; margin: 0 auto; }
+        .success-hero {
+            text-align: center;
+            padding: 28px 20px 24px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 22px;
+        }
+        .success-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--forest-soft);
+            color: var(--forest);
+            border: 2px solid var(--forest-border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+        .order-code-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--forest-soft);
+            border: 1px solid var(--forest-border);
+            color: var(--forest);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-top: 10px;
+        }
+        .info-kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+        .info-kv-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 0.84rem;
+        }
+        .info-kv-box h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+
+        /* Codex Purchase & Wholesale Quote Section (Preserved & Styled) */
+        .purchase-hero {
+            display: grid;
+            grid-template-columns: 1fr minmax(0, .75fr);
+            gap: 1.75rem;
+            align-items: center;
+            background: #eaf1e7;
+            border: 1px solid #dce8d9;
+            border-radius: 20px;
+            padding: clamp(1.25rem, 4vw, 2.5rem);
+            margin-bottom: 1.5rem;
+        }
+        .purchase-hero h1 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.15; color: var(--forest); }
+        .purchase-hero p { margin: .85rem 0 1.25rem; max-width: 36rem; color: var(--muted); }
+        .purchase-hero img { width: 100%; height: 230px; border-radius: 14px; object-fit: cover; object-position: center; }
+        .purchase-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+        .purchase-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; }
+        .purchase-card { background: #fff; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-xs); }
+        .purchase-card h2 { font-size: 1.25rem; line-height: 1.25; }
+        .purchase-policy div { padding: .9rem 0; border-bottom: 1px solid var(--border); }
+        .purchase-policy div:last-child { border-bottom: 0; padding-bottom: 0; }
+        .purchase-policy dt { font-weight: 700; }
+        .purchase-policy i { color: var(--forest); margin-right: .35rem; }
+        .purchase-policy dd, .purchase-help { color: var(--muted); margin-top: .25rem; font-size: 0.88rem; }
+        .quote-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+        .quote-form label { display: grid; gap: .3rem; font-weight: 600; font-size: .84rem; min-width: 0; color: var(--ink-soft); }
+        .quote-form .staging-field { font: inherit; font-weight: 400; min-height: 44px; }
+        .quote-form textarea { resize: vertical; }
+        .quote-wide { grid-column: 1 / -1; }
+        #quoteStatus:not(:empty) { background: #edf6ea; border: 1px solid var(--forest-border); color: var(--forest); border-radius: 10px; padding: .75rem; margin-top: .75rem; font-weight: 600; }
+        #wholesaleQuote { scroll-margin-top: 9rem; }
+
+        /* Mini Cart Drawer */
         .drawer-backdrop {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 90; display: none; justify-content: flex-end;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.48);
+            z-index: 90;
+            display: none;
+            justify-content: flex-end;
         }
         .drawer-backdrop.open { display: flex; }
         .cart-drawer {
-            width: 100%; max-width: 420px; background: #fff; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; overflow-y: auto;
+            width: 100%;
+            max-width: 440px;
+            background: #fff;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
         }
-        .footer { background: #1c1917; color: #d6d3d1; padding: 36px 0; font-size: 0.84rem; }
+        .cart-empty { display: grid; gap: .75rem; justify-items: start; padding: 1.15rem; background: var(--cream); border-radius: 12px; }
+        .cart-close { min-width: 44px; min-height: 44px; border: none; background: transparent; font-size: 1.15rem; cursor: pointer; }
 
-        @media (max-width: 960px) {
-            .hero-box, .contact-grid { grid-template-columns: 1fr !important; padding: 22px; }
-            .prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        /* Toast */
+        .toast-mini {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #14532d;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            z-index: 120;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            display: none;
+            pointer-events: none;
+            max-width: calc(100vw - 24px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        @media (max-width: 600px) {
+
+        .footer { background: #18181b; color: #d4d4d8; padding: 32px 0; font-size: 0.84rem; margin-top: auto; }
+
+        /* Responsive Mobile-First */
+        @media (max-width: 980px) {
+            .hero-box, .checkout-grid, .purchase-hero, .purchase-grid { grid-template-columns: 1fr !important; }
+            .checkout-summary-col { position: static; }
+            .prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .trust-strip { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; max-width: 100%; }
+            .container { padding: 0 14px; }
+            .demo-banner { padding: 8px 14px; font-size: 0.74rem; gap: 6px; }
+            .header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 8px; }
+            .nav { order: 3; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+            .nav-btn { min-height: 40px; padding: 8px 11px; font-size: 0.82rem; flex-shrink: 0; }
+            .btn { min-height: 44px; padding: 10px 14px; }
+            .var-btn { min-height: 36px; padding: 6px 11px; }
+            .hero-box { padding: 20px; gap: 20px; }
+            .purchase-hero img { height: 165px; }
             .prod-grid { grid-template-columns: 1fr; }
+            .form-grid-2, .choice-grid-2, .info-kv-grid, .quote-form { grid-template-columns: 1fr; }
+            .vietqr-box { grid-template-columns: 1fr; text-align: left; }
+            .vietqr-code { width: 132px; margin: 0 auto; }
+            .field-input, .field-select, .field-textarea, .staging-field { min-height: 44px; font-size: 16px; }
+            .card { padding: 16px; }
+            .page-view { padding: 18px 0 42px; }
+            .stepper { gap: 6px; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+            .step-pill { flex-shrink: 0; font-size: 0.76rem; padding: 6px 11px; }
+            .cart-drawer { max-width: 100%; padding: 16px; }
         }
     </style>
 </head>
 <body>
     <div class="demo-banner">
-        <span><strong>Demo 1 / 5: Website Thương mại Điện tử</strong> • Giao diện &amp; dữ liệu minh họa ngành bán lẻ hữu cơ (Không thuộc bảng màu admin)</span>
-        <div style="display:flex;gap:14px;">
-            <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
-            <a href="../../builder.html?prompt=Website%20th%C6%B0%C6%A1ng%20m%E1%BA%A1i%20%C4%91i%E1%BB%87n%20t%E1%BB%AD%20n%C3%B4ng%20s%E1%BA%A3n%20s%E1%BA%A1ch">Dùng mẫu này trong AI Builder</a>
+        <span><strong>Mộc Vị Farm &amp; Pantry</strong> • Website Thương mại Điện tử mẫu trên nền tảng BestSell V2</span>
+        <div class="demo-banner-links">
+            <a href="../../templates.html">← Kho mẫu BestSell</a>
+            <a href="../../builder.html?prompt=Website%20th%C6%B0%C6%A1ng%20m%E1%BA%A1i%20%C4%91i%E1%BB%87n%20t%E1%BB%AD%20n%C3%B4ng%20s%E1%BA%A3n%20s%E1%BA%A1ch">Dùng mẫu trong AI Builder</a>
+            <a id="topAdminLink" href="/admin">Quản lý đơn hàng →</a>
         </div>
     </div>
 
     <header class="site-header">
         <div class="container header-inner">
             <a href="#" class="logo" onclick="goPage('home');return false;">
-                <i class="fa-solid fa-seedling"></i> Mộc Vị Farm
+                <span class="logo-badge"><i class="fa-solid fa-seedling"></i></span>
+                <span>Mộc Vị Farm</span>
             </a>
-            <nav class="nav">
-                <button class="nav-btn active" data-page="home" onclick="goPage('home')">Trang chủ</button>
-                <button class="nav-btn" data-page="shop" onclick="goPage('shop')">Cửa hàng</button>
-                <button class="nav-btn" data-page="detail" onclick="goPage('detail')">Chi tiết sản phẩm</button>
-                <button class="nav-btn" data-page="story" onclick="goPage('story')">Câu chuyện &amp; Chứng nhận</button>
-                <button class="nav-btn" data-page="contact" onclick="goPage('contact')">Chính sách &amp; Liên hệ</button>
+            <nav class="nav" aria-label="Điều hướng cửa hàng">
+                <button type="button" class="nav-btn active" data-page="home" onclick="goPage('home')">Trang chủ</button>
+                <button type="button" class="nav-btn" data-page="shop" onclick="goPage('shop')">Cửa hàng</button>
+                <button type="button" class="nav-btn" data-page="detail" onclick="goPage('detail')">Chi tiết sản phẩm</button>
+                <button type="button" class="nav-btn" data-page="checkout" onclick="goPage('checkout')">
+                    <i class="fa-solid fa-bag-shopping"></i> Đặt hàng <span class="nav-count" id="navCartCount">0</span>
+                </button>
+                <button type="button" class="nav-btn" data-page="story" onclick="goPage('story')">Câu chuyện</button>
+                <button type="button" class="nav-btn" data-page="contact" onclick="goPage('contact')">Đặt sỉ &amp; báo giá</button>
             </nav>
             <button type="button" class="btn btn-forest" onclick="toggleCart(true)">
-                <i class="fa-solid fa-basket-shopping"></i> Giỏ hàng (<span id="cartCount">0</span>)
+                <i class="fa-solid fa-basket-shopping"></i> Giỏ (<span id="cartCount">0</span>)
             </button>
         </div>
     </header>
 
-    <!-- PAGE 1: HOME -->
-    <section class="page-view active" id="view-home">
-        <div class="container">
-            <div class="hero-box">
-                <div>
-                    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#ecfdf5;color:var(--forest);font-size:0.78rem;font-weight:700;margin-bottom:12px;">Nông sản lên men thủ công • Thanh toán trực tiếp nhà vườn</span>
-                    <h1 style="font-size:clamp(1.8rem,3.2vw,2.6rem);font-weight:800;line-height:1.2;margin-bottom:14px;">Hương vị nguyên bản từ vườn sinh thái đến gian bếp gia đình</h1>
-                    <p style="color:var(--muted);margin-bottom:20px;">Chọn dung tích linh hoạt cho từng dòng sản phẩm, kiểm tra tồn kho theo biến thể và đặt hàng thanh toán thẳng về tài khoản riêng của cửa hàng Mộc Vị.</p>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                        <button class="btn btn-forest" onclick="goPage('shop')">Khám phá Cửa hàng <i class="fa-solid fa-arrow-right"></i></button>
-                        <button class="btn btn-outline" onclick="goPage('story')">Quy trình ủ men 12 tháng</button>
+    <main>
+        <!-- PAGE 1: HOME -->
+        <section class="page-view active" id="view-home">
+            <div class="container">
+                <div class="hero-box">
+                    <div>
+                        <span class="pill pill-green" style="margin-bottom:12px;"><i class="fa-solid fa-leaf"></i> Nông sản lên men thủ công • Thanh toán trực tiếp nhà vườn</span>
+                        <h1 style="font-size:clamp(1.75rem,3vw,2.55rem);font-weight:800;line-height:1.18;letter-spacing:-0.02em;margin-bottom:14px;">Hương vị nguyên bản từ vườn sinh thái đến gian bếp gia đình</h1>
+                        <p style="color:var(--muted);margin-bottom:22px;font-size:0.96rem;">Chọn dung tích linh hoạt cho từng dòng sản phẩm, đặt hàng nhanh trên trang thanh toán chuyên biệt với giao tận nơi hoặc nhận miễn phí tại điểm bán Mộc Vị.</p>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-forest btn-lg" onclick="goPage('shop')">Khám phá Cửa hàng <i class="fa-solid fa-arrow-right"></i></button>
+                            <button type="button" class="btn btn-outline btn-lg" onclick="goPage('checkout')"><i class="fa-solid fa-receipt"></i> Trang Đặt hàng</button>
+                        </div>
+                    </div>
+                    <img src="../../assets/images/farm_hero_banner.jpg" alt="Mộc Vị Farm" style="border-radius:14px;width:100%;height:310px;object-fit:cover;">
+                </div>
+
+                <div class="trust-strip">
+                    <div class="trust-item">
+                        <div class="trust-icon"><i class="fa-solid fa-award"></i></div>
+                        <div>
+                            <strong style="font-size:0.88rem;display:block;">Ủ men tự nhiên 12 tháng</strong>
+                            <span style="font-size:0.78rem;color:var(--muted);">Minh bạch lô sản xuất, đóng chai thủy tinh sạch</span>
+                        </div>
+                    </div>
+                    <div class="trust-item">
+                        <div class="trust-icon"><i class="fa-solid fa-truck-fast"></i></div>
+                        <div>
+                            <strong style="font-size:0.88rem;display:block;">Giao tận nơi hoặc Nhận tại shop</strong>
+                            <span style="font-size:0.78rem;color:var(--muted);">Nhận điểm bán miễn phí 0₫ • Giao tận nơi 30.000₫</span>
+                        </div>
+                    </div>
+                    <div class="trust-item">
+                        <div class="trust-icon"><i class="fa-solid fa-building-columns"></i></div>
+                        <div>
+                            <strong style="font-size:0.88rem;display:block;">Thanh toán trực tiếp cửa hàng</strong>
+                            <span style="font-size:0.78rem;color:var(--muted);">Hỗ trợ COD hoặc VietQR về thẳng TK của Mộc Vị</span>
+                        </div>
                     </div>
                 </div>
-                <img src="../../assets/images/farm_hero_banner.jpg" alt="Mộc Vị Farm" style="border-radius:12px;width:100%;height:320px;object-fit:cover;">
-            </div>
 
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-                <h2 style="font-size:1.35rem;font-weight:800;">Sản phẩm nổi bật (Chọn nhanh biến thể)</h2>
-                <button class="btn btn-outline" style="padding:7px 12px;" onclick="goPage('shop')">Xem tất cả sản phẩm →</button>
-            </div>
-            <div class="prod-grid" id="homeProdGrid"></div>
-        </div>
-    </section>
-
-    <!-- PAGE 2: SHOP CATALOG -->
-    <section class="page-view" id="view-shop">
-        <div class="container">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
-                <div>
-                    <h1 style="font-size:1.75rem;font-weight:800;">Danh mục cửa hàng Mộc Vị</h1>
-                    <p style="color:var(--muted);font-size:0.9rem;">Lọc theo nhóm hàng và chọn đúng dung tích hoặc quy cách đóng gói.</p>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+                    <div>
+                        <h2 style="font-size:1.35rem;font-weight:800;">Sản phẩm nổi bật trong mùa</h2>
+                        <p style="font-size:0.86rem;color:var(--muted);">Chọn dung tích/combo rồi bấm <strong>Mua ngay</strong> để vào thẳng trang đặt hàng.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="goPage('shop')">Xem tất cả sản phẩm →</button>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input type="text" id="shopSearch" placeholder="Tìm giấm táo, mật ong..." style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;" oninput="renderShop()">
-                    <select id="shopCat" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;" onchange="renderShop()">
-                        <option value="all">Tất cả danh mục</option>
-                        <option value="Lên men">Đồ uống lên men</option>
-                        <option value="Mật ong">Mật ong đặc sản</option>
-                        <option value="Trái cây sấy">Trái cây sấy</option>
-                        <option value="Quà tặng">Combo quà tặng</option>
-                    </select>
+                <div class="prod-grid" id="homeProdGrid"></div>
+            </div>
+        </section>
+
+        <!-- PAGE 2: SHOP CATALOG -->
+        <section class="page-view" id="view-shop">
+            <div class="container">
+                <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
+                    <div>
+                        <h1 style="font-size:1.75rem;font-weight:800;">Danh mục cửa hàng Mộc Vị</h1>
+                        <p style="color:var(--muted);font-size:0.9rem;">Tìm kiếm, lọc theo nhóm hàng và chọn đúng quy cách đóng gói.</p>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;max-width:460px;">
+                        <input type="text" id="shopSearch" class="field-input" style="flex:1;min-width:180px;" placeholder="Tìm giấm táo, mật ong, mãng cầu..." oninput="renderShop()">
+                        <select id="shopCat" class="field-select" style="width:auto;min-width:160px;" onchange="renderShop()">
+                            <option value="all">Tất cả danh mục</option>
+                            <option value="Lên men">Đồ uống lên men</option>
+                            <option value="Mật ong">Mật ong đặc sản</option>
+                            <option value="Trái cây sấy">Trái cây sấy</option>
+                            <option value="Quà tặng">Combo quà tặng</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="prod-grid" id="shopProdGrid"></div>
+            </div>
+        </section>
+
+        <!-- PAGE 3: PRODUCT DETAIL -->
+        <section class="page-view" id="view-detail">
+            <div class="container" id="detailContainer"></div>
+        </section>
+
+        <!-- PAGE 4: DEDICATED COMMERCIAL CHECKOUT PAGE -->
+        <section class="page-view" id="view-checkout">
+            <div class="container">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+                    <div>
+                        <h1 style="font-size:1.65rem;font-weight:800;letter-spacing:-0.02em;">Đặt hàng &amp; Thanh toán</h1>
+                        <p style="color:var(--muted);font-size:0.88rem;">Kiểm tra giỏ hàng, chọn hình thức nhận hàng và xác nhận đơn thử trong 1 trang duy nhất.</p>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="goPage('shop')">← Chọn thêm sản phẩm</button>
+                </div>
+
+                <!-- Step Progress -->
+                <div class="stepper" aria-label="Tiến trình đặt hàng">
+                    <div class="step-pill done"><span class="step-num"><i class="fa-solid fa-check"></i></span> Chọn sản phẩm</div>
+                    <span class="step-sep"><i class="fa-solid fa-chevron-right"></i></span>
+                    <div class="step-pill active"><span class="step-num">2</span> Giao nhận &amp; Thanh toán</div>
+                    <span class="step-sep"><i class="fa-solid fa-chevron-right"></i></span>
+                    <div class="step-pill"><span class="step-num">3</span> Hoàn tất &amp; Mã đơn</div>
+                </div>
+
+                <!-- Empty Cart State with Quick Add -->
+                <div id="checkoutEmptyState" class="card" style="display:none;text-align:center;padding:32px 20px;max-width:780px;margin:0 auto;">
+                    <div style="width:56px;height:56px;border-radius:50%;background:var(--surface-subtle);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:12px;">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                    </div>
+                    <h2 style="font-size:1.25rem;font-weight:800;margin-bottom:6px;">Giỏ hàng của bạn đang trống</h2>
+                    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:20px;">Chọn nhanh một sản phẩm bán chạy bên dưới để trải nghiệm ngay trang đặt hàng đầy đủ.</p>
+                    <div id="quickAddRow" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;text-align:left;margin-bottom:18px;"></div>
+                    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline" onclick="goPage('shop')">Xem toàn bộ danh mục</button>
+                        <button type="button" class="btn btn-soft" onclick="goPage('contact')">Cần đặt sỉ / Báo giá doanh nghiệp?</button>
+                    </div>
+                </div>
+
+                <!-- Active 2-Column Checkout Form -->
+                <div id="checkoutMainGrid" class="checkout-grid">
+                    <!-- LEFT: 3 Structured Steps -->
+                    <div class="checkout-col">
+                        <!-- Block 1: Receiver Info -->
+                        <div class="card">
+                            <div class="section-head">
+                                <span class="section-badge">1</span>
+                                <div>
+                                    <h2>Thông tin người nhận hàng</h2>
+                                    <p style="font-size:0.78rem;color:var(--muted);">Dùng dữ liệu giả lập khi kiểm thử đơn staging.</p>
+                                </div>
+                            </div>
+                            <div class="form-grid-2" style="margin-bottom:12px;">
+                                <div class="field-group">
+                                    <label class="field-label" for="coName">Họ và tên người nhận <span class="req">*</span></label>
+                                    <input type="text" id="coName" class="field-input" placeholder="VD: Nguyễn Minh Anh" value="Khách thử nghiệm Mộc Vị">
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="coPhone">Số điện thoại liên hệ <span class="req">*</span></label>
+                                    <input type="tel" id="coPhone" class="field-input" inputmode="tel" placeholder="VD: 0900 111 222" value="0900 111 222">
+                                </div>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="coEmail">Email nhận thông tin đơn hàng (tùy chọn)</label>
+                                <input type="email" id="coEmail" class="field-input" placeholder="khach.thu@bestsell-demo.local" value="">
+                            </div>
+                        </div>
+
+                        <!-- Block 2: Fulfillment Method -->
+                        <div class="card">
+                            <div class="section-head">
+                                <span class="section-badge">2</span>
+                                <div>
+                                    <h2>Hình thức giao nhận hàng</h2>
+                                    <p style="font-size:0.78rem;color:var(--muted);">Phí giao hàng được xác thực phía máy chủ Worker/D1 khi tạo đơn.</p>
+                                </div>
+                            </div>
+
+                            <div class="choice-grid-2" role="radiogroup" aria-label="Phương thức nhận hàng">
+                                <button type="button" id="optDelivery" class="choice-card active" aria-pressed="true" onclick="setFulfillmentMethod('delivery')">
+                                    <span class="choice-radio"></span>
+                                    <span>
+                                        <span class="choice-title"><i class="fa-solid fa-truck-fast" style="color:var(--forest);"></i> Giao hàng tận nơi</span>
+                                        <span class="choice-sub">Đóng gói chống vỡ, giao 24–48h</span>
+                                        <span class="choice-price">Phí thử: 30.000₫</span>
+                                    </span>
+                                </button>
+                                <button type="button" id="optPickup" class="choice-card" aria-pressed="false" onclick="setFulfillmentMethod('pickup')">
+                                    <span class="choice-radio"></span>
+                                    <span>
+                                        <span class="choice-title"><i class="fa-solid fa-store" style="color:var(--forest);"></i> Nhận tại điểm bán</span>
+                                        <span class="choice-sub">Giữ hàng tại quầy Mộc Vị trong 24h</span>
+                                        <span class="choice-price">Miễn phí (0₫)</span>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <!-- Delivery Address Fields -->
+                            <div id="deliveryAddressWrap" style="margin-top:16px;display:flex;flex-direction:column;gap:12px;">
+                                <div class="form-grid-2">
+                                    <div class="field-group">
+                                        <label class="field-label" for="coCity">Tỉnh / Thành phố</label>
+                                        <select id="coCity" class="field-select">
+                                            <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                                            <option value="Hà Nội">Hà Nội</option>
+                                            <option value="Đà Nẵng">Đà Nẵng</option>
+                                            <option value="Cần Thơ">Cần Thơ</option>
+                                            <option value="Tỉnh / Thành khác">Tỉnh / Thành khác</option>
+                                        </select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label class="field-label" for="coDistrict">Quận / Huyện</label>
+                                        <input type="text" id="coDistrict" class="field-input" placeholder="VD: Quận 1 / TP. Thủ Đức" value="Quận 1">
+                                    </div>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label" for="coStreet">Số nhà, tên đường, phường/xã <span class="req">*</span></label>
+                                    <input type="text" id="coStreet" class="field-input" placeholder="VD: 25 Đường Hoa Cúc, P. Bến Nghé (Dữ liệu giả)" value="">
+                                </div>
+                                <div class="form-grid-2">
+                                    <div class="field-group">
+                                        <label class="field-label" for="coTimeSlot">Khung giờ nhận hàng mong muốn</label>
+                                        <select id="coTimeSlot" class="field-select">
+                                            <option value="Giờ hành chính (08:30 – 17:30)">Giờ hành chính (08:30 – 17:30)</option>
+                                            <option value="Buổi sáng (08:00 – 12:00)">Buổi sáng (08:00 – 12:00)</option>
+                                            <option value="Buổi chiều (13:30 – 17:30)">Buổi chiều (13:30 – 17:30)</option>
+                                            <option value="Buổi tối (18:00 – 20:30)">Buổi tối (18:00 – 20:30)</option>
+                                        </select>
+                                    </div>
+                                    <div class="field-group">
+                                        <label class="field-label" for="coNote">Ghi chú cho người giao hàng</label>
+                                        <input type="text" id="coNote" class="field-input" placeholder="VD: Gọi trước 15 phút, bọc quà..." value="Gọi trước khi giao (đơn thử)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pickup Branch Selector -->
+                            <div id="pickupPointWrap" style="display:none;">
+                                <div class="branch-list" role="radiogroup" aria-label="Chọn điểm bán Mộc Vị">
+                                    <button type="button" id="branch-mocvi-q1" class="choice-card active" onclick="selectPickupPoint('mocvi-q1')">
+                                        <span class="choice-radio"></span>
+                                        <span>
+                                            <span class="choice-title">Mộc Vị Farm – Điểm bán Quận 1</span>
+                                            <span class="choice-sub">128 Đường Lá Xanh, P. Bến Thành, TP.HCM [Giả lập]</span>
+                                            <span class="choice-price"><i class="fa-regular fa-clock"></i> 08:00 – 21:00 hằng ngày • Sẵn hàng</span>
+                                        </span>
+                                    </button>
+                                    <button type="button" id="branch-mocvi-q3" class="choice-card" onclick="selectPickupPoint('mocvi-q3')">
+                                        <span class="choice-radio"></span>
+                                        <span>
+                                            <span class="choice-title">Mộc Vị Farm – Kho vườn Thảo Mộc (Quận 3)</span>
+                                            <span class="choice-sub">45 Đường Hoa Nhãn, P. Võ Thị Sáu, TP.HCM [Giả lập]</span>
+                                            <span class="choice-price"><i class="fa-regular fa-clock"></i> 08:30 – 19:30 (T2 – T7) • Sẵn hàng</span>
+                                        </span>
+                                    </button>
+                                </div>
+                                <div class="field-group" style="margin-top:12px;">
+                                    <label class="field-label" for="coPickupNote">Ghi chú thời gian ghé nhận (tùy chọn)</label>
+                                    <input type="text" id="coPickupNote" class="field-input" placeholder="VD: Ghé lấy lúc 17h hôm nay...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Block 3: Payment Method -->
+                        <div class="card">
+                            <div class="section-head">
+                                <span class="section-badge">3</span>
+                                <div>
+                                    <h2>Phương thức thanh toán (Mô phỏng)</h2>
+                                    <p style="font-size:0.78rem;color:var(--muted);">Tiền đơn hàng thuộc tài khoản riêng của Mộc Vị Farm — không thu tiền thật trên bản thử nghiệm.</p>
+                                </div>
+                            </div>
+
+                            <div class="choice-grid-2" role="radiogroup" aria-label="Phương thức thanh toán">
+                                <button type="button" id="payCOD" class="choice-card active" onclick="setPaymentMethod('COD_MOCK')">
+                                    <span class="choice-radio"></span>
+                                    <span>
+                                        <span class="choice-title"><i class="fa-solid fa-money-bill-wave" style="color:var(--forest);"></i> Thanh toán khi nhận (COD)</span>
+                                        <span class="choice-sub">Kiểm tra hàng nguyên vẹn rồi mới thanh toán tiền mặt</span>
+                                    </span>
+                                </button>
+                                <button type="button" id="payVietQR" class="choice-card" onclick="setPaymentMethod('VIETQR_MOCK')">
+                                    <span class="choice-radio"></span>
+                                    <span>
+                                        <span class="choice-title"><i class="fa-solid fa-qrcode" style="color:var(--forest);"></i> Chuyển khoản VietQR</span>
+                                        <span class="choice-sub">Chuyển trực tiếp về tài khoản cửa hàng Mộc Vị</span>
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div id="vietqrPreviewBox" class="vietqr-box" style="display:none;">
+                                <div class="vietqr-code" aria-label="Mã VietQR mô phỏng">
+                                    <svg viewBox="0 0 100 100" width="88" height="88" role="img" aria-label="QR minh họa">
+                                        <rect width="100" height="100" fill="#ffffff"/>
+                                        <rect x="6" y="6" width="26" height="26" fill="none" stroke="#14532d" stroke-width="5"/>
+                                        <rect x="13" y="13" width="12" height="12" fill="#14532d"/>
+                                        <rect x="68" y="6" width="26" height="26" fill="none" stroke="#14532d" stroke-width="5"/>
+                                        <rect x="75" y="13" width="12" height="12" fill="#14532d"/>
+                                        <rect x="6" y="68" width="26" height="26" fill="none" stroke="#14532d" stroke-width="5"/>
+                                        <rect x="13" y="75" width="12" height="12" fill="#14532d"/>
+                                        <rect x="42" y="10" width="8" height="8" fill="#18181b"/>
+                                        <rect x="54" y="18" width="8" height="8" fill="#18181b"/>
+                                        <rect x="40" y="38" width="20" height="20" rx="3" fill="#14532d"/>
+                                        <rect x="45" y="43" width="10" height="10" fill="#ffffff"/>
+                                        <rect x="12" y="44" width="16" height="8" fill="#18181b"/>
+                                        <rect x="68" y="44" width="20" height="8" fill="#18181b"/>
+                                        <rect x="44" y="68" width="10" height="10" fill="#18181b"/>
+                                        <rect x="62" y="68" width="12" height="12" fill="#18181b"/>
+                                        <rect x="80" y="74" width="12" height="18" fill="#18181b"/>
+                                        <rect x="44" y="84" width="24" height="8" fill="#18181b"/>
+                                    </svg>
+                                    <span style="font-size:0.65rem;font-weight:700;color:var(--forest);">VIETQR MẪU</span>
+                                </div>
+                                <div class="vietqr-meta">
+                                    <div><strong>Ngân hàng:</strong> Techcombank (Tài khoản riêng của Shop)</div>
+                                    <div>
+                                        <strong>Số tài khoản:</strong> <span style="font-family:monospace;font-weight:700;">1903 8888 2688</span>
+                                        <button type="button" class="copy-inline" onclick="copyText('190388882688', 'Đã sao chép STK mẫu')"><i class="fa-regular fa-copy"></i> Sao chép</button>
+                                    </div>
+                                    <div><strong>Chủ tài khoản:</strong> MOC VI FARM &amp; PANTRY [DEMO]</div>
+                                    <div><strong>Số tiền dự kiến:</strong> <strong id="qrAmountPreview" style="color:var(--forest);">0₫</strong></div>
+                                    <div style="font-size:0.74rem;color:var(--muted);">Nội dung chuyển khoản theo mã đơn sẽ hiển thị ngay sau khi bạn bấm xác nhận đặt hàng.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Sticky Order Summary -->
+                    <aside class="checkout-summary-col">
+                        <div class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+                                <h2 style="font-size:1.02rem;font-weight:800;">Tóm tắt đơn hàng</h2>
+                                <span class="pill pill-green" id="summaryItemCountBadge">0 sản phẩm</span>
+                            </div>
+
+                            <div id="checkoutItemsList" class="summary-items"></div>
+
+                            <div class="summary-calc">
+                                <div class="calc-row">
+                                    <span>Tiền hàng</span>
+                                    <span id="coSubtotal">0₫</span>
+                                </div>
+                                <div class="calc-row">
+                                    <span id="coShippingLabel">Phí giao hàng</span>
+                                    <span id="coShippingFee">30.000₫</span>
+                                </div>
+                                <div class="calc-row total">
+                                    <span>Tổng thanh toán</span>
+                                    <strong id="coTotal">0₫</strong>
+                                </div>
+                            </div>
+
+                            <div id="checkoutErrorBox" class="alert-box alert-error" role="alert" style="margin-top:14px;margin-bottom:0;"></div>
+
+                            <button type="button" id="btnSubmitOrder" class="btn btn-forest btn-lg" style="width:100%;margin-top:16px;" onclick="submitOrder()">
+                                <i class="fa-solid fa-lock"></i> Xác nhận đặt hàng (<span id="btnTotalLabel">0₫</span>)
+                            </button>
+
+                            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;font-size:0.76rem;color:var(--muted);">
+                                <div><i class="fa-solid fa-circle-check" style="color:var(--forest);margin-right:6px;"></i> Kiểm tra hàng nguyên vẹn trước khi nhận.</div>
+                                <div><i class="fa-solid fa-circle-check" style="color:var(--forest);margin-right:6px;"></i> Đổi mới miễn phí nếu vỡ chai trong vận chuyển.</div>
+                                <div><i class="fa-solid fa-circle-check" style="color:var(--forest);margin-right:6px;"></i> Đơn thử lưu lên máy chủ staging, không thu tiền thật.</div>
+                            </div>
+                        </div>
+                    </aside>
                 </div>
             </div>
-            <div class="prod-grid" id="shopProdGrid"></div>
-        </div>
-    </section>
+        </section>
 
-    <!-- PAGE 3: PRODUCT DETAIL -->
-    <section class="page-view" id="view-detail">
-        <div class="container" id="detailContainer"></div>
-    </section>
+        <!-- PAGE 5: ORDER CONFIRMATION / SUCCESS -->
+        <section class="page-view" id="view-success">
+            <div class="container">
+                <div class="stepper" aria-label="Hoàn tất đặt hàng">
+                    <div class="step-pill done"><span class="step-num"><i class="fa-solid fa-check"></i></span> Chọn sản phẩm</div>
+                    <span class="step-sep"><i class="fa-solid fa-chevron-right"></i></span>
+                    <div class="step-pill done"><span class="step-num"><i class="fa-solid fa-check"></i></span> Giao nhận &amp; Thanh toán</div>
+                    <span class="step-sep"><i class="fa-solid fa-chevron-right"></i></span>
+                    <div class="step-pill active"><span class="step-num"><i class="fa-solid fa-check"></i></span> Hoàn tất &amp; Mã đơn</div>
+                </div>
+                <div class="card success-wrap" id="orderSuccessCard"></div>
+            </div>
+        </section>
 
-    <!-- PAGE 4: STORY & CERTIFICATIONS -->
-    <section class="page-view" id="view-story">
-        <div class="container">
-            <div class="hero-box" style="grid-template-columns:1fr 1fr;">
-                <img src="../../assets/images/tpl_01_green_harvest.jpg" alt="Nông trại" style="border-radius:12px;height:300px;width:100%;object-fit:cover;">
-                <div>
-                    <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:10px;">Cam kết minh bạch nguồn gốc &amp; ủ men tự nhiên</h1>
-                    <p style="color:var(--muted);margin-bottom:14px;">Trang giới thiệu câu chuyện thương hiệu và quy trình sản xuất mẫu cho ngành thực phẩm sạch (Không tự tạo đánh giá khách hàng giả).</p>
-                    <ul style="padding-left:18px;color:var(--muted);font-size:0.9rem;display:flex;flex-direction:column;gap:8px;">
-                        <li><strong>Bước 1:</strong> Thu hoạch nguyên liệu đúng vụ tại vùng trồng liên kết.</li>
-                        <li><strong>Bước 2:</strong> Ủ men tự nhiên trong thùng gỗ/gốm từ 9 đến 12 tháng.</li>
-                        <li><strong>Bước 3:</strong> Đóng chai thủy tinh tiệt trùng, truy xuất mã lô theo ngày sản xuất.</li>
-                    </ul>
+        <!-- PAGE 6: STORY & CERTIFICATIONS (Preserved) -->
+        <section class="page-view" id="view-story">
+            <div class="container">
+                <div class="hero-box" style="grid-template-columns:1fr 1fr;">
+                    <img src="../../assets/images/tpl_01_green_harvest.jpg" alt="Nông trại" style="border-radius:14px;height:300px;width:100%;object-fit:cover;">
+                    <div>
+                        <span class="pill pill-green" style="margin-bottom:10px;">Minh bạch quy trình</span>
+                        <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:10px;">Cam kết minh bạch nguồn gốc &amp; ủ men tự nhiên</h1>
+                        <p style="color:var(--muted);margin-bottom:14px;">Trang giới thiệu câu chuyện thương hiệu và quy trình sản xuất mẫu cho ngành thực phẩm sạch (Không tự tạo đánh giá khách hàng giả).</p>
+                        <ul style="padding-left:18px;color:var(--muted);font-size:0.9rem;display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
+                            <li><strong>Bước 1:</strong> Thu hoạch nguyên liệu đúng vụ tại vùng trồng liên kết.</li>
+                            <li><strong>Bước 2:</strong> Ủ men tự nhiên trong thùng gỗ/gốm từ 9 đến 12 tháng.</li>
+                            <li><strong>Bước 3:</strong> Đóng chai thủy tinh tiệt trùng, truy xuất mã lô theo ngày sản xuất.</li>
+                        </ul>
+                        <button type="button" class="btn btn-forest" onclick="goPage('shop')">Khám phá sản phẩm →</button>
+                    </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- PAGE 5: CONTACT & POLICIES -->
-    <section class="page-view" id="view-contact">
-        <div class="container">
-            <div class="contact-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
-                <div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:24px;">
-                    <h2 style="font-size:1.35rem;font-weight:800;margin-bottom:10px;">Chính sách thanh toán &amp; giao hàng</h2>
-                    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:10px;">• Mọi khoản thanh toán chuyển khoản VietQR hoặc COD trên website thuộc tài khoản ngân hàng riêng của cửa hàng Mộc Vị Farm.</p>
-                    <p style="color:var(--muted);font-size:0.88rem;">• Kiểm tra hàng trước khi nhận, hỗ trợ đổi mới nếu vỡ chai trong vận chuyển.</p>
+        <!-- PAGE 7: WHOLESALE QUOTE & POLICIES (Preserved Codex #quoteForm) -->
+        <section class="page-view" id="view-contact">
+            <div class="container">
+                <div class="purchase-hero">
+                    <div>
+                        <h1>Đặt sỉ &amp; Quà tặng doanh nghiệp</h1>
+                        <p>Mua lẻ giao nhanh trên trang Đặt hàng hoặc gửi yêu cầu báo giá chiết khấu cho đối tác, sự kiện và đội ngũ của bạn.</p>
+                        <div class="purchase-actions">
+                            <button type="button" class="btn btn-forest" onclick="goPage('checkout')"><i class="fa-solid fa-bag-shopping"></i> Đi tới trang Đặt hàng lẻ</button>
+                            <a class="btn btn-outline" href="#wholesaleQuote">Yêu cầu báo giá sỉ</a>
+                        </div>
+                    </div>
+                    <img src="../../assets/images/prod_combo_hop_qua.jpg" alt="Hộp quà nông sản Mộc Vị Farm">
                 </div>
-                <div style="background:#fff;border:1px solid var(--border);border-radius:14px;padding:24px;">
-                    <h2 style="font-size:1.35rem;font-weight:800;margin-bottom:10px;">Gửi yêu cầu đặt sỉ / Quà doanh nghiệp</h2>
-                    <input type="text" placeholder="Họ tên hoặc doanh nghiệp" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">
-                    <input type="text" placeholder="Số điện thoại liên hệ" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">
-                    <button type="button" class="btn btn-forest" onclick="alert('Đã gửi yêu cầu tư vấn mẫu thành công!')">Gửi yêu cầu tư vấn</button>
+                <div class="purchase-grid">
+                    <section class="purchase-card" aria-labelledby="purchasePolicy">
+                        <h2 id="purchasePolicy">Mua lẻ và nhận hàng</h2>
+                        <dl class="purchase-policy">
+                            <div><dt><i class="fa-solid fa-store" aria-hidden="true"></i> Nhận tại điểm bán</dt><dd>Miễn phí (0₫). Chọn điểm bán Quận 1 hoặc Quận 3 ngay trên trang Đặt hàng.</dd></div>
+                            <div><dt><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> Giao tận nơi</dt><dd>Phí giao minh họa 30.000₫. Tổng tiền hiển thị rõ ràng trước khi xác nhận đặt.</dd></div>
+                            <div><dt><i class="fa-solid fa-wallet" aria-hidden="true"></i> Thanh toán</dt><dd>Chọn COD hoặc VietQR mô phỏng về tài khoản riêng của cửa hàng. Đơn thử không thu tiền.</dd></div>
+                            <div><dt><i class="fa-solid fa-box-open" aria-hidden="true"></i> Kiểm tra khi nhận</dt><dd>Kiểm tra tình trạng sản phẩm khi nhận. Cửa hàng hỗ trợ đổi mới 1-1 nếu vỡ chai trong vận chuyển.</dd></div>
+                        </dl>
+                    </section>
+                    <section class="purchase-card" aria-labelledby="wholesaleQuote">
+                        <h2 id="wholesaleQuote">Đặt sỉ và quà doanh nghiệp</h2>
+                        <p class="purchase-help">Lưu yêu cầu báo giá mẫu trên trình duyệt này. Vui lòng dùng thông tin giả.</p>
+                        <form id="quoteForm" class="quote-form">
+                            <label>Người liên hệ<input class="staging-field" name="contact" required maxlength="100" placeholder="Ví dụ: Nguyễn An"></label>
+                            <label>Doanh nghiệp<input class="staging-field" name="business" maxlength="100" placeholder="Tên doanh nghiệp (tùy chọn)"></label>
+                            <label>Số điện thoại<input class="staging-field" name="phone" type="tel" inputmode="tel" required maxlength="20" placeholder="0900 111 222"></label>
+                            <label>Số lượng dự kiến<input class="staging-field" name="quantity" type="number" inputmode="numeric" required min="1" max="100000" placeholder="Ví dụ: 50"></label>
+                            <label>Ngày cần hàng<input class="staging-field" name="neededBy" type="date"></label>
+                            <label>Nhu cầu<select class="staging-field" name="interest"><option>Quà doanh nghiệp</option><option>Đặt sỉ nông sản</option><option>Nhu cầu khác</option></select></label>
+                            <label class="quote-wide">Chi tiết yêu cầu<textarea class="staging-field" name="details" rows="3" maxlength="500" placeholder="Sản phẩm, ngân sách hoặc yêu cầu đóng gói"></textarea></label>
+                            <div class="quote-wide purchase-actions"><button class="btn btn-forest" type="submit">Lưu yêu cầu báo giá</button></div>
+                        </form>
+                        <p id="quoteStatus" class="purchase-help" role="status"></p>
+                    </section>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
-    <!-- Cart Drawer -->
+    <!-- Slide-over Mini Cart Drawer (Quick Preview -> Leads to Dedicated Checkout Page) -->
     <div class="drawer-backdrop" id="cartBackdrop" onclick="if(event.target===this) toggleCart(false)">
-        <div class="cart-drawer">
+        <div class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cartHeading">
             <div>
                 <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--border);">
-                    <strong style="font-size:1.05rem;">Giỏ hàng của bạn</strong>
-                    <button type="button" onclick="toggleCart(false)" style="border:none;background:transparent;font-size:1.1rem;cursor:pointer;">✕</button>
+                    <strong id="cartHeading" style="font-size:1.1rem;">Giỏ hàng nhanh (<span id="drawerCount">0</span>)</strong>
+                    <button type="button" onclick="toggleCart(false)" aria-label="Đóng giỏ hàng" class="cart-close">✕</button>
                 </div>
-                <div id="cartItemsList" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;"></div>
+                <div id="drawerItemsList" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;"></div>
             </div>
 
-            <div style="border-top:1px solid var(--border);padding-top:14px;">
-                <div style="background:#ecfdf5;border:1px solid #a7f3d0;padding:10px;border-radius:8px;font-size:0.78rem;color:#065f46;margin-bottom:12px;">
-                    <i class="fa-solid fa-building-columns"></i> <strong>Thanh toán trực tiếp cửa hàng:</strong> Tiền đơn hàng chuyển thẳng về TK riêng của Mộc Vị Farm (VietQR / COD mẫu).
-                </div>
+            <div id="drawerFooter" style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px;">
                 <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.05rem;margin-bottom:12px;">
                     <span>Tạm tính:</span>
-                    <span id="cartTotal">0₫</span>
+                    <span id="drawerSubtotal" style="color:var(--forest);">0₫</span>
                 </div>
-                <button type="button" class="btn btn-forest" style="width:100%;" onclick="checkoutDemo()">Xác nhận đặt hàng (Mô phỏng)</button>
+                <button type="button" class="btn btn-forest btn-lg" style="width:100%;" onclick="toggleCart(false);goPage('checkout');">
+                    Tiến hành đặt hàng <i class="fa-solid fa-arrow-right"></i>
+                </button>
             </div>
         </div>
     </div>
 
+    <div id="miniToast" class="toast-mini" role="status"></div>
+
     <footer class="footer">
-        <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;">
-            <div><strong>Mộc Vị Farm &amp; Pantry</strong> — Demo Website Thương mại Điện tử trên BestSell</div>
-            <div>Dữ liệu minh họa mẫu • Thanh toán thuộc tài khoản riêng của cửa hàng</div>
+        <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center;">
+            <div><strong>Mộc Vị Farm &amp; Pantry</strong> — Demo Website Thương mại Điện tử trên BestSell V2</div>
+            <div>Dữ liệu minh họa kiểm thử • Thanh toán thuộc tài khoản riêng của cửa hàng</div>
         </div>
     </footer>
 
     <script>
         const PRODUCTS = [
             {
-                id: 1, cat: 'Lên men', name: 'Giấm táo mèo lên men tự nhiên', img: '../../assets/images/prod_giam_tao.jpg',
-                desc: 'Ủ men giấm mẹ truyền thống 12 tháng từ táo mèo rừng, không phẩm màu hay acid tổng hợp.',
+                id: 1, cat: 'Lên men', badge: 'Bán chạy', name: 'Giấm táo mèo lên men tự nhiên',
+                img: '../../assets/images/prod_giam_tao.jpg',
+                desc: 'Ủ men giấm mẹ truyền thống 12 tháng từ táo mèo rừng Tây Bắc, giữ nguyên con giấm tự nhiên, không phẩm màu hay acid tổng hợp.',
+                origin: 'Sơn La • Đóng chai thủy tinh tiệt trùng',
                 variants: [
                     { sku: 'MV-GT-250', label: '250ml', price: 95000 },
                     { sku: 'MV-GT-500', label: '500ml', price: 165000 },
-                    { sku: 'MV-GT-1L', label: '1 Lít', price: 290000 }
+                    { sku: 'MV-GT-1L',  label: '1 Lít', price: 290000 }
                 ]
             },
             {
-                id: 2, cat: 'Mật ong', name: 'Mật ong hoa nhãn rừng nguyên chất', img: '../../assets/images/prod_mat_ong.jpg',
-                desc: 'Thu hoạch đúng độ chín tổ, hàm lượng nước thấp, hương thơm tự nhiên dịu ngọt.',
+                id: 2, cat: 'Mật ong', badge: 'Thu hoạch vụ mới', name: 'Mật ong hoa nhãn rừng nguyên chất',
+                img: '../../assets/images/prod_mat_ong.jpg',
+                desc: 'Thu hoạch đúng độ chín tổ, độ ẩm thấp, hương thơm hoa nhãn dịu ngọt tự nhiên, phù hợp pha uống hằng ngày và làm quà biếu.',
+                origin: 'Hưng Yên • Chuẩn sạch không pha đường',
                 variants: [
                     { sku: 'MV-MO-500', label: 'Hũ 500ml', price: 240000 },
-                    { sku: 'MV-MO-1L', label: 'Chai 1 Lít', price: 430000 }
+                    { sku: 'MV-MO-1L',  label: 'Chai 1 Lít', price: 430000 }
                 ]
             },
             {
-                id: 3, cat: 'Trái cây sấy', name: 'Mãng cầu xiêm sấy dẻo tách hạt', img: '../../assets/images/prod_mang_cau.jpg',
-                desc: 'Sấy lạnh giữ nguyên vị chua ngọt tự nhiên và chất xơ trái cây.',
+                id: 3, cat: 'Trái cây sấy', badge: 'Ít ngọt', name: 'Mãng cầu xiêm sấy dẻo tách hạt',
+                img: '../../assets/images/prod_mang_cau.jpg',
+                desc: 'Sấy lạnh ở nhiệt độ thấp giúp giữ nguyên vị chua ngọt tự nhiên và chất xơ trái cây, không dùng đường tinh luyện.',
+                origin: 'Tiền Giang • Sấy lạnh nguyên miếng',
                 variants: [
                     { sku: 'MV-MC-250', label: 'Túi 250g', price: 120000 },
                     { sku: 'MV-MC-500', label: 'Hộp 500g', price: 225000 }
                 ]
             },
             {
-                id: 4, cat: 'Quà tặng', name: 'Hộp quà nông sản Gia đình Xanh', img: '../../assets/images/prod_combo_hop_qua.jpg',
-                desc: 'Bộ quà tặng sức khỏe kết hợp giấm táo, mật ong và trái cây sấy kèm thiệp chúc.',
+                id: 4, cat: 'Quà tặng', badge: 'Quà doanh nghiệp', name: 'Hộp quà nông sản Gia đình Xanh',
+                img: '../../assets/images/prod_combo_hop_qua.jpg',
+                desc: 'Bộ quà sức khỏe sang trọng kết hợp giấm táo mèo, mật ong hoa nhãn và mãng cầu sấy dẻo kèm thiệp chúc thiết kế riêng.',
+                origin: 'Hộp cứng cao cấp • Có thiệp chúc',
                 variants: [
                     { sku: 'MV-CB-3', label: 'Set 3 món', price: 490000 },
                     { sku: 'MV-CB-5', label: 'Set 5 món VIP', price: 790000 }
@@ -266,15 +1200,55 @@
             }
         ];
 
-        const selectedVar = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        const PICKUP_POINTS = {
+            'mocvi-q1': 'Mộc Vị Farm – Điểm bán Quận 1 (128 Đường Lá Xanh, P. Bến Thành, TP.HCM [Giả lập])',
+            'mocvi-q3': 'Mộc Vị Farm – Kho vườn Thảo Mộc (45 Đường Hoa Nhãn, P. Võ Thị Sáu, TP.HCM [Giả lập])'
+        };
+
+        const DELIVERY_FEE_VND = 30000;
+        const selectedVar = { 1: 1, 2: 0, 3: 0, 4: 0 };
         let cart = [];
         let detailProdId = 1;
+        let detailQty = 1;
+        let fulfillmentMethod = 'delivery';
+        let selectedPickupPoint = 'mocvi-q1';
+        let paymentMethod = 'COD_MOCK';
+        let toastTimer = null;
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, c => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[c]);
+        }
+
+        function formatVnd(n) {
+            return Number(n || 0).toLocaleString('vi-VN') + '₫';
+        }
+
+        function showMiniToast(msg) {
+            const el = document.getElementById('miniToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+        }
+
+        function copyText(text, successMsg) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showMiniToast(successMsg)).catch(() => showMiniToast(successMsg + ': ' + text));
+            } else {
+                showMiniToast(successMsg + ': ' + text);
+            }
+        }
 
         function goPage(page) {
             document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-            document.getElementById('view-' + page).classList.add('active');
+            const target = document.getElementById('view-' + page);
+            if (target) target.classList.add('active');
             if (page === 'detail') renderDetail();
+            if (page === 'checkout') renderCheckout();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -282,23 +1256,29 @@
             const vIdx = selectedVar[p.id] || 0;
             const v = p.variants[vIdx];
             return `
-                <div class="prod-card">
+                <article class="prod-card">
                     <div>
-                        <img src="${p.img}" alt="${p.name}" style="cursor:pointer;" onclick="detailProdId=${p.id};goPage('detail');">
+                        <div class="prod-img-wrap" onclick="detailProdId=${p.id};detailQty=1;goPage('detail');">
+                            <img src="${p.img}" alt="${escapeHtml(p.name)}">
+                            <span class="prod-badge-top">${escapeHtml(p.badge)}</span>
+                        </div>
                         <div class="prod-body">
-                            <span style="font-size:0.72rem;font-weight:700;color:var(--forest);">${p.cat}</span>
-                            <h3 style="font-size:0.96rem;font-weight:700;cursor:pointer;" onclick="detailProdId=${p.id};goPage('detail');">${p.name}</h3>
+                            <span style="font-size:0.72rem;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:0.03em;">${escapeHtml(p.cat)}</span>
+                            <h3 class="prod-title" onclick="detailProdId=${p.id};detailQty=1;goPage('detail');">${escapeHtml(p.name)}</h3>
                             <div class="variant-pills">
-                                ${p.variants.map((vr, i) => `<button type="button" class="var-btn ${i === vIdx ? 'active' : ''}" onclick="selectedVar[${p.id}]=${i};renderAllCards();">${vr.label}</button>`).join('')}
+                                ${p.variants.map((vr, i) => `<button type="button" class="var-btn ${i === vIdx ? 'active' : ''}" onclick="selectedVar[${p.id}]=${i};renderAllCards();">${escapeHtml(vr.label)}</button>`).join('')}
                             </div>
-                            <div style="font-size:1.05rem;font-weight:800;color:var(--forest);">${v.price.toLocaleString('vi-VN')}₫</div>
+                            <div class="prod-price-row">
+                                <span class="prod-price">${formatVnd(v.price)}</span>
+                                <span class="prod-sku">${escapeHtml(v.sku)}</span>
+                            </div>
                         </div>
                     </div>
-                    <div style="padding:0 16px 16px;display:flex;gap:6px;">
-                        <button type="button" class="btn btn-forest" style="flex:1;padding:8px 10px;" onclick="addToCart(${p.id})">+ Thêm giỏ hàng</button>
-                        <button type="button" class="btn btn-outline" style="padding:8px 10px;" onclick="detailProdId=${p.id};goPage('detail');">Chi tiết</button>
+                    <div class="prod-actions">
+                        <button type="button" class="btn btn-forest btn-sm" onclick="buyNow(${p.id})">Mua ngay</button>
+                        <button type="button" class="btn btn-outline btn-sm" title="Thêm vào giỏ hàng" onclick="addToCart(${p.id}, 1)"><i class="fa-solid fa-cart-plus"></i></button>
                     </div>
-                </div>
+                </article>
             `;
         }
 
@@ -312,7 +1292,9 @@
             const q = (document.getElementById('shopSearch').value || '').toLowerCase();
             const cat = document.getElementById('shopCat').value;
             const filtered = PRODUCTS.filter(p => (cat === 'all' || p.cat === cat) && (!q || p.name.toLowerCase().includes(q)));
-            document.getElementById('shopProdGrid').innerHTML = filtered.map(cardHtml).join('');
+            document.getElementById('shopProdGrid').innerHTML = filtered.length
+                ? filtered.map(cardHtml).join('')
+                : '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--muted);">Không tìm thấy sản phẩm phù hợp với từ khóa.</div>';
         }
 
         function renderDetail() {
@@ -320,73 +1302,389 @@
             const vIdx = selectedVar[p.id] || 0;
             const v = p.variants[vIdx];
             document.getElementById('detailContainer').innerHTML = `
-                <button class="btn btn-outline" style="margin-bottom:16px;" onclick="goPage('shop')">← Quay lại Cửa hàng</button>
-                <div class="hero-box">
-                    <img src="${p.img}" alt="${p.name}" style="width:100%;height:340px;object-fit:cover;border-radius:12px;">
+                <button type="button" class="btn btn-outline btn-sm" style="margin-bottom:16px;" onclick="goPage('shop')">← Quay lại Cửa hàng</button>
+                <div class="hero-box" style="grid-template-columns:1fr 1.1fr;">
+                    <img src="${p.img}" alt="${escapeHtml(p.name)}" style="width:100%;height:340px;object-fit:cover;border-radius:14px;">
                     <div>
-                        <span style="font-size:0.78rem;font-weight:700;color:var(--forest);">${p.cat} • SKU: ${v.sku}</span>
-                        <h1 style="font-size:1.75rem;font-weight:800;margin:6px 0 10px;">${p.name}</h1>
-                        <p style="color:var(--muted);margin-bottom:14px;">${p.desc}</p>
-                        <div style="font-size:1.45rem;font-weight:800;color:var(--forest);margin-bottom:12px;">${v.price.toLocaleString('vi-VN')}₫</div>
-                        <div style="font-size:0.82rem;font-weight:700;margin-bottom:6px;">Chọn biến thể:</div>
-                        <div class="variant-pills" style="margin-bottom:18px;">
-                            ${p.variants.map((vr, i) => `<button type="button" class="var-btn ${i === vIdx ? 'active' : ''}" onclick="selectedVar[${p.id}]=${i};renderAllCards();">${vr.label} (${vr.price.toLocaleString('vi-VN')}₫)</button>`).join('')}
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span class="pill pill-green">${escapeHtml(p.cat)}</span>
+                            <span class="pill pill-gray">SKU: ${escapeHtml(v.sku)}</span>
                         </div>
-                        <button type="button" class="btn btn-forest" onclick="addToCart(${p.id});toggleCart(true);">Thêm vào giỏ &amp; Thanh toán</button>
+                        <h1 style="font-size:1.7rem;font-weight:800;line-height:1.25;margin-bottom:10px;">${escapeHtml(p.name)}</h1>
+                        <p style="color:var(--muted);margin-bottom:14px;font-size:0.94rem;">${escapeHtml(p.desc)}</p>
+                        <div style="font-size:0.82rem;color:var(--forest);font-weight:600;margin-bottom:14px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(p.origin)}</div>
+                        <div style="font-size:1.65rem;font-weight:800;color:var(--forest);margin-bottom:14px;">${formatVnd(v.price)}</div>
+                        <div style="font-size:0.82rem;font-weight:700;margin-bottom:8px;">Chọn quy cách / dung tích:</div>
+                        <div class="variant-pills" style="margin-bottom:16px;">
+                            ${p.variants.map((vr, i) => `<button type="button" class="var-btn ${i === vIdx ? 'active' : ''}" onclick="selectedVar[${p.id}]=${i};renderAllCards();">${escapeHtml(vr.label)} — ${formatVnd(vr.price)}</button>`).join('')}
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+                            <span style="font-size:0.84rem;font-weight:700;">Số lượng:</span>
+                            <div class="qty-stepper">
+                                <button type="button" onclick="detailQty=Math.max(1,detailQty-1);renderDetail();">-</button>
+                                <span>${detailQty}</span>
+                                <button type="button" onclick="detailQty=Math.min(20,detailQty+1);renderDetail();">+</button>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-forest btn-lg" onclick="buyNow(${p.id}, detailQty)"><i class="fa-solid fa-bolt"></i> Mua ngay → Đặt hàng</button>
+                            <button type="button" class="btn btn-outline btn-lg" onclick="addToCart(${p.id}, detailQty)"><i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ</button>
+                        </div>
                     </div>
                 </div>
             `;
         }
 
-        function addToCart(prodId) {
+        function addToCart(prodId, qty = 1, silent = false) {
             const p = PRODUCTS.find(x => x.id === prodId);
+            if (!p) return;
             const v = p.variants[selectedVar[prodId] || 0];
             const existing = cart.find(c => c.sku === v.sku);
-            if (existing) existing.qty++;
-            else cart.push({ sku: v.sku, name: p.name, label: v.label, price: v.price, qty: 1 });
-            renderCart();
+            if (existing) existing.qty += qty;
+            else cart.push({ sku: v.sku, name: p.name, label: v.label, price: v.price, img: p.img, qty });
+            syncCartUI();
+            if (!silent) showMiniToast('Đã thêm ' + p.name + ' (' + v.label + ') vào giỏ');
         }
 
-        function renderCart() {
-            const count = cart.reduce((s, i) => s + i.qty, 0);
-            const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
-            document.getElementById('cartCount').textContent = count;
-            document.getElementById('cartTotal').textContent = total.toLocaleString('vi-VN') + '₫';
-            document.getElementById('cartItemsList').innerHTML = cart.length ? cart.map((item, idx) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:8px;padding:10px;">
-                    <div>
-                        <div style="font-weight:700;font-size:0.85rem;">${item.name}</div>
-                        <div style="font-size:0.76rem;color:var(--muted);">${item.label} • ${item.price.toLocaleString('vi-VN')}₫</div>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:6px;">
-                        <button type="button" class="var-btn" onclick="changeQty(${idx}, -1)">-</button>
-                        <strong>${item.qty}</strong>
-                        <button type="button" class="var-btn" onclick="changeQty(${idx}, 1)">+</button>
-                    </div>
-                </div>
-            `).join('') : '<p style="color:var(--muted);font-size:0.86rem;">Giỏ hàng đang trống.</p>';
+        function buyNow(prodId, qty = 1) {
+            addToCart(prodId, qty, true);
+            goPage('checkout');
         }
 
-        function changeQty(idx, d) {
-            cart[idx].qty += d;
+        function changeQty(idx, delta) {
+            if (!cart[idx]) return;
+            cart[idx].qty += delta;
             if (cart[idx].qty <= 0) cart.splice(idx, 1);
-            renderCart();
+            syncCartUI();
+        }
+
+        function removeCartItem(idx) {
+            cart.splice(idx, 1);
+            syncCartUI();
         }
 
         function toggleCart(open) {
             document.getElementById('cartBackdrop').classList.toggle('open', open);
+            if (open) {
+                const t = document.getElementById('miniToast');
+                if (t) t.style.display = 'none';
+            }
         }
 
-        function checkoutDemo() {
-            if (!cart.length) return alert('Giỏ hàng đang trống.');
-            alert('Mô phỏng đặt hàng thành công! Đơn hàng được chuyển về Tenant Commerce Hub và thanh toán trực tiếp về tài khoản cửa hàng Mộc Vị.');
-            cart = [];
-            renderCart();
-            toggleCart(false);
+        function setFulfillmentMethod(method) {
+            fulfillmentMethod = method === 'pickup' ? 'pickup' : 'delivery';
+            document.getElementById('optDelivery').classList.toggle('active', fulfillmentMethod === 'delivery');
+            document.getElementById('optDelivery').setAttribute('aria-pressed', fulfillmentMethod === 'delivery' ? 'true' : 'false');
+            document.getElementById('optPickup').classList.toggle('active', fulfillmentMethod === 'pickup');
+            document.getElementById('optPickup').setAttribute('aria-pressed', fulfillmentMethod === 'pickup' ? 'true' : 'false');
+            document.getElementById('deliveryAddressWrap').style.display = fulfillmentMethod === 'delivery' ? 'flex' : 'none';
+            document.getElementById('pickupPointWrap').style.display = fulfillmentMethod === 'pickup' ? 'block' : 'none';
+            clearCheckoutError();
+            renderCheckoutTotals();
         }
 
+        function selectPickupPoint(pointId) {
+            selectedPickupPoint = PICKUP_POINTS[pointId] ? pointId : 'mocvi-q1';
+            document.getElementById('branch-mocvi-q1').classList.toggle('active', selectedPickupPoint === 'mocvi-q1');
+            document.getElementById('branch-mocvi-q3').classList.toggle('active', selectedPickupPoint === 'mocvi-q3');
+        }
+
+        function setPaymentMethod(method) {
+            paymentMethod = method === 'VIETQR_MOCK' ? 'VIETQR_MOCK' : 'COD_MOCK';
+            document.getElementById('payCOD').classList.toggle('active', paymentMethod === 'COD_MOCK');
+            document.getElementById('payVietQR').classList.toggle('active', paymentMethod === 'VIETQR_MOCK');
+            document.getElementById('vietqrPreviewBox').style.display = paymentMethod === 'VIETQR_MOCK' ? 'grid' : 'none';
+            renderCheckoutTotals();
+        }
+
+        function showCheckoutError(msg) {
+            const box = document.getElementById('checkoutErrorBox');
+            box.innerHTML = '<i class="fa-solid fa-circle-exclamation" style="margin-top:2px;"></i><span>' + escapeHtml(msg) + '</span>';
+            box.style.display = 'flex';
+        }
+
+        function clearCheckoutError() {
+            const box = document.getElementById('checkoutErrorBox');
+            box.style.display = 'none';
+            box.innerHTML = '';
+        }
+
+        function getCartTotals() {
+            const count = cart.reduce((s, i) => s + i.qty, 0);
+            const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
+            const shippingFee = (count > 0 && fulfillmentMethod === 'delivery') ? DELIVERY_FEE_VND : 0;
+            return { count, subtotal, shippingFee, total: subtotal + shippingFee };
+        }
+
+        function renderCheckoutTotals() {
+            const { count, subtotal, shippingFee, total } = getCartTotals();
+            document.getElementById('summaryItemCountBadge').textContent = count + ' sản phẩm';
+            document.getElementById('coSubtotal').textContent = formatVnd(subtotal);
+            document.getElementById('coShippingLabel').textContent = fulfillmentMethod === 'delivery'
+                ? 'Phí giao hàng tận nơi'
+                : 'Nhận tại điểm bán';
+            document.getElementById('coShippingFee').textContent = shippingFee > 0 ? formatVnd(shippingFee) : 'Miễn phí (0₫)';
+            document.getElementById('coTotal').textContent = formatVnd(total);
+            document.getElementById('btnTotalLabel').textContent = formatVnd(total);
+            document.getElementById('qrAmountPreview').textContent = formatVnd(total);
+        }
+
+        function renderCheckout() {
+            const hasItems = cart.length > 0;
+            document.getElementById('checkoutEmptyState').style.display = hasItems ? 'none' : 'block';
+            document.getElementById('checkoutMainGrid').style.display = hasItems ? 'grid' : 'none';
+
+            if (!hasItems) {
+                document.getElementById('quickAddRow').innerHTML = PRODUCTS.slice(0, 3).map(p => {
+                    const v = p.variants[selectedVar[p.id] || 0];
+                    return `
+                        <div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:#fff;display:flex;gap:10px;align-items:center;">
+                            <img src="${p.img}" alt="${escapeHtml(p.name)}" style="width:52px;height:52px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+                            <div style="min-width:0;flex:1;">
+                                <div style="font-weight:700;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+                                <div style="font-size:0.76rem;color:var(--forest);font-weight:700;margin:2px 0 6px;">${escapeHtml(v.label)} • ${formatVnd(v.price)}</div>
+                                <button type="button" class="btn btn-soft btn-sm" style="width:100%;min-height:34px;padding:4px 8px;" onclick="buyNow(${p.id})">+ Chọn mua</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            document.getElementById('checkoutItemsList').innerHTML = cart.map((item, idx) => `
+                <div class="summary-item">
+                    <img src="${item.img}" alt="${escapeHtml(item.name)}" class="summary-thumb">
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:700;font-size:0.86rem;line-height:1.3;">${escapeHtml(item.name)}</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin:2px 0 6px;">${escapeHtml(item.label)} • ${formatVnd(item.price)}</div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                            <div class="qty-stepper">
+                                <button type="button" onclick="changeQty(${idx}, -1)" aria-label="Giảm">-</button>
+                                <span>${item.qty}</span>
+                                <button type="button" onclick="changeQty(${idx}, 1)" aria-label="Tăng">+</button>
+                            </div>
+                            <strong style="font-size:0.88rem;color:var(--forest);">${formatVnd(item.price * item.qty)}</strong>
+                        </div>
+                    </div>
+                    <button type="button" onclick="removeCartItem(${idx})" title="Xóa" aria-label="Xóa sản phẩm" style="border:none;background:transparent;color:var(--muted);cursor:pointer;padding:6px;">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            renderCheckoutTotals();
+        }
+
+        function syncCartUI() {
+            const { count, subtotal } = getCartTotals();
+            document.getElementById('cartCount').textContent = count;
+            document.getElementById('navCartCount').textContent = count;
+            document.getElementById('drawerCount').textContent = count;
+            document.getElementById('drawerSubtotal').textContent = formatVnd(subtotal);
+            document.getElementById('drawerFooter').hidden = count === 0;
+
+            document.getElementById('drawerItemsList').innerHTML = cart.length ? cart.map((item, idx) => `
+                <div style="display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:10px;">
+                    <img src="${item.img}" alt="${escapeHtml(item.name)}" style="width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+                    <div style="flex:1;min-width:0;">
+                        <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</div>
+                        <div style="font-size:0.76rem;color:var(--muted);">${escapeHtml(item.label)} • ${formatVnd(item.price)}</div>
+                    </div>
+                    <div class="qty-stepper">
+                        <button type="button" onclick="changeQty(${idx}, -1)">-</button>
+                        <span>${item.qty}</span>
+                        <button type="button" onclick="changeQty(${idx}, 1)">+</button>
+                    </div>
+                </div>
+            `).join('') : '<div class="cart-empty"><p style="color:var(--muted);font-size:0.88rem;">Giỏ hàng đang trống.</p><button type="button" class="btn btn-forest" onclick="toggleCart(false);goPage(\'shop\')">Chọn sản phẩm</button></div>';
+
+            if (document.getElementById('view-checkout').classList.contains('active')) {
+                renderCheckout();
+            }
+        }
+
+        async function submitOrder() {
+            clearCheckoutError();
+            if (!cart.length) {
+                showCheckoutError('Giỏ hàng đang trống. Vui lòng chọn sản phẩm trước khi đặt hàng.');
+                return;
+            }
+
+            const customerName = (document.getElementById('coName').value || '').trim();
+            const customerPhone = (document.getElementById('coPhone').value || '').trim();
+            const customerEmail = (document.getElementById('coEmail').value || '').trim();
+
+            if (customerName.length < 2) {
+                showCheckoutError('Vui lòng nhập họ và tên người nhận.');
+                document.getElementById('coName').focus();
+                return;
+            }
+            if (customerPhone.replace(/\D/g, '').length < 8) {
+                showCheckoutError('Vui lòng nhập số điện thoại liên hệ hợp lệ (tối thiểu 8 chữ số).');
+                document.getElementById('coPhone').focus();
+                return;
+            }
+
+            let deliveryAddress = '';
+            let customerNote = '';
+            if (fulfillmentMethod === 'delivery') {
+                const street = (document.getElementById('coStreet').value || '').trim();
+                const district = (document.getElementById('coDistrict').value || '').trim();
+                const city = (document.getElementById('coCity').value || '').trim();
+                if (street.length < 6) {
+                    showCheckoutError('Vui lòng nhập địa chỉ số nhà, tên đường đầy đủ (tối thiểu 6 ký tự).');
+                    document.getElementById('coStreet').focus();
+                    return;
+                }
+                deliveryAddress = [street, district, city].filter(Boolean).join(', ');
+                const slot = document.getElementById('coTimeSlot').value;
+                const rawNote = (document.getElementById('coNote').value || '').trim();
+                customerNote = [slot ? ('Khung giờ: ' + slot) : '', customerEmail ? ('Email: ' + customerEmail) : '', rawNote].filter(Boolean).join(' • ').slice(0, 235);
+            } else {
+                const rawPickupNote = (document.getElementById('coPickupNote').value || '').trim();
+                customerNote = [customerEmail ? ('Email: ' + customerEmail) : '', rawPickupNote].filter(Boolean).join(' • ').slice(0, 235);
+            }
+
+            const payload = {
+                items: cart.map(item => ({ sku: item.sku, qty: item.qty })),
+                fulfillmentMethod,
+                pickupPointId: fulfillmentMethod === 'pickup' ? selectedPickupPoint : '',
+                deliveryAddress,
+                customerName,
+                customerPhone,
+                customerNote,
+                paymentMethod
+            };
+
+            const btn = document.getElementById('btnSubmitOrder');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo đơn hàng...';
+
+            try {
+                const resp = await fetch('/api/public/stores/mocvi-farm/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.ok || !data.order) {
+                    throw new Error(data.error || ('Lỗi máy chủ (HTTP ' + resp.status + ')'));
+                }
+
+                cart = [];
+                syncCartUI();
+                renderOrderSuccess(data.order);
+                goPage('success');
+            } catch (err) {
+                showCheckoutError('Không thể tạo đơn thử: ' + (err && err.message ? err.message : 'Lỗi kết nối máy chủ staging.'));
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-lock"></i> Xác nhận đặt hàng (<span id="btnTotalLabel">' + formatVnd(getCartTotals().total) + '</span>)';
+            }
+        }
+
+        function renderOrderSuccess(ord) {
+            const isDelivery = ord.fulfillmentMethod === 'delivery';
+            const payLabel = ord.paymentMethod === 'VIETQR_MOCK'
+                ? 'Chuyển khoản VietQR về TK cửa hàng (Mô phỏng)'
+                : 'Thanh toán khi nhận hàng – COD (Mô phỏng)';
+            const itemsRows = (ord.items || []).map(it => `
+                <div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.86rem;">
+                    <div><strong>${escapeHtml(it.name)}</strong> <span style="color:var(--muted);">(${escapeHtml(it.label)} × ${it.qty})</span></div>
+                    <strong>${formatVnd(it.lineTotalVnd)}</strong>
+                </div>
+            `).join('');
+
+            const qrReminder = ord.paymentMethod === 'VIETQR_MOCK' ? `
+                <div class="info-kv-box" style="background:var(--forest-soft);border-color:var(--forest-border);margin-bottom:18px;">
+                    <h3 style="color:var(--forest);">Thông tin chuyển khoản VietQR (Mô phỏng)</h3>
+                    <div>Techcombank • STK: <strong style="font-family:monospace;">1903 8888 2688</strong> • Chủ TK: <strong>MOC VI FARM &amp; PANTRY [DEMO]</strong></div>
+                    <div style="margin-top:4px;">Số tiền: <strong>${formatVnd(ord.totalVnd)}</strong> • Nội dung CK: <strong style="font-family:monospace;">${escapeHtml(ord.orderCode)}</strong>
+                        <button type="button" class="copy-inline" onclick="copyText('${escapeHtml(ord.orderCode)}', 'Đã sao chép nội dung CK')"><i class="fa-regular fa-copy"></i> Sao chép</button>
+                    </div>
+                </div>
+            ` : '';
+
+            document.getElementById('orderSuccessCard').innerHTML = `
+                <div class="success-hero">
+                    <div class="success-icon"><i class="fa-solid fa-check"></i></div>
+                    <h1 style="font-size:1.55rem;font-weight:800;margin-bottom:6px;">Đặt hàng thử thành công!</h1>
+                    <p style="color:var(--muted);font-size:0.9rem;">Đơn hàng đã được lưu trên máy chủ staging và chuyển thẳng tới trang Quản lý đơn của chủ shop Mộc Vị.</p>
+                    <div class="order-code-chip">
+                        <span>Mã đơn: <strong id="confirmedOrderCode">${escapeHtml(ord.orderCode)}</strong></span>
+                        <button type="button" class="copy-inline" style="margin-left:4px;" onclick="copyText('${escapeHtml(ord.orderCode)}', 'Đã sao chép mã đơn')"><i class="fa-regular fa-copy"></i></button>
+                    </div>
+                </div>
+
+                ${qrReminder}
+
+                <div class="info-kv-grid">
+                    <div class="info-kv-box">
+                        <h3>Người nhận &amp; Thanh toán</h3>
+                        <div><strong>${escapeHtml(ord.customer?.name)}</strong> — ${escapeHtml(ord.customer?.phone)}</div>
+                        <div style="color:var(--muted);margin-top:4px;">${payLabel}</div>
+                        ${ord.customer?.note ? `<div style="color:var(--muted);margin-top:4px;font-size:0.78rem;">Ghi chú: ${escapeHtml(ord.customer.note)}</div>` : ''}
+                    </div>
+                    <div class="info-kv-box">
+                        <h3>${isDelivery ? 'Giao hàng tận nơi' : 'Nhận tại điểm bán'}</h3>
+                        <div><strong>${escapeHtml(isDelivery ? ord.deliveryAddress : (ord.pickupPointLabel || PICKUP_POINTS['mocvi-q1']))}</strong></div>
+                        <div style="margin-top:6px;"><span class="pill pill-green">${escapeHtml(ord.status)}</span></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:18px;">
+                    <h3 style="font-size:0.9rem;font-weight:800;margin-bottom:8px;">Chi tiết sản phẩm đã đặt</h3>
+                    ${itemsRows}
+                    <div style="display:flex;justify-content:space-between;font-size:0.86rem;color:var(--muted);margin-top:10px;">
+                        <span>Tiền hàng</span><span>${formatVnd(ord.subtotalVnd ?? ord.totalVnd)}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.86rem;color:var(--muted);margin-top:4px;">
+                        <span>Phí giao hàng</span><span>${Number(ord.shippingFeeVnd || 0) > 0 ? formatVnd(ord.shippingFeeVnd) : 'Miễn phí (0₫)'}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:800;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-strong);">
+                        <span>Tổng thanh toán xác thực</span><strong id="confirmedOrderTotal" style="color:var(--forest);">${formatVnd(ord.totalVnd)}</strong>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+                    <a id="btnOpenOrderAdmin" href="/admin" class="btn btn-forest btn-lg"><i class="fa-solid fa-clipboard-list"></i> Mở Quản lý đơn hàng (Chủ shop) →</a>
+                    <button type="button" class="btn btn-outline btn-lg" onclick="goPage('shop')">Tiếp tục mua sắm</button>
+                </div>
+            `;
+        }
+
+        // Preserved Codex wholesale quote form handler (localStorage: bestsell.mocvi.latestQuote)
+        const quoteForm = document.getElementById('quoteForm');
+        const quoteStatus = document.getElementById('quoteStatus');
+        const quoteStorageKey = 'bestsell.mocvi.latestQuote';
+        function showSavedQuote() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(quoteStorageKey));
+                if (saved?.code) quoteStatus.textContent = 'Yêu cầu gần nhất: ' + saved.code + ' · ' + saved.quantity + ' sản phẩm. Đã lưu trên trình duyệt.';
+            } catch {
+                // A missing or unreadable previous request does not prevent a new one.
+            }
+        }
+        quoteForm.addEventListener('submit', event => {
+            event.preventDefault();
+            const data = Object.fromEntries(new FormData(quoteForm));
+            if (!data.contact.trim() || data.phone.replace(/\D/g, '').length < 8) {
+                quoteStatus.textContent = 'Vui lòng nhập tên và số điện thoại mẫu hợp lệ.';
+                return;
+            }
+            const request = { ...data, code: 'MV-BG-' + Date.now().toString(36).toUpperCase() };
+            try {
+                localStorage.setItem(quoteStorageKey, JSON.stringify(request));
+                quoteForm.reset();
+                showSavedQuote();
+            } catch {
+                quoteStatus.textContent = 'Trình duyệt không thể lưu yêu cầu. Vui lòng thử lại.';
+            }
+        });
+
+        showSavedQuote();
         renderAllCards();
-        renderCart();
+        syncCartUI();
     </script>
 </body>
 </html>

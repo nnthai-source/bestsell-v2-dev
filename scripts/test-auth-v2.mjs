@@ -1,0 +1,819 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { existsSync, readFileSync } from "node:fs";
+import vm from "node:vm";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const ROOT = resolve(process.argv[2] || process.cwd());
+const worker = (await import(pathToFileURL(join(ROOT, "worker/index.js")))).default;
+
+const db = new DatabaseSync(":memory:");
+db.exec("PRAGMA foreign_keys = ON;");
+const drizzleDir = join(ROOT, "drizzle");
+const journal = JSON.parse(readFileSync(join(drizzleDir, "meta/_journal.json"), "utf8"));
+for (const { tag } of journal.entries) {
+  db.exec(readFileSync(join(drizzleDir, tag + ".sql"), "utf8"));
+}
+
+const env = {
+  DB: {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          const stmt = db.prepare(sql);
+          return {
+            first: async () => stmt.get(...args) ?? null,
+            all: async () => ({ results: stmt.all(...args) }),
+            run: async () => stmt.run(...args),
+          };
+        },
+      };
+    },
+  },
+  BESTSELL_OWNER_MOCVI_PASSWORD: "OwnerMocVi!AuthTest2026",
+  BESTSELL_OWNER_AURASLEEP_PASSWORD: "OwnerAura!AuthTest2026",
+  BESTSELL_EDITOR_MOCVI_PASSWORD: "EditorMocVi!AuthTest2026",
+  BESTSELL_SALE1_MOCVI_PASSWORD: "Sale1MocVi!AuthTest2026",
+  BESTSELL_SALE2_MOCVI_PASSWORD: "Sale2MocVi!AuthTest2026",
+  BESTSELL_PLATFORM_ADMIN_PASSWORD: "PlatformAdmin!AuthTest2026",
+};
+
+const ORIGIN = "https://staging.bestsell.test";
+
+async function req(path, { method = "GET", cookie = null, body = null, ua = "Chrome-Desktop-Test/125", ip = "203.0.113.10", extraHeaders = {}, envOverride = null } = {}) {
+  const headers = {
+    Origin: ORIGIN,
+    "User-Agent": ua,
+    "CF-Connecting-IP": ip,
+    ...extraHeaders,
+  };
+  if (cookie) headers.Cookie = cookie;
+  if (body !== null) headers["Content-Type"] = "application/json";
+  return await worker.fetch(
+    new Request(ORIGIN + path, {
+      method,
+      headers,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    }),
+    envOverride ? { ...env, ...envOverride } : env,
+    {}
+  );
+}
+
+// Helper to compute real RFC 6238 TOTP code in tests (mirrors Google Authenticator)
+async function generateTestTotp(base32Secret, nowMs = Date.now()) {
+  const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = base32Secret.toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0, value = 0;
+  const out = [];
+  for (const ch of clean) {
+    value = (value << 5) | alpha.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((value >>> bits) & 0xff);
+    }
+  }
+  const keyBytes = new Uint8Array(out);
+  const counter = Math.floor(nowMs / 1000 / 30);
+  const msg = new Uint8Array(8);
+  let c = counter;
+  for (let i = 7; i >= 0; i--) { msg[i] = c & 0xff; c = Math.floor(c / 256); }
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const hmac = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const bin = ((hmac[offset] & 0x7f) << 24) | ((hmac[offset + 1] & 0xff) << 16) | ((hmac[offset + 2] & 0xff) << 8) | (hmac[offset + 3] & 0xff);
+  return String(bin % 1000000).padStart(6, "0");
+}
+
+function cookieFrom(res) {
+  const raw = res.headers.get("set-cookie") || "";
+  return raw.split(";")[0];
+}
+
+function tokenFromUrl(urlStr) {
+  const u = new URL(urlStr);
+  return u.searchParams.get("token");
+}
+
+// 1. Register User A & User B with DUPLICATE Vietnamese Alias (allowed!)
+const regA = await req("/api/auth/register", {
+  method: "POST",
+  body: {
+    email: "minh.anh@example.test",
+    password: "StrongPass2026",
+    alias: "Nguyễn Minh Anh",
+    storeName: "Minh Anh Land",
+    phone: "0909 111 222",
+  },
+});
+assert.equal(regA.status, 201);
+const regAData = await regA.json();
+assert.equal(regAData.requiresEmailVerification, true);
+const userAId = regAData.userId;
+
+const regB = await req("/api/auth/register", {
+  method: "POST",
+  body: {
+    email: "minh.anh.2@example.test",
+    password: "StrongPass2026",
+    alias: "Nguyễn Minh Anh", // Duplicate Vietnamese alias MUST be allowed
+    storeName: "Minh Anh Decor",
+  },
+});
+assert.equal(regB.status, 201, "Duplicate Vietnamese alias across distinct emails must be allowed");
+
+// Verify PBKDF2-SHA256 hash stored (never plaintext)
+const dbRowA = db.prepare("SELECT password_hash, email_verified_at FROM users WHERE id = ?").get(userAId);
+assert.match(dbRowA.password_hash, /^pbkdf2_sha256\$100000\$[a-f0-9]{32}\$[a-f0-9]{64}$/);
+assert.equal(dbRowA.email_verified_at, null);
+
+// Login BEFORE email verification MUST be blocked (403)
+const unverifiedLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "StrongPass2026" },
+});
+assert.equal(unverifiedLogin.status, 403);
+assert.equal((await unverifiedLogin.json()).code, "EMAIL_NOT_VERIFIED");
+
+// Inspect Email #1 (verify_email) in outbox & verify DB only stores hashed token
+const outboxA = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const verifyMail = outboxA.find(e => e.templateKey === "verify_email");
+assert.ok(verifyMail && verifyMail.actionUrl, "Email #1 (verify_email) must be queued");
+const rawVerifyToken = tokenFromUrl(verifyMail.actionUrl);
+assert.match(rawVerifyToken, /^[a-f0-9]{64}$/);
+const tokenRow = db.prepare("SELECT token_hash FROM auth_tokens WHERE email = ? AND purpose = 'verify_email'").get("minh.anh@example.test");
+assert.notEqual(tokenRow.token_hash, rawVerifyToken, "Raw token must NEVER be stored in DB");
+
+// Redeem verify token -> activates account & sends Email #2 (welcome)
+const verRes = await req("/api/auth/verify-email", { method: "POST", body: { token: rawVerifyToken } });
+assert.equal(verRes.status, 200);
+// Single-use check: second redeem MUST fail
+assert.equal((await req("/api/auth/verify-email", { method: "POST", body: { token: rawVerifyToken } })).status, 400);
+const outboxAfterVer = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+assert.ok(outboxAfterVer.some(e => e.templateKey === "welcome"), "Email #2 (welcome) must be queued after verification");
+
+// 2. Alias login MUST be rejected; Email login MUST succeed
+const aliasLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "Nguyễn Minh Anh", password: "StrongPass2026" },
+});
+assert.equal(aliasLogin.status, 400);
+assert.equal((await aliasLogin.json()).code, "EMAIL_REQUIRED_FOR_LOGIN");
+
+const loginA1 = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "StrongPass2026" },
+  ua: "Desktop-Chrome-1",
+  ip: "203.0.113.10",
+});
+assert.equal(loginA1.status, 200);
+const cookieA1 = cookieFrom(loginA1);
+const loginA1Json = await loginA1.json();
+assert.equal(loginA1Json.user.id, userAId);
+assert.equal(loginA1Json.user.alias, "Nguyễn Minh Anh");
+
+// Edit Vietnamese Alias without changing immutable user_id or login email
+const patchProf = await req("/api/account/profile", {
+  method: "PATCH",
+  cookie: cookieA1,
+  body: { alias: "Trần Minh Anh – BĐS", phone: "0909 888 777" },
+});
+assert.equal(patchProf.status, 200);
+const profAfter = (await (await req("/api/account/profile", { cookie: cookieA1 })).json()).profile;
+assert.equal(profAfter.id, userAId, "User ID must be immutable");
+assert.equal(profAfter.email, "minh.anh@example.test");
+assert.equal(profAfter.alias, "Trần Minh Anh – BĐS");
+
+// 3. Multi-Store Membership: Owner MocVi invites User A -> Email #5 -> Accept -> Switch Store -> Block Cross-Tenant
+const ownerLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+});
+assert.equal(ownerLogin.status, 200);
+const ownerCookie = cookieFrom(ownerLogin);
+
+const invRes = await req("/api/account/invites", {
+  method: "POST",
+  cookie: ownerCookie,
+  body: { email: "minh.anh@example.test", role: "sales_agent" },
+});
+assert.equal(invRes.status, 201);
+const outboxInv = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const inviteMail = outboxInv.find(e => e.templateKey === "staff_invite");
+assert.ok(inviteMail && inviteMail.actionUrl, "Email #5 (staff_invite) must be queued");
+
+const acceptRes = await req("/api/auth/accept-invite", {
+  method: "POST",
+  body: { token: tokenFromUrl(inviteMail.actionUrl) },
+});
+assert.equal(acceptRes.status, 200);
+
+// User A switches active store to mocvi-farm (authorized) & fails on aurasleep-demo (cross-tenant blocked!)
+const swOk = await req("/api/auth/switch-store", { method: "POST", cookie: cookieA1, body: { storeId: "mocvi-farm" } });
+assert.equal(swOk.status, 200);
+assert.equal((await swOk.json()).activeStore.role, "sales_agent");
+
+const swDeny = await req("/api/auth/switch-store", { method: "POST", cookie: cookieA1, body: { storeId: "aurasleep-demo" } });
+assert.equal(swDeny.status, 403);
+
+// 4. Unusual Login Alert (Email #6) + Session Management
+const loginA2 = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "StrongPass2026" },
+  ua: "iPhone-Safari-18/Mobile",
+  ip: "198.51.100.77",
+});
+assert.equal(loginA2.status, 200);
+const cookieA2 = cookieFrom(loginA2);
+const outboxUnusual = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+assert.ok(outboxUnusual.some(e => e.templateKey === "unusual_login"), "Email #6 (unusual_login) must fire on new device/IP");
+
+const sessionsBefore = (await (await req("/api/account/sessions", { cookie: cookieA2 })).json()).sessions;
+assert.equal(sessionsBefore.length, 2);
+
+// 5. Forgot Password (Anti-Enumeration) + Reset Password (Single-Use + Revokes ALL Old Sessions + Email #3 & #4)
+const fpKnown = await req("/api/auth/forgot-password", { method: "POST", body: { email: "minh.anh@example.test" } });
+const fpUnknown = await req("/api/auth/forgot-password", { method: "POST", body: { email: "nobody-here@example.test" } });
+assert.equal(fpKnown.status, 200);
+assert.equal(fpUnknown.status, 200);
+assert.equal((await fpKnown.json()).message, (await fpUnknown.json()).message, "Forgot-password response must be identical to prevent account enumeration");
+
+const outboxReset = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const resetMail = outboxReset.find(e => e.templateKey === "password_reset");
+assert.ok(resetMail && resetMail.actionUrl, "Email #3 (password_reset) must be queued");
+const rawResetToken = tokenFromUrl(resetMail.actionUrl);
+
+const resetRes = await req("/api/auth/reset-password", {
+  method: "POST",
+  body: { token: rawResetToken, newPassword: "NewSecurePass2027" },
+});
+assert.equal(resetRes.status, 200);
+// Replay reset token MUST fail
+assert.equal((await req("/api/auth/reset-password", { method: "POST", body: { token: rawResetToken, newPassword: "AnotherPass2028" } })).status, 400);
+
+// ALL old sessions (cookieA1 & cookieA2) MUST be immediately invalidated!
+assert.equal((await req("/api/auth/me", { cookie: cookieA1 })).status, 401, "Old session 1 must be revoked after password reset");
+assert.equal((await req("/api/auth/me", { cookie: cookieA2 })).status, 401, "Old session 2 must be revoked after password reset");
+
+// Email #4 (security_changed) must be queued
+const outboxSec = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+assert.ok(outboxSec.some(e => e.templateKey === "security_changed"), "Email #4 (security_changed) must be queued");
+
+// Old password fails; New password succeeds
+assert.equal((await req("/api/auth/login", { method: "POST", body: { email: "minh.anh@example.test", password: "StrongPass2026" } })).status, 401);
+const loginNew = await req("/api/auth/login", { method: "POST", body: { email: "minh.anh@example.test", password: "NewSecurePass2027" } });
+assert.equal(loginNew.status, 200);
+const cookieNew = cookieFrom(loginNew);
+
+// 6. Forgot Email Anti-Enumeration
+const feKnown = await req("/api/auth/forgot-email", { method: "POST", body: { phone: "0909 888 777" }, ip: "203.0.113.55" });
+const feUnknown = await req("/api/auth/forgot-email", { method: "POST", body: { phone: "0999 000 999" }, ip: "203.0.113.56" });
+assert.equal(feKnown.status, 200);
+assert.equal(feUnknown.status, 200);
+assert.equal((await feKnown.json()).message, (await feUnknown.json()).message, "Forgot-email must never leak account existence");
+
+// 7. MFA Toggle & Audit Logs
+const mfaRes = await req("/api/account/security", { method: "PATCH", cookie: cookieNew, body: { mfaEnabled: true } });
+assert.equal(mfaRes.status, 200);
+assert.equal((await mfaRes.json()).mfaEnabled, true);
+const logs = (await (await req("/api/account/audit-logs", { cookie: cookieNew })).json()).logs;
+const types = new Set(logs.map(l => l.eventType));
+for (const expected of ["REGISTER", "VERIFY_EMAIL", "LOGIN_SUCCESS", "PROFILE_ALIAS_UPDATED", "STORE_SWITCHED", "CROSS_TENANT_SWITCH_DENIED", "UNUSUAL_LOGIN_ALERT", "PASSWORD_RESET_SUCCESS", "MFA_TOGGLED"]) {
+  assert.ok(types.has(expected), `Audit log must record ${expected}`);
+}
+
+// 8. Login Rate Limiting (5 failed attempts -> 6th returns 429 RATE_LIMITED)
+for (let i = 0; i < 5; i++) {
+  const r = await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "minh.anh@example.test", password: "WrongPassword999" },
+    ip: "198.51.100.200",
+  });
+  assert.equal(r.status, 401);
+}
+const r6 = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "WrongPassword999" },
+  ip: "198.51.100.200",
+});
+assert.equal(r6.status, 429, "6th consecutive failed login must return 429 RATE_LIMITED");
+assert.equal((await r6.json()).code, "RATE_LIMITED");
+
+// Verify all 6 required transactional email templates were exercised!
+const allTemplates = new Set(db.prepare("SELECT DISTINCT template_key FROM auth_email_outbox").all().map(r => r.template_key));
+for (const tpl of ["verify_email", "welcome", "password_reset", "security_changed", "staff_invite", "unusual_login"]) {
+  assert.ok(allTemplates.has(tpl), `All 6 transactional email templates must exist in outbox: missing ${tpl}`);
+}
+
+// ============================================================================
+// 9. P0.2: REAL RFC 6238 TOTP MFA (SETUP -> VERIFY -> 2-STEP LOGIN -> RECOVERY -> DISABLE)
+// ============================================================================
+// Reset Section 8 brute-force lockout window so User A can exercise P0.2 flows
+db.prepare("DELETE FROM auth_rate_limits").run();
+
+const mfaSetupRes = await req("/api/account/mfa/setup", { method: "POST", cookie: cookieNew, body: {} });
+assert.equal(mfaSetupRes.status, 200);
+const mfaSetup = await mfaSetupRes.json();
+assert.ok(mfaSetup.secret && mfaSetup.secret.length >= 24, "Base32 TOTP secret must be returned");
+assert.ok(mfaSetup.otpauthUri.startsWith("otpauth://totp/BestSell:"), "otpauth:// URI must be valid");
+assert.equal(mfaSetup.recoveryCodes.length, 6, "6 single-use recovery codes must be generated");
+
+// Invalid 6-digit code MUST be rejected
+const badEnable = await req("/api/account/mfa/verify-enable", { method: "POST", cookie: cookieNew, body: { code: "000000" } });
+assert.equal(badEnable.status, 400);
+
+// Real RFC 6238 TOTP code activates MFA
+const liveTotp1 = await generateTestTotp(mfaSetup.secret);
+const goodEnable = await req("/api/account/mfa/verify-enable", { method: "POST", cookie: cookieNew, body: { code: liveTotp1 } });
+assert.equal(goodEnable.status, 200);
+assert.equal((await goodEnable.json()).mfaEnabled, true);
+
+// Red-Team Bypass Prevention: PATCH /api/account/security cannot silently disable active TOTP MFA,
+// and POST /api/account/mfa/setup cannot overwrite an already-active TOTP secret!
+const bypassDisable = await req("/api/account/security", { method: "PATCH", cookie: cookieNew, body: { mfaEnabled: false } });
+assert.equal(bypassDisable.status, 403, "PATCH /api/account/security MUST NOT bypass TOTP disable verification");
+const overwriteSetup = await req("/api/account/mfa/setup", { method: "POST", cookie: cookieNew, body: {} });
+assert.equal(overwriteSetup.status, 409, "POST /api/account/mfa/setup MUST NOT overwrite active TOTP secret");
+
+// 2-Step Login Challenge: password alone returns mfaRequired=true & NO session cookie
+const step1Login = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.81",
+});
+assert.equal(step1Login.status, 200);
+assert.equal(step1Login.headers.get("set-cookie"), null, "Step 1 MFA login MUST NOT issue session cookie");
+const step1Data = await step1Login.json();
+assert.equal(step1Data.mfaRequired, true);
+assert.match(step1Data.challengeToken, /^[a-f0-9]{64}$/);
+
+// Wrong MFA code rejected (401)
+const mfaBad = await req("/api/auth/mfa-verify", {
+  method: "POST",
+  body: { challengeToken: step1Data.challengeToken, code: "999999" },
+  ip: "203.0.113.81",
+});
+assert.equal(mfaBad.status, 401);
+
+// Valid TOTP code completes login & issues HttpOnly session cookie
+const liveTotp2 = await generateTestTotp(mfaSetup.secret);
+const mfaGood = await req("/api/auth/mfa-verify", {
+  method: "POST",
+  body: { challengeToken: step1Data.challengeToken, code: liveTotp2 },
+  ip: "203.0.113.81",
+});
+assert.equal(mfaGood.status, 200);
+const cookieMfa = cookieFrom(mfaGood);
+assert.ok(cookieMfa.startsWith("bs_staging_sid="));
+
+// Replaying same challenge token MUST fail
+assert.equal(
+  (await req("/api/auth/mfa-verify", { method: "POST", body: { challengeToken: step1Data.challengeToken, code: liveTotp2 }, ip: "203.0.113.81" })).status,
+  400
+);
+
+// 2nd Login using ONE-TIME Recovery Code succeeds, and reusing that same recovery code fails!
+const step1Rec = await (await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.82",
+})).json();
+const recCode0 = mfaSetup.recoveryCodes[0];
+const mfaRecOk = await req("/api/auth/mfa-verify", {
+  method: "POST",
+  body: { challengeToken: step1Rec.challengeToken, code: recCode0 },
+  ip: "203.0.113.82",
+});
+assert.equal(mfaRecOk.status, 200);
+assert.equal((await mfaRecOk.json()).usedRecoveryCode, true);
+
+const step1RecReplay = await (await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.83",
+})).json();
+const mfaRecReplay = await req("/api/auth/mfa-verify", {
+  method: "POST",
+  body: { challengeToken: step1RecReplay.challengeToken, code: recCode0 },
+  ip: "203.0.113.83",
+});
+assert.equal(mfaRecReplay.status, 401, "Used single-use recovery code MUST NOT work twice");
+
+// Disable MFA requires BOTH current password AND valid TOTP / recovery code
+assert.equal(
+  (await req("/api/account/mfa/disable", { method: "POST", cookie: cookieMfa, body: { currentPassword: "WrongPassword", code: liveTotp2 } })).status,
+  401
+);
+assert.equal(
+  (await req("/api/account/mfa/disable", { method: "POST", cookie: cookieMfa, body: { currentPassword: "NewSecurePass2027", code: "000000" } })).status,
+  400
+);
+const mfaDisableOk = await req("/api/account/mfa/disable", {
+  method: "POST",
+  cookie: cookieMfa,
+  body: { currentPassword: "NewSecurePass2027", code: mfaSetup.recoveryCodes[1] },
+});
+assert.equal(mfaDisableOk.status, 200);
+assert.equal((await mfaDisableOk.json()).mfaEnabled, false);
+
+// ============================================================================
+// 10. P0.2: SECURE 2-STEP EMAIL CHANGE + OLD-EMAIL ALERT + FULL SESSION REVOCATION
+// ============================================================================
+// Wrong password rejected (401); duplicate existing email rejected (409)
+assert.equal(
+  (await req("/api/account/request-email-change", { method: "POST", cookie: cookieMfa, body: { newEmail: "minh.anh.new@example.test", currentPassword: "WrongPassword" } })).status,
+  401
+);
+assert.equal(
+  (await req("/api/account/request-email-change", { method: "POST", cookie: cookieMfa, body: { newEmail: "minh.anh.2@example.test", currentPassword: "NewSecurePass2027" } })).status,
+  409
+);
+
+const chgReq = await req("/api/account/request-email-change", {
+  method: "POST",
+  cookie: cookieMfa,
+  body: { newEmail: "minh.anh.new@example.test", currentPassword: "NewSecurePass2027" },
+});
+assert.equal(chgReq.status, 200);
+
+// Verify email queued to NEW email AND security alert queued to OLD email
+const outboxNewEmail = (await (await req("/api/auth/staging-outbox?email=minh.anh.new@example.test")).json()).emails;
+const emailChgLinkMail = outboxNewEmail.find(e => e.templateKey === "verify_email" && e.actionUrl && e.actionUrl.includes("/confirm-email-change"));
+assert.ok(emailChgLinkMail, "Confirmation link must be sent to NEW email");
+const outboxOldAlert = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+assert.ok(outboxOldAlert.some(e => e.templateKey === "security_changed" && e.textBody.includes("minh.anh.new@example.test")), "Security alert must be sent to OLD email");
+
+const chgToken = tokenFromUrl(emailChgLinkMail.actionUrl);
+const chgConfirm = await req("/api/auth/confirm-email-change", { method: "POST", body: { token: chgToken } });
+assert.equal(chgConfirm.status, 200);
+// Replay MUST fail
+assert.equal((await req("/api/auth/confirm-email-change", { method: "POST", body: { token: chgToken } })).status, 400);
+
+// ALL previous sessions MUST be immediately revoked upon Login ID change!
+assert.equal((await req("/api/auth/me", { cookie: cookieMfa })).status, 401, "Existing session MUST be revoked after email change");
+// Old email login fails; New email login succeeds with SAME immutable user_id!
+assert.equal((await req("/api/auth/login", { method: "POST", body: { email: "minh.anh@example.test", password: "NewSecurePass2027" }, ip: "203.0.113.91" })).status, 401);
+const loginRenamed = await req("/api/auth/login", { method: "POST", body: { email: "minh.anh.new@example.test", password: "NewSecurePass2027" }, ip: "203.0.113.92" });
+assert.equal(loginRenamed.status, 200);
+assert.equal((await loginRenamed.json()).user.id, userAId, "Immutable User ID must survive email change");
+
+// ============================================================================
+// 11. INDEPENDENT RED-TEAM SECURITY AUDIT CHECKS
+// ============================================================================
+// 11a. Staging outbox MUST be completely blocked when ALLOW_STAGING_EMAIL_OUTBOX="0" (production mode)
+const outboxBlocked = await req("/api/auth/staging-outbox", { envOverride: { ALLOW_STAGING_EMAIL_OUTBOX: "0" } });
+assert.equal(outboxBlocked.status, 403);
+assert.equal((await outboxBlocked.json()).code, "OUTBOX_DISABLED");
+
+// 11b. Cross-site CSRF protection on /api/auth/logout and /api/account/request-email-change
+const csrfLogout = await req("/api/auth/logout", {
+  method: "POST",
+  cookie: cookieFrom(loginRenamed),
+  extraHeaders: { Origin: "https://evil.attacker.test", "Sec-Fetch-Site": "cross-site" },
+});
+assert.equal(csrfLogout.status, 403, "Cross-site logout CSRF must be rejected");
+
+const csrfEmailChg = await req("/api/account/request-email-change", {
+  method: "POST",
+  cookie: cookieFrom(loginRenamed),
+  body: { newEmail: "hijack@evil.test", currentPassword: "NewSecurePass2027" },
+  extraHeaders: { Origin: "https://evil.attacker.test", "Sec-Fetch-Site": "cross-site" },
+});
+assert.equal(csrfEmailChg.status, 403, "Cross-site email-change CSRF must be rejected");
+
+// 11c. Stolen staff invite token redeemed while logged in as unrelated user NEVER escalates attacker's account
+const invVictimRes = await req("/api/account/invites", {
+  method: "POST",
+  cookie: ownerCookie,
+  body: { email: "victim.staff@example.test", role: "store_manager" },
+});
+assert.equal(invVictimRes.status, 201);
+const victimMail = (await (await req("/api/auth/staging-outbox?email=victim.staff@example.test")).json()).emails.find(e => e.templateKey === "staff_invite");
+const victimTok = tokenFromUrl(victimMail.actionUrl);
+
+// Verify & log in as User B (attacker)
+const outboxB = (await (await req("/api/auth/staging-outbox?email=minh.anh.2@example.test")).json()).emails;
+await req("/api/auth/verify-email", { method: "POST", body: { token: tokenFromUrl(outboxB.find(e => e.templateKey === "verify_email").actionUrl) } });
+const attackerLogin = await req("/api/auth/login", { method: "POST", body: { email: "minh.anh.2@example.test", password: "StrongPass2026" }, ip: "203.0.113.99" });
+const attackerCookie = cookieFrom(attackerLogin);
+
+// Even if attacker posts victim's invite token with attacker's cookie, membership binds ONLY to victim.staff@example.test!
+const hijackAttempt = await req("/api/auth/accept-invite", {
+  method: "POST",
+  cookie: attackerCookie,
+  body: { token: victimTok, password: "VictimNewPass2026", alias: "Victim Staff" },
+});
+assert.equal(hijackAttempt.status, 200);
+assert.equal((await hijackAttempt.json()).email, "victim.staff@example.test");
+const attackerSwitch = await req("/api/auth/switch-store", { method: "POST", cookie: attackerCookie, body: { storeId: "mocvi-farm" } });
+assert.equal(attackerSwitch.status, 403, "Attacker redeeming another email's invite MUST NEVER gain membership to mocvi-farm");
+
+// ============================================================================
+// 12. PLATFORM ADMIN CONSOLE RBAC, LIVE GOVERNANCE & PRODUCTION OUTBOX REDACTION
+// ============================================================================
+// Unauthenticated -> 401; Regular tenant_owner -> 403 FORBIDDEN_PLATFORM_ADMIN
+assert.equal((await req("/api/platform/overview")).status, 401);
+const ownerDenied = await req("/api/platform/overview", { cookie: ownerCookie });
+assert.equal(ownerDenied.status, 403);
+assert.equal((await ownerDenied.json()).code, "FORBIDDEN_PLATFORM_ADMIN");
+
+// Platform Admin login succeeds
+const platLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "admin@bestsell.local", password: env.BESTSELL_PLATFORM_ADMIN_PASSWORD },
+  ip: "203.0.113.250",
+});
+assert.equal(platLogin.status, 200);
+const platCookie = cookieFrom(platLogin);
+assert.equal((await platLogin.json()).user.role, "platform_admin");
+
+// Overview, Users (zero secret leakage), Tenants, Audit Logs
+const platOv = await (await req("/api/platform/overview", { cookie: platCookie })).json();
+assert.ok(platOv.overview.totalUsers >= 4 && platOv.overview.totalStores >= 2);
+
+const platUsers = await (await req("/api/platform/users", { cookie: platCookie })).json();
+assert.ok(platUsers.count >= 4);
+const rawUsersStr = JSON.stringify(platUsers.users);
+assert.ok(!rawUsersStr.includes("pbkdf2_sha256") && !rawUsersStr.includes("mfa_secret"), "Platform users endpoint must NEVER expose password hashes or MFA secrets");
+
+const platTenants = await (await req("/api/platform/tenants", { cookie: platCookie })).json();
+assert.ok(platTenants.tenants.some(t => t.storeId === "mocvi-farm"));
+
+const platAudit = await (await req("/api/platform/audit-logs?event=PLATFORM_ACCESS_DENIED", { cookie: platCookie })).json();
+assert.ok(platAudit.logs.length >= 1, "Unauthorized tenant_owner platform access attempt must be audited");
+
+// Production mode email outbox redaction check
+const prodEmails = await (await req("/api/platform/email-outbox", { cookie: platCookie, envOverride: { ALLOW_STAGING_EMAIL_OUTBOX: "0" } })).json();
+assert.equal(prodEmails.stagingOutboxEnabled, false);
+assert.ok(prodEmails.emails.every(m => m.actionUrl === null), "In production mode, Platform Admin outbox must redact all actionUrl tokens");
+
+// Self-suspend blocked (400)
+const selfSuspend = await req("/api/platform/users/usr-platform-admin/status", {
+  method: "PATCH",
+  cookie: platCookie,
+  body: { status: "suspended" },
+});
+assert.equal(selfSuspend.status, 400);
+
+// Suspend User A -> revokes active session immediately & blocks login -> Reactivate restores login
+const renamedCookie = cookieFrom(loginRenamed);
+const suspRes = await req(`/api/platform/users/${userAId}/status`, {
+  method: "PATCH",
+  cookie: platCookie,
+  body: { status: "suspended" },
+});
+assert.equal(suspRes.status, 200);
+assert.equal((await req("/api/auth/me", { cookie: renamedCookie })).status, 401, "Suspended user session must be revoked immediately");
+const blockedLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh.new@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.251",
+});
+assert.equal(blockedLogin.status, 403);
+assert.equal((await blockedLogin.json()).code, "ACCOUNT_SUSPENDED");
+
+// Reactivate User A -> login succeeds -> force revoke sessions works
+assert.equal((await req(`/api/platform/users/${userAId}/status`, { method: "PATCH", cookie: platCookie, body: { status: "active" } })).status, 200);
+const restoredLogin = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh.new@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.252",
+});
+assert.equal(restoredLogin.status, 200);
+const restoredCookie = cookieFrom(restoredLogin);
+assert.equal((await req(`/api/platform/users/${userAId}/revoke-sessions`, { method: "POST", cookie: platCookie, body: {} })).status, 200);
+assert.equal((await req("/api/auth/me", { cookie: restoredCookie })).status, 401, "Force-revoked session must be immediately invalidated");
+
+// ============================================================================
+// 13. LIVE STORE STAFF MANAGEMENT (/api/account/store-members) & RBAC REVOCATION
+// ============================================================================
+// Re-login User A and switch active store to mocvi-farm
+const loginAStaff = await req("/api/auth/login", {
+  method: "POST",
+  body: { email: "minh.anh.new@example.test", password: "NewSecurePass2027" },
+  ip: "203.0.113.253",
+});
+const cookieAStaff = cookieFrom(loginAStaff);
+assert.equal((await req("/api/auth/switch-store", { method: "POST", cookie: cookieAStaff, body: { storeId: "mocvi-farm" } })).status, 200);
+
+// Sales agent CANNOT edit other store members (403)
+assert.equal(
+  (await req("/api/account/store-members/usr-mocvi-owner", { method: "PATCH", cookie: cookieAStaff, body: { role: "content_editor" } })).status,
+  403
+);
+
+// Owner lists store members of mocvi-farm
+const membersRes = await req("/api/account/store-members", { cookie: ownerCookie });
+assert.equal(membersRes.status, 200);
+const membersData = await membersRes.json();
+assert.equal(membersData.canManage, true);
+assert.ok(membersData.members.some(m => m.userId === userAId), "Owner must see User A in mocvi-farm members");
+
+// Self-modification blocked (400)
+assert.equal(
+  (await req("/api/account/store-members/usr-mocvi-owner", { method: "PATCH", cookie: ownerCookie, body: { role: "sales_agent" } })).status,
+  400
+);
+
+// Owner updates User A role to content_editor -> live session immediately updates
+const patchRole = await req(`/api/account/store-members/${userAId}`, {
+  method: "PATCH",
+  cookie: ownerCookie,
+  body: { role: "content_editor" },
+});
+assert.equal(patchRole.status, 200);
+const meAfterRole = await (await req("/api/auth/me", { cookie: cookieAStaff })).json();
+assert.equal(meAfterRole.user.role, "content_editor", "Active session role must update immediately upon role change");
+
+// Owner removes User A from mocvi-farm -> mocvi-farm session immediately revoked (401)
+const delMember = await req(`/api/account/store-members/${userAId}`, { method: "DELETE", cookie: ownerCookie });
+assert.equal(delMember.status, 200);
+assert.equal((await req("/api/auth/me", { cookie: cookieAStaff })).status, 401, "Removed staff member's store session must be immediately revoked");
+
+// ============================================================================
+// 14. PREMIUM VERTICAL ENTITLEMENTS (1-SITE BASIC RESTRICTED VS PRO/AGENCY UNLOCK)
+// ============================================================================
+// User B (self-registered new tenant) defaults strictly to basic_1site (max 1 project, max 6 pricing rows, advanced features locked)
+const entBRes = await req("/api/account/entitlements", { cookie: attackerCookie });
+assert.equal(entBRes.status, 200);
+const entB = await entBRes.json();
+assert.equal(entB.entitlements.planTier, "basic_1site");
+assert.equal(entB.entitlements.maxPremiumProjects, 1);
+assert.equal(entB.entitlements.features.customDomain, false);
+
+// 1st RE Project succeeds (201)
+const p1Res = await req("/api/re-projects", {
+  method: "POST",
+  cookie: attackerCookie,
+  body: { project: { slug: "du-an-co-ban-1", projectName: "Dự án Cơ bản 1", pricing: [{ id: "u1" }, { id: "u2" }] } },
+});
+assert.equal(p1Res.status, 201);
+const p1 = await p1Res.json();
+
+// 2nd RE Project MUST be blocked (403 PLAN_LIMIT_REACHED)
+const p2Blocked = await req("/api/re-projects", {
+  method: "POST",
+  cookie: attackerCookie,
+  body: { project: { slug: "du-an-co-ban-2", projectName: "Dự án Cơ bản 2" } },
+});
+assert.equal(p2Blocked.status, 403);
+assert.equal((await p2Blocked.json()).code, "PLAN_LIMIT_REACHED");
+
+// > 6 pricing rows blocked (403)
+const tooManyRows = await req(`/api/re-projects/${p1.projectId}/draft`, {
+  method: "PUT",
+  cookie: attackerCookie,
+  body: { project: { slug: "du-an-co-ban-1", projectName: "Dự án Cơ bản 1", pricing: [1, 2, 3, 4, 5, 6, 7].map(i => ({ id: "u" + i })) } },
+});
+assert.equal(tooManyRows.status, 403);
+assert.equal((await tooManyRows.json()).feature, "max_pricing_rows");
+
+// EN locale blocked (403), Ads Pixel blocked (403), Custom Domain blocked (403), Round-Robin blocked (403)
+assert.equal((await req(`/api/re-projects/${p1.projectId}/draft`, { method: "PUT", cookie: attackerCookie, body: { project: { slug: "du-an-co-ban-1", projectName: "P1", locale: "en" } } })).status, 403);
+assert.equal((await req(`/api/re-projects/${p1.projectId}/draft`, { method: "PUT", cookie: attackerCookie, body: { project: { slug: "du-an-co-ban-1", projectName: "P1", tracking: { fbPixelId: "123456789012" } } } })).status, 403);
+assert.equal((await req(`/api/re-projects/${p1.projectId}/domains`, { method: "POST", cookie: attackerCookie, body: { domain: "my-basic-project.vn" } })).status, 403);
+assert.equal((await req("/api/deals/routing", { method: "PATCH", cookie: attackerCookie, body: { mode: "round_robin", slaMinutes: 15 } })).status, 403);
+
+// Tenant Owner CANNOT self-upgrade via Platform Admin API (403)
+assert.equal(
+  (await req(`/api/platform/tenants/${entB.storeId}/entitlements`, { method: "PATCH", cookie: attackerCookie, body: { planTier: "pro_agency", applyPreset: true } })).status,
+  403
+);
+
+// Platform Admin upgrades tenant to pro_agency -> 2nd project, Custom Domain, EN locale, and Round-Robin ALL unlock!
+const upgradeRes = await req(`/api/platform/tenants/${entB.storeId}/entitlements`, {
+  method: "PATCH",
+  cookie: platCookie,
+  body: { planTier: "pro_agency", applyPreset: true },
+});
+assert.equal(upgradeRes.status, 200);
+assert.equal((await upgradeRes.json()).entitlements.maxPremiumProjects, 25);
+
+assert.equal((await req("/api/re-projects", { method: "POST", cookie: attackerCookie, body: { project: { slug: "du-an-co-ban-2", projectName: "Dự án Pro 2" } } })).status, 201);
+assert.equal((await req(`/api/re-projects/${p1.projectId}/domains`, { method: "POST", cookie: attackerCookie, body: { domain: "my-pro-project.vn" } })).status, 201);
+assert.equal((await req(`/api/re-projects/${p1.projectId}/draft`, { method: "PUT", cookie: attackerCookie, body: { project: { slug: "du-an-co-ban-1", projectName: "P1 EN", locale: "en" } } })).status, 200);
+assert.equal((await req("/api/deals/routing", { method: "PATCH", cookie: attackerCookie, body: { mode: "round_robin", slaMinutes: 15 } })).status, 200);
+
+// =========================================================================
+// 16. GROWTH PACK: 6 PHOTO PACKS + PURE-JS QR ENCODER + ?ref= SALE ATTRIBUTION + PREFLIGHT & SEO SPLIT
+// =========================================================================
+
+// 16A. Verify all 6 Photo Packs & every image asset path exists on disk
+{
+  const storeSandbox = { window: {}, localStorage: { getItem: () => null, setItem: () => {} } };
+  vm.runInNewContext(readFileSync(join(ROOT, "saas-ui/js/re-master-store.js"), "utf8"), storeSandbox);
+  const RMS = storeSandbox.window.ReMasterStore;
+  assert.ok(Array.isArray(RMS.PHOTO_PACKS) && RMS.PHOTO_PACKS.length === 6, "Must have 6 curated Photo Packs");
+  for (const pack of RMS.PHOTO_PACKS) {
+    const allUrls = [
+      pack.hero,
+      pack.location,
+      pack.ogImage,
+      ...(pack.layouts || []),
+      ...(pack.gallery || []).map(g => g.url),
+      ...(pack.news || []),
+      ...(pack.legal || []),
+    ].filter(Boolean);
+    assert.ok(allUrls.length >= 10, `Pack ${pack.key} should contain >=10 cohesive slot assets`);
+    for (const rel of allUrls) {
+      assert.ok(existsSync(join(ROOT, "saas-ui", rel)), `Missing pack image asset on disk: saas-ui/${rel}`);
+    }
+  }
+  const sampleProj = RMS.buildDraftPreset({ presetKey: "condo", projectName: "Test Pack Proj" });
+  const applied = RMS.applyPhotoPack(sampleProj, "resort-ocean", { applyTheme: true });
+  assert.equal(applied.key, "resort-ocean");
+  assert.equal(sampleProj.hero.coverImage, applied.hero);
+  assert.equal(sampleProj.themeKey, "ocean-teal");
+}
+
+// 16B. Verify Pure-JS ISO/IEC 18004 QR Code Generator (short & long ?ref= URLs)
+{
+  const qrSandbox = { globalThis: {}, TextEncoder };
+  qrSandbox.globalThis = qrSandbox;
+  vm.runInNewContext(readFileSync(join(ROOT, "saas-ui/js/poster-qr-kit.js"), "utf8"), qrSandbox);
+  const { generateQrMatrix } = qrSandbox.BestSellQrEncoder;
+  for (const sampleUrl of [
+    "https://bestsell.vn",
+    "http://127.0.0.1:8103/the-solaris-tower?ref=sale.realty",
+    "https://solaris.bestsell.vn/the-solaris-tower?ref=tran-gia-bao&utm_source=zalo&utm_campaign=mo-ban-dot-1",
+  ]) {
+    const qr = generateQrMatrix(sampleUrl);
+    assert.ok(qr.version >= 1 && qr.version <= 10, `Valid QR version for ${sampleUrl}`);
+    assert.equal(qr.size, qr.version * 4 + 17);
+    assert.equal(qr.matrix.length, qr.size);
+    // Verify all 3 finder pattern centers (3,3), (3, size-4), (size-4, 3) are dark
+    assert.equal(qr.matrix[3][3], 1);
+    assert.equal(qr.matrix[3][qr.size - 4], 1);
+    assert.equal(qr.matrix[qr.size - 4][3], 1);
+    // Verify timing line alternates at row 6
+    assert.equal(qr.matrix[6][8], 1);
+    assert.equal(qr.matrix[6][9], 0);
+  }
+}
+
+// 16C. Per-Sale Referral Links (?ref=) lookup + direct CRM Deal assignment
+// Publish p1 first on upgraded pro_agency tenant entB.storeId
+const pubP1Res = await req(`/api/re-projects/${p1.projectId}/publish`, { method: "POST", cookie: attackerCookie });
+assert.equal(pubP1Res.status, 200);
+const teamForEntB = await (await req("/api/re-team", { cookie: attackerCookie })).json();
+assert.ok(teamForEntB.members.length >= 1 && teamForEntB.members[0].refCode, "Team members expose canonical refCode");
+const refOwner = teamForEntB.members[0];
+
+const publicRefRes = await req(`/api/public/re-projects/${entB.storeId}/${p1.projectId}?ref=${encodeURIComponent(refOwner.refCode)}`);
+assert.equal(publicRefRes.status, 200);
+const publicRefData = await publicRefRes.json();
+assert.equal(publicRefData.referralAgent?.id, refOwner.id);
+assert.equal(publicRefData.referralAgent?.refCode, refOwner.refCode);
+assert.equal(publicRefData.referralAgent?.email, undefined, "Public referral response must NEVER leak private email");
+
+const refLeadRes = await req(`/api/public/re-projects/${entB.storeId}/${p1.projectId}/leads`, {
+  method: "POST",
+  body: {
+    name: "Khách từ QR Sale",
+    phone: "0909888777",
+    interest: "Căn hộ 2PN",
+    source: "Poster QR",
+    ref: refOwner.refCode,
+  },
+});
+assert.equal(refLeadRes.status, 201);
+const refLeadData = await refLeadRes.json();
+assert.equal(refLeadData.assignedUserId, refOwner.id, "Lead with ?ref= must be assigned directly to that exact Sale");
+const assignedDealRow = db.prepare("SELECT assigned_user_id FROM deals WHERE id = ?").get(refLeadData.id);
+assert.equal(assignedDealRow?.assigned_user_id, refOwner.id);
+const leadSourceRow = db.prepare("SELECT source FROM re_leads WHERE id = ?").get(refLeadData.id);
+assert.ok(String(leadSourceRow?.source || "").includes(`ref=${refOwner.refCode}`));
+
+// 16D. Pre-Flight Go-Live Security & SEO Check + ALLOW_PUBLIC_SEO_INDEX header split
+assert.equal((await req("/api/platform/preflight", { cookie: attackerCookie })).status, 403);
+const preflightRes = await req("/api/platform/preflight", { cookie: platCookie });
+assert.equal(preflightRes.status, 200);
+const preflightData = await preflightRes.json();
+assert.equal(preflightData.ok, true);
+assert.equal(preflightData.checks.length, 6);
+assert.equal(preflightData.checks.find(c => c.id === "db_migrations")?.status, "pass");
+
+// Verify ALLOW_PUBLIC_SEO_INDEX="1" strips X-Robots-Tag ONLY on public pages, NOT on /api/*
+const seoEnv = {
+  ...env,
+  ALLOW_PUBLIC_SEO_INDEX: "1",
+  ASSETS: {
+    async fetch() {
+      return new Response("<!doctype html><html><head></head><body><h1>Project</h1></body></html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    },
+  },
+};
+const pubHtmlStaging = await worker.fetch(new Request("https://staging.bestsell.local/du-an-co-ban-1"), { ...seoEnv, ALLOW_PUBLIC_SEO_INDEX: "0" });
+assert.equal(pubHtmlStaging.headers.get("X-Robots-Tag"), "noindex, nofollow");
+const pubHtmlProd = await worker.fetch(new Request("https://bestsell.vn/du-an-co-ban-1"), seoEnv);
+assert.equal(pubHtmlProd.status, 200);
+assert.equal(pubHtmlProd.headers.get("X-Robots-Tag"), null, "Public page must allow Google indexing when ALLOW_PUBLIC_SEO_INDEX=1");
+const apiRespProd = await worker.fetch(new Request("https://bestsell.vn/api/auth/me"), seoEnv);
+assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API endpoints must ALWAYS keep noindex, nofollow");
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK (PHOTO PACKS, POSTER QR, ?ref= ATTRIBUTION, PREFLIGHT & SEO) TESTS PASSED");

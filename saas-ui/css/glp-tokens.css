@@ -1,0 +1,178 @@
+/* ==========================================================================
+   BESTSELL GLOBAL LANDING PAGE & MULTILINGUAL V1.1 (SPEC-GLP-ML-V1.1)
+   3-Tier Design Token System:
+     Tier 1: :root system defaults
+     Tier 2: [data-glp-theme="..."] Theme Inheritance Presets (LP01 / LP03 / LP08)
+     Tier 3: Inline --glp-sec-* Section Overrides (never clobbered by theme change)
+   ========================================================================== */
+
+:root {
+    /* Tier 1: System Base Tokens */
+    --glp-bg: #ffffff;
+    --glp-bg-alt: #f8fafc;
+    --glp-surface: #ffffff;
+    --glp-surface-tint: #f1f5f9;
+    --glp-ink: #0f172a;
+    --glp-ink-soft: #334155;
+    --glp-muted: #64748b;
+    --glp-border: #e2e8f0;
+    --glp-border-strong: #cbd5e1;
+
+    --glp-primary: #0f172a;
+    --glp-primary-ink: #ffffff;
+    --glp-accent: #2563eb;
+    --glp-accent-ink: #ffffff;
+    --glp-accent-soft: #eff6ff;
+    --glp-badge-bg: #eef2ff;
+    --glp-badge-ink: #1e40af;
+
+    --glp-font-display: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --glp-font-body: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --glp-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --glp-heading-weight: 800;
+    --glp-heading-tracking: -0.02em;
+    --glp-eyebrow-tracking: 0.08em;
+
+    --glp-container: 1180px;
+    --glp-section-py: 68px;
+    --glp-gap: 24px;
+    --glp-radius-card: 14px;
+    --glp-radius-btn: 10px;
+    --glp-radius-pill: 999px;
+    --glp-shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --glp-btn-transform: none;
+    --glp-btn-letter: 0em;
+    --glp-footer-bg: #0f172a;
+    --glp-footer-ink: #f8fafc;
+    --glp-footer-muted: #cbd5e1;
+}
+
+/* ==========================================================================
+   THEME 1 — LP01: VIETNAM COMMERCE (Warm High-Conversion Artisanal E-Commerce)
+   ========================================================================== */
+[data-glp-theme="lp01-vn-commerce"] {
+    --glp-bg: #fffcf7;
+    --glp-bg-alt: #f5f0e6;
+    --glp-surface: #ffffff;
+    --glp-surface-tint: #eef5f0;
+    --glp-ink: #17261f;
+    --glp-ink-soft: #31473d;
+    --glp-muted: #5b6e64;
+    --glp-border: #e5dccd;
+    --glp-border-strong: #cfc1ab;
+
+    --glp-primary: #144535;
+    --glp-primary-ink: #ffffff;
+    --glp-accent: #c95f24;
+    --glp-accent-ink: #ffffff;
+    --glp-accent-soft: #fdf1e9;
+    --glp-badge-bg: #e7f3ec;
+    --glp-badge-ink: #144535;
+
+    --glp-font-display: "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    --glp-font-body: "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+
+    --glp-heading-weight: 800;
+    --glp-heading-tracking: -0.02em;
+    --glp-eyebrow-tracking: 0.06em;
+
+    --glp-container: 1200px;
+    --glp-section-py: 58px;
+    --glp-gap: 20px;
+    --glp-radius-card: 18px;
+    --glp-radius-btn: 999px;
+    --glp-radius-pill: 999px;
+    --glp-shadow-card: 0 10px 28px rgba(20, 69, 53, 0.08);
+    --glp-btn-transform: none;
+    --glp-btn-letter: 0.01em;
+    --glp-footer-bg: #103227;
+    --glp-footer-ink: #f9f6f0;
+    --glp-footer-muted: #b9d2c7;
+}
+
+/* ==========================================================================
+   THEME 2 — LP03: SEOUL MINIMAL (Editorial Korean Luxury Cosmetics & Lifestyle)
+   ========================================================================== */
+[data-glp-theme="lp03-seoul-minimal"] {
+    --glp-bg: #faf8f5;
+    --glp-bg-alt: #f2ece3;
+    --glp-surface: #ffffff;
+    --glp-surface-tint: #f5f0e8;
+    --glp-ink: #1f1d1a;
+    --glp-ink-soft: #433e38;
+    --glp-muted: #766e64;
+    --glp-border: #e5ddd1;
+    --glp-border-strong: #cfc4b5;
+
+    --glp-primary: #1f1d1a;
+    --glp-primary-ink: #faf8f5;
+    --glp-accent: #8e6d4f;
+    --glp-accent-ink: #ffffff;
+    --glp-accent-soft: #f4ece3;
+    --glp-badge-bg: #f1ebe2;
+    --glp-badge-ink: #5a4634;
+
+    --glp-font-display: Georgia, "Times New Roman", "AppleMyungjo", "Batang", serif;
+    --glp-font-body: "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", -apple-system, sans-serif;
+
+    --glp-heading-weight: 500;
+    --glp-heading-tracking: 0.01em;
+    --glp-eyebrow-tracking: 0.18em;
+
+    --glp-container: 1140px;
+    --glp-section-py: 86px;
+    --glp-gap: 32px;
+    --glp-radius-card: 2px;
+    --glp-radius-btn: 0px;
+    --glp-radius-pill: 2px;
+    --glp-shadow-card: none;
+    --glp-btn-transform: uppercase;
+    --glp-btn-letter: 0.12em;
+    --glp-footer-bg: #1c1a17;
+    --glp-footer-ink: #f6f2eb;
+    --glp-footer-muted: #afa598;
+}
+
+/* ==========================================================================
+   THEME 3 — LP08: LONDON PROFESSIONAL (Executive British B2B SaaS)
+   ========================================================================== */
+[data-glp-theme="lp08-london-pro"] {
+    --glp-bg: #ffffff;
+    --glp-bg-alt: #f3f6fb;
+    --glp-surface: #ffffff;
+    --glp-surface-tint: #eaf0fa;
+    --glp-ink: #0b172a;
+    --glp-ink-soft: #29384e;
+    --glp-muted: #53647c;
+    --glp-border: #dbe3ef;
+    --glp-border-strong: #b8c6db;
+
+    --glp-primary: #0b172a;
+    --glp-primary-ink: #ffffff;
+    --glp-accent: #1d4ed8;
+    --glp-accent-ink: #ffffff;
+    --glp-accent-soft: #e8f0fe;
+    --glp-badge-bg: #e8f0fe;
+    --glp-badge-ink: #1e40af;
+
+    --glp-font-display: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --glp-font-body: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+
+    --glp-heading-weight: 800;
+    --glp-heading-tracking: -0.03em;
+    --glp-eyebrow-tracking: 0.10em;
+
+    --glp-container: 1220px;
+    --glp-section-py: 72px;
+    --glp-gap: 24px;
+    --glp-radius-card: 10px;
+    --glp-radius-btn: 8px;
+    --glp-radius-pill: 6px;
+    --glp-shadow-card: 0 4px 16px rgba(11, 23, 42, 0.05);
+    --glp-btn-transform: none;
+    --glp-btn-letter: 0em;
+    --glp-footer-bg: #081222;
+    --glp-footer-ink: #f1f5f9;
+    --glp-footer-muted: #94a3b8;
+}

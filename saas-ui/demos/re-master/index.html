@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dự án Bất Động Sản – BestSell Real Estate</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --re-primary: #0f2440;
+            --re-mid: #1a3a63;
+            --re-soft: #eef3f9;
+            --re-accent: #c5963e;
+            --re-accent-light: #f6ecd7;
+            --re-cream: #f8f9fb;
+            --re-footer: #091628;
+            --surface: #ffffff;
+            --ink: #182026;
+            --muted: #566370;
+            --border: #e2e6ec;
+            --shadow-sm: 0 6px 20px rgba(15, 36, 64, 0.07);
+            --shadow-md: 0 18px 42px rgba(15, 36, 64, 0.14);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--re-cream);
+            color: var(--ink);
+            line-height: 1.6;
+        }
+        a { text-decoration: none; color: inherit; }
+        button, input, select, textarea { font-family: inherit; }
+        img { display: block; max-width: 100%; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; width: 100%; }
+
+        /* Preview-only bar (hidden on real public visits without ?preview=1) */
+        .preview-bar {
+            display: none;
+            background: #111827;
+            color: #e5e7eb;
+            padding: 7px 20px;
+            font-size: 0.78rem;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .preview-bar.visible { display: flex; }
+        .preview-bar a { color: #fbbf24; font-weight: 700; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: var(--re-primary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .header-inner {
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: #fff;
+            min-width: 0;
+        }
+        .brand-monogram {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--re-accent);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            letter-spacing: 0.04em;
+        }
+        .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+        .brand-text strong { font-size: 0.98rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .brand-text span { font-size: 0.7rem; color: rgba(255, 255, 255, 0.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .nav-links { display: flex; gap: 4px; align-items: center; }
+        .nav-links a {
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            white-space: nowrap;
+        }
+        .nav-links a:hover { background: rgba(255, 255, 255, 0.14); color: var(--re-accent-light); }
+        .header-cta { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.15s, background-color 0.15s, transform 0.1s;
+        }
+        .btn:hover { opacity: 0.93; }
+        .btn-accent { background: var(--re-accent); color: #fff; }
+        .btn-primary { background: var(--re-primary); color: #fff; }
+        .btn-outline-light { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+        .btn-outline { background: #fff; color: var(--re-primary); border-color: var(--border); }
+        .btn-outline:hover { background: var(--re-soft); }
+        .btn-zalo { background: #0068ff; color: #fff; }
+        .btn-sm { padding: 7px 12px; font-size: 0.79rem; border-radius: 8px; }
+
+        /* 1. HERO + QUICK LEAD FORM */
+        .hero {
+            position: relative;
+            min-height: 560px;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+            background: var(--re-primary);
+            padding: 54px 0;
+        }
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(100deg, rgba(8, 18, 34, 0.9) 0%, rgba(8, 18, 34, 0.68) 55%, rgba(8, 18, 34, 0.42) 100%);
+        }
+        .hero-grid {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 32px;
+            align-items: center;
+        }
+        .hero-grid.single-col { grid-template-columns: 1fr; max-width: 720px; }
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: var(--re-accent-light);
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+            font-weight: 800;
+            line-height: 1.16;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+        .hero-sub { font-size: 0.98rem; color: rgba(255, 255, 255, 0.9); margin-bottom: 22px; }
+        .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .hero-quick-card {
+            background: rgba(255, 255, 255, 0.97);
+            color: var(--ink);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-md);
+            border-top: 4px solid var(--re-accent);
+        }
+        .card-upper-title {
+            font-size: 0.88rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--re-primary);
+            line-height: 1.35;
+            margin-bottom: 6px;
+        }
+        .hero-quick-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+
+        /* Sections */
+        .section { padding: 62px 0; }
+        .section-white { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .section-dark { background: var(--re-primary); color: #fff; }
+        .eyebrow-tag {
+            display: inline-block;
+            font-size: 0.73rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--re-accent);
+            margin-bottom: 6px;
+        }
+        .section-title {
+            font-size: clamp(1.48rem, 2.6vw, 2.15rem);
+            font-weight: 800;
+            line-height: 1.22;
+            letter-spacing: -0.02em;
+            color: var(--re-primary);
+            margin-bottom: 10px;
+        }
+        .section-dark .section-title { color: #fff; }
+
+        /* 2. Quick Facts */
+        .facts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-top: 22px;
+        }
+        .fact-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--re-accent);
+            border-radius: 12px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .fact-lbl { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+        .fact-val { font-size: 0.98rem; font-weight: 800; color: var(--re-primary); }
+
+        /* 3. Location */
+        .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; }
+        .conn-list { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .conn-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 11px 14px;
+        }
+        .conn-badge {
+            min-width: 78px;
+            text-align: center;
+            padding: 5px 8px;
+            border-radius: 8px;
+            background: var(--re-accent);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* 4. Interactive Layouts */
+        .pill-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .pill-tab {
+            padding: 9px 15px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pill-tab.active { background: var(--re-primary); color: #fff; border-color: var(--re-primary); }
+        .layout-stage {
+            background: var(--re-cream);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+            align-items: center;
+        }
+        .layout-stage img { width: 100%; height: 340px; object-fit: cover; border-radius: 12px; }
+
+        /* 5. Utilities */
+        .util-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .util-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 15px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .util-item i { color: var(--re-accent); margin-top: 3px; }
+
+        /* 6. Pricing Table & Mobile Cards (Harmonious 5-Column Tone-on-Tone) */
+        .pricing-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .pricing-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0; }
+        .pricing-notice-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            font-size: 0.89rem;
+            max-width: 780px;
+        }
+        .pricing-gold-bar {
+            width: 34px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--re-accent);
+            flex-shrink: 0;
+        }
+        .pricing-table-wrap {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(11, 30, 70, 0.06);
+        }
+        .pricing-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            font-size: 0.86rem;
+        }
+        .pricing-table col.col-tower  { width: 25%; }
+        .pricing-table col.col-area   { width: 20%; }
+        .pricing-table col.col-price  { width: 19%; }
+        .pricing-table col.col-policy { width: 23%; }
+        .pricing-table col.col-action { width: 13%; }
+        .pricing-table thead {
+            background: linear-gradient(90deg, var(--re-primary) 0%, #102a5c 55%, var(--re-primary) 100%);
+            color: #fff;
+        }
+        .pricing-table thead th {
+            text-align: left;
+            padding: 14px 15px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+        }
+        .pricing-table thead th:last-child { text-align: center; }
+        .pr-th-inner { display: inline-flex; align-items: center; gap: 7px; }
+        .pr-th-inner svg { width: 15px; height: 15px; opacity: 0.92; flex-shrink: 0; }
+
+        /* Harmonious 4-Theme Tone-on-Tone Unit Palettes */
+        .pr-unit-group, .pricing-mobile-card {
+            --bar-bg: #e7f0ff; --bar-border: #cde0fc; --bar-text: #143d82; --bar-icon: #1d55b5;
+            --row-bg: #f8fbff; --row-divider: #dde8fa; --box-bg: #edf4ff; --box-border: #d2e3fc;
+            --accent-icon: #24539e; --price-text: #0f2d63; --compare-border: #bfd4f5; --compare-text: #18448c;
+            --st-bg: #dceeff; --st-border: #c3e0fb; --st-text: #0f4c81; --st-dot: #10b981;
+        }
+        .pr-unit-group.tone-emerald, .pricing-mobile-card.tone-emerald {
+            --bar-bg: #e4f6f0; --bar-border: #c0eadc; --bar-text: #0f5244; --bar-icon: #137460;
+            --row-bg: #f6fcfa; --row-divider: #d4efe6; --box-bg: #eaf8f3; --box-border: #c8ece0;
+            --accent-icon: #156e5c; --price-text: #0d4439; --compare-border: #b6e3d4; --compare-text: #0f594a;
+            --st-bg: #d7f3e9; --st-border: #b3e6d4; --st-text: #0f5b4a; --st-dot: #059669;
+        }
+        .pr-unit-group.tone-champagne, .pricing-mobile-card.tone-champagne {
+            --bar-bg: #fdf2d9; --bar-border: #f4dca6; --bar-text: #7c490c; --bar-icon: #b46b10;
+            --row-bg: #fffcf5; --row-divider: #f3e5c6; --box-bg: #fbf1da; --box-border: #f0d9a8;
+            --accent-icon: #9c5d11; --price-text: #5f3708; --compare-border: #ead29c; --compare-text: #824d0e;
+            --st-bg: #fdecc8; --st-border: #f4d596; --st-text: #8c4f0d; --st-dot: #d97706;
+        }
+        .pr-unit-group.tone-lavender, .pricing-mobile-card.tone-lavender {
+            --bar-bg: #efe9fe; --bar-border: #dacdfb; --bar-text: #4c238c; --bar-icon: #6d3cc2;
+            --row-bg: #faf8ff; --row-divider: #e6dcfb; --box-bg: #f2edfe; --box-border: #ddd1fa;
+            --accent-icon: #5d32a8; --price-text: #3a1a6e; --compare-border: #d2c1f7; --compare-text: #522896;
+            --st-bg: #e9e0fe; --st-border: #d4c2fa; --st-text: #54239c; --st-dot: #7c3aed;
+        }
+        .pr-unit-group.tone-sold, .pricing-mobile-card.tone-sold {
+            --bar-bg: #fee2e2; --bar-border: #fecaca; --bar-text: #991b1b; --bar-icon: #dc2626;
+            --row-bg: #fffafa; --row-divider: #fde2e2; --box-bg: #fef2f2; --box-border: #fecaca;
+            --accent-icon: #b91c1c; --price-text: #7f1d1d; --compare-border: #fca5a5; --compare-text: #991b1b;
+            --st-bg: #fee2e2; --st-border: #fca5a5; --st-text: #991b1b; --st-dot: #dc2626;
+        }
+
+        .pr-title-row td { padding: 12px 14px 0; background: #fff; border: none; }
+        .pr-unit-group:first-of-type .pr-title-row td { padding-top: 14px; }
+        .pr-title-bar {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 15px;
+            border-radius: 11px 11px 0 0;
+            background: var(--bar-bg);
+            border: 1px solid var(--bar-border);
+            border-bottom: none;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--bar-text);
+            letter-spacing: -0.01em;
+        }
+        .pr-title-bar strong { font-weight: 700; }
+        .pr-title-bar svg { width: 17px; height: 17px; color: var(--bar-icon); flex-shrink: 0; }
+        .pr-detail-row td {
+            padding: 13px 14px;
+            vertical-align: middle;
+            background: var(--row-bg);
+            border-top: 1px solid var(--row-divider);
+            border-bottom: 1px solid var(--bar-border);
+        }
+        .pr-detail-row td:first-child {
+            padding-left: 28px;
+            box-shadow: inset 14px 0 0 #fff, inset 15px 0 0 var(--bar-border);
+        }
+        .pr-detail-row td:last-child {
+            padding-right: 28px;
+            box-shadow: inset -14px 0 0 #fff, inset -15px 0 0 var(--bar-border);
+        }
+        .pr-spacer-row td { height: 4px; background: #fff; padding: 0; border: none; }
+        .pr-unit-group:last-of-type .pr-spacer-row td { height: 14px; }
+
+        .pr-tower-cell { display: flex; align-items: flex-start; gap: 9px; }
+        .pr-tower-icon { width: 21px; height: 21px; color: var(--accent-icon); margin-top: 2px; flex-shrink: 0; }
+        .pr-tower-name { font-size: 0.9rem; font-weight: 700; color: var(--re-primary); margin-bottom: 7px; }
+        .pr-meta-inline { display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; }
+        .pr-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0 10px;
+            height: 27px;
+            border-radius: 999px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            white-space: nowrap;
+            background: var(--st-bg);
+            color: var(--st-text);
+            border: 1px solid var(--st-border);
+        }
+        .pr-status-dot { width: 6.5px; height: 6.5px; border-radius: 50%; background: var(--st-dot); flex-shrink: 0; }
+        .pr-btn-compare {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0 10px;
+            height: 27px;
+            border-radius: 999px;
+            border: 1px solid var(--compare-border);
+            background: #fff;
+            color: var(--compare-text);
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+        .pr-btn-compare:hover { border-color: var(--bar-icon); background: var(--box-bg); }
+        .pr-btn-compare.selected { background: var(--bar-text); border-color: var(--bar-text); color: #fff; }
+        .pr-btn-compare svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+        .pr-area-cell {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding-left: 12px;
+            border-left: 1px solid var(--row-divider);
+        }
+        .pr-area-icon { width: 19px; height: 19px; color: var(--accent-icon); margin-top: 2px; flex-shrink: 0; }
+        .pr-area-val { font-size: 0.93rem; font-weight: 800; color: var(--re-primary); margin-bottom: 2px; }
+        .pr-area-sub { font-size: 0.78rem; color: var(--muted); }
+
+        .pr-price-box {
+            background: var(--box-bg);
+            border: 1px solid var(--box-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .pr-price-icon { width: 18px; height: 18px; color: var(--accent-icon); margin-top: 2px; flex-shrink: 0; }
+        .price-val { font-size: 0.99rem; font-weight: 800; color: var(--price-text); line-height: 1.25; }
+        .pr-price-sub { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+        .pr-policy-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding-left: 8px;
+            font-size: 0.81rem;
+            color: var(--ink);
+            line-height: 1.45;
+        }
+        .pr-gift-icon { width: 17px; height: 17px; color: #eab308; margin-top: 2px; flex-shrink: 0; }
+
+        .pr-action-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding-left: 10px;
+            border-left: 1px solid var(--row-divider);
+        }
+        .pr-btn-loan, .pr-btn-quote {
+            width: 100%;
+            max-width: 118px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-height: 31px;
+            white-space: nowrap;
+        }
+        .pr-btn-loan { background: #fff; border: 1px solid #cbd5e1; color: var(--re-primary); }
+        .pr-btn-loan:hover { background: var(--box-bg); border-color: var(--accent-icon); }
+        .pr-btn-loan svg { width: 13px; height: 13px; color: var(--accent-icon); }
+        .pr-btn-quote {
+            background: linear-gradient(180deg, #caa353 0%, #ba8f3d 100%);
+            border: 1px solid #b08434;
+            color: #fff;
+            box-shadow: 0 3px 8px rgba(186, 143, 61, 0.24);
+        }
+        .pr-btn-quote:hover { background: linear-gradient(180deg, #bc9443 0%, #a57b2d 100%); transform: translateY(-1px); }
+
+        .status-chip {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--re-soft);
+            color: var(--re-primary);
+        }
+        .status-chip.vip { background: var(--re-accent-light); color: #8c621d; }
+        .status-chip.sold { background: #fee2e2; color: #991b1b; }
+
+        .pricing-mobile-list { display: none; flex-direction: column; gap: 12px; }
+        .pricing-mobile-card {
+            background: var(--row-bg);
+            border: 1px solid var(--bar-border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+        .pr-mob-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: var(--bar-bg);
+            border-bottom: 1px solid var(--row-divider);
+            color: var(--bar-text);
+            font-weight: 700;
+            font-size: 0.96rem;
+        }
+        .pr-mob-head strong { font-weight: 700; }
+        .pr-mob-head svg { width: 17px; height: 17px; color: var(--bar-icon); flex-shrink: 0; }
+        .pr-mob-body {
+            padding: 12px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .pr-mob-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .pr-mob-actions .pr-btn-loan,
+        .pr-mob-actions .pr-btn-quote {
+            max-width: none;
+            min-height: 40px;
+            font-size: 0.82rem;
+        }
+
+        /* 7. Loan Calculator */
+        .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+        .calc-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+        }
+        .calc-result-card {
+            background: var(--re-primary);
+            color: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .calc-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .calc-kpi {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 13px;
+        }
+        .calc-kpi-lbl { font-size: 0.74rem; color: rgba(255, 255, 255, 0.78); }
+        .calc-kpi-val { font-size: 1.15rem; font-weight: 800; color: var(--re-accent-light); margin-top: 2px; }
+        .policy-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .policy-list li { display: flex; gap: 9px; font-size: 0.87rem; color: var(--ink); }
+        .policy-list li i { color: var(--re-accent); margin-top: 4px; flex-shrink: 0; }
+
+        /* 8. Legal & Progress Timeline */
+        .timeline-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+        .timeline-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .timeline-time {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--re-accent-light);
+            color: #7c5617;
+            font-size: 0.74rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        /* 9. News */
+        .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+        .news-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .news-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .news-card img { width: 100%; height: 180px; object-fit: cover; }
+        .news-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .news-body h3 { font-size: 0.96rem; font-weight: 800; color: var(--re-primary); line-height: 1.38; }
+
+        /* 10. Lead Form & Inputs */
+        .lead-grid { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 32px; align-items: start; }
+        .lead-card {
+            background: var(--surface);
+            color: var(--ink);
+            border-radius: 18px;
+            padding: 26px;
+            box-shadow: var(--shadow-md);
+        }
+        .field-group { margin-bottom: 12px; }
+        .field-label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; color: var(--ink); }
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.9rem;
+            background: #fff;
+            color: var(--ink);
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus { outline: 2px solid var(--re-accent); border-color: var(--re-accent); }
+        .form-alert {
+            display: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            margin-bottom: 12px;
+        }
+        .form-alert.ok { background: #ecfdf5; border: 1px solid #86efac; color: #065f46; }
+        .form-alert.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+
+        /* Footer */
+        .footer { background: var(--re-footer); color: #cbd5e1; padding: 34px 0; font-size: 0.84rem; }
+        .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .footer-right { text-align: right; }
+
+        /* Floating & Mobile Bar */
+        .float-rail {
+            position: fixed;
+            right: 18px;
+            bottom: 24px;
+            z-index: 70;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .float-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 1.1rem;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+        }
+        .mobile-sticky-bar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 80;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            padding: 8px 10px;
+            gap: 8px;
+            box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+        }
+        .mobile-sticky-bar a { flex: 1; min-height: 44px; font-size: 0.8rem; padding: 8px 6px; }
+
+        /* News Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.68);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #fff;
+            border-radius: 18px;
+            max-width: 680px;
+            width: 100%;
+            max-height: 88vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+        }
+        .modal-card img { width: 100%; height: 240px; object-fit: cover; }
+        .modal-body { padding: 22px; }
+        .lang-pill-group { display: inline-flex; border: 1px solid rgba(255,255,255,0.28); border-radius: 9px; overflow: hidden; flex-shrink: 0; }
+        .lang-pill-group button { background: transparent; color: #cbd5e1; border: none; padding: 6px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer; min-height: 36px; }
+        .lang-pill-group button.active { background: var(--re-accent); color: #0f172a; }
+        .compare-bar { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 95; background: var(--re-primary); color: #fff; border: 1px solid rgba(255,255,255,0.22); border-radius: 14px; padding: 10px 14px; box-shadow: 0 16px 36px rgba(15,23,42,0.28); gap: 10px; align-items: center; flex-wrap: wrap; max-width: calc(100vw - 24px); }
+        .compare-bar.open { display: flex; }
+        .tour-banner { display: none; margin-top: 22px; background: linear-gradient(135deg, var(--re-primary), var(--re-mid)); color: #fff; border-radius: 16px; padding: 18px 20px; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+        .tour-banner.visible { display: flex; }
+        .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+        .compare-col { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+        @media (max-width: 768px) {
+            .compare-bar { bottom: 72px; width: calc(100vw - 20px); justify-content: space-between; }
+        }
+
+        @media (max-width: 960px) {
+            .hero-grid, .split-2, .layout-stage, .calc-grid, .lead-grid { grid-template-columns: 1fr; }
+            .facts-grid, .news-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .timeline-grid, .util-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; max-width: 100%; }
+            body { padding-bottom: 68px; }
+            .container { padding: 0 14px; }
+            .header-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+            .nav-links {
+                order: 3;
+                width: 100%;
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 2px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+            .nav-links a { min-height: 40px; display: inline-flex; align-items: center; }
+            .header-cta .hide-sm { display: none; }
+            .hero { padding: 34px 0; min-height: auto; }
+            .section { padding: 40px 0; }
+            .facts-grid, .news-grid, .calc-kpi-grid { grid-template-columns: 1fr; }
+            .pricing-table-wrap { display: none; }
+            .pricing-mobile-list { display: flex; }
+            .float-rail { display: none; }
+            .mobile-sticky-bar { display: flex; }
+            .footer-right { text-align: left; }
+            .field-input, .field-select, .field-textarea { min-height: 44px; font-size: 16px; }
+            .btn { min-height: 44px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Shown ONLY when opened with ?preview=1 from BestSell Studio -->
+    <div class="preview-bar" id="previewBar">
+        <span>Chế độ xem trước từ BestSell Studio • Dự án: <strong id="prevSlug"></strong> (<span id="prevDomain"></span>)</span>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a id="prevBackLink" href="../../re-master-admin.html"><i class="fa-solid fa-sliders"></i> Quay lại Studio chỉnh sửa</a>
+            <a id="prevCleanLink" href="#"><i class="fa-solid fa-eye"></i> Xem bản Public sạch (không thanh xem trước)</a>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#hero" class="brand-mark">
+                <span class="brand-monogram" id="brandMono">BS</span>
+                <span class="brand-text">
+                    <strong id="brandName">Dự án BĐS</strong>
+                    <span id="brandDomain">project.bestsell.vn</span>
+                </span>
+            </a>
+            <nav class="nav-links" id="mainNav" aria-label="Điều hướng dự án"></nav>
+            <div class="header-cta">
+                <div class="lang-pill-group" role="group" aria-label="Language toggle">
+                    <button type="button" id="reLangVi" onclick="setPageLang('vi')">VI</button>
+                    <button type="button" id="reLangEn" onclick="setPageLang('en')">EN</button>
+                </div>
+                <a id="hdrCallBtn" href="tel:0819005040" class="btn btn-accent btn-sm"><i class="fa-solid fa-phone"></i> <span id="hdrHotline">0819 005 040</span></a>
+                <a id="hdrZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo btn-sm hide-sm"><i class="fa-solid fa-comments"></i> Zalo</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 1. HERO + QUICK FORM -->
+    <section class="hero" id="hero">
+        <img id="heroBg" class="hero-bg" src="../../assets/images/tpl_re_6_hero.jpg" alt="Phối cảnh dự án">
+        <div class="hero-overlay"></div>
+        <div class="container">
+            <div class="hero-grid" id="heroGrid">
+                <div>
+                    <div class="hero-eyebrow" id="heroEyebrow"></div>
+                    <h1 id="heroTitle"></h1>
+                    <p class="hero-sub" id="heroSubtitle"></p>
+                    <div class="hero-actions">
+                        <a href="#dang-ky" class="btn btn-accent" id="heroCta1"></a>
+                        <a id="heroCta2" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-outline-light"></a>
+                    </div>
+                    <div id="referralAgentCard" style="display:none;margin-top:16px;padding:12px 16px;border-radius:14px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.28);backdrop-filter:blur(8px);color:#fff;max-width:520px;"></div>
+                </div>
+
+                <div class="hero-quick-card" id="sec_heroQuickForm">
+                    <h2 class="card-upper-title">Nhận bảng giá &amp; mặt bằng PDF ngay</h2>
+                    <p>Phòng kinh doanh gửi trực tiếp qua Zalo / Email trong 5 phút. Cam kết bảo mật thông tin.</p>
+                    <form id="heroLeadForm" onsubmit="submitLeadForm(event, 'hero')">
+                        <div class="field-group">
+                            <input type="text" id="heroName" class="field-input" required placeholder="Họ và tên của bạn *">
+                        </div>
+                        <div class="field-group">
+                            <input type="tel" id="heroPhone" class="field-input" inputmode="tel" required placeholder="Số điện thoại / Zalo *">
+                        </div>
+                        <div class="field-group">
+                            <select id="heroInterest" class="field-select"></select>
+                        </div>
+                        <div id="heroFormAlert" class="form-alert" role="status"></div>
+                        <button type="submit" class="btn btn-accent" style="width:100%;"><i class="fa-solid fa-paper-plane"></i> Tải bảng giá đợt mới ngay</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. QUICK FACTS -->
+    <section class="section" id="tong-quan" data-sec="quickFacts">
+        <div class="container">
+            <span class="eyebrow-tag">Tổng quan dự án</span>
+            <h2 class="section-title" id="factsHeading">Thông số nổi bật</h2>
+            <p style="color:var(--muted);max-width:760px;font-size:0.94rem;" id="factsSub"></p>
+            <div class="facts-grid" id="factsGrid"></div>
+        </div>
+    </section>
+
+    <!-- 3. LOCATION & CONNECTIONS -->
+    <section class="section section-dark" id="vi-tri" data-sec="location">
+        <div class="container">
+            <div class="split-2">
+                <div>
+                    <span class="eyebrow-tag">Vị trí chiến lược &amp; liên kết vùng</span>
+                    <h2 class="section-title" id="locHeading"></h2>
+                    <p style="color:rgba(255,255,255,0.88);font-size:0.94rem;margin-bottom:10px;" id="locDesc"></p>
+                    <div style="font-size:0.86rem;color:var(--re-accent-light);font-weight:700;">
+                        <i class="fa-solid fa-location-dot" style="margin-right:6px;"></i><span id="locAddr"></span>
+                    </div>
+                    <div class="conn-list" id="locConnections"></div>
+                </div>
+                <div style="background:rgba(255,255,255,0.07);padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,0.16);">
+                    <img id="locMapImg" src="../../assets/images/tpl_07_urban_move.jpg" alt="Vị trí dự án" style="border-radius:12px;width:100%;height:340px;object-fit:cover;">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. INTERACTIVE LAYOUTS -->
+    <section class="section section-white" id="mat-bang" data-sec="layouts">
+        <div class="container">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
+                <div>
+                    <span class="eyebrow-tag">Mặt bằng &amp; thiết kế sản phẩm</span>
+                    <h2 class="section-title" style="margin-bottom:0;">Layout chi tiết từng loại hình</h2>
+                </div>
+                <a id="layoutZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-pdf"></i> Tải trọn bộ mặt bằng PDF qua Zalo</a>
+            </div>
+            <div class="pill-tabs" id="layoutTabs"></div>
+            <div class="layout-stage" id="layoutStage"></div>
+            <div class="tour-banner" id="virtualTourBanner">
+                <div>
+                    <strong style="display:block;font-size:1rem;" id="tourBannerTitle"><i class="fa-solid fa-vr-cardboard"></i> Trải nghiệm nhà mẫu thực tế ảo 360° / Video Walkthrough</strong>
+                    <span style="font-size:0.84rem;color:rgba(255,255,255,0.84);" id="tourBannerSub">Tham quan không gian căn hộ mẫu và phối cảnh toàn khu ngay trên trình duyệt.</span>
+                </div>
+                <a id="virtualTourLink" href="#" target="_blank" rel="noopener" class="btn btn-accent btn-sm"><i class="fa-solid fa-play"></i> <span id="tourBannerBtn">Mở Tour 360°</span></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. UTILITIES -->
+    <section class="section" id="tien-ich" data-sec="utilities">
+        <div class="container">
+            <span class="eyebrow-tag">Hệ sinh thái tiện ích</span>
+            <h2 class="section-title">Tiện ích nội khu &amp; đặc quyền cư dân</h2>
+            <div class="pill-tabs" id="utilTabs" style="margin-top:16px;"></div>
+            <div class="util-grid" id="utilGrid"></div>
+        </div>
+    </section>
+
+    <!-- 6. PRICING TABLE + FILTERS -->
+    <section class="section section-white" id="bang-gia" data-sec="pricing">
+        <div class="container">
+            <div style="margin-bottom:16px;">
+                <span class="eyebrow-tag">Bảng giá &amp; giỏ hàng tham chiếu</span>
+                <h2 class="section-title" style="margin-bottom:6px;">Khung giá &amp; trạng thái mở bán</h2>
+                <div class="pricing-notice-row">
+                    <span class="pricing-gold-bar" aria-hidden="true"></span>
+                    <p id="pricingNotice" style="margin:0;"></p>
+                </div>
+            </div>
+
+            <div class="pricing-toolbar">
+                <div class="pricing-filters" id="pricingFilters"></div>
+                <a id="pricingZaloBtn" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo btn-sm"><i class="fa-solid fa-comments"></i> Nhận bảng hàng Excel qua Zalo</a>
+            </div>
+
+            <div class="pricing-table-wrap">
+                <table class="pricing-table" id="pricingTable">
+                    <colgroup>
+                        <col class="col-tower">
+                        <col class="col-area">
+                        <col class="col-price">
+                        <col class="col-policy">
+                        <col class="col-action">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>
+                                <span class="pr-th-inner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 9h5a1 1 0 0 1 1 1v11h-6"/><path d="M8 7h2M8 11h2M8 15h2M17 13h1M17 17h1"/></svg>
+                                    <span class="th-label">Phân khu / tháp</span>
+                                </span>
+                            </th>
+                            <th>
+                                <span class="pr-th-inner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                    <span class="th-label">Diện tích &amp; kết cấu</span>
+                                </span>
+                            </th>
+                            <th>
+                                <span class="pr-th-inner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                                    <span class="th-label">Khung giá</span>
+                                </span>
+                            </th>
+                            <th>
+                                <span class="pr-th-inner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>
+                                    <span class="th-label">Chính sách</span>
+                                </span>
+                            </th>
+                            <th>
+                                <span class="pr-th-inner">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    <span class="th-label">Hành động</span>
+                                </span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="pricingBody"></tbody>
+                </table>
+            </div>
+            <div class="pricing-mobile-list" id="pricingMobile"></div>
+        </div>
+    </section>
+
+    <!-- 7. SALES POLICY & BANK LOAN CALCULATOR -->
+    <section class="section" id="tinh-vay" data-sec="loanCalc">
+        <div class="container">
+            <span class="eyebrow-tag">Chính sách tài chính &amp; ước tính trả góp</span>
+            <h2 class="section-title">Chính sách bán hàng &amp; công cụ tính vay ngân hàng</h2>
+
+            <div class="calc-grid" style="margin-top:20px;">
+                <div class="calc-box">
+                    <h3 class="card-upper-title" style="margin-bottom:12px;">Nhập thông số tài chính của bạn</h3>
+                    <div class="field-group">
+                        <label class="field-label" for="calcPrice">Giá trị bất động sản (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);">4,8 tỷ</strong></label>
+                        <input type="range" id="calcPrice" min="1" max="30" step="0.1" value="4.8" style="width:100%;" oninput="recalcLoan()">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="field-group">
+                            <label class="field-label" for="calcPercent">Tỷ lệ vay (%)</label>
+                            <select id="calcPercent" class="field-select" onchange="recalcLoan()">
+                                <option value="30">Vay 30%</option>
+                                <option value="50">Vay 50%</option>
+                                <option value="60">Vay 60%</option>
+                                <option value="65">Vay 65%</option>
+                                <option value="70" selected>Vay 70%</option>
+                                <option value="80">Vay 80%</option>
+                            </select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="calcYears">Thời hạn vay (năm)</label>
+                            <select id="calcYears" class="field-select" onchange="recalcLoan()">
+                                <option value="10">10 năm</option>
+                                <option value="15">15 năm</option>
+                                <option value="20" selected>20 năm</option>
+                                <option value="25">25 năm</option>
+                                <option value="30">30 năm</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="field-group">
+                            <label class="field-label" for="calcRate">Lãi suất ước tính (%/năm)</label>
+                            <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="20" oninput="recalcLoan()">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="calcMethod">Phương thức trả nợ</label>
+                            <select id="calcMethod" class="field-select" onchange="recalcLoan()">
+                                <option value="reducing">Dư nợ giảm dần</option>
+                                <option value="equal">Trả góp đều hàng tháng</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+                        <strong style="font-size:0.86rem;color:var(--re-primary);">Chính sách ưu đãi hiện hành:</strong>
+                        <ul class="policy-list" id="policyList"></ul>
+                    </div>
+                </div>
+
+                <div class="calc-result-card">
+                    <div>
+                        <span style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--re-accent-light);font-weight:700;">Kết quả dự tính hàng tháng</span>
+                        <div id="resMonthlyMain" style="font-size:2rem;font-weight:800;line-height:1.2;margin-top:6px;">0 triệu / tháng</div>
+                        <div id="resMonthlySub" style="font-size:0.82rem;color:rgba(255,255,255,0.8);margin-top:4px;"></div>
+                    </div>
+                    <div class="calc-kpi-grid">
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Vốn tự có ban đầu</div>
+                            <div class="calc-kpi-val" id="resOwn">0 tỷ</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Số tiền ngân hàng vay</div>
+                            <div class="calc-kpi-val" id="resLoan">0 tỷ</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Gốc trả hàng tháng (TB)</div>
+                            <div class="calc-kpi-val" id="resPrincipal">0 tr</div>
+                        </div>
+                        <div class="calc-kpi">
+                            <div class="calc-kpi-lbl">Tổng lãi dự kiến</div>
+                            <div class="calc-kpi-val" id="resTotalInterest">0 tỷ</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-accent" style="flex:1;" onclick="requestLoanSchedule()"><i class="fa-solid fa-file-invoice-dollar"></i> Nhận bảng tính dòng tiền chi tiết</button>
+                    </div>
+                    <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Bảng tính mang tính chất tham khảo. Trong giai đoạn hỗ trợ lãi suất 0%, số tiền trả ngân hàng = 0đ/tháng.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. LEGAL & PROGRESS -->
+    <section class="section section-white" id="phap-ly" data-sec="legalProgress">
+        <div class="container">
+            <span class="eyebrow-tag">Minh bạch pháp lý &amp; thi công thực tế</span>
+            <h2 class="section-title">Pháp lý dự án &amp; lộ trình bàn giao</h2>
+            <p style="color:var(--muted);font-size:0.92rem;" id="legalSummaryText"></p>
+            <div class="timeline-grid" id="legalTimeline"></div>
+        </div>
+    </section>
+
+    <!-- 9. GALLERY LIGHTBOX & NEWS -->
+    <section class="section" id="tin-tuc" data-sec="galleryNews">
+        <div class="container">
+            <span class="eyebrow-tag">Cập nhật &amp; trải nghiệm hình ảnh thực tế</span>
+            <h2 class="section-title" style="margin-bottom:16px;">Thư viện ảnh dự án &amp; tin tức nhà mẫu</h2>
+            <div id="projectGalleryStrip" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:26px;"></div>
+            <div class="news-grid" id="newsGrid"></div>
+        </div>
+    </section>
+
+    <!-- 10. FINAL LEAD FORM -->
+    <section class="section section-dark" id="dang-ky" data-sec="leadForm">
+        <div class="container">
+            <div class="lead-grid">
+                <div>
+                    <span class="eyebrow-tag">Phòng kinh doanh dự án</span>
+                    <h2 class="section-title">Đăng ký tham quan nhà mẫu &amp; nhận bảng giá gốc</h2>
+                    <p style="color:rgba(255,255,255,0.88);font-size:0.94rem;margin-bottom:20px;">Để lại thông tin để chuyên viên gửi bộ tài liệu đầy đủ (mặt bằng PDF, bảng hàng còn trống, chính sách chiết khấu) qua Zalo hoặc Email.</p>
+                    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-phone"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Hotline 24/7</div>
+                                <a id="botCallLink" href="tel:0819005040" style="font-weight:800;font-size:1.05rem;color:#fff;">0819 005 040</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(0,104,255,0.3);display:inline-flex;align-items:center;justify-content:center;color:#93c5fd;"><i class="fa-solid fa-comments"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Zalo tư vấn trực tiếp</div>
+                                <a id="botZaloLink" href="https://zalo.me/0819005040" target="_blank" rel="noopener" style="font-weight:800;color:#fff;text-decoration:underline;">zalo.me/0819005040</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-envelope"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Email phòng kinh doanh</div>
+                                <a id="botEmailLink" href="mailto:admin@bestsell.vn" style="font-weight:700;color:#fff;">admin@bestsell.vn</a>
+                            </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:var(--re-accent-light);"><i class="fa-solid fa-location-dot"></i></span>
+                            <div>
+                                <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Văn phòng bán hàng / nhà mẫu</div>
+                                <div id="botOffice" style="font-size:0.86rem;color:rgba(255,255,255,0.92);"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lead-card">
+                    <h3 class="card-upper-title">Nhận bảng giá &amp; đặt lịch xem nhà mẫu</h3>
+                    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Thông tin của quý khách được bảo mật tuyệt đối, không làm phiền.</p>
+                    <form id="bottomLeadForm" onsubmit="submitLeadForm(event, 'bottom')">
+                        <div class="field-group">
+                            <label class="field-label" for="leadName">Họ và tên *</label>
+                            <input type="text" id="leadName" class="field-input" required placeholder="VD: Nguyễn Văn An">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadPhone">Số điện thoại / Zalo *</label>
+                            <input type="tel" id="leadPhone" class="field-input" inputmode="tel" required placeholder="VD: 0909 xxx xxx">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadEmail">Email (tùy chọn)</label>
+                            <input type="email" id="leadEmail" class="field-input" placeholder="email@domain.vn">
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadInterest">Sản phẩm quan tâm</label>
+                            <select id="leadInterest" class="field-select"></select>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadVisitAt">Đặt lịch xem nhà mẫu (tùy chọn)</label>
+                            <input type="datetime-local" id="leadVisitAt" class="field-input">
+                            <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Nếu chọn ngày giờ, hệ thống sẽ tự tạo lịch hẹn xem nhà mẫu ngay trong CRM dự án.</div>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="leadNote">Ghi chú thêm (tùy chọn)</label>
+                            <textarea id="leadNote" rows="3" class="field-textarea" placeholder="VD: Gửi bảng tính vay 70% và chuẩn bị sa bàn căn 2PN..."></textarea>
+                        </div>
+                        <div id="bottomFormAlert" class="form-alert" role="status"></div>
+                        <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu nhận bảng giá ngay</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <div>
+                <strong id="ftrName" style="color:#fff;"></strong> — <span id="ftrDev"></span><br>
+                <span style="font-size:0.78rem;opacity:0.8;" id="ftrAddr"></span>
+            </div>
+            <div class="footer-right">
+                <div>Hotline / Zalo: <strong id="ftrHotline" style="color:var(--re-accent-light);"></strong> • Email: <span id="ftrEmail"></span></div>
+                <div style="font-size:0.75rem;opacity:0.74;">* Thông tin, hình ảnh và bảng giá mang tính tham chiếu tại thời điểm công bố.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Desktop Floating Contact Rail -->
+    <div class="float-rail">
+        <a id="floatCall" href="tel:0819005040" class="float-btn" style="background:var(--re-primary);" title="Gọi Hotline"><i class="fa-solid fa-phone"></i></a>
+        <a id="floatZalo" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="float-btn" style="background:#0068ff;" title="Chat Zalo"><i class="fa-solid fa-comments"></i></a>
+        <a href="#dang-ky" class="float-btn" style="background:var(--re-accent);" title="Nhận bảng giá"><i class="fa-solid fa-file-invoice-dollar"></i></a>
+    </div>
+
+    <!-- Mobile Sticky Bottom Bar -->
+    <div class="mobile-sticky-bar">
+        <a id="mobCall" href="tel:0819005040" class="btn btn-primary"><i class="fa-solid fa-phone"></i> Gọi ngay</a>
+        <a id="mobZalo" href="https://zalo.me/0819005040" target="_blank" rel="noopener" class="btn btn-zalo"><i class="fa-solid fa-comments"></i> Chat Zalo</a>
+        <a href="#dang-ky" class="btn btn-accent"><i class="fa-solid fa-tags"></i> Bảng giá</a>
+    </div>
+
+    <!-- Floating Unit Comparison Bar & Modal -->
+    <div class="compare-bar" id="compareBar" role="region" aria-label="So sánh sản phẩm">
+        <span id="compareBarText" style="font-size:0.84rem;font-weight:700;"></span>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-accent btn-sm" id="btnOpenCompare" onclick="openCompareModal()">So sánh ngay</button>
+            <button type="button" class="btn btn-outline-light btn-sm" onclick="clearCompare()" aria-label="Xóa danh sách so sánh">×</button>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="compareModal" onclick="if(event.target===this) closeCompareModal()">
+        <div class="modal-card" style="max-width:860px;">
+            <div class="modal-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+                    <h3 id="compareModalTitle" style="font-size:1.18rem;font-weight:800;color:var(--re-primary);margin:0;">So sánh chi tiết các căn đã chọn</h3>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeCompareModal()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="compare-grid" id="compareGrid"></div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="clearCompare();closeCompareModal();" id="btnClearCompare">Xóa chọn</button>
+                    <button type="button" class="btn btn-accent btn-sm" onclick="requestComparedQuote()" id="btnQuoteCompare"><i class="fa-solid fa-file-invoice-dollar"></i> Nhận báo giá các căn đã chọn</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Photo Gallery Lightbox Modal -->
+    <div class="modal-backdrop" id="galleryLightbox" onclick="if(event.target===this) closeGalleryLightbox()">
+        <div class="modal-card" style="max-width:920px;background:#0f172a;color:#fff;">
+            <img id="glImg" src="" alt="" style="max-height:66vh;width:100%;object-fit:contain;background:#020617;">
+            <div class="modal-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;">
+                <div>
+                    <div id="glCounter" style="font-size:0.74rem;color:var(--re-accent-light);font-weight:700;"></div>
+                    <strong id="glCaption" style="font-size:0.96rem;color:#fff;"></strong>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline-light btn-sm" onclick="stepGalleryLightbox(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="btn btn-outline-light btn-sm" onclick="stepGalleryLightbox(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" class="btn btn-accent btn-sm" onclick="closeGalleryLightbox()"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- News Article Modal -->
+    <div class="modal-backdrop" id="newsModal" onclick="if(event.target===this) closeNewsModal()">
+        <div class="modal-card">
+            <img id="modalImg" src="" alt="">
+            <div class="modal-body">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <span id="modalDate" style="font-size:0.78rem;font-weight:700;color:var(--re-accent);"></span>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeNewsModal()"><i class="fa-solid fa-xmark"></i> Đóng</button>
+                </div>
+                <h3 id="modalTitle" style="font-size:1.25rem;font-weight:800;color:var(--re-primary);margin-bottom:12px;"></h3>
+                <p id="modalContent" style="font-size:0.94rem;color:var(--ink);white-space:pre-line;margin-bottom:18px;"></p>
+                <a href="#dang-ky" class="btn btn-accent" onclick="closeNewsModal()">Đăng ký nhận thông tin chi tiết</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="../../js/re-master-store.js"></script>
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const contextNode = document.getElementById('bestsell-site-context');
+        const siteContext = contextNode ? JSON.parse(contextNode.textContent) : null;
+        const requestedSlug = params.get('project') || '';
+        const isPreview = !siteContext && params.get('preview') === '1';
+
+        const serverStore = params.get('store');
+        const requestedRef = (params.get('ref') || '').trim();
+        let ACTIVE_REFERRAL_AGENT = null;
+        const serverProjectPath = siteContext?.dataUrl || (serverStore ? '/api/public/re-projects/' + encodeURIComponent(serverStore) + '/' + encodeURIComponent(requestedSlug) : '');
+        let PROJECT = isPreview
+            ? window.ReMasterStore.getDraft(requestedSlug)
+            : window.ReMasterStore.getPublished(requestedSlug);
+
+        let activeLayoutIdx = 0;
+        let activeUtilIdx = 0;
+        let activePriceFilter = 'all';
+        let pageLang = (params.get('lang') || '').toLowerCase() === 'en' ? 'en' : 'vi';
+        let userChoseLang = Boolean(params.get('lang'));
+        let comparedIds = [];
+        const FX_VND_PER_USD = 25400;
+
+        const RE_UI = {
+            vi: {
+                nav: { quickFacts: 'Tổng quan', location: 'Vị trí', layouts: 'Mặt bằng', utilities: 'Tiện ích', pricing: 'Bảng giá', loanCalc: 'Tính vay', legalProgress: 'Pháp lý', galleryNews: 'Tin tức', leadForm: 'Liên hệ' },
+                allFilter: (n) => `Tất cả (${n})`,
+                codePrefix: 'Mã',
+                btnCalc: 'Tính vay',
+                btnQuote: 'Nhận giá',
+                btnQuoteLong: 'Nhận bảng giá',
+                btnCompare: 'So sánh',
+                btnCompared: 'Đã chọn',
+                compareBar: (n) => `Đang chọn ${n}/3 sản phẩm để so sánh`,
+                compareBtn: 'So sánh ngay',
+                compareTitle: 'So sánh chi tiết các căn đã chọn',
+                compareClear: 'Xóa chọn',
+                compareQuoteBtn: 'Nhận báo giá các căn đã chọn',
+                compareMonthly: 'Trả góp dự kiến (70% / 20 năm)',
+                compareUnitPrice: 'Đơn giá ước tính',
+                compareArea: 'Diện tích',
+                comparePrice: 'Khung giá',
+                comparePolicy: 'Chính sách',
+                tourTitle: 'Trải nghiệm nhà mẫu thực tế ảo 360° / Video Walkthrough',
+                tourSub: 'Tham quan không gian căn hộ mẫu và phối cảnh toàn khu ngay trên trình duyệt.',
+                tourBtn: 'Mở Tour 360°',
+                mobCall: 'Gọi ngay',
+                mobZalo: 'Chat Zalo',
+                mobPrice: 'Bảng giá',
+                heroFormTitle: 'Nhận bảng giá & mặt bằng PDF ngay',
+                heroFormSub: 'Phòng kinh doanh gửi trực tiếp qua Zalo / Email trong 5 phút. Cam kết bảo mật thông tin.',
+                heroFormBtn: 'Tải bảng giá đợt mới ngay',
+                botFormTitle: 'Nhận bảng giá & đặt lịch xem nhà mẫu',
+                botFormBtn: 'Gửi yêu cầu nhận bảng giá ngay',
+                calcUnitSuffix: 'tỷ VNĐ',
+                calcMonthSuffix: '/ tháng',
+                perSqmUnit: 'tr/m²',
+                legalPrefix: 'Pháp lý: ',
+                disclaimer: '* Thông tin, hình ảnh và bảng giá mang tính tham chiếu tại thời điểm công bố.'
+            },
+            en: {
+                nav: { quickFacts: 'Overview', location: 'Location', layouts: 'Floorplans', utilities: 'Amenities', pricing: 'Pricing', loanCalc: 'Mortgage', legalProgress: 'Legal', galleryNews: 'Updates', leadForm: 'Contact' },
+                allFilter: (n) => `All Units (${n})`,
+                codePrefix: 'Code',
+                btnCalc: 'Mortgage',
+                btnQuote: 'Inquire',
+                btnQuoteLong: 'Request Price',
+                btnCompare: 'Compare',
+                btnCompared: 'Selected',
+                compareBar: (n) => `${n}/3 units selected for comparison`,
+                compareBtn: 'Compare Now',
+                compareTitle: 'Side-by-Side Unit Comparison',
+                compareClear: 'Clear',
+                compareQuoteBtn: 'Request Quote for Selected Units',
+                compareMonthly: 'Est. Monthly Mortgage (70% / 20y)',
+                compareUnitPrice: 'Est. Unit Price',
+                compareArea: 'Floor Area',
+                comparePrice: 'Indicative Price',
+                comparePolicy: 'Payment / Policy',
+                tourTitle: '360° Virtual Showflat Tour & Video Walkthrough',
+                tourSub: 'Explore interior finishes, views, and masterplan scale directly from your browser.',
+                tourBtn: 'Launch 360° Tour',
+                mobCall: 'Call Now',
+                mobZalo: 'Chat Advisor',
+                mobPrice: 'Pricing',
+                heroFormTitle: 'Download Official Price List & Floorplans',
+                heroFormSub: 'Receive the latest inventory sheet and PDF brochure within 5 minutes. Strict privacy guaranteed.',
+                heroFormBtn: 'Get Latest Price List',
+                botFormTitle: 'Request Price Sheet & Book Showflat Tour',
+                botFormBtn: 'Submit Inquiry / Book Tour',
+                calcUnitSuffix: 'B VND',
+                calcMonthSuffix: '/ month',
+                perSqmUnit: '/sq.ft',
+                legalPrefix: 'Legal & Tenure: ',
+                disclaimer: '* All pricing, renderings, and specifications are indicative for reference only. No online property deposit is collected on this page.'
+            }
+        };
+
+        function parseAreaSqm(areaStr) {
+            const nums = String(areaStr || '').replace(/,/g, '.').match(/\d+(?:\.\d+)?/g);
+            if (!nums || !nums.length) return null;
+            const parsed = nums.map(Number).filter(n => Number.isFinite(n) && n > 10 && n < 5000);
+            if (!parsed.length) return null;
+            return parsed.length >= 2 ? (parsed[0] + parsed[1]) / 2 : parsed[0];
+        }
+
+        function formatUnitMetrics(p) {
+            const sqm = parseAreaSqm(p.area);
+            const priceTy = Number(p.priceBillion || 0);
+            const usd = priceTy > 0 ? Math.round((priceTy * 1e9) / FX_VND_PER_USD) : 0;
+            const sqft = sqm ? Math.round(sqm * 10.7639) : null;
+            let unitRateText = '';
+            if (sqm && priceTy > 0) {
+                if (pageLang === 'en' && sqft) {
+                    unitRateText = `~$${new Intl.NumberFormat('en-US').format(Math.round(usd / sqft))}/sq.ft`;
+                } else {
+                    unitRateText = `~${Math.round((priceTy * 1000) / sqm)} tr/m²`;
+                }
+            }
+            const usdText = usd > 0 ? `~$${new Intl.NumberFormat('en-US').format(usd)}` : '';
+            const areaExtra = sqft ? `${sqft.toLocaleString('en-US')} sq.ft` : '';
+            return { sqm, sqft, usd, usdText, unitRateText, areaExtra };
+        }
+
+        function setPageLang(lang) {
+            pageLang = lang === 'en' ? 'en' : 'vi';
+            userChoseLang = true;
+            applyPageLangChrome();
+            renderNavAndVisibility();
+            renderPricing();
+            recalcLoan();
+            renderCompareBar();
+        }
+
+        function applyPageLangChrome() {
+            const t = RE_UI[pageLang];
+            document.documentElement.lang = pageLang;
+            document.getElementById('reLangVi')?.classList.toggle('active', pageLang === 'vi');
+            document.getElementById('reLangEn')?.classList.toggle('active', pageLang === 'en');
+            const hCardTitle = document.querySelector('#sec_heroQuickForm .card-upper-title');
+            const hCardSub = document.querySelector('#sec_heroQuickForm > p');
+            const hCardBtn = document.querySelector('#heroLeadForm button[type="submit"]');
+            if (hCardTitle) hCardTitle.textContent = t.heroFormTitle;
+            if (hCardSub) hCardSub.textContent = t.heroFormSub;
+            if (hCardBtn) hCardBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> ${esc(t.heroFormBtn)}`;
+            const bCardTitle = document.querySelector('#dang-ky .lead-card .card-upper-title');
+            const bCardBtn = document.querySelector('#bottomLeadForm button[type="submit"]');
+            if (bCardTitle) bCardTitle.textContent = t.botFormTitle;
+            if (bCardBtn) bCardBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> ${esc(t.botFormBtn)}`;
+            const mobCall = document.getElementById('mobCall');
+            const mobZalo = document.getElementById('mobZalo');
+            const mobPrice = document.querySelector('.mobile-sticky-bar a[href="#dang-ky"]');
+            if (mobCall) mobCall.innerHTML = `<i class="fa-solid fa-phone"></i> ${esc(t.mobCall)}`;
+            if (mobZalo) mobZalo.innerHTML = `<i class="fa-solid fa-comments"></i> ${esc(t.mobZalo)}`;
+            if (mobPrice) mobPrice.innerHTML = `<i class="fa-solid fa-tags"></i> ${esc(t.mobPrice)}`;
+            const tourTitle = document.getElementById('tourBannerTitle');
+            const tourSub = document.getElementById('tourBannerSub');
+            const tourBtn = document.getElementById('tourBannerBtn');
+            if (tourTitle) tourTitle.innerHTML = `<i class="fa-solid fa-vr-cardboard"></i> ${esc(t.tourTitle)}`;
+            if (tourSub) tourSub.textContent = t.tourSub;
+            if (tourBtn) tourBtn.textContent = t.tourBtn;
+            const cTitle = document.getElementById('compareModalTitle');
+            const cClear = document.getElementById('btnClearCompare');
+            const cQuote = document.getElementById('btnQuoteCompare');
+            const cOpen = document.getElementById('btnOpenCompare');
+            if (cTitle) cTitle.textContent = t.compareTitle;
+            if (cClear) cClear.textContent = t.compareClear;
+            if (cQuote) cQuote.innerHTML = `<i class="fa-solid fa-file-invoice-dollar"></i> ${esc(t.compareQuoteBtn)}`;
+            if (cOpen) cOpen.textContent = t.compareBtn;
+            const legalEl = document.getElementById('legalSummaryText');
+            if (legalEl) legalEl.textContent = t.legalPrefix + (PROJECT.legalSummary || '');
+
+            // Translate remaining static section headings, placeholders & buttons for 100% pure EN/VI parity
+            const isEn = pageLang === 'en';
+            const setTxt = (sel, vi, en) => { const el = document.querySelector(sel); if (el) el.textContent = isEn ? en : vi; };
+            const setPh = (id, vi, en) => { const el = document.getElementById(id); if (el) el.placeholder = isEn ? en : vi; };
+            setPh('heroName', 'Họ và tên của bạn *', 'Your full name *');
+            setPh('heroPhone', 'Số điện thoại / Zalo *', 'Phone / WhatsApp / Zalo *');
+            setPh('leadName', 'VD: Nguyễn Văn An', 'e.g. Michael Chen');
+            setPh('leadPhone', 'VD: 0909 xxx xxx', 'e.g. +84 909 xxx xxx');
+            setPh('leadEmail', 'email@domain.vn', 'name@company.com');
+            setPh('leadNote', 'VD: Gửi bảng tính vay 70% và chuẩn bị sa bàn căn 2PN...', 'e.g. Send 70% mortgage sheet & prepare 2BR showflat tour...');
+            setTxt('#tong-quan .eyebrow-tag', 'Tổng quan dự án', 'Project Overview');
+            setTxt('#factsHeading', `Tổng quan ${PROJECT.projectName}`, `Overview of ${PROJECT.projectName}`);
+            setTxt('#vi-tri .eyebrow-tag', 'Vị trí chiến lược & liên kết vùng', 'Strategic Location & Connectivity');
+            setTxt('#mat-bang .eyebrow-tag', 'Mặt bằng & thiết kế sản phẩm', 'Floorplans & Residence Layouts');
+            setTxt('#mat-bang .section-title', 'Layout chi tiết từng loại hình', 'Detailed Floorplan Collection');
+            setTxt('#tien-ich .eyebrow-tag', 'Hệ sinh thái tiện ích', 'Resort-Grade Amenities');
+            setTxt('#tien-ich .section-title', 'Tiện ích nội khu & đặc quyền cư dân', 'Private Facilities & Resident Privileges');
+            setTxt('#bang-gia .eyebrow-tag', 'Bảng giá & giỏ hàng tham chiếu', 'Indicative Pricing & Inventory');
+            setTxt('#bang-gia .section-title', 'Khung giá & trạng thái mở bán', 'Release Pricing & Availability');
+
+            // Pricing table headers (5 columns, preserving SVG icons inside .pr-th-inner)
+            const thLabels = document.querySelectorAll('.pricing-table thead th .th-label');
+            const thVi = ['Phân khu / tháp', 'Diện tích & kết cấu', 'Khung giá', 'Chính sách', 'Hành động'];
+            const thEn = ['Tower / Zone', 'Floor Area & Specs', 'Indicative Price', 'Payment & Policy', 'Actions'];
+            thLabels.forEach((lbl, idx) => { if (thVi[idx]) lbl.textContent = isEn ? thEn[idx] : thVi[idx]; });
+
+            // Loan calculator section
+            setTxt('#tinh-vay .eyebrow-tag', 'Chính sách tài chính & ước tính trả góp', 'Financing Plan & Mortgage Estimator');
+            setTxt('#tinh-vay .section-title', 'Chính sách bán hàng & công cụ tính vay ngân hàng', 'Sales Incentives & Bank Mortgage Calculator');
+            setTxt('#tinh-vay .calc-box .card-upper-title', 'Nhập thông số tài chính của bạn', 'Customize Your Financing Parameters');
+            const calcPriceLabel = document.querySelector('label[for="calcPrice"]');
+            if (calcPriceLabel) {
+                const lblVal = document.getElementById('calcPriceLbl')?.textContent || '';
+                calcPriceLabel.innerHTML = (isEn ? 'Property Value: ' : 'Giá trị bất động sản (tỷ VNĐ): ') +
+                    `<strong id="calcPriceLbl" style="color:var(--re-accent);">${esc(lblVal)}</strong>`;
+            }
+            setTxt('label[for="calcPercent"]', 'Tỷ lệ vay (%)', 'Loan-to-Value (%)');
+            setTxt('label[for="calcYears"]', 'Thời hạn vay (năm)', 'Loan Term (years)');
+            setTxt('label[for="calcRate"]', 'Lãi suất ước tính (%/năm)', 'Indicative Rate (%/yr)');
+            setTxt('label[for="calcMethod"]', 'Phương thức trả nợ', 'Repayment Method');
+            document.querySelectorAll('#calcPercent option').forEach(o => {
+                o.textContent = isEn ? `${o.value}% LTV` : `Vay ${o.value}%`;
+            });
+            document.querySelectorAll('#calcYears option').forEach(o => {
+                o.textContent = isEn ? `${o.value} years` : `${o.value} năm`;
+            });
+            const mRed = document.querySelector('#calcMethod option[value="reducing"]');
+            const mEq = document.querySelector('#calcMethod option[value="equal"]');
+            if (mRed) mRed.textContent = isEn ? 'Reducing balance' : 'Dư nợ giảm dần';
+            if (mEq) mEq.textContent = isEn ? 'Fixed monthly installment' : 'Trả góp đều hàng tháng';
+            setTxt('#tinh-vay .calc-box > div:last-child > strong', 'Chính sách ưu đãi hiện hành:', 'Current Buyer Incentives:');
+            setTxt('#tinh-vay .calc-result-card > div:first-child > span', 'Kết quả dự tính hàng tháng', 'Estimated Monthly Payment');
+            const kpiLbls = document.querySelectorAll('#tinh-vay .calc-kpi-lbl');
+            const kpiVi = ['Vốn tự có ban đầu', 'Số tiền ngân hàng vay', 'Gốc trả hàng tháng (TB)', 'Tổng lãi dự kiến'];
+            const kpiEn = ['Initial Equity Down', 'Bank Loan Principal', 'Avg. Monthly Principal', 'Est. Total Interest'];
+            kpiLbls.forEach((el, idx) => { if (kpiVi[idx]) el.textContent = isEn ? kpiEn[idx] : kpiVi[idx]; });
+            const calcBtn = document.querySelector('#tinh-vay .calc-result-card button');
+            if (calcBtn) calcBtn.innerHTML = `<i class="fa-solid fa-file-invoice-dollar"></i> ${isEn ? 'Request Detailed Cashflow Sheet' : 'Nhận bảng tính dòng tiền chi tiết'}`;
+            setTxt('#tinh-vay .calc-result-card > div:last-child',
+                '* Bảng tính mang tính chất tham khảo. Trong giai đoạn hỗ trợ lãi suất 0%, số tiền trả ngân hàng = 0đ/tháng.',
+                '* Indicative estimate only. During the 0% developer interest grace period, monthly bank interest is $0.');
+
+            // Legal, News, Contact, Modals
+            setTxt('#phap-ly .eyebrow-tag', 'Minh bạch pháp lý & thi công thực tế', 'Legal Transparency & Construction Progress');
+            setTxt('#phap-ly .section-title', 'Pháp lý dự án & lộ trình bàn giao', 'Ownership Tenure & Handover Timeline');
+            setTxt('#tin-tuc .eyebrow-tag', 'Cập nhật & phân tích thị trường', 'Project News & Insights');
+            setTxt('#tin-tuc .section-title', 'Tin tức dự án & trải nghiệm nhà mẫu', 'Latest Updates & Showflat Experience');
+            setTxt('#dang-ky .eyebrow-tag', 'Phòng kinh doanh dự án', 'Official Sales Advisory');
+            setTxt('#dang-ky .section-title', 'Đăng ký tham quan nhà mẫu & nhận bảng giá gốc', 'Book a Private Showflat Tour & Request Official Price Sheet');
+            setTxt('#dang-ky .lead-grid > div:first-child > p',
+                'Để lại thông tin để chuyên viên gửi bộ tài liệu đầy đủ (mặt bằng PDF, bảng hàng còn trống, chính sách chiết khấu) qua Zalo hoặc Email.',
+                'Leave your details to receive the complete e-brochure, live unit inventory, and payment schedule via WhatsApp, Zalo, or Email.');
+            const contactLabels = document.querySelectorAll('#dang-ky .lead-grid > div:first-child > div > div > div > div:first-child');
+            const cVi = ['Hotline 24/7', 'Zalo tư vấn trực tiếp', 'Email phòng kinh doanh', 'Văn phòng bán hàng / nhà mẫu'];
+            const cEn = ['24/7 Advisory Hotline', 'Direct Chat / Zalo', 'Sales Advisory Email', 'Sales Gallery / Showflat'];
+            contactLabels.forEach((el, idx) => { if (cVi[idx]) el.textContent = isEn ? cEn[idx] : cVi[idx]; });
+            setTxt('#dang-ky .lead-card > p',
+                'Thông tin của quý khách được bảo mật tuyệt đối, không làm phiền.',
+                'Your inquiry is strictly confidential. No spam or third-party sharing.');
+            const visitHint = document.querySelector('#leadVisitAt + div');
+            if (visitHint) visitHint.textContent = isEn
+                ? 'Selecting a date & time automatically schedules a confirmed showflat appointment in our CRM.'
+                : 'Nếu chọn ngày giờ, hệ thống sẽ tự tạo lịch hẹn xem nhà mẫu ngay trong CRM dự án.';
+
+            const pZalo = document.getElementById('pricingZaloBtn');
+            if (pZalo) pZalo.innerHTML = `<i class="fa-solid fa-comments"></i> ${isEn ? 'Get Full Inventory Sheet via Chat' : 'Nhận bảng hàng Excel qua Zalo'}`;
+            const lZalo = document.getElementById('layoutZaloBtn');
+            if (lZalo) lZalo.innerHTML = `<i class="fa-solid fa-file-pdf"></i> ${isEn ? 'Download Full Floorplan PDF' : 'Tải trọn bộ mặt bằng PDF qua Zalo'}`;
+            const hdrZalo = document.getElementById('hdrZaloBtn');
+            if (hdrZalo) hdrZalo.innerHTML = `<i class="fa-solid fa-comments"></i> ${isEn ? 'Chat' : 'Zalo'}`;
+            setTxt('label[for="leadName"]', 'Họ và tên *', 'Full name *');
+            setTxt('label[for="leadPhone"]', 'Số điện thoại / Zalo *', 'Phone / WhatsApp / Zalo *');
+            setTxt('label[for="leadEmail"]', 'Email (tùy chọn)', 'Email (optional)');
+            setTxt('label[for="leadInterest"]', 'Sản phẩm quan tâm', 'Preferred residence type');
+            setTxt('label[for="leadVisitAt"]', 'Đặt lịch xem nhà mẫu (tùy chọn)', 'Book a showflat visit (optional)');
+            setTxt('label[for="leadNote"]', 'Ghi chú thêm (tùy chọn)', 'Additional notes (optional)');
+            const ftrDisc = document.querySelector('.footer-right > div:last-child');
+            if (ftrDisc) ftrDisc.textContent = t.disclaimer;
+            const newsClose = document.querySelector('#newsModal button');
+            if (newsClose) newsClose.innerHTML = `<i class="fa-solid fa-xmark"></i> ${isEn ? 'Close' : 'Đóng'}`;
+            const newsCta = document.querySelector('#newsModal a[href="#dang-ky"]');
+            if (newsCta) newsCta.textContent = isEn ? 'Request Detailed Information' : 'Đăng ký nhận thông tin chi tiết';
+            document.querySelectorAll('#newsGrid .news-body > span:last-child').forEach(el => {
+                el.textContent = isEn ? 'Read full article →' : 'Đọc chi tiết →';
+            });
+            renderLayouts();
+        }
+
+        function toggleCompare(unitId) {
+            const idx = comparedIds.indexOf(unitId);
+            if (idx >= 0) {
+                comparedIds.splice(idx, 1);
+            } else {
+                if (comparedIds.length >= 3) comparedIds.shift();
+                comparedIds.push(unitId);
+            }
+            renderPricing();
+            renderCompareBar();
+        }
+
+        function clearCompare() {
+            comparedIds = [];
+            renderPricing();
+            renderCompareBar();
+        }
+
+        function renderCompareBar() {
+            const bar = document.getElementById('compareBar');
+            const txt = document.getElementById('compareBarText');
+            if (!bar || !txt) return;
+            if (!comparedIds.length) {
+                bar.classList.remove('open');
+                return;
+            }
+            txt.textContent = RE_UI[pageLang].compareBar(comparedIds.length);
+            bar.classList.add('open');
+        }
+
+        function openCompareModal() {
+            const t = RE_UI[pageLang];
+            const units = (PROJECT.pricing || []).filter(p => comparedIds.includes(p.id));
+            if (!units.length) return;
+            const grid = document.getElementById('compareGrid');
+            grid.innerHTML = units.map(p => {
+                const m = formatUnitMetrics(p);
+                const loanVnd = Number(p.priceBillion || 4.5) * 1e9 * 0.7;
+                const r = 0.085 / 12;
+                const estMonthly = (loanVnd / 240) + loanVnd * r;
+                const monthlyStr = pageLang === 'en'
+                    ? `~$${new Intl.NumberFormat('en-US').format(Math.round(estMonthly / FX_VND_PER_USD))}/mo`
+                    : `~${(estMonthly / 1e6).toFixed(1).replace('.', ',')} triệu/tháng`;
+                const cmpMainPrice = pageLang === 'en' && m.usdText ? m.usdText.replace(/^~/, '') : p.priceDisplay;
+                const cmpSubPrice = pageLang === 'en'
+                    ? (p.priceBillion ? `${Number(p.priceBillion).toFixed(1)}B VND` : '')
+                    : m.usdText;
+                return `<div class="compare-col">
+                    <span class="status-chip ${statusClass(p.status)}" style="align-self:flex-start;">${esc(p.status)}</span>
+                    <strong style="font-size:1rem;color:var(--re-primary);">${esc(p.name)}</strong>
+                    <div style="font-size:0.78rem;color:var(--muted);">${esc(p.group)} • ${esc(t.codePrefix)}: ${esc(p.id)}</div>
+                    <div style="margin-top:6px;">
+                        <div style="font-size:0.74rem;color:var(--muted);">${esc(t.comparePrice)}</div>
+                        <strong style="font-size:1.05rem;color:var(--re-accent);">${esc(cmpMainPrice)}</strong>
+                        ${cmpSubPrice ? `<div style="font-size:0.76rem;color:var(--muted);">${esc(cmpSubPrice)}</div>` : ''}
+                    </div>
+                    <div>
+                        <div style="font-size:0.74rem;color:var(--muted);">${esc(t.compareArea)}</div>
+                        <strong>${esc(p.area)}</strong>${m.areaExtra ? ` <span style="font-size:0.76rem;color:var(--muted);">(${esc(m.areaExtra)})</span>` : ''}
+                    </div>
+                    ${m.unitRateText ? `<div><div style="font-size:0.74rem;color:var(--muted);">${esc(t.compareUnitPrice)}</div><strong>${esc(m.unitRateText)}</strong></div>` : ''}
+                    <div>
+                        <div style="font-size:0.74rem;color:var(--muted);">${esc(t.compareMonthly)}</div>
+                        <strong>${esc(monthlyStr)}</strong>
+                    </div>
+                    <div>
+                        <div style="font-size:0.74rem;color:var(--muted);">${esc(t.comparePolicy)}</div>
+                        <div style="font-size:0.8rem;">${esc(p.policy)}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('compareModal').classList.add('open');
+        }
+
+        function closeCompareModal() {
+            document.getElementById('compareModal').classList.remove('open');
+        }
+
+        function requestComparedQuote() {
+            const units = (PROJECT.pricing || []).filter(p => comparedIds.includes(p.id));
+            const names = units.map(u => `${u.name} (${u.id})`).join(', ');
+            closeCompareModal();
+            const noteEl = document.getElementById('leadNote');
+            if (noteEl && names) {
+                noteEl.value = pageLang === 'en'
+                    ? `Please send official quotation comparing: ${names}`
+                    : `Nhờ gửi bảng so sánh & báo giá chi tiết các căn: ${names}`;
+            }
+            document.getElementById('dang-ky').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('leadName').focus(), 400);
+        }
+
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function assetUrl(rel) {
+            if (!rel) return '/assets/images/tpl_re_6_hero.jpg';
+            if (rel.startsWith('http') || rel.startsWith('data:') || rel.startsWith('/') || rel.startsWith('..')) return rel;
+            return '../../' + rel;
+        }
+
+        function applyTheme() {
+            const t = window.ReMasterStore.THEMES[PROJECT.themeKey] || window.ReMasterStore.THEMES['navy-gold'];
+            const root = document.documentElement.style;
+            root.setProperty('--re-primary', t.primary);
+            root.setProperty('--re-mid', t.primaryMid);
+            root.setProperty('--re-soft', t.soft);
+            root.setProperty('--re-accent', t.accent);
+            root.setProperty('--re-accent-light', t.accentLight);
+            root.setProperty('--re-cream', t.cream);
+            root.setProperty('--re-footer', t.footerBg);
+        }
+
+        function renderNavAndVisibility() {
+            const sec = PROJECT.sections || {};
+            const navLabels = RE_UI[pageLang].nav;
+            const navMap = [
+                { key: 'quickFacts', href: '#tong-quan', label: navLabels.quickFacts },
+                { key: 'location', href: '#vi-tri', label: navLabels.location },
+                { key: 'layouts', href: '#mat-bang', label: navLabels.layouts },
+                { key: 'utilities', href: '#tien-ich', label: navLabels.utilities },
+                { key: 'pricing', href: '#bang-gia', label: navLabels.pricing },
+                { key: 'loanCalc', href: '#tinh-vay', label: navLabels.loanCalc },
+                { key: 'legalProgress', href: '#phap-ly', label: navLabels.legalProgress },
+                { key: 'galleryNews', href: '#tin-tuc', label: navLabels.galleryNews },
+                { key: 'leadForm', href: '#dang-ky', label: navLabels.leadForm }
+            ];
+
+            document.querySelectorAll('[data-sec]').forEach(el => {
+                const k = el.getAttribute('data-sec');
+                let show = sec[k] !== false;
+                if (k === 'galleryNews' && (!PROJECT.news || PROJECT.news.length === 0)) show = false;
+                el.style.display = show ? '' : 'none';
+            });
+
+            const heroFormEl = document.getElementById('sec_heroQuickForm');
+            const heroGrid = document.getElementById('heroGrid');
+            if (sec.heroQuickForm === false) {
+                heroFormEl.style.display = 'none';
+                heroGrid.classList.add('single-col');
+            }
+
+            document.getElementById('mainNav').innerHTML = navMap
+                .filter(n => {
+                    if (sec[n.key] === false) return false;
+                    if (n.key === 'galleryNews' && (!PROJECT.news || PROJECT.news.length === 0)) return false;
+                    return true;
+                })
+                .map(n => `<a href="${n.href}">${n.label}</a>`)
+                .join('');
+        }
+
+        function renderLayouts() {
+            const list = PROJECT.layouts || [];
+            if (!list.length) return;
+            if (activeLayoutIdx >= list.length) activeLayoutIdx = 0;
+            const cur = list[activeLayoutIdx];
+            const zaloHref = 'https://zalo.me/' + String(PROJECT.contact.zalo || '').replace(/\D/g, '');
+
+            document.getElementById('layoutTabs').innerHTML = list.map((l, i) => `
+                <button type="button" class="pill-tab ${i === activeLayoutIdx ? 'active' : ''}" onclick="activeLayoutIdx=${i};renderLayouts();">${esc(l.label)}</button>
+            `).join('');
+
+            document.getElementById('layoutStage').innerHTML = `
+                <img src="${assetUrl(cur.image)}" alt="${esc(cur.title)}">
+                <div>
+                    <span class="eyebrow-tag">${esc(cur.label)}</span>
+                    <h3 style="font-size:1.3rem;font-weight:800;color:var(--re-primary);margin-bottom:8px;">${esc(cur.title)}</h3>
+                    <div style="font-size:0.84rem;font-weight:700;color:var(--re-accent);margin-bottom:10px;">${esc(cur.specs)}</div>
+                    <p style="font-size:0.92rem;color:var(--muted);margin-bottom:18px;">${esc(cur.desc)}</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="focusLeadWith('${esc(cur.label)}')"><i class="fa-solid fa-tags"></i> ${pageLang === 'en' ? 'Inquire About Layout' : 'Nhận giá dòng này'}</button>
+                        <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm"><i class="fa-solid fa-comments"></i> ${pageLang === 'en' ? 'Get Floorplan PDF' : 'Nhận mặt bằng qua Zalo'}</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderUtilities() {
+            const groups = PROJECT.utilityGroups || [];
+            if (!groups.length) return;
+            if (activeUtilIdx >= groups.length) activeUtilIdx = 0;
+            document.getElementById('utilTabs').innerHTML = groups.map((g, i) => `
+                <button type="button" class="pill-tab ${i === activeUtilIdx ? 'active' : ''}" onclick="activeUtilIdx=${i};renderUtilities();">${esc(g.label)}</button>
+            `).join('');
+            document.getElementById('utilGrid').innerHTML = (groups[activeUtilIdx].items || []).map(it => `
+                <div class="util-item"><i class="fa-solid fa-circle-check"></i><span>${esc(it)}</span></div>
+            `).join('');
+        }
+
+        function statusClass(st) {
+            const s = String(st || '').toLowerCase();
+            if (s.includes('ngoại giao') || s.includes('giữ chỗ')) return 'vip';
+            if (s.includes('đã bán')) return 'sold';
+            return '';
+        }
+
+        const PR_ICONS = {
+            building: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 9h5a1 1 0 0 1 1 1v11h-6"/><path d="M8 7h2M8 11h2M8 15h2M17 13h1M17 17h1"/></svg>`,
+            tower: `<svg class="pr-tower-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 8h5a1 1 0 0 1 1 1v12h-6"/><path d="M7.5 7h3M7.5 10.5h3M7.5 14h3M7.5 17.5h3M16.5 12h1.5M16.5 15.5h1.5"/></svg>`,
+            plan: `<svg class="pr-area-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h8v11M11 10h10M15 3v7"/></svg>`,
+            tag: `<svg class="pr-price-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/></svg>`,
+            gift: `<svg class="pr-gift-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 7h-2.18A3 3 0 0 0 15 3c-1.26 0-2.34.78-3 1.88A3.46 3.46 0 0 0 9 3a3 3 0 0 0-2.82 4H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7h1a1 1 0 0 0 1-1V9a2 2 0 0 0-2-2Zm-5-2a1 1 0 0 1 0 2h-2V6a1 1 0 0 1 2-1ZM9 5a1 1 0 0 1 2 1v1H9a1 1 0 0 1 0-2Zm2 14H6v-7h5v7Zm7 0h-5v-7h5v7Z"/></svg>`,
+            scale: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M6 7l-3 6a3 3 0 0 0 6 0l-3-6Zm12 0-3 6a3 3 0 0 0 6 0l-3-6ZM8 21h8"/></svg>`,
+            calc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.8"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01M8 19.5h.01M12 19.5h4"/></svg>`
+        };
+
+        function unitToneClass(status, idx) {
+            const s = String(status || '').toLowerCase();
+            if (s.includes('đã bán') || s.includes('sold')) return 'tone-sold';
+            if (s.includes('ngoại giao') || s.includes('vip') || s.includes('exclusive')) return 'tone-lavender';
+            if (s.includes('giữ chỗ') || s.includes('ưu tiên') || s.includes('booking') || s.includes('priority')) return 'tone-champagne';
+            const cycle = ['tone-blue', 'tone-emerald', 'tone-champagne', 'tone-lavender'];
+            return cycle[idx % cycle.length];
+        }
+
+        function renderPricing() {
+            const t = RE_UI[pageLang];
+            const allVisible = (PROJECT.pricing || []).filter(p => p.visible !== false);
+            const statuses = Array.from(new Set(allVisible.map(p => p.status).filter(Boolean)));
+            const filterBtns = [{ key: 'all', label: t.allFilter(allVisible.length) }]
+                .concat(statuses.map(st => ({ key: st, label: st })));
+
+            document.getElementById('pricingFilters').innerHTML = filterBtns.map(f => `
+                <button type="button" class="pill-tab ${activePriceFilter === f.key ? 'active' : ''}" onclick="activePriceFilter='${esc(f.key)}';renderPricing();">${esc(f.label)}</button>
+            `).join('');
+
+            const rows = activePriceFilter === 'all' ? allVisible : allVisible.filter(p => p.status === activePriceFilter);
+
+            const table = document.getElementById('pricingTable');
+            if (table) {
+                table.querySelectorAll('tbody').forEach(tb => tb.remove());
+                if (!rows.length) {
+                    const emptyTb = document.createElement('tbody');
+                    emptyTb.id = 'pricingBody';
+                    emptyTb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:34px;color:var(--muted);">${pageLang === 'en' ? 'No residences match this filter.' : 'Chưa có sản phẩm phù hợp bộ lọc này.'}</td></tr>`;
+                    table.appendChild(emptyTb);
+                } else {
+                    rows.forEach((p, idx) => {
+                        const m = formatUnitMetrics(p);
+                        const isSelected = comparedIds.includes(p.id);
+                        const tone = unitToneClass(p.status, idx);
+                        const displayPriceMain = pageLang === 'en' && m.usdText ? m.usdText.replace(/^~/, '') : p.priceDisplay;
+                        const displayPriceSub = pageLang === 'en'
+                            ? [p.priceBillion ? `${Number(p.priceBillion).toFixed(1)}B VND` : '', m.unitRateText].filter(Boolean).join(' • ')
+                            : m.unitRateText;
+                        const codeStr = p.unitCode || p.id;
+                        const titleFull = `${p.name} – ${t.codePrefix}: ${codeStr}${p.direction ? ' • ' + (pageLang === 'en' ? 'Facing ' : 'Hướng ') + p.direction : ''}`;
+                        const tb = document.createElement('tbody');
+                        tb.className = `pr-unit-group ${tone}`;
+                        if (idx === 0) tb.id = 'pricingBody';
+                        tb.innerHTML = `
+                            <tr class="pr-title-row">
+                                <td colspan="5">
+                                    <div class="pr-title-bar">
+                                        ${PR_ICONS.building}
+                                        <strong>${esc(titleFull)}</strong>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="pr-detail-row">
+                                <td>
+                                    <div class="pr-tower-cell">
+                                        ${PR_ICONS.tower}
+                                        <div style="min-width:0;flex:1;">
+                                            <div class="pr-tower-name">${esc(p.group)}</div>
+                                            <div class="pr-meta-inline">
+                                                <span class="pr-status-pill"><span class="pr-status-dot"></span><span>${esc(p.status)}</span></span>
+                                                <button type="button" class="pr-btn-compare ${isSelected ? 'selected' : ''}" onclick="toggleCompare('${esc(p.id)}')">
+                                                    ${PR_ICONS.scale}
+                                                    <span>${isSelected ? esc(t.btnCompared) : esc(t.btnCompare)}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="pr-area-cell">
+                                        ${PR_ICONS.plan}
+                                        <div>
+                                            <div class="pr-area-val">${esc(p.area)}${pageLang === 'en' && m.areaExtra ? ` (${esc(m.areaExtra)})` : ''}</div>
+                                            <div class="pr-area-sub">${esc(p.structure)}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="pr-price-box">
+                                        ${PR_ICONS.tag}
+                                        <div>
+                                            <div class="price-val">${esc(displayPriceMain)}</div>
+                                            <div class="pr-price-sub">${esc(displayPriceSub)}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="pr-policy-row">
+                                        ${PR_ICONS.gift}
+                                        <span>${esc(p.policy)}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="pr-action-stack">
+                                        <button type="button" class="pr-btn-loan" onclick="jumpToCalc(${Number(p.priceBillion || 4.5)})">
+                                            ${PR_ICONS.calc}
+                                            <span>${esc(t.btnCalc)}</span>
+                                        </button>
+                                        <button type="button" class="pr-btn-quote" onclick="focusLeadWith('${esc(p.name)} — ${esc(p.group)}')">
+                                            <span>${esc(t.btnQuote)} &rarr;</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="pr-spacer-row" aria-hidden="true"><td colspan="5"></td></tr>
+                        `;
+                        table.appendChild(tb);
+                    });
+                }
+            }
+
+            document.getElementById('pricingMobile').innerHTML = rows.map((p, idx) => {
+                const m = formatUnitMetrics(p);
+                const isSelected = comparedIds.includes(p.id);
+                const tone = unitToneClass(p.status, idx);
+                const displayPriceMain = pageLang === 'en' && m.usdText ? m.usdText.replace(/^~/, '') : p.priceDisplay;
+                const displayPriceSub = pageLang === 'en'
+                    ? [p.priceBillion ? `${Number(p.priceBillion).toFixed(1)}B VND` : '', m.unitRateText].filter(Boolean).join(' • ')
+                    : m.unitRateText;
+                const codeStr = p.unitCode || p.id;
+                const titleFull = `${p.name} – ${t.codePrefix}: ${codeStr}${p.direction ? ' • ' + (pageLang === 'en' ? 'Facing ' : 'Hướng ') + p.direction : ''}`;
+                return `
+                <article class="pricing-mobile-card ${tone}">
+                    <div class="pr-mob-head">
+                        ${PR_ICONS.building}
+                        <strong>${esc(titleFull)}</strong>
+                    </div>
+                    <div class="pr-mob-body">
+                        <div class="pr-tower-cell">
+                            ${PR_ICONS.tower}
+                            <div style="min-width:0;flex:1;">
+                                <div class="pr-tower-name">${esc(p.group)}</div>
+                                <div class="pr-meta-inline" style="flex-wrap:wrap;">
+                                    <span class="pr-status-pill"><span class="pr-status-dot"></span><span>${esc(p.status)}</span></span>
+                                    <button type="button" class="pr-btn-compare ${isSelected ? 'selected' : ''}" onclick="toggleCompare('${esc(p.id)}')">
+                                        ${PR_ICONS.scale}
+                                        <span>${isSelected ? esc(t.btnCompared) : esc(t.btnCompare)}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pr-area-cell" style="border-left:none;padding-left:0;">
+                            ${PR_ICONS.plan}
+                            <div>
+                                <div class="pr-area-val">${esc(p.area)}${pageLang === 'en' && m.areaExtra ? ` (${esc(m.areaExtra)})` : ''}</div>
+                                <div class="pr-area-sub">${esc(p.structure)}</div>
+                            </div>
+                        </div>
+                        <div class="pr-price-box">
+                            ${PR_ICONS.tag}
+                            <div>
+                                <div class="price-val">${esc(displayPriceMain)}</div>
+                                <div class="pr-price-sub">${esc(displayPriceSub)}</div>
+                            </div>
+                        </div>
+                        <div class="pr-policy-row" style="padding-left:0;">
+                            ${PR_ICONS.gift}
+                            <span>${esc(p.policy)}</span>
+                        </div>
+                        <div class="pr-mob-actions">
+                            <button type="button" class="pr-btn-loan" onclick="jumpToCalc(${Number(p.priceBillion || 4.5)})">
+                                ${PR_ICONS.calc}
+                                <span>${esc(t.btnCalc)}</span>
+                            </button>
+                            <button type="button" class="pr-btn-quote" onclick="focusLeadWith('${esc(p.name)} — ${esc(p.group)}')">
+                                <span>${esc(t.btnQuote)} &rarr;</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function jumpToCalc(priceBillion) {
+            const slider = document.getElementById('calcPrice');
+            const clamped = Math.max(1, Math.min(30, Number(priceBillion) || 4.5));
+            slider.value = clamped.toFixed(1);
+            recalcLoan();
+            const el = document.getElementById('tinh-vay');
+            if (el && el.style.display !== 'none') el.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function recalcLoan() {
+            const priceTy = parseFloat(document.getElementById('calcPrice').value) || 4.5;
+            const pct = parseFloat(document.getElementById('calcPercent').value) || 70;
+            const years = parseInt(document.getElementById('calcYears').value, 10) || 20;
+            const rateYear = parseFloat(document.getElementById('calcRate').value) || 8.5;
+            const method = document.getElementById('calcMethod').value;
+
+            document.getElementById('calcPriceLbl').textContent = priceTy.toFixed(1).replace('.', ',') + ' tỷ VNĐ';
+
+            const totalVnd = priceTy * 1e9;
+            const loanVnd = totalVnd * (pct / 100);
+            const ownVnd = totalVnd - loanVnd;
+            const months = years * 12;
+            const r = (rateYear / 100) / 12;
+
+            let monthlyFirst = 0;
+            let totalInterest = 0;
+            const principalMonthly = loanVnd / months;
+
+            if (r === 0) {
+                monthlyFirst = principalMonthly;
+                totalInterest = 0;
+            } else if (method === 'reducing') {
+                monthlyFirst = principalMonthly + loanVnd * r;
+                // Arithmetic progression sum of interest on reducing balance
+                totalInterest = loanVnd * r * (months + 1) / 2;
+            } else {
+                const factor = Math.pow(1 + r, months);
+                monthlyFirst = loanVnd * (r * factor) / (factor - 1);
+                totalInterest = monthlyFirst * months - loanVnd;
+            }
+
+            const fmtTr = (v) => (v / 1e6).toFixed(1).replace('.', ',') + ' triệu';
+            const fmtTy = (v) => (v / 1e9).toFixed(2).replace('.', ',') + ' tỷ';
+            const fmtUsd = (v) => '$' + new Intl.NumberFormat('en-US').format(Math.round(v / FX_VND_PER_USD));
+
+            if (pageLang === 'en') {
+                document.getElementById('calcPriceLbl').textContent = `${priceTy.toFixed(1)}B VND (~${fmtUsd(totalVnd)})`;
+                document.getElementById('resMonthlyMain').textContent = `${fmtUsd(monthlyFirst)} / mo`;
+                document.getElementById('resMonthlySub').textContent = method === 'reducing'
+                    ? `First month est. (~${(monthlyFirst / 1e6).toFixed(1)}M VND), reducing to ~${fmtUsd(principalMonthly + principalMonthly * r)}/mo.`
+                    : `Fixed monthly installment over ${years} years (${months} months).`;
+                document.getElementById('resOwn').textContent = fmtUsd(ownVnd);
+                document.getElementById('resLoan').textContent = fmtUsd(loanVnd);
+                document.getElementById('resPrincipal').textContent = fmtUsd(principalMonthly);
+                document.getElementById('resTotalInterest').textContent = fmtUsd(totalInterest);
+            } else {
+                document.getElementById('calcPriceLbl').textContent = priceTy.toFixed(1).replace('.', ',') + ' tỷ VNĐ';
+                document.getElementById('resMonthlyMain').textContent = fmtTr(monthlyFirst) + ' / tháng';
+                document.getElementById('resMonthlySub').textContent = method === 'reducing'
+                    ? `Tháng đầu cao nhất (giảm dần về ~${fmtTr(principalMonthly + principalMonthly * r)}/tháng ở cuối kỳ).`
+                    : `Trả cố định hàng tháng trong ${years} năm (${months} kỳ).`;
+                document.getElementById('resOwn').textContent = fmtTy(ownVnd);
+                document.getElementById('resLoan').textContent = fmtTy(loanVnd);
+                document.getElementById('resPrincipal').textContent = fmtTr(principalMonthly);
+                document.getElementById('resTotalInterest').textContent = fmtTy(totalInterest);
+            }
+        }
+
+        function requestLoanSchedule() {
+            const priceTy = document.getElementById('calcPrice').value;
+            const pct = document.getElementById('calcPercent').value;
+            const years = document.getElementById('calcYears').value;
+            const noteEl = document.getElementById('leadNote');
+            if (noteEl) {
+                noteEl.value = `Nhờ gửi bảng tính trả góp chi tiết cho căn ${priceTy} tỷ, vay ${pct}% trong ${years} năm.`;
+            }
+            document.getElementById('dang-ky').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('leadName').focus(), 400);
+        }
+
+        function focusLeadWith(label) {
+            const sel = document.getElementById('leadInterest');
+            if (sel) {
+                const exists = Array.from(sel.options).some(o => o.value === label);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = label;
+                    opt.textContent = label;
+                    sel.appendChild(opt);
+                }
+                sel.value = label;
+            }
+            document.getElementById('dang-ky').scrollIntoView({ behavior: 'smooth' });
+            setTimeout(() => document.getElementById('leadName').focus(), 400);
+        }
+
+        function openGalleryLightbox(idx) {
+            const list = window.__reGalleryItems || [];
+            if (!list.length) return;
+            window.__reGalleryIdx = ((idx % list.length) + list.length) % list.length;
+            const cur = list[window.__reGalleryIdx];
+            document.getElementById('glImg').src = assetUrl(cur.url);
+            document.getElementById('glCaption').textContent = cur.caption || PROJECT.projectName;
+            document.getElementById('glCounter').textContent = `${window.__reGalleryIdx + 1} / ${list.length}`;
+            document.getElementById('galleryLightbox').classList.add('open');
+        }
+        function stepGalleryLightbox(delta) {
+            openGalleryLightbox((window.__reGalleryIdx || 0) + delta);
+        }
+        function closeGalleryLightbox() {
+            document.getElementById('galleryLightbox').classList.remove('open');
+        }
+
+        function openNewsModal(idx) {
+            const item = (PROJECT.news || [])[idx];
+            if (!item) return;
+            document.getElementById('modalImg').src = assetUrl(item.image);
+            document.getElementById('modalDate').textContent = item.date || '';
+            document.getElementById('modalTitle').textContent = item.title || '';
+            document.getElementById('modalContent').textContent = item.content || item.summary || '';
+            document.getElementById('newsModal').classList.add('open');
+        }
+
+        function closeNewsModal() {
+            document.getElementById('newsModal').classList.remove('open');
+        }
+
+        let lastReLeadSummary = '';
+        function copyReLeadSummary(btn) {
+            if (!lastReLeadSummary) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(lastReLeadSummary).catch(() => {});
+            }
+            if (btn) {
+                const old = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép!';
+                setTimeout(() => { btn.innerHTML = old; }, 2200);
+            }
+        }
+
+        async function submitLeadForm(ev, origin) {
+            ev.preventDefault();
+            const isHero = origin === 'hero';
+            const name = document.getElementById(isHero ? 'heroName' : 'leadName').value.trim();
+            const phone = document.getElementById(isHero ? 'heroPhone' : 'leadPhone').value.trim();
+            const email = isHero ? '' : document.getElementById('leadEmail').value.trim();
+            const interest = document.getElementById(isHero ? 'heroInterest' : 'leadInterest').value;
+            const note = isHero ? '' : document.getElementById('leadNote').value.trim();
+            const alertEl = document.getElementById(isHero ? 'heroFormAlert' : 'bottomFormAlert');
+
+            if (name.length < 2 || phone.replace(/\D/g, '').length < 8) {
+                alertEl.className = 'form-alert err';
+                alertEl.textContent = 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 8 chữ số).';
+                alertEl.style.display = 'block';
+                return;
+            }
+
+            const visitAtRaw = isHero ? '' : (document.getElementById('leadVisitAt')?.value || '').trim();
+            const utmPayload = {
+                utm_source: params.get('utm_source') || '',
+                utm_medium: params.get('utm_medium') || '',
+                utm_campaign: params.get('utm_campaign') || '',
+                ref: (ACTIVE_REFERRAL_AGENT && ACTIVE_REFERRAL_AGENT.refCode) || requestedRef || '',
+            };
+            const payload = { name, phone, email, interest, note, source: isHero ? 'Form Hero' : 'Form cuối trang', ...utmPayload };
+            if (serverProjectPath) {
+                const submit = ev.submitter;
+                if (submit) submit.disabled = true;
+                try {
+                    const isBooking = Boolean(visitAtRaw);
+                    const endpoint = serverProjectPath + (isBooking ? '/bookings' : '/leads');
+                    const reqBody = isBooking
+                        ? { ...payload, scheduled_at: new Date(visitAtRaw).toISOString(), source: 'Đặt lịch nhà mẫu Public' }
+                        : payload;
+                    const response = await fetch(endpoint, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody)
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Chưa gửi được yêu cầu.');
+                    const zaloDigits = String(PROJECT.contact.zalo || PROJECT.contact.hotline || '0819005040').replace(/\D/g, '');
+                    const zaloHref = 'https://zalo.me/' + zaloDigits;
+                    const bookedText = pageLang === 'en'
+                        ? (isBooking
+                            ? `<strong>Showflat tour confirmed!</strong> Scheduled: <strong>${esc(new Date(data.scheduledAt).toLocaleString('en-US'))}</strong> at ${esc(data.location)}.`
+                            : `<strong>Inquiry received!</strong> Our advisory team for <strong>${esc(PROJECT.projectName)}</strong> will reach out via <strong>${esc(phone)}</strong> shortly.`)
+                        : (isBooking
+                            ? `<strong>Đã đặt lịch xem nhà mẫu thành công!</strong> Thời gian: <strong>${esc(new Date(data.scheduledAt).toLocaleString('vi-VN'))}</strong> tại ${esc(data.location)}.`
+                            : `<strong>Đã nhận yêu cầu tư vấn!</strong> Phòng kinh doanh <strong>${esc(PROJECT.projectName)}</strong> sẽ liên hệ qua SĐT/Zalo <strong>${esc(phone)}</strong>.`);
+                    alertEl.className = 'form-alert ok';
+                    alertEl.innerHTML = `<div style="margin-bottom:8px;">${bookedText}</div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm"><i class="fa-solid fa-comments"></i> ${pageLang === 'en' ? 'Chat with Advisor' : 'Nhắn Zalo'} ${esc(PROJECT.contact.hotlineDisplay)}</a>
+                        </div>`;
+                    if (window.BestSellTracker) {
+                        window.BestSellTracker.track(isBooking ? 'SiteVisitBooking' : 'LeadSubmit', { source: payload.source });
+                    }
+                    ev.target.reset();
+                } catch (error) {
+                    alertEl.className = 'form-alert err';
+                    alertEl.textContent = error.message;
+                } finally {
+                    if (submit) submit.disabled = false;
+                }
+                alertEl.style.display = 'block';
+                return;
+            }
+            const saved = window.ReMasterStore.addLead(PROJECT.slug, payload);
+            const zaloDigits = String(PROJECT.contact.zalo || PROJECT.contact.hotline || '0819005040').replace(/\D/g, '');
+            const zaloHref = 'https://zalo.me/' + zaloDigits;
+            lastReLeadSummary = `[${PROJECT.projectName}] Mã ${saved.id} | Khách: ${name} | SĐT: ${phone}${email ? ' | Email: ' + email : ''} | Quan tâm: ${interest}${note ? ' | Ghi chú: ' + note : ''}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(lastReLeadSummary).catch(() => {});
+            }
+
+            alertEl.className = 'form-alert ok';
+            alertEl.innerHTML = `
+                <div style="margin-bottom:8px;"><strong>Đăng ký thành công (${esc(saved.id)})!</strong> Chuyên viên phụ trách <strong>${esc(PROJECT.projectName)}</strong> sẽ gửi bảng giá &amp; mặt bằng qua Zalo/SĐT <strong>${esc(phone)}</strong> trong 5–15 phút.</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" onclick="copyReLeadSummary()"><i class="fa-solid fa-comments"></i> Gửi ngay qua Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="copyReLeadSummary(this)"><i class="fa-solid fa-copy"></i> Sao chép thông tin</button>
+                </div>
+            `;
+            alertEl.style.display = 'block';
+            document.getElementById(isHero ? 'heroLeadForm' : 'bottomLeadForm').reset();
+        }
+
+        function initPage() {
+            applyTheme();
+            if (!userChoseLang && PROJECT.locale === 'en') {
+                pageLang = 'en';
+            }
+            applyPageLangChrome();
+            const tourBanner = document.getElementById('virtualTourBanner');
+            const tourLink = document.getElementById('virtualTourLink');
+            if (tourBanner && tourLink) {
+                if (PROJECT.virtualTourUrl && /^https:\/\//i.test(PROJECT.virtualTourUrl)) {
+                    tourLink.href = PROJECT.virtualTourUrl;
+                    tourBanner.classList.add('visible');
+                } else {
+                    tourBanner.classList.remove('visible');
+                }
+            }
+
+            if (isPreview) {
+                document.getElementById('previewBar').classList.add('visible');
+                document.getElementById('prevSlug').textContent = PROJECT.slug;
+                document.getElementById('prevDomain').textContent = PROJECT.targetDomain;
+                document.getElementById('prevBackLink').href = `../../re-master-admin.html?project=${encodeURIComponent(PROJECT.slug)}`;
+                document.getElementById('prevCleanLink').href = `index.html?project=${encodeURIComponent(PROJECT.slug)}`;
+            }
+
+            const c = PROJECT.contact;
+            const telHref = 'tel:' + String(c.hotline || '').replace(/\D/g, '');
+            const zaloHref = 'https://zalo.me/' + String(c.zalo || c.hotline || '').replace(/\D/g, '');
+            const mailHref = 'mailto:' + (c.email || 'admin@bestsell.vn');
+
+            const seo = PROJECT.seo && typeof PROJECT.seo === 'object' ? PROJECT.seo : {};
+            document.title = seo.metaTitle || `${PROJECT.projectName} – ${PROJECT.tagline}`;
+            const ensureMeta = (attr, key, val) => {
+                if (!val) return;
+                let tag = document.querySelector(`meta[${attr}="${key}"]`);
+                if (!tag) {
+                    tag = document.createElement('meta');
+                    tag.setAttribute(attr, key);
+                    document.head.appendChild(tag);
+                }
+                tag.setAttribute('content', val);
+            };
+            ensureMeta('name', 'description', seo.metaDescription || PROJECT.tagline);
+            ensureMeta('property', 'og:title', seo.metaTitle || PROJECT.projectName);
+            ensureMeta('property', 'og:description', seo.metaDescription || PROJECT.tagline);
+            if (seo.ogImage) ensureMeta('property', 'og:image', assetUrl(seo.ogImage));
+            const mono = (PROJECT.projectName || 'BS').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+            document.getElementById('brandMono').textContent = mono;
+            document.getElementById('brandName').textContent = PROJECT.projectName;
+            document.getElementById('brandDomain').textContent = PROJECT.targetDomain;
+            document.getElementById('hdrHotline').textContent = c.hotlineDisplay;
+
+            ['hdrCallBtn', 'botCallLink', 'floatCall', 'mobCall'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = telHref;
+            });
+            ['hdrZaloBtn', 'heroCta2', 'layoutZaloBtn', 'pricingZaloBtn', 'botZaloLink', 'floatZalo', 'mobZalo'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = zaloHref;
+            });
+            document.getElementById('botCallLink').textContent = c.hotlineDisplay;
+            document.getElementById('botZaloLink').textContent = 'zalo.me/' + String(c.zalo || c.hotline).replace(/\D/g, '');
+            document.getElementById('botEmailLink').href = mailHref;
+            document.getElementById('botEmailLink').textContent = c.email;
+            document.getElementById('botOffice').textContent = c.salesOffice || PROJECT.location.address;
+
+            // Hero
+            document.getElementById('heroBg').src = assetUrl(PROJECT.hero.coverImage);
+            document.getElementById('heroEyebrow').innerHTML = '<i class="fa-solid fa-sparkles"></i> ' + esc(PROJECT.hero.eyebrow);
+            document.getElementById('heroTitle').textContent = PROJECT.hero.title;
+            document.getElementById('heroSubtitle').textContent = PROJECT.hero.subtitle;
+            document.getElementById('heroCta1').innerHTML = '<i class="fa-solid fa-tags"></i> ' + esc(PROJECT.hero.ctaPrimary);
+            document.getElementById('heroCta2').innerHTML = '<i class="fa-solid fa-comments"></i> ' + esc(PROJECT.hero.ctaSecondary);
+
+            // Quick Facts
+            document.getElementById('factsHeading').textContent = pageLang === 'en' ? `Overview of ${PROJECT.projectName}` : `Tổng quan ${PROJECT.projectName}`;
+            document.getElementById('factsSub').textContent = PROJECT.tagline;
+            document.getElementById('factsGrid').innerHTML = (PROJECT.quickFacts || []).map(f => `
+                <div class="fact-card">
+                    <div class="fact-lbl">${esc(f.label)}</div>
+                    <div class="fact-val">${esc(f.value)}</div>
+                </div>
+            `).join('');
+
+            // Location
+            document.getElementById('locHeading').textContent = PROJECT.location.heading;
+            document.getElementById('locDesc').textContent = PROJECT.location.desc;
+            document.getElementById('locAddr').textContent = PROJECT.location.address;
+            document.getElementById('locMapImg').src = assetUrl(PROJECT.location.mapImage);
+            document.getElementById('locConnections').innerHTML = (PROJECT.location.connections || []).map(cn => `
+                <div class="conn-item">
+                    <span class="conn-badge">${esc(cn.time)}</span>
+                    <span style="font-size:0.88rem;color:rgba(255,255,255,0.92);">${esc(cn.place)}</span>
+                </div>
+            `).join('');
+
+            // Layouts & Utilities & Pricing
+            renderLayouts();
+            renderUtilities();
+            document.getElementById('pricingNotice').textContent = PROJECT.pricingNotice || '';
+            renderPricing();
+
+            // Interest selects (hero + bottom)
+            const visiblePricing = (PROJECT.pricing || []).filter(p => p.visible !== false);
+            const optHtml = visiblePricing.map(p => {
+                const m = formatUnitMetrics(p);
+                const pLbl = pageLang === 'en' && m.usdText ? m.usdText.replace(/^~/, '') : p.priceDisplay;
+                return `<option value="${esc(p.name)} — ${esc(p.group)}">${esc(p.name)} (${esc(pLbl)})</option>`;
+            }).join('')
+                + (pageLang === 'en'
+                    ? `<option value="General Advisory & Private Showflat Tour">General Advisory &amp; Private Showflat Tour</option>`
+                    : `<option value="Tư vấn tổng quan & đặt lịch xem nhà mẫu">Tư vấn tổng quan &amp; đặt lịch xem nhà mẫu</option>`);
+            document.getElementById('heroInterest').innerHTML = optHtml;
+            document.getElementById('leadInterest').innerHTML = optHtml;
+
+            // Loan calculator defaults & policy
+            const sp = PROJECT.salesPolicy || {};
+            const firstPrice = visiblePricing[0] ? Number(visiblePricing[0].priceBillion || 4.8) : 4.8;
+            document.getElementById('calcPrice').value = Math.max(1, Math.min(30, firstPrice)).toFixed(1);
+            if (sp.defaultLoanPercent) document.getElementById('calcPercent').value = String(sp.defaultLoanPercent);
+            if (sp.defaultYears) document.getElementById('calcYears').value = String(sp.defaultYears);
+            if (sp.defaultRate) document.getElementById('calcRate').value = String(sp.defaultRate);
+            document.getElementById('policyList').innerHTML = (sp.highlights || []).map(h => `<li><i class="fa-solid fa-check-circle"></i><span>${esc(h)}</span></li>`).join('');
+            recalcLoan();
+
+            // Legal & Progress (with overall completion bar, site photos, and E-Brochure PDF CTA)
+            const legalSumEl = document.getElementById('legalSummaryText');
+            const pctVal = Number.isFinite(Number(PROJECT.completionPercent)) ? Math.max(0, Math.min(100, Number(PROJECT.completionPercent))) : null;
+            const brochureSafe = seo.brochureUrl && /^https:\/\//i.test(seo.brochureUrl) ? seo.brochureUrl : '';
+            legalSumEl.innerHTML = `
+                <div>${esc(RE_UI[pageLang].legalPrefix + (PROJECT.legalSummary || ''))}</div>
+                ${pctVal !== null ? `<div style="margin-top:12px;max-width:460px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;color:var(--re-primary);margin-bottom:4px;">
+                        <span>${pageLang === 'en' ? 'Overall Construction Progress' : 'Tiến độ hoàn thiện công trường'}</span>
+                        <span>${pctVal}%</span>
+                    </div>
+                    <div style="height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+                        <div style="height:100%;width:${pctVal}%;background:linear-gradient(90deg,var(--re-primary),var(--re-accent));border-radius:999px;"></div>
+                    </div>
+                </div>` : ''}
+                ${brochureSafe ? `<div style="margin-top:12px;">
+                    <a href="${esc(brochureSafe)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-pdf"></i> ${pageLang === 'en' ? 'Download Official E-Brochure (PDF)' : 'Tải hồ sơ E-Brochure / Pháp lý (PDF)'}</a>
+                </div>` : ''}
+            `;
+            document.getElementById('legalTimeline').innerHTML = (PROJECT.legalProgress || []).map(lp => `
+                <div class="timeline-card">
+                    ${lp.image ? `<img src="${assetUrl(lp.image)}" alt="${esc(lp.stage)}" style="width:100%;height:140px;object-fit:cover;border-radius:10px;margin-bottom:10px;">` : ''}
+                    <span class="timeline-time">${esc(lp.time)}</span>
+                    <h3 style="font-size:1rem;font-weight:800;color:var(--re-primary);margin-bottom:6px;">${esc(lp.stage)}</h3>
+                    <p style="font-size:0.86rem;color:var(--muted);">${esc(lp.detail)}</p>
+                </div>
+            `).join('');
+
+            // Interactive Project Photo Gallery (curated or auto-assembled from project regions)
+            const autoGal = [];
+            const seenUrls = new Set();
+            const pushGal = (url, caption) => {
+                if (!url || seenUrls.has(url)) return;
+                seenUrls.add(url);
+                autoGal.push({ url, caption: caption || PROJECT.projectName });
+            };
+            if (Array.isArray(PROJECT.gallery) && PROJECT.gallery.length) {
+                PROJECT.gallery.forEach(g => pushGal(g.url, g.caption));
+            } else {
+                pushGal(PROJECT.hero?.coverImage, PROJECT.hero?.title || PROJECT.projectName);
+                pushGal(PROJECT.location?.mapImage, PROJECT.location?.heading);
+                (PROJECT.layouts || []).slice(0, 2).forEach(l => pushGal(l.image, l.label + ' — ' + l.title));
+                (PROJECT.news || []).slice(0, 2).forEach(n => pushGal(n.image, n.title));
+            }
+            window.__reGalleryItems = autoGal.slice(0, 8);
+            window.__reGalleryIdx = 0;
+            const galStrip = document.getElementById('projectGalleryStrip');
+            if (galStrip) {
+                galStrip.innerHTML = window.__reGalleryItems.map((g, idx) => `
+                    <figure onclick="openGalleryLightbox(${idx})" style="margin:0;cursor:zoom-in;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:#fff;position:relative;">
+                        <img src="${assetUrl(g.url)}" alt="${esc(g.caption)}" style="width:100%;height:170px;object-fit:cover;display:block;">
+                        <figcaption style="padding:8px 10px;font-size:0.78rem;font-weight:700;color:var(--re-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.caption)}</figcaption>
+                    </figure>
+                `).join('');
+            }
+
+            // News
+            document.getElementById('newsGrid').innerHTML = (PROJECT.news || []).map((n, idx) => `
+                <article class="news-card" onclick="openNewsModal(${idx})">
+                    <img src="${assetUrl(n.image)}" alt="${esc(n.title)}">
+                    <div class="news-body">
+                        <span style="font-size:0.74rem;font-weight:700;color:var(--re-accent);">${esc(n.date)}</span>
+                        <h3>${esc(n.title)}</h3>
+                        <p style="font-size:0.84rem;color:var(--muted);flex:1;">${esc(n.summary)}</p>
+                        <span style="font-size:0.8rem;font-weight:700;color:var(--re-primary);">${pageLang === 'en' ? 'Read more →' : 'Đọc chi tiết →'}</span>
+                    </div>
+                </article>
+            `).join('');
+
+            // Footer
+            document.getElementById('ftrName').textContent = PROJECT.projectName;
+            document.getElementById('ftrDev').textContent = PROJECT.developer;
+            document.getElementById('ftrAddr').textContent = PROJECT.location.address;
+            document.getElementById('ftrHotline').textContent = c.hotlineDisplay;
+            document.getElementById('ftrEmail').textContent = c.email;
+
+            // Safe Ads Tracking bridge (validates configured Pixel IDs without injecting arbitrary HTML/JS)
+            const trk = PROJECT.tracking && typeof PROJECT.tracking === 'object' ? PROJECT.tracking : {};
+            const activePixels = {
+                fbPixelId: /^\d{8,20}$/.test(String(trk.fbPixelId || '')) ? String(trk.fbPixelId) : '',
+                gtagId: /^(?:G|AW|GT|DC)-[A-Z0-9]{4,20}$/i.test(String(trk.gtagId || '')) ? String(trk.gtagId).toUpperCase() : '',
+                zaloPixelId: /^[a-zA-Z0-9_-]{6,40}$/.test(String(trk.zaloPixelId || '')) ? String(trk.zaloPixelId) : '',
+            };
+            window.__bestsellTrackingConfig = activePixels;
+            window.BestSellTracker = {
+                config: activePixels,
+                events: [],
+                track(eventName, meta = {}) {
+                    const entry = { event: String(eventName || 'Event'), slug: PROJECT.slug, at: new Date().toISOString(), meta };
+                    this.events.push(entry);
+                    if (typeof window.fbq === 'function' && activePixels.fbPixelId) {
+                        try { window.fbq('track', eventName === 'PageView' ? 'PageView' : 'Lead', meta); } catch {}
+                    }
+                    if (typeof window.gtag === 'function' && activePixels.gtagId) {
+                        try { window.gtag('event', entry.event, { send_to: activePixels.gtagId, ...meta }); } catch {}
+                    }
+                }
+            };
+            window.BestSellTracker.track('PageView', { projectName: PROJECT.projectName });
+
+            renderNavAndVisibility();
+        }
+
+        function renderReferralAgentBadge() {
+            const box = document.getElementById('referralAgentCard');
+            if (!box) return;
+            if (!ACTIVE_REFERRAL_AGENT) {
+                box.style.display = 'none';
+                return;
+            }
+            const ag = ACTIVE_REFERRAL_AGENT;
+            const roleLbl = ag.role === 'sales_agent'
+                ? (pageLang === 'en' ? 'Dedicated Property Advisor' : 'Chuyên viên tư vấn trực tiếp')
+                : (pageLang === 'en' ? 'Project Sales Director' : 'Quản lý kinh doanh dự án');
+            const displayPhone = ag.phone || (PROJECT.contact && (PROJECT.contact.hotlineDisplay || PROJECT.contact.hotline)) || '0819 005 040';
+            const cleanDigits = String(displayPhone).replace(/\D/g, '') || '0819005040';
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div style="width:40px;height:40px;border-radius:50%;background:var(--re-accent);color:#111827;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">
+                            ${esc((ag.name || 'S').charAt(0).toUpperCase())}
+                        </div>
+                        <div>
+                            <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;opacity:0.9;font-weight:700;">${esc(roleLbl)}</div>
+                            <strong style="font-size:0.96rem;display:block;font-family:'Segoe UI',system-ui,sans-serif;">${esc(ag.name)}</strong>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="tel:${esc(cleanDigits)}" class="btn btn-accent btn-sm" style="padding:7px 12px;font-size:0.78rem;"><i class="fa-solid fa-phone"></i> ${esc(displayPhone)}</a>
+                        <a href="https://zalo.me/${esc(cleanDigits)}" target="_blank" rel="noopener" class="btn btn-outline-light btn-sm" style="padding:7px 12px;font-size:0.78rem;"><i class="fa-solid fa-comments"></i> Zalo</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function loadPublishedProject() {
+            if (!serverProjectPath) {
+                initPage();
+                return;
+            }
+            try {
+                const fetchUrl = requestedRef
+                    ? serverProjectPath + (serverProjectPath.includes('?') ? '&' : '?') + 'ref=' + encodeURIComponent(requestedRef)
+                    : serverProjectPath;
+                const response = await fetch(fetchUrl);
+                if (!response.ok) throw new Error('Dự án chưa được xuất bản hoặc không tìm thấy.');
+                const data = await response.json();
+                PROJECT = data.project;
+                ACTIVE_REFERRAL_AGENT = data.referralAgent || null;
+                if (ACTIVE_REFERRAL_AGENT && ACTIVE_REFERRAL_AGENT.phone && PROJECT.contact) {
+                    const pDigits = String(ACTIVE_REFERRAL_AGENT.phone).replace(/\D/g, '');
+                    if (pDigits.length >= 8) {
+                        PROJECT.contact.hotline = pDigits;
+                        PROJECT.contact.hotlineDisplay = ACTIVE_REFERRAL_AGENT.phone;
+                        PROJECT.contact.zalo = pDigits;
+                    }
+                }
+                initPage();
+                renderReferralAgentBadge();
+            } catch (error) {
+                const notice = document.createElement('p');
+                notice.setAttribute('role', 'alert');
+                notice.textContent = error.message;
+                document.body.replaceChildren(notice);
+            }
+        }
+        loadPublishedProject();
+    </script>
+</body>
+</html>

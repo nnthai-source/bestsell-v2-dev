@@ -111,6 +111,17 @@
                 padding-right: 14px !important;
             }
         }
+        .bm-modal-bg { display:none; position:fixed; inset:0; z-index:130; background:rgba(15,23,42,0.58); align-items:center; justify-content:center; padding:16px; }
+        .bm-modal-bg.open { display:flex; }
+        .bm-modal-box { background:#fff; border-radius:16px; max-width:860px; width:100%; max-height:88vh; overflow-y:auto; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.24); }
+        .bm-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:10px; }
+        .bm-card { border:1px solid var(--border-color); border-radius:12px; overflow:hidden; background:var(--bg-canvas); display:flex; flex-direction:column; }
+        .bm-card img { width:100%; height:128px; object-fit:cover; display:block; }
+        .bm-card-body { padding:10px; display:flex; flex-direction:column; gap:6px; flex:1; }
+        .bm-chip-bar { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+        .bm-chip { padding:4px 10px; border-radius:999px; border:1px solid var(--border-color); background:#fff; font-size:0.74rem; font-weight:700; cursor:pointer; }
+        .bm-chip.active { background:#0f172a; color:#fff; border-color:#0f172a; }
+        @media (max-width: 768px) { .bm-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -139,8 +150,11 @@
                             <button type="button" class="lang-btn" id="vpTablet" onclick="setStudioVp('tablet', this)">768px</button>
                             <button type="button" class="lang-btn" id="vpMobile" onclick="setStudioVp('mobile', this)">390px</button>
                         </div>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="saveStudio()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="publishStudio()" style="color:var(--text-secondary);"><i class="fa-solid fa-rocket"></i> Xuất bản (Mô phỏng)</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="openBuilderMediaModal()"><i class="fa-solid fa-images"></i> Thư viện ảnh</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-studio-action onclick="runStudioAction('save')"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-studio-action onclick="runStudioAction('publish')"><i class="fa-solid fa-rocket"></i> Xuất bản cục bộ</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-studio-action onclick="runStudioAction('restore')">Tải bản nháp</button>
+                        <span id="studioFeedback" role="status" class="muted-text"></span><span id="studioDraftStatus" role="status" class="muted-text"></span>
                     </div>
                 </div>
 
@@ -253,8 +267,18 @@
                                 <select id="propPad" class="select" onchange="liveUpdateProp('pad', this.value)">
                                     <option value="16px">Gọn (16px)</option>
                                     <option value="32px">Vừa (32px)</option>
+                                    <option value="40px">Rộng vừa (40px)</option>
                                     <option value="48px">Thoáng (48px)</option>
                                 </select>
+                            </div>
+                            <div>
+                                <label class="field-label">Ảnh minh họa khối (Thư viện Core 2 trục)</label>
+                                <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+                                    <img id="propImgThumb" src="assets/images/farm_hero_banner.jpg" alt="Block image preview" style="width:64px;height:44px;border-radius:8px;object-fit:cover;border:1px solid var(--border-color);display:none;">
+                                    <button type="button" class="btn btn-secondary btn-xs" style="flex:1;" onclick="openBuilderMediaModal()"><i class="fa-solid fa-images"></i> Chọn / Đổi ảnh</button>
+                                    <button type="button" class="btn btn-danger-outline btn-xs" id="btnClearPropImg" style="display:none;" onclick="liveUpdateProp('image', '')" title="Gỡ ảnh"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <input type="text" id="propImage" class="input mono" style="font-size:0.74rem;" placeholder="Chưa gắn ảnh (bấm Chọn ảnh)" oninput="liveUpdateProp('image', this.value)">
                             </div>
                             <button type="button" class="btn btn-primary btn-sm" onclick="copilotAction('copy')">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i> AI viết lại khối này (-5 Cr)
@@ -266,9 +290,34 @@
         </div>
     </div>
 
+    <!-- SHARED CORE MEDIA LIBRARY MODAL (2 AXES: REGION x INDUSTRY) -->
+    <div class="bm-modal-bg" id="builderMediaModal" onclick="if(event.target===this) closeBuilderMediaModal()">
+        <div class="bm-modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+                <div>
+                    <h2 class="h3-card" style="margin:0;">Thư viện ảnh Core BestSell (Vùng hiển thị × Lĩnh vực)</h2>
+                    <div class="muted-text" style="font-size:0.78rem;">Dùng chung kho ảnh mẫu đa ngành và kho ảnh cửa hàng (/api/media) giữa Mặt tiền 1 (Bán lẻ/F&amp;B/Spa) &amp; Mặt tiền 2 (BĐS).</div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeBuilderMediaModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button type="button" class="btn btn-sm btn-primary" id="bmTabStock" onclick="switchBmTab('stock')"><i class="fa-solid fa-layer-group"></i> Kho ảnh mẫu đa ngành</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="bmTabShop" onclick="switchBmTab('shop')"><i class="fa-solid fa-folder-open"></i> Ảnh cửa hàng (/api/media)</button>
+            </div>
+            <div class="bm-chip-bar" id="bmIndustryChips"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+                <select id="bmSlotFilter" class="select" onchange="renderBmGrid()"></select>
+                <input type="search" id="bmSearch" class="input" placeholder="Tìm nhanh tên ảnh..." oninput="renderBmGrid()">
+            </div>
+            <div id="bmStatus" class="muted-text" style="font-size:0.78rem;"></div>
+            <div class="bm-grid" id="bmGrid"></div>
+        </div>
+    </div>
+
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
+    <script src="js/re-master-store.js"></script>
     <script>
         window.renderWorkspaceShell({ active: 'builder', mode: 'tenant', title: 'AI Website Builder & Visual Studio' });
 
@@ -291,8 +340,8 @@
         ];
 
         document.getElementById('sectionBlocksPalette').innerHTML = BLOCK_CATALOG.map(b => `
-            <button type="button" class="btn btn-secondary btn-xs" style="justify-content:flex-start;padding:8px;" onclick="addBlock('${b.type}', '${b.name}')">
-                <i class="fa-solid ${b.icon}" style="color:var(--primary-accent);"></i> ${b.name}
+            <button type="button" class="btn btn-secondary btn-xs" style="justify-content:flex-start;padding:8px;" onclick="addBlock('${escapeStudioText(b.type)}', '${escapeStudioText(b.name)}')">
+                <i class="fa-solid ${b.icon}" style="color:var(--primary-accent);"></i> ${escapeStudioText(b.name)}
             </button>
         `).join('');
 
@@ -303,6 +352,8 @@
 
         function switchStudioPage(pageKey) {
             currentPage = pageKey;
+            studioFeedback.textContent = '';
+            checkStudioDraft();
             selectedBlockId = null;
             renderStudio();
         }
@@ -411,8 +462,8 @@
             // Layers
             document.getElementById('studioLayersList').innerHTML = blocks.map((b, i) => `
                 <div onclick="selectBlock('${b.id}')" style="padding:8px 10px;border-radius:var(--radius-md);border:1px solid ${b.id === selectedBlockId ? 'var(--primary-accent)' : 'var(--border-color)'};background:${b.id === selectedBlockId ? 'var(--primary-subtle)' : 'var(--bg-surface)'};cursor:pointer;font-size:0.8rem;display:flex;justify-content:space-between;align-items:center;">
-                    <span><strong>${i + 1}.</strong> ${b.name}</span>
-                    <span class="mono muted-text" style="font-size:0.7rem;">${b.type}</span>
+                    <span><strong>${i + 1}.</strong> ${escapeStudioText(b.name)}</span>
+                    <span class="mono muted-text" style="font-size:0.7rem;">${escapeStudioText(b.type)}</span>
                 </div>
             `).join('');
 
@@ -424,7 +475,7 @@
                 return `
                     <div class="canvas-block ${b.id === selectedBlockId ? 'selected' : ''}" onclick="selectBlock('${b.id}')" style="background:${b.bg};padding:${b.pad} 28px;color:${textColor};border-bottom:1px solid #e2e8f0;">
                         <div class="canvas-block-head">
-                            <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;color:${isDark ? '#60a5fa' : 'var(--primary-accent)'};font-weight:700;">${b.name}</div>
+                            <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.04em;color:${isDark ? '#60a5fa' : 'var(--primary-accent)'};font-weight:700;">${escapeStudioText(b.name)}</div>
                             <div class="block-toolbar" onclick="event.stopPropagation()">
                                 <button type="button" onclick="moveBlock('${b.id}', -1)" title="Lên"><i class="fa-solid fa-arrow-up"></i></button>
                                 <button type="button" onclick="moveBlock('${b.id}', 1)" title="Xuống"><i class="fa-solid fa-arrow-down"></i></button>
@@ -432,9 +483,10 @@
                                 <button type="button" onclick="delBlock('${b.id}')" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
-                        <h3 style="font-size:${b.type === 'hero' ? '1.6rem' : '1.15rem'};font-weight:800;margin-bottom:6px;line-height:1.25;">${b.heading}</h3>
-                        <p style="font-size:0.86rem;color:${subColor};max-width:680px;margin-bottom:${b.cta ? '12px' : '0'};">${b.subtitle}</p>
-                        ${b.cta ? `<span style="display:inline-block;padding:7px 14px;border-radius:6px;background:${isDark ? '#2563eb' : '#09090b'};color:#ffffff;font-size:0.8rem;font-weight:600;">${b.cta}</span>` : ''}
+                        <h3 style="font-size:${b.type === 'hero' ? '1.6rem' : '1.15rem'};font-weight:800;margin-bottom:6px;line-height:1.25;">${escapeStudioText(b.heading)}</h3>
+                        <p style="font-size:0.86rem;color:${subColor};max-width:680px;margin-bottom:${b.cta || b.image ? '12px' : '0'};">${escapeStudioText(b.subtitle)}</p>
+                        ${b.image ? `<img src="${escapeStudioText(b.image)}" alt="${escapeStudioText(b.heading)}" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:${b.cta ? '12px' : '0'};display:block;">` : ''}
+                        ${b.cta ? `<span style="display:inline-block;padding:7px 14px;border-radius:6px;background:${isDark ? '#2563eb' : '#09090b'};color:#ffffff;font-size:0.8rem;font-weight:600;">${escapeStudioText(b.cta)}</span>` : ''}
                     </div>
                 `;
             }).join('');
@@ -448,6 +500,12 @@
                 document.getElementById('propCta').value = active.cta || '';
                 document.getElementById('propBg').value = active.bg || '#ffffff';
                 document.getElementById('propPad').value = active.pad || '32px';
+                const imgVal = active.image || '';
+                document.getElementById('propImage').value = imgVal;
+                const thumb = document.getElementById('propImgThumb');
+                const clr = document.getElementById('btnClearPropImg');
+                if (thumb) { thumb.src = imgVal || 'assets/images/farm_hero_banner.jpg'; thumb.style.display = imgVal ? 'block' : 'none'; }
+                if (clr) clr.style.display = imgVal ? 'inline-flex' : 'none';
             }
             applyStudioViewport();
         }
@@ -546,11 +604,11 @@
                 heroTitle = 'Không gian sống kiến trúc bền vững ven sông';
                 cta = 'Đặt lịch tham quan thực tế';
             } else if (lower.includes('công nghệ') || lower.includes('saas')) {
-                heroTitle = 'Nền tảng hạ tầng số tự động hóa &amp; bảo mật cao';
-                cta = 'Xem tài liệu API &amp; Demo';
+                heroTitle = 'Nền tảng hạ tầng số tự động hóa & bảo mật cao';
+                cta = 'Xem tài liệu API & Demo';
             } else if (lower.includes('doanh nghiệp') || lower.includes('logistics')) {
                 heroTitle = 'Đối tác vận hành chuỗi cung ứng B2B tin cậy';
-                cta = 'Yêu cầu hồ sơ năng lực &amp; RFP';
+                cta = 'Yêu cầu hồ sơ năng lực & RFP';
             }
 
             window.BestSellStore.update(st => {
@@ -561,9 +619,8 @@
                     { id: 'blk-form-' + Date.now(), type: 'form', name: 'Khối thu thập chuyển đổi', heading: 'Nhận tư vấn trực tiếp từ đội ngũ chuyên trách', subtitle: 'Thông tin kết nối trực tiếp vào CRM của Tenant.', cta: 'Gửi thông tin', bg: '#f8fafc', pad: '40px' }
                 ];
             });
-            currentPage = 'home';
             document.getElementById('studioPageSelect').value = 'home';
-            selectedBlockId = null;
+            switchStudioPage('home');
             const pendingEl = document.getElementById('promptPendingNotice');
             if (pendingEl) pendingEl.style.display = 'none';
             renderStudio();
@@ -599,8 +656,96 @@
             window.showToast('Đã chạy AI Co-Pilot (-5 Credits mô phỏng).');
         }
 
-        function saveStudio() { window.showToast('Đã lưu bản nháp Studio vào LocalStorage.'); }
-        function publishStudio() { window.showToast('Mô phỏng xuất bản thành công (Chưa ghi production).'); }
+        const studioFeedback = document.getElementById('studioFeedback');
+        const studioDraftStatus = document.getElementById('studioDraftStatus');
+        let draftCheck = 0;
+
+        async function checkStudioDraft() {
+            const check = ++draftCheck;
+            studioDraftStatus.textContent = '';
+            try {
+                const response = await fetch('/api/studio/draft/' + currentPage, { method: 'HEAD', credentials: 'same-origin' });
+                if (check !== draftCheck) return;
+                if (response.ok) {
+                    studioDraftStatus.textContent = 'Có bản nháp trên máy chủ.';
+                } else if (response.status === 401) {
+                    const signIn = document.createElement('a');
+                    signIn.href = '/auth';
+                    signIn.className = 'btn btn-primary btn-sm';
+                    signIn.textContent = 'Đăng nhập chủ cửa hàng →';
+                    studioDraftStatus.replaceChildren(signIn);
+                } else if (response.status === 403) {
+                    studioDraftStatus.textContent = 'Cần quyền chủ cửa hàng để lưu và xuất bản.';
+                }
+            } catch {
+                // The editor remains available without the draft server.
+            }
+        }
+
+        const studioActions = document.querySelectorAll('[data-studio-action]');
+        window.addEventListener('focus', checkStudioDraft);
+
+        function escapeStudioText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[character]);
+        }
+
+        async function runStudioAction(action) {
+            const page = currentPage;
+            const restoring = action === 'restore';
+            const publishing = action === 'publish';
+            const path = '/api/studio/' + (publishing ? 'published' : 'draft') + '/' + page;
+            const options = restoring ? { credentials: 'same-origin' } : {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ blocks: getBlocks() })
+            };
+
+            studioActions.forEach(button => button.disabled = true);
+            studioFeedback.textContent = 'Đang xử lý…';
+            try {
+                const response = await fetch(path, options);
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(restoring && response.status === 404
+                        ? 'Trang này chưa có bản nháp trên máy chủ.'
+                        : data.error || 'Máy chủ không thể xử lý yêu cầu.');
+                }
+                if (restoring) {
+                    window.BestSellStore.update(state => {
+                        state.studioPages[page] = data.blocks;
+                    });
+                    if (currentPage === page) {
+                        selectedBlockId = null;
+                        renderStudio();
+                    }
+                    if (currentPage !== page) return;
+                    studioFeedback.textContent = 'Đã tải bản nháp (' + page + ').';
+                } else if (currentPage !== page) {
+                    return;
+                } else if (publishing) {
+                    const link = document.createElement('a');
+                    link.href = data.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+                    link.className = 'btn btn-primary btn-sm';
+                    link.textContent = 'Mở trang đã xuất bản';
+                    studioFeedback.replaceChildren(link);
+                } else {
+                    checkStudioDraft();
+                    studioFeedback.textContent = 'Đã lưu bản nháp (' + page + ') trên máy chủ.';
+                }
+            } catch (error) {
+                if (currentPage !== page) return;
+                studioFeedback.textContent = error instanceof TypeError
+                    ? 'Không kết nối được. Hãy mở Builder từ máy chủ BestSell.'
+                    : error.message;
+            } finally {
+                studioActions.forEach(button => button.disabled = false);
+            }
+        }
 
         const urlPrompt = new URLSearchParams(window.location.search).get('prompt');
         if (urlPrompt) {
@@ -608,7 +753,86 @@
             const pendingEl = document.getElementById('promptPendingNotice');
             if (pendingEl) pendingEl.style.display = 'flex';
         }
+        let bmTab = 'stock';
+        let bmIndustry = 'all';
+        let bmShopItems = [];
+
+        function openBuilderMediaModal() {
+            const active = getBlocks().find(b => b.id === selectedBlockId);
+            const slotGuess = active?.type === 'hero' ? 'hero' : (active?.type === 'gallery' ? 'gallery' : 'all');
+            const slots = window.ReMasterStore?.MEDIA_SLOTS || [];
+            const slotSel = document.getElementById('bmSlotFilter');
+            if (slotSel) {
+                slotSel.innerHTML = slots.map(s => `<option value="${escapeStudioText(s.key)}">${escapeStudioText(s.vi)}</option>`).join('');
+                slotSel.value = slotGuess;
+            }
+            bmIndustry = 'all';
+            document.getElementById('bmSearch').value = '';
+            document.getElementById('builderMediaModal').classList.add('open');
+            switchBmTab('stock');
+        }
+
+        function closeBuilderMediaModal() {
+            document.getElementById('builderMediaModal').classList.remove('open');
+        }
+
+        async function switchBmTab(tab) {
+            bmTab = tab;
+            document.getElementById('bmTabStock').className = 'btn btn-sm ' + (tab === 'stock' ? 'btn-primary' : 'btn-secondary');
+            document.getElementById('bmTabShop').className = 'btn btn-sm ' + (tab === 'shop' ? 'btn-primary' : 'btn-secondary');
+            if (tab === 'shop') {
+                document.getElementById('bmStatus').textContent = 'Đang tải ảnh cửa hàng từ máy chủ…';
+                try {
+                    const res = await fetch('/api/media', { credentials: 'same-origin' });
+                    if (!res.ok) throw new Error('Đăng nhập Chủ shop để xem ảnh tải lên của cửa hàng.');
+                    const data = await res.json();
+                    bmShopItems = Array.isArray(data.items) ? data.items : [];
+                } catch (err) {
+                    bmShopItems = [];
+                    document.getElementById('bmStatus').textContent = err.message;
+                    document.getElementById('bmGrid').innerHTML = '';
+                    return;
+                }
+            }
+            renderBmGrid();
+        }
+
+        function renderBmGrid() {
+            const inds = window.ReMasterStore?.MEDIA_INDUSTRIES || [];
+            document.getElementById('bmIndustryChips').innerHTML = inds.map(i => `
+                <button type="button" class="bm-chip ${bmIndustry === i.key ? 'active' : ''}" onclick="bmIndustry='${escapeStudioText(i.key)}';renderBmGrid();">${escapeStudioText(i.vi)}</button>
+            `).join('');
+            const slotVal = document.getElementById('bmSlotFilter')?.value || 'all';
+            const q = (document.getElementById('bmSearch')?.value || '').trim().toLowerCase();
+            const src = bmTab === 'stock'
+                ? (window.ReMasterStore?.IMAGE_LIBRARY || []).map(it => ({ url: it.path, title: it.label, industry: it.industry || 'general', slot: it.slot || 'gallery' }))
+                : bmShopItems;
+            const list = src.filter(it => {
+                if (slotVal !== 'all' && it.slot !== slotVal) return false;
+                if (bmIndustry !== 'all' && it.industry !== bmIndustry) return false;
+                if (q && !String(it.title || '').toLowerCase().includes(q)) return false;
+                return true;
+            });
+            document.getElementById('bmStatus').textContent = `Hiển thị ${list.length} / ${src.length} ảnh (dùng chung Core Media Library).`;
+            document.getElementById('bmGrid').innerHTML = list.length ? list.map(it => `
+                <article class="bm-card">
+                    <img src="${escapeStudioText(it.url)}" alt="${escapeStudioText(it.title)}">
+                    <div class="bm-card-body">
+                        <strong style="font-size:0.8rem;line-height:1.3;">${escapeStudioText(it.title)}</strong>
+                        <button type="button" class="btn btn-primary btn-xs" style="margin-top:auto;" onclick="pickBuilderMedia('${escapeStudioText(it.url)}')">Chèn vào khối đang chọn</button>
+                    </div>
+                </article>
+            `).join('') : '<div class="muted-text" style="grid-column:1/-1;padding:14px;">Chưa có ảnh khớp bộ lọc này.</div>';
+        }
+
+        function pickBuilderMedia(url) {
+            liveUpdateProp('image', url);
+            closeBuilderMediaModal();
+            window.showToast('Đã chèn ảnh từ Core Media Library vào khối!');
+        }
+
         renderStudio();
+        checkStudioDraft();
     </script>
 </body>
 </html>

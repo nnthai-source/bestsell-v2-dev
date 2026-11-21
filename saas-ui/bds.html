@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bestsell BĐS — Nền tảng web dự án &amp; Deal CRM cho sàn bất động sản</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --navy: #0f172a;
+      --navy-2: #1e293b;
+      --gold: #c5963e;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.55; }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 20px; }
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(15, 23, 42, 0.96); color: #f8fafc; border-bottom: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(8px); }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; flex-wrap: wrap; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; letter-spacing: -0.01em; }
+    .brand-badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #c5963e, #e5b961); color: #0f172a; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; border: 1px solid transparent; cursor: pointer; transition: opacity .15s ease; }
+    .btn:hover { opacity: 0.94; }
+    .btn-gold { background: var(--gold); color: #0f172a; }
+    .btn-dark { background: var(--navy); color: #fff; }
+    .btn-outline-light { background: rgba(255,255,255,0.08); color: #f8fafc; border-color: rgba(255,255,255,0.22); }
+    .lang-switch { display: inline-flex; border: 1px solid rgba(255,255,255,0.24); border-radius: 10px; overflow: hidden; }
+    .lang-switch button { background: transparent; color: #cbd5e1; border: none; padding: 8px 12px; font-weight: 700; font-size: 0.8rem; cursor: pointer; min-height: 38px; }
+    .lang-switch button.active { background: var(--gold); color: #0f172a; }
+
+    .hero { background: linear-gradient(135deg, #0b132b 0%, #1e293b 55%, #0f172a 100%); color: #f8fafc; padding: 52px 0 46px; }
+    .hero-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: rgba(197, 150, 62, 0.16); border: 1px solid rgba(197, 150, 62, 0.45); color: #fcd34d; font-size: 0.78rem; font-weight: 700; margin-bottom: 14px; }
+    .hero h1 { margin: 0 0 12px; font-size: clamp(1.7rem, 3.6vw, 2.55rem); line-height: 1.2; letter-spacing: -0.02em; }
+    .hero p { margin: 0 0 22px; color: #cbd5e1; font-size: 0.98rem; max-width: 620px; }
+    .hero-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+    .pillar-box { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .pillar-row { display: flex; gap: 12px; align-items: flex-start; }
+    .pillar-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(197,150,62,0.18); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .pillar-row strong { display: block; font-size: 0.92rem; color: #fff; }
+    .pillar-row span { font-size: 0.82rem; color: #cbd5e1; }
+
+    .section { padding: 44px 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+    .section-head h2 { margin: 0 0 4px; font-size: clamp(1.3rem, 2.5vw, 1.75rem); }
+    .section-head p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .search-input { min-height: 44px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 0.92rem; width: 100%; max-width: 320px; }
+    .edition-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .edition-pill { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-size: 0.82rem; font-weight: 700; cursor: pointer; min-height: 36px; }
+    .edition-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .proj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .proj-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04); }
+    .proj-thumb { width: 100%; height: 190px; object-fit: cover; background: #e2e8f0; display: block; }
+    .proj-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .proj-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; }
+    .pill-live { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .pill-domain { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .pill-lang { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .proj-body h3 { margin: 2px 0 0; font-size: 1.05rem; line-height: 1.3; }
+    .proj-meta { font-size: 0.84rem; color: var(--muted); }
+    .proj-actions { margin-top: auto; padding-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .boundary-card { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 16px; padding: 18px 20px; color: #78350f; display: flex; gap: 14px; align-items: flex-start; }
+    .footer { background: var(--navy); color: #cbd5e1; padding: 26px 0; font-size: 0.84rem; }
+    .footer-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 0 14px; }
+      .hero { padding: 34px 0 30px; }
+      .proj-grid { grid-template-columns: 1fr; }
+      .search-input { max-width: 100%; font-size: 16px; }
+      .nav-actions .btn { min-height: 40px; padding: 8px 12px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/bds" class="brand" id="brandHomeLink">
+        <span class="brand-badge" id="brandBadge">BĐS</span>
+        <span id="brandTitle">Bestsell BĐS <small style="font-weight:500;opacity:0.75;">• Mặt tiền 2</small></span>
+      </a>
+      <nav class="nav-actions" aria-label="Điều hướng cổng BĐS">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" id="btnLangVi" onclick="setLang('vi')">VI</button>
+          <button type="button" id="btnLangEn" onclick="setLang('en')">EN</button>
+        </div>
+        <a href="/saas-ui/re-master-admin.html" class="btn btn-gold" id="navStudio"><i class="fa-solid fa-layer-group"></i> Mở Studio BĐS</a>
+        <a href="/auth" class="btn btn-outline-light" id="navLogin"><i class="fa-solid fa-user-shield"></i> Đăng nhập Chủ shop / Sale</a>
+        <a href="/saas-ui/index.html" class="btn btn-outline-light" id="navMain"><i class="fa-solid fa-store"></i> Về BestSell.vn</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow" id="heroEyebrow"><i class="fa-solid fa-building"></i> BS-V2-ADR-27.1 • Phân hệ chuyên bất động sản</div>
+        <h1 id="heroTitle">Một lõi chuẩn chạy 100+ dự án bất động sản, báo giá phiên bản và Deal CRM theo vai trò Sale</h1>
+        <p id="heroSub">Tách biệt hoàn toàn với luồng giỏ hàng bán lẻ: tạo nhanh trang dự án chung cư, khu đô thị, đất nền, nghỉ dưỡng; quản lý khách quan tâm, báo giá có liên kết gửi Zalo, đặt lịch xem nhà mẫu và gắn tên miền riêng theo tầng Site.</p>
+        <div class="hero-ctas">
+          <a href="/saas-ui/re-master-admin.html" class="btn btn-gold" id="heroCta1"><i class="fa-solid fa-rocket"></i> Vào Studio tạo dự án</a>
+          <a href="#danh-muc-du-an" class="btn btn-outline-light" id="heroCta2"><i class="fa-solid fa-compass"></i> Xem dự án đang mở</a>
+        </div>
+      </div>
+
+      <div class="pillar-box" id="pillarBox"></div>
+    </div>
+  </section>
+
+  <main class="section" id="danh-muc-du-an">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2 id="dirHeading">Các dự án đã xuất bản trên máy chủ</h2>
+          <p id="dirSubtitle">Đang tải danh sách dự án công khai từ Bestsell Core…</p>
+        </div>
+        <input type="search" id="dirSearch" class="search-input" placeholder="Tìm theo tên dự án, chủ đầu tư, tên miền..." oninput="renderDirectory()">
+      </div>
+      <div class="edition-pills" id="editionPills" role="group" aria-label="Filter by language edition"></div>
+
+      <div class="proj-grid" id="dirGrid"></div>
+
+      <div class="boundary-card" style="margin-top:32px;">
+        <i class="fa-solid fa-scale-balanced" style="font-size:1.3rem;margin-top:2px;color:#b45309;"></i>
+        <div>
+          <strong style="display:block;margin-bottom:4px;" id="boundTitle">Ranh giới nghiệp vụ &amp; pháp lý bất động sản (ADR-27.1)</strong>
+          <span style="font-size:0.86rem;" id="boundText">Phân hệ Bestsell BĐS không sử dụng giỏ hàng thu tiền đặt cọc hay giao dịch mua nhà trả trước trực tuyến. Trạng thái <code>RESERVED</code> trong Deal CRM chỉ là ghi nhận theo dõi nội bộ của sàn/đại lý.</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-row">
+      <div id="footerLeft"><strong>Bestsell BĐS</strong> — Một lõi kỹ thuật dùng chung (BestSell Core), hai mặt tiền sản phẩm chuyên biệt.</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <a href="/saas-ui/re-master-admin.html" style="text-decoration:underline;" id="ftrStudio">Studio BĐS</a>
+        <a href="/auth" style="text-decoration:underline;" id="ftrLogin">Đăng nhập</a>
+        <a href="/saas-ui/index.html" style="text-decoration:underline;" id="ftrMain">Mặt tiền 1 (BestSell.vn)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const DICT = {
+      vi: {
+        pageTitle: 'Bestsell BĐS — Nền tảng web dự án & Deal CRM cho sàn bất động sản',
+        badge: 'BĐS',
+        brandTitle: 'Bestsell BĐS <small style="font-weight:500;opacity:0.75;">• Mặt tiền 2</small>',
+        navStudio: '<i class="fa-solid fa-layer-group"></i> Mở Studio BĐS',
+        navLogin: '<i class="fa-solid fa-user-shield"></i> Đăng nhập Chủ shop / Sale',
+        navMain: '<i class="fa-solid fa-store"></i> Về BestSell.vn',
+        eyebrow: '<i class="fa-solid fa-building"></i> BS-V2-ADR-27.1 • Phân hệ chuyên bất động sản',
+        heroTitle: 'Một lõi chuẩn chạy 100+ dự án bất động sản, báo giá phiên bản và Deal CRM theo vai trò Sale',
+        heroSub: 'Tách biệt hoàn toàn với luồng giỏ hàng bán lẻ: tạo nhanh trang dự án chung cư, khu đô thị, đất nền, nghỉ dưỡng; quản lý khách quan tâm, báo giá có liên kết gửi Zalo, đặt lịch xem nhà mẫu và gắn tên miền riêng theo tầng Site.',
+        heroCta1: '<i class="fa-solid fa-rocket"></i> Vào Studio tạo dự án',
+        heroCta2: '<i class="fa-solid fa-compass"></i> Xem dự án đang mở',
+        pillars: [
+          ['fa-swatchbook', '1 mẫu chuẩn — 100+ dự án độc lập', '4 Preset ngành, 6 bảng màu, bật/tắt 10 khối, máy tính vay và so sánh căn hộ.'],
+          ['fa-file-invoice-dollar', 'Deal CRM & báo giá phiên bản công khai', 'Phiên bản v1/v2 tự đánh dấu SUPERSEDED, gửi khách qua link song ngữ VI/EN chỉ đọc.'],
+          ['fa-users-gear', 'Phân quyền Chủ shop / Sale & tên miền riêng', 'Sale chỉ thấy Deal được giao; tên miền riêng gắn ở tầng Site giữ nguyên khi đổi slug.']
+        ],
+        dirHeading: 'Các dự án đã xuất bản trên máy chủ',
+        searchPlaceholder: 'Tìm theo tên dự án, chủ đầu tư, tên miền...',
+        countText: (shown, total) => `Hiển thị ${shown} / ${total} dự án đã xuất bản công khai trên máy chủ.`,
+        emptyAll: 'Chưa có dự án nào được xuất bản. Hãy vào Studio BĐS để xuất bản dự án đầu tiên.',
+        emptyFilter: 'Không có dự án phù hợp với từ khóa tìm kiếm.',
+        openBtn: 'Xem trang dự án',
+        tourBadge: '360° Tour',
+        pathLabel: 'Đường dẫn',
+        boundTitle: 'Ranh giới nghiệp vụ & pháp lý bất động sản (ADR-27.1)',
+        boundText: 'Phân hệ Bestsell BĐS không sử dụng giỏ hàng thu tiền đặt cọc hay giao dịch mua nhà trả trước trực tuyến. Trạng thái <code>RESERVED</code> trong Deal CRM chỉ là ghi nhận theo dõi nội bộ của sàn/đại lý.',
+        footerLeft: '<strong>Bestsell BĐS</strong> — Một lõi kỹ thuật dùng chung (BestSell Core), hai mặt tiền sản phẩm chuyên biệt.',
+        ftrStudio: 'Studio BĐS',
+        ftrLogin: 'Đăng nhập',
+        ftrMain: 'Mặt tiền 1 (BestSell.vn)',
+        presets: { condo: 'Chung cư cao tầng', township: 'Khu đô thị / Nhà phố', land: 'Đất nền / Shophouse', resort: 'BĐS Nghỉ dưỡng' }
+      },
+      en: {
+        pageTitle: 'Bestsell Real Estate — Multi-project property websites & role-based Deal CRM',
+        badge: 'RE',
+        brandTitle: 'Bestsell Real Estate <small style="font-weight:500;opacity:0.75;">• Storefront 2</small>',
+        navStudio: '<i class="fa-solid fa-layer-group"></i> Open RE Studio',
+        navLogin: '<i class="fa-solid fa-user-shield"></i> Owner / Agent Sign In',
+        navMain: '<i class="fa-solid fa-store"></i> Main BestSell.vn',
+        eyebrow: '<i class="fa-solid fa-building"></i> BS-V2-ADR-27.1 • Global Real Estate Storefront',
+        heroTitle: 'One unified core powering 100+ property websites, versioned quotes, and role-based Deal CRM',
+        heroSub: 'Purpose-built for real estate developers and brokerages — cleanly separated from retail carts. Launch bilingual condo, township, land, and resort microsites with unit comparison, mortgage tools, showflat booking, and custom domains.',
+        heroCta1: '<i class="fa-solid fa-rocket"></i> Launch RE Studio',
+        heroCta2: '<i class="fa-solid fa-compass"></i> Browse Live Projects',
+        pillars: [
+          ['fa-swatchbook', '1 master system — 100+ independent sites', '4 industry presets, 6 palettes, 10 modular blocks, m²/sq.ft & VND/USD calculators, and unit comparison.'],
+          ['fa-file-invoice-dollar', 'Deal CRM & shareable versioned quotes', 'Automatic SUPERSEDED tracking across revisions with bilingual VI/EN read-only quotation links.'],
+          ['fa-users-gear', 'Owner vs. Agent RBAC & site-level domains', 'Agents only view assigned deals; verified custom domains remain intact across slug renames.']
+        ],
+        dirHeading: 'Live published real estate developments',
+        searchPlaceholder: 'Search by project, developer, or custom domain...',
+        countText: (shown, total) => `Showing ${shown} of ${total} live developments published on Bestsell Core.`,
+        emptyAll: 'No developments published yet. Open Real Estate Studio to publish your first property site.',
+        emptyFilter: 'No developments match your search filter.',
+        openBtn: 'Explore Property Site',
+        tourBadge: '360° Tour',
+        pathLabel: 'Route',
+        boundTitle: 'Real estate legal & commercial boundary (ADR-27.1)',
+        boundText: 'Bestsell Real Estate does not process online property deposits or real estate purchase checkouts. The <code>RESERVED</code> status inside Deal CRM is an internal brokerage pipeline milestone only.',
+        footerLeft: '<strong>Bestsell Real Estate</strong> — One shared technical core (BestSell Core), two dedicated product storefronts.',
+        ftrStudio: 'RE Studio',
+        ftrLogin: 'Sign In',
+        ftrMain: 'Storefront 1 (BestSell.vn)',
+        presets: { condo: 'Luxury Condominium', township: 'Master-Planned Township', land: 'Land Plot / Shophouse', resort: 'Coastal Resort Villa' }
+      }
+    };
+
+    const urlLang = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase();
+    const defaultAttr = document.documentElement.getAttribute('data-default-lang') || '';
+    let currentLang = (urlLang === 'en' || (!urlLang && defaultAttr === 'en')) ? 'en' : 'vi';
+    let editionFilter = currentLang === 'en' ? 'en' : 'all';
+    let allProjects = [];
+
+    function esc(v) {
+      return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    function applyChromeLang() {
+      const t = DICT[currentLang];
+      const studioHref = '/saas-ui/re-master-admin.html' + (currentLang === 'en' ? '?lang=en' : '');
+      document.documentElement.lang = currentLang;
+      document.title = t.pageTitle;
+      document.getElementById('btnLangVi').classList.toggle('active', currentLang === 'vi');
+      document.getElementById('btnLangEn').classList.toggle('active', currentLang === 'en');
+      document.getElementById('brandBadge').textContent = t.badge;
+      document.getElementById('brandTitle').innerHTML = t.brandTitle;
+      document.getElementById('navStudio').innerHTML = t.navStudio;
+      document.getElementById('navStudio').href = studioHref;
+      document.getElementById('navLogin').innerHTML = t.navLogin;
+      document.getElementById('navMain').innerHTML = t.navMain;
+      document.getElementById('heroEyebrow').innerHTML = t.eyebrow;
+      document.getElementById('heroTitle').textContent = t.heroTitle;
+      document.getElementById('heroSub').textContent = t.heroSub;
+      document.getElementById('heroCta1').innerHTML = t.heroCta1;
+      document.getElementById('heroCta1').href = studioHref;
+      document.getElementById('heroCta2').innerHTML = t.heroCta2;
+      document.getElementById('pillarBox').innerHTML = t.pillars.map(([icon, title, desc]) => `
+        <div class="pillar-row">
+          <span class="pillar-icon"><i class="fa-solid ${icon}"></i></span>
+          <div><strong>${esc(title)}</strong><span>${esc(desc)}</span></div>
+        </div>
+      `).join('');
+      document.getElementById('dirHeading').textContent = t.dirHeading;
+      document.getElementById('dirSearch').placeholder = t.searchPlaceholder;
+      document.getElementById('boundTitle').textContent = t.boundTitle;
+      document.getElementById('boundText').innerHTML = t.boundText;
+      document.getElementById('footerLeft').innerHTML = t.footerLeft;
+      document.getElementById('ftrStudio').textContent = t.ftrStudio;
+      document.getElementById('ftrStudio').href = studioHref;
+      document.getElementById('ftrLogin').textContent = t.ftrLogin;
+      document.getElementById('ftrMain').textContent = t.ftrMain;
+      renderDirectory();
+    }
+
+    function setLang(lang) {
+      currentLang = lang === 'en' ? 'en' : 'vi';
+      editionFilter = currentLang === 'en' ? 'en' : 'all';
+      applyChromeLang();
+    }
+
+    function setEditionFilter(f) {
+      editionFilter = f;
+      renderDirectory();
+    }
+
+    function renderDirectory() {
+      const t = DICT[currentLang];
+      const enCount = allProjects.filter(p => p.locale === 'en').length;
+      const viCount = allProjects.filter(p => p.locale !== 'en').length;
+      const pillsEl = document.getElementById('editionPills');
+      if (pillsEl) {
+        const opts = currentLang === 'en'
+          ? [
+              ['en', `English Edition (${enCount})`],
+              ['all', `All Developments (${allProjects.length})`],
+              ['vi', `Vietnamese Edition (${viCount})`]
+            ]
+          : [
+              ['all', `Tất cả dự án (${allProjects.length})`],
+              ['en', `Bản Tiếng Anh (${enCount})`],
+              ['vi', `Bản Tiếng Việt (${viCount})`]
+            ];
+        pillsEl.innerHTML = opts.map(([key, label]) =>
+          `<button type="button" class="edition-pill ${editionFilter === key ? 'active' : ''}" onclick="setEditionFilter('${key}')">${esc(label)}</button>`
+        ).join('');
+      }
+
+      const q = (document.getElementById('dirSearch').value || '').trim().toLowerCase();
+      const byEdition = editionFilter === 'en'
+        ? allProjects.filter(p => p.locale === 'en')
+        : editionFilter === 'vi'
+        ? allProjects.filter(p => p.locale !== 'en')
+        : allProjects;
+      const list = q
+        ? byEdition.filter(p => (p.projectName + ' ' + p.developer + ' ' + p.slug + ' ' + (p.customDomain || '')).toLowerCase().includes(q))
+        : byEdition;
+      const grid = document.getElementById('dirGrid');
+      const sub = document.getElementById('dirSubtitle');
+      sub.textContent = allProjects.length ? t.countText(list.length, allProjects.length) : t.emptyAll;
+
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:14px;padding:24px;color:var(--muted);">${esc(t.emptyFilter)}</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const href = p.publicUrl + (currentLang === 'en' ? '?lang=en' : '');
+        return `
+        <article class="proj-card">
+          <img class="proj-thumb" src="${esc(p.coverImage)}" alt="${esc(p.projectName)}" onerror="this.onerror=null;this.src='/assets/images/tpl_re_6_hero.jpg'">
+          <div class="proj-body">
+            <div class="proj-badges">
+              <span class="pill pill-live">${esc(t.presets[p.presetKey] || 'Real Estate')}</span>
+              ${p.locale === 'en' ? '<span class="pill pill-lang">EN Edition</span>' : ''}
+              ${p.virtualTourUrl ? `<span class="pill pill-lang"><i class="fa-solid fa-vr-cardboard"></i> ${esc(t.tourBadge)}</span>` : ''}
+              ${p.customDomain ? `<span class="pill pill-domain"><i class="fa-solid fa-globe"></i> ${esc(p.customDomain)}</span>` : ''}
+            </div>
+            <h3>${esc(p.projectName)}</h3>
+            <div class="proj-meta">${esc(p.tagline || p.developer || '')}</div>
+            <div class="proj-meta" style="font-size:0.78rem;">
+              ${esc(t.pathLabel)}: <code>${esc(p.publicUrl)}</code>${p.hotlineDisplay ? ` • Hotline: <strong>${esc(p.hotlineDisplay)}</strong>` : ''}
+            </div>
+            <div class="proj-actions">
+              <a class="btn btn-dark" style="flex:1;" href="${esc(href)}">${esc(t.openBtn)}</a>
+            </div>
+          </div>
+        </article>
+      `;
+      }).join('');
+    }
+
+    async function loadDirectory() {
+      applyChromeLang();
+      try {
+        const res = await fetch('/api/public/re-directory');
+        if (!res.ok) throw new Error('Failed to load directory');
+        const data = await res.json();
+        allProjects = Array.isArray(data.projects) ? data.projects : [];
+        renderDirectory();
+      } catch (err) {
+        document.getElementById('dirSubtitle').textContent = err.message;
+      }
+    }
+    loadDirectory();
+  </script>
+</body>
+</html>

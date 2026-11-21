@@ -3,11 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Tài khoản, Ngôn ngữ &amp; Bảo mật – BestSell</title>
+    <title>Hồ sơ Tài khoản, Đa cửa hàng &amp; Bảo mật – BestSell V2</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/app.css">
+    <style>
+        .acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+        .acc-list { display: flex; flex-direction: column; gap: 10px; }
+        .acc-row { padding: 11px 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-canvas); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+        .acc-alert { padding: 9px 12px; border-radius: 10px; font-size: 0.82rem; display: none; }
+        .acc-alert.ok { display: block; background: #ecfdf5; border: 1px solid #86efac; color: #065f46; }
+        .acc-alert.err { display: block; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .mfa-box { border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+        .mfa-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .mfa-code-pill { padding: 7px 10px; border-radius: 8px; border: 1px dashed #94a3b8; background: #fff; font-weight: 700; font-size: 0.82rem; text-align: center; letter-spacing: 0.06em; }
+        .acc-details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+        .acc-details summary { cursor: pointer; font-weight: 700; font-size: 0.84rem; color: #1d4ed8; list-style: none; display: flex; align-items: center; gap: 6px; }
+        .acc-details summary::-webkit-details-marker { display: none; }
+        @media (max-width: 860px) {
+            .acc-grid { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
     <div class="ws-layout">
@@ -16,73 +33,233 @@
             <div id="wsTopbarHost"></div>
 
             <main class="ws-content">
-                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
                     <div>
-                        <h1 class="h1-page">Tài khoản cá nhân, Ngôn ngữ &amp; Bảo mật</h1>
-                        <p class="muted-text">Quản lý thông tin hồ sơ, tùy chọn đa ngôn ngữ UI, phiên đăng nhập Mobile App (`api/v1`) và thiết lập tổ chức.</p>
+                        <h1 class="h1-page">Hồ sơ tài khoản, Đa cửa hàng &amp; Bảo mật</h1>
+                        <p class="muted-text" style="font-size:0.86rem;">Email làm định danh đăng nhập duy nhất • Tùy chỉnh Alias tiếng Việt • Chuyển đổi cửa hàng • Quản lý phiên &amp; nhật ký bảo mật.</p>
                     </div>
-                    <span class="pill pill-proto">Prototype State + LocalStorage</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <span class="pill pill-live" id="accAuthBadge"><i class="fa-solid fa-shield-check"></i> Đang kiểm tra phiên…</span>
+                        <a href="/auth" class="btn btn-secondary btn-sm" id="btnGoAuth"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập / Đăng ký</a>
+                        <button type="button" class="btn btn-danger-outline btn-sm" id="btnAccLogout" style="display:none;" onclick="logoutAccount()"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                    </div>
                 </div>
 
-                <div class="grid-2">
-                    <!-- Profile Settings -->
-                    <div class="card">
-                        <h2 class="h3-card" style="margin-bottom:14px;">Thông tin hồ sơ tài khoản</h2>
-                        <div style="display:flex;flex-direction:column;gap:12px;">
-                            <div>
-                                <label class="field-label">Tên hiển thị</label>
-                                <input type="text" id="accName" class="input">
+                <!-- UNAUTHENTICATED GATE -->
+                <section id="accGuestGate" class="card" style="display:none;max-width:560px;padding:22px;">
+                    <h2 class="h3-card" style="margin:0 0 8px;">Vui lòng đăng nhập để quản lý hồ sơ &amp; bảo mật</h2>
+                    <p class="muted-text" style="font-size:0.84rem;margin:0 0 14px;">Bạn cần đăng nhập bằng Email để chỉnh sửa Alias, chuyển đổi cửa hàng, đổi mật khẩu, mời nhân viên và xem nhật ký bảo mật.</p>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a href="/auth" class="btn btn-primary btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Mở trang Đăng nhập</a>
+                        <a href="/register" class="btn btn-secondary btn-sm"><i class="fa-solid fa-user-plus"></i> Đăng ký tài khoản mới</a>
+                    </div>
+                </section>
+
+                <!-- AUTHENTICATED WORKSPACE -->
+                <div id="accAuthenticatedArea" style="display:none;">
+                    <div class="acc-grid" style="margin-bottom:16px;">
+                        <!-- 1. PROFILE & ALIAS -->
+                        <section class="card">
+                            <h2 class="h3-card" style="margin:0 0 4px;">1. Hồ sơ tài khoản &amp; Tên hiển thị (Alias)</h2>
+                            <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">User ID là bất biến. Alias hỗ trợ tiếng Việt có dấu, có thể trùng nhau và không dùng để đăng nhập.</p>
+                            <form onsubmit="saveAccountProfile(event)" style="display:flex;flex-direction:column;gap:11px;">
+                                <div class="grid-2">
+                                    <div>
+                                        <label class="field-label" for="profUserId">User ID (bất biến)</label>
+                                        <input type="text" id="profUserId" class="input mono" disabled>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="profEmail">Email đăng nhập (Login ID)</label>
+                                        <input type="email" id="profEmail" class="input mono" disabled>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label" for="profAlias">Tên hiển thị / Alias (hỗ trợ tiếng Việt có dấu)</label>
+                                    <input type="text" id="profAlias" class="input" maxlength="80" placeholder="VD: Nguyễn Thị Minh Tâm">
+                                </div>
+                                <div class="grid-2">
+                                    <div>
+                                        <label class="field-label" for="profPhone">Số điện thoại liên hệ</label>
+                                        <input type="tel" id="profPhone" class="input" maxlength="30" placeholder="0909 xxx xxx">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="profOrg">Tên tổ chức</label>
+                                        <input type="text" id="profOrg" class="input" maxlength="120">
+                                    </div>
+                                </div>
+                                <div id="msgProfile" class="acc-alert" role="status"></div>
+                                <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;"><i class="fa-solid fa-floppy-disk"></i> Lưu hồ sơ &amp; Alias</button>
+                            </form>
+
+                            <details id="emailChangeDetails" class="acc-details">
+                                <summary><i class="fa-solid fa-envelope-open-text"></i> Đổi Email đăng nhập an toàn (Xác minh 2 bước)</summary>
+                                <p class="muted-text" style="font-size:0.76rem;margin:8px 0 10px;">Yêu cầu nhập mật khẩu hiện tại. Hệ thống gửi liên kết xác nhận 1 lần (30 phút) tới email mới và cảnh báo bảo mật tới email cũ; toàn bộ phiên cũ sẽ thu hồi sau khi đổi.</p>
+                                <form onsubmit="submitRequestEmailChange(event)" style="display:flex;flex-direction:column;gap:9px;">
+                                    <div class="grid-2">
+                                        <div>
+                                            <label class="field-label" for="chgEmailNew">Email đăng nhập mới *</label>
+                                            <input type="email" id="chgEmailNew" class="input" required placeholder="email.moi@doanhnghiep.vn">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="chgEmailPwd">Mật khẩu hiện tại *</label>
+                                            <input type="password" id="chgEmailPwd" class="input" autocomplete="current-password" required placeholder="Nhập mật khẩu để xác nhận">
+                                        </div>
+                                    </div>
+                                    <div id="msgEmailChange" class="acc-alert" role="status"></div>
+                                    <button type="submit" class="btn btn-secondary btn-sm" style="align-self:flex-start;"><i class="fa-solid fa-paper-plane"></i> Gửi liên kết xác minh email mới</button>
+                                </form>
+                            </details>
+                        </section>
+
+                        <!-- 2. MULTI-STORE MEMBERSHIPS & SWITCHER -->
+                        <section class="card">
+                            <h2 class="h3-card" style="margin:0 0 4px;">2. Cửa hàng &amp; Vai trò (Multi-Store)</h2>
+                            <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Một tài khoản có thể quản trị nhiều cửa hàng với vai trò riêng biệt và tách biệt dữ liệu tuyệt đối giữa các tenant.</p>
+                            <div id="membershipsList" class="acc-list" style="margin-bottom:12px;"></div>
+                            <div id="msgSwitch" class="acc-alert" role="status"></div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                                <a href="/saas-ui/re-master-admin.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-building"></i> Studio BĐS</a>
+                                <a href="/saas-ui/builder.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Builder</a>
+                                <a href="/media" class="btn btn-secondary btn-xs"><i class="fa-solid fa-images"></i> Media Hub</a>
                             </div>
-                            <div>
-                                <label class="field-label">Email tài khoản</label>
-                                <input type="email" id="accEmail" class="input" disabled>
-                            </div>
-                            <div>
-                                <label class="field-label">Tên tổ chức (Tenant Organization)</label>
-                                <input type="text" id="accOrg" class="input">
-                            </div>
-                            <div>
-                                <label class="field-label">Số điện thoại liên hệ</label>
-                                <input type="text" id="accPhone" class="input">
-                            </div>
-                            <button type="button" class="btn btn-primary btn-sm" style="align-self:flex-start;" onclick="saveProfile()">
-                                <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi hồ sơ
-                            </button>
-                        </div>
+                        </section>
                     </div>
 
-                    <!-- Language & Security -->
-                    <div style="display:flex;flex-direction:column;gap:16px;">
-                        <div class="card">
-                            <h2 class="h3-card" style="margin-bottom:10px;">Cấu hình Đa ngôn ngữ Nền tảng (i18n)</h2>
-                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Hỗ trợ chuyển đổi tức thì Tiếng Việt / English và sẵn sàng cấu trúc mở rộng cho các ngôn ngữ khác.</p>
-                            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="BestSellI18n.setLang('vi');renderLocaleTable();">Tiếng Việt (Active)</button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="BestSellI18n.setLang('en');renderLocaleTable();">English (Active)</button>
-                            </div>
-                            <div id="localeList" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-                        </div>
-
-                        <div class="card">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                                <h2 class="h3-card">Bảo mật 2 lớp (2FA) &amp; Mobile App Tokens</h2>
-                                <label class="ios-switch">
-                                    <input type="checkbox" id="twoFactorToggle" onchange="toggle2FA(this.checked)">
-                                    <span class="ios-slider"></span>
-                                </label>
-                            </div>
-                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Kiến trúc kết nối ứng dụng di động Bestsell Merchant (Flutter `api/v1/auth/login.php` &amp; `devices/register.php`).</p>
-                            <div class="card-subtle" style="padding:12px;font-size:0.8rem;">
-                                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-                                    <strong>Web Session (Trình duyệt hiện tại)</strong>
-                                    <span class="pill pill-live">Active</span>
+                    <div class="acc-grid" style="margin-bottom:16px;">
+                        <!-- 3. CHANGE PASSWORD & MFA -->
+                        <section class="card">
+                            <h2 class="h3-card" style="margin:0 0 4px;">3. Đổi mật khẩu &amp; Bảo mật MFA</h2>
+                            <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Tuyệt đối không hiển thị mật khẩu cũ. Đổi mật khẩu sẽ tự động đăng xuất toàn bộ thiết bị khác và gửi email cảnh báo.</p>
+                            <form onsubmit="submitChangePassword(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+                                <div>
+                                    <label class="field-label" for="curPwd">Mật khẩu hiện tại *</label>
+                                    <input type="password" id="curPwd" class="input" autocomplete="current-password" required>
                                 </div>
-                                <div class="muted-text">Mobile App Bearer Token (`api/v1` V1): Hỗ trợ Push Notification đơn hàng mới.</div>
+                                <div class="grid-2">
+                                    <div>
+                                        <label class="field-label" for="newPwd">Mật khẩu mới (≥ 8 ký tự, chữ &amp; số) *</label>
+                                        <input type="password" id="newPwd" class="input" autocomplete="new-password" minlength="8" required>
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="confirmNewPwd">Nhập lại mật khẩu mới *</label>
+                                        <input type="password" id="confirmNewPwd" class="input" autocomplete="new-password" minlength="8" required>
+                                    </div>
+                                </div>
+                                <div id="msgPwd" class="acc-alert" role="status"></div>
+                                <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;"><i class="fa-solid fa-key"></i> Đổi mật khẩu &amp; thu hồi phiên khác</button>
+                            </form>
+
+                            <!-- REAL RFC 6238 TOTP MFA WIZARD -->
+                            <div class="mfa-box" id="mfaWizardBox">
+                                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <div>
+                                        <strong style="font-size:0.86rem;display:block;"><i class="fa-solid fa-shield-halved" style="color:#2563eb;margin-right:4px;"></i>Xác thực 2 lớp TOTP MFA (Authenticator)</strong>
+                                        <span class="muted-text" style="font-size:0.75rem;">Chuẩn RFC 6238 (Google Authenticator / Apple Passwords) + 6 mã dự phòng 1 lần.</span>
+                                    </div>
+                                    <span class="pill pill-neutral" id="mfaStatusPill" style="font-size:0.72rem;">Chưa kích hoạt</span>
+                                </div>
+
+                                <div id="msgMfa" class="acc-alert" role="status"></div>
+
+                                <!-- STATE A: NOT ENABLED -->
+                                <div id="mfaInactivePane" style="display:none;flex-direction:column;gap:10px;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnStartTotpSetup" onclick="startTotpSetup()" style="align-self:flex-start;">
+                                        <i class="fa-solid fa-qrcode"></i> Thiết lập TOTP MFA (Authenticator)
+                                    </button>
+
+                                    <div id="mfaSetupStep" style="display:none;flex-direction:column;gap:10px;padding:12px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;">
+                                        <strong style="font-size:0.82rem;color:#1e3a8a;">Bước 1: Thêm khóa bí mật vào ứng dụng Authenticator</strong>
+                                        <div>
+                                            <label class="field-label" style="font-size:0.74rem;">Khóa bí mật Base32 (Secret Key)</label>
+                                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                                <input type="text" id="mfaSecretOut" class="input mono" readonly style="flex:1;min-width:160px;font-weight:700;letter-spacing:0.06em;">
+                                                <button type="button" class="btn btn-secondary btn-xs" onclick="copyTextField('mfaSecretOut')">Sao chép</button>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="field-label" style="font-size:0.74rem;">Đường dẫn otpauth:// (dán vào trình quản lý mật khẩu)</label>
+                                            <input type="text" id="mfaUriOut" class="input mono" readonly style="font-size:0.72rem;">
+                                        </div>
+                                        <div>
+                                            <strong style="font-size:0.78rem;color:#9a3412;display:block;margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation"></i> Lưu ngay 6 mã dự phòng 1 lần (chỉ hiển thị duy nhất lúc này):</strong>
+                                            <div id="mfaRecoveryGrid" class="mfa-codes"></div>
+                                        </div>
+                                        <form onsubmit="confirmTotpEnable(event)" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #bfdbfe;padding-top:10px;">
+                                            <label class="field-label" for="mfaEnableCode" style="font-size:0.78rem;">Bước 2: Nhập mã 6 số từ ứng dụng Authenticator để kích hoạt *</label>
+                                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                                <input type="text" id="mfaEnableCode" class="input mono" inputmode="numeric" maxlength="6" required placeholder="VD: 123456" style="flex:1;min-width:140px;letter-spacing:0.12em;font-weight:700;">
+                                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check"></i> Xác minh &amp; Kích hoạt</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <!-- STATE B: ACTIVE TOTP MFA -->
+                                <div id="mfaActivePane" style="display:none;flex-direction:column;gap:10px;">
+                                    <div style="font-size:0.8rem;color:#065f46;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:9px 11px;">
+                                        <i class="fa-solid fa-circle-check"></i> Tài khoản đang yêu cầu mã 6 số Authenticator (hoặc mã dự phòng) ở Bước 2 mỗi lần đăng nhập.
+                                    </div>
+                                    <form onsubmit="submitDisableTotp(event)" style="display:flex;flex-direction:column;gap:8px;">
+                                        <div class="grid-2">
+                                            <div>
+                                                <label class="field-label" for="mfaDisablePwd">Mật khẩu hiện tại *</label>
+                                                <input type="password" id="mfaDisablePwd" class="input" autocomplete="current-password" required placeholder="Xác nhận mật khẩu">
+                                            </div>
+                                            <div>
+                                                <label class="field-label" for="mfaDisableCode">Mã 6 số / Mã dự phòng *</label>
+                                                <input type="text" id="mfaDisableCode" class="input mono" required placeholder="123456 / mã dự phòng">
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="btn btn-danger-outline btn-xs" style="align-self:flex-start;"><i class="fa-solid fa-shield-xmark"></i> Tắt xác thực 2 lớp MFA</button>
+                                    </form>
+                                </div>
                             </div>
-                            <div style="margin-top:12px;display:flex;gap:8px;">
-                                <button type="button" class="btn btn-danger-outline btn-xs" onclick="resetSandbox()">Khôi phục dữ liệu Sandbox mặc định</button>
+                        </section>
+
+                        <!-- 4. STAFF INVITES (OWNER / MANAGER) -->
+                        <section class="card" id="staffInviteCard">
+                            <h2 class="h3-card" style="margin:0 0 4px;">4. Mời nhân viên tham gia cửa hàng</h2>
+                            <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Gửi email mời có liên kết 1 lần (72 giờ) gắn vai trò cụ thể cho cửa hàng đang mở.</p>
+                            <form id="inviteForm" onsubmit="submitStaffInvite(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+                                <div class="grid-2">
+                                    <div>
+                                        <label class="field-label" for="invEmail">Email nhân viên *</label>
+                                        <input type="email" id="invEmail" class="input" required placeholder="nhanvien@congty.vn">
+                                    </div>
+                                    <div>
+                                        <label class="field-label" for="invRole">Vai trò tại cửa hàng *</label>
+                                        <select id="invRole" class="select">
+                                            <option value="sales_agent">Chuyên viên Sale (sales_agent)</option>
+                                            <option value="content_editor">Biên tập nội dung (content_editor)</option>
+                                            <option value="store_manager">Quản lý cửa hàng (store_manager)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="msgInvite" class="acc-alert" role="status"></div>
+                                <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;"><i class="fa-solid fa-paper-plane"></i> Gửi email mời nhân viên</button>
+                            </form>
+                            <div id="invitesList" class="acc-list"></div>
+                        </section>
+                    </div>
+
+                    <div class="acc-grid">
+                        <!-- 5. ACTIVE SESSIONS -->
+                        <section class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                                <h2 class="h3-card" style="margin:0;">5. Quản lý phiên đăng nhập</h2>
+                                <button type="button" class="btn btn-danger-outline btn-xs" onclick="revokeOtherSessions()"><i class="fa-solid fa-ban"></i> Đăng xuất thiết bị khác</button>
                             </div>
-                        </div>
+                            <div id="sessionsList" class="acc-list"></div>
+                        </section>
+
+                        <!-- 6. SECURITY AUDIT LOGS -->
+                        <section class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                                <h2 class="h3-card" style="margin:0;">6. Nhật ký sự kiện bảo mật</h2>
+                                <button type="button" class="btn btn-secondary btn-xs" onclick="loadAuditLogs()"><i class="fa-solid fa-rotate"></i> Làm mới</button>
+                            </div>
+                            <div id="auditLogsList" class="acc-list" style="max-height:360px;overflow-y:auto;"></div>
+                        </section>
                     </div>
                 </div>
             </main>
@@ -95,48 +272,315 @@
     <script>
         window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
 
-        function hydrateAccount() {
-            const st = window.BestSellStore.get();
-            document.getElementById('accName').value = st.user.name;
-            document.getElementById('accEmail').value = st.user.email;
-            document.getElementById('accOrg').value = st.user.orgName;
-            document.getElementById('accPhone').value = st.user.phone;
-            document.getElementById('twoFactorToggle').checked = !!st.user.twoFactorEnabled;
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
         }
 
-        function renderLocaleTable() {
-            const cur = window.BestSellI18n.getLang();
-            document.getElementById('localeList').innerHTML = window.BestSellI18n.supportedLocales.map(l => `
-                <span class="pill ${l.status === 'active' ? (cur === l.code ? 'pill-proto' : 'pill-live') : 'pill-plan'}">
-                    ${l.label} (${l.status === 'active' ? (cur === l.code ? 'Đang chọn' : 'Sẵn sàng') : 'Mở rộng'})
-                </span>
-            `).join('');
+        function setAlert(id, type, msg) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.className = 'acc-alert' + (type ? ' ' + type : '');
+            el.textContent = msg || '';
         }
 
-        function saveProfile() {
-            window.BestSellStore.update(st => {
-                st.user.name = document.getElementById('accName').value.trim() || st.user.name;
-                st.user.orgName = document.getElementById('accOrg').value.trim() || st.user.orgName;
-                st.user.phone = document.getElementById('accPhone').value.trim() || st.user.phone;
-            });
-            window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
-            window.showToast('Đã lưu thông tin hồ sơ tài khoản.');
+        async function apiJson(path, method = 'GET', body = null) {
+            const opts = { method, credentials: 'same-origin', headers: {} };
+            if (body !== null) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(path, opts);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+            return data;
         }
 
-        function toggle2FA(val) {
-            window.BestSellStore.update(st => { st.user.twoFactorEnabled = val; });
-            window.showToast(val ? 'Đã bật xác thực 2 lớp (Mô phỏng).' : 'Đã tắt xác thực 2 lớp (Mô phỏng).');
+        let currentProfile = null;
+
+        async function loadAllAccountData() {
+            try {
+                const { profile } = await apiJson('/api/account/profile');
+                currentProfile = profile;
+                document.getElementById('accGuestGate').style.display = 'none';
+                document.getElementById('accAuthenticatedArea').style.display = 'block';
+                document.getElementById('btnAccLogout').style.display = 'inline-flex';
+                document.getElementById('accAuthBadge').className = 'pill pill-live';
+                document.getElementById('accAuthBadge').innerHTML = `<i class="fa-solid fa-shield-check"></i> ${esc(profile.alias || profile.email)} (${esc(profile.activeStore.role)})`;
+
+                const elUid = document.getElementById('profUserId');
+                const elEm = document.getElementById('profEmail');
+                elUid.value = profile.id;
+                elUid.title = profile.id;
+                elEm.value = profile.email;
+                elEm.title = profile.email;
+                document.getElementById('profAlias').value = profile.alias || '';
+                document.getElementById('profPhone').value = profile.phone || '';
+                document.getElementById('profOrg').value = profile.organizationName || '';
+                renderMfaState(profile);
+
+                const mems = profile.memberships || [];
+                document.getElementById('membershipsList').innerHTML = mems.map(m => {
+                    const isActive = m.storeId === profile.activeStore.storeId;
+                    return `<div class="acc-row" style="${isActive ? 'border-color:#2563eb;background:#eff6ff;' : ''}">
+                        <div>
+                            <strong style="font-size:0.86rem;">${esc(m.storeName)}</strong>
+                            <div class="muted-text mono" style="font-size:0.74rem;">${esc(m.storeId)} • Vai trò: <strong>${esc(m.role)}</strong></div>
+                        </div>
+                        ${isActive
+                            ? '<span class="pill pill-live" style="font-size:0.72rem;">Đang hoạt động</span>'
+                            : `<button type="button" class="btn btn-primary btn-xs" onclick="switchStore('${esc(m.storeId)}')">Chuyển sang</button>`}
+                    </div>`;
+                }).join('');
+
+                const canInvite = profile.activeStore.role === 'tenant_owner' || profile.activeStore.role === 'store_manager' || profile.activeStore.role === 'platform_admin';
+                document.getElementById('staffInviteCard').style.display = canInvite ? 'block' : 'none';
+
+                await Promise.all([
+                    loadSessions(),
+                    loadAuditLogs(),
+                    canInvite ? loadInvites() : Promise.resolve()
+                ]);
+            } catch {
+                currentProfile = null;
+                document.getElementById('accGuestGate').style.display = 'block';
+                document.getElementById('accAuthenticatedArea').style.display = 'none';
+                document.getElementById('btnAccLogout').style.display = 'none';
+                document.getElementById('accAuthBadge').className = 'pill pill-neutral';
+                document.getElementById('accAuthBadge').textContent = 'Chưa đăng nhập';
+            }
         }
 
-        function resetSandbox() {
-            window.BestSellStore.reset();
-            hydrateAccount();
-            window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
-            window.showToast('Đã khôi phục toàn bộ dữ liệu Sandbox về mặc định.');
+        async function saveAccountProfile(e) {
+            e.preventDefault();
+            setAlert('msgProfile', '', '');
+            try {
+                const res = await apiJson('/api/account/profile', 'PATCH', {
+                    alias: document.getElementById('profAlias').value.trim(),
+                    phone: document.getElementById('profPhone').value.trim(),
+                    organizationName: document.getElementById('profOrg').value.trim()
+                });
+                setAlert('msgProfile', 'ok', res.message);
+                await loadAllAccountData();
+            } catch (err) {
+                setAlert('msgProfile', 'err', err.message);
+            }
         }
 
-        hydrateAccount();
-        renderLocaleTable();
+        async function switchStore(storeId) {
+            setAlert('msgSwitch', '', '');
+            try {
+                const res = await apiJson('/api/auth/switch-store', 'POST', { storeId });
+                setAlert('msgSwitch', 'ok', res.message);
+                await loadAllAccountData();
+            } catch (err) {
+                setAlert('msgSwitch', 'err', err.message);
+            }
+        }
+
+        async function submitChangePassword(e) {
+            e.preventDefault();
+            setAlert('msgPwd', '', '');
+            const p1 = document.getElementById('newPwd').value;
+            const p2 = document.getElementById('confirmNewPwd').value;
+            if (p1 !== p2) return setAlert('msgPwd', 'err', 'Mật khẩu xác nhận không khớp.');
+            try {
+                const res = await apiJson('/api/account/change-password', 'POST', {
+                    currentPassword: document.getElementById('curPwd').value,
+                    newPassword: p1
+                });
+                document.getElementById('curPwd').value = '';
+                document.getElementById('newPwd').value = '';
+                document.getElementById('confirmNewPwd').value = '';
+                setAlert('msgPwd', 'ok', res.message);
+                await Promise.all([loadSessions(), loadAuditLogs()]);
+            } catch (err) {
+                setAlert('msgPwd', 'err', err.message);
+            }
+        }
+
+        function renderMfaState(profile) {
+            const active = Boolean(profile.mfaEnabled && profile.mfaTotpConfigured);
+            const pill = document.getElementById('mfaStatusPill');
+            pill.className = active ? 'pill pill-live' : 'pill pill-neutral';
+            pill.textContent = active ? 'Đang bật TOTP MFA' : 'Chưa kích hoạt';
+            document.getElementById('mfaInactivePane').style.display = active ? 'none' : 'flex';
+            document.getElementById('mfaActivePane').style.display = active ? 'flex' : 'none';
+            if (active) {
+                document.getElementById('mfaSetupStep').style.display = 'none';
+            }
+        }
+
+        function copyTextField(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            navigator.clipboard?.writeText(el.value).catch(() => {});
+            window.showToast('Đã sao chép vào bộ nhớ tạm.');
+        }
+
+        async function submitRequestEmailChange(e) {
+            e.preventDefault();
+            setAlert('msgEmailChange', '', '');
+            try {
+                const res = await apiJson('/api/account/request-email-change', 'POST', {
+                    newEmail: document.getElementById('chgEmailNew').value.trim(),
+                    currentPassword: document.getElementById('chgEmailPwd').value
+                });
+                document.getElementById('chgEmailPwd').value = '';
+                setAlert('msgEmailChange', 'ok', res.message + ' (Kiểm tra hộp thư Staging tại /auth để bấm liên kết xác nhận)');
+                await loadAuditLogs();
+            } catch (err) {
+                setAlert('msgEmailChange', 'err', err.message);
+            }
+        }
+
+        async function startTotpSetup() {
+            setAlert('msgMfa', '', '');
+            try {
+                const res = await apiJson('/api/account/mfa/setup', 'POST', {});
+                document.getElementById('mfaSecretOut').value = res.secret;
+                document.getElementById('mfaUriOut').value = res.otpauthUri;
+                document.getElementById('mfaRecoveryGrid').innerHTML = (res.recoveryCodes || [])
+                    .map(c => `<div class="mfa-code-pill mono">${esc(c)}</div>`).join('');
+                document.getElementById('mfaSetupStep').style.display = 'flex';
+                setAlert('msgMfa', 'ok', res.message);
+                await loadAuditLogs();
+            } catch (err) {
+                setAlert('msgMfa', 'err', err.message);
+            }
+        }
+
+        async function confirmTotpEnable(e) {
+            e.preventDefault();
+            setAlert('msgMfa', '', '');
+            try {
+                const res = await apiJson('/api/account/mfa/verify-enable', 'POST', {
+                    code: document.getElementById('mfaEnableCode').value.trim()
+                });
+                document.getElementById('mfaEnableCode').value = '';
+                setAlert('msgMfa', 'ok', res.message);
+                await loadAllAccountData();
+            } catch (err) {
+                setAlert('msgMfa', 'err', err.message);
+            }
+        }
+
+        async function submitDisableTotp(e) {
+            e.preventDefault();
+            setAlert('msgMfa', '', '');
+            try {
+                const res = await apiJson('/api/account/mfa/disable', 'POST', {
+                    currentPassword: document.getElementById('mfaDisablePwd').value,
+                    code: document.getElementById('mfaDisableCode').value.trim()
+                });
+                document.getElementById('mfaDisablePwd').value = '';
+                document.getElementById('mfaDisableCode').value = '';
+                setAlert('msgMfa', 'ok', res.message);
+                await loadAllAccountData();
+            } catch (err) {
+                setAlert('msgMfa', 'err', err.message);
+            }
+        }
+
+        async function loadSessions() {
+            const box = document.getElementById('sessionsList');
+            try {
+                const { sessions } = await apiJson('/api/account/sessions');
+                box.innerHTML = sessions.map(s => `
+                    <div class="acc-row">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                                <strong style="font-size:0.82rem;">${esc(s.storeName)} (${esc(s.role)})</strong>
+                                ${s.isCurrent ? '<span class="pill pill-live" style="font-size:0.68rem;">Phiên hiện tại</span>' : ''}
+                            </div>
+                            <div class="muted-text mono" style="font-size:0.72rem;margin-top:2px;">IP: ${esc(s.ipAddress)} • ${esc(s.userAgent.slice(0, 70))}</div>
+                            <div class="muted-text mono" style="font-size:0.7rem;">Đăng nhập: ${esc(s.createdAt.slice(0, 19).replace('T', ' '))}</div>
+                        </div>
+                        ${!s.isCurrent ? `<button type="button" class="btn btn-danger-outline btn-xs" onclick="revokeOneSession('${esc(s.sessionId)}')">Thu hồi</button>` : ''}
+                    </div>
+                `).join('') || '<div class="muted-text">Chưa có phiên nào.</div>';
+            } catch (err) {
+                box.innerHTML = `<div class="muted-text">${esc(err.message)}</div>`;
+            }
+        }
+
+        async function revokeOneSession(sessionId) {
+            try {
+                await apiJson('/api/account/sessions/' + encodeURIComponent(sessionId), 'DELETE');
+                window.showToast('Đã thu hồi phiên đăng nhập.');
+                await Promise.all([loadSessions(), loadAuditLogs()]);
+            } catch (err) {
+                window.showToast(err.message, 'warn');
+            }
+        }
+
+        async function revokeOtherSessions() {
+            try {
+                const res = await apiJson('/api/account/sessions/revoke-others', 'POST', {});
+                window.showToast(res.message);
+                await Promise.all([loadSessions(), loadAuditLogs()]);
+            } catch (err) {
+                window.showToast(err.message, 'warn');
+            }
+        }
+
+        async function loadAuditLogs() {
+            const box = document.getElementById('auditLogsList');
+            try {
+                const { logs } = await apiJson('/api/account/audit-logs');
+                box.innerHTML = logs.map(l => `
+                    <div class="acc-row" style="padding:8px 10px;">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                                <span class="pill pill-proto mono" style="font-size:0.68rem;">${esc(l.eventType)}</span>
+                                <span class="muted-text mono" style="font-size:0.7rem;">${esc(l.createdAt.slice(0, 19).replace('T', ' '))}</span>
+                            </div>
+                            <div class="muted-text mono" style="font-size:0.7rem;margin-top:3px;">IP: ${esc(l.ipAddress || '-')} • Store: ${esc(l.storeId || '-')}</div>
+                        </div>
+                    </div>
+                `).join('') || '<div class="muted-text">Chưa có sự kiện bảo mật nào.</div>';
+            } catch (err) {
+                box.innerHTML = `<div class="muted-text">${esc(err.message)}</div>`;
+            }
+        }
+
+        async function loadInvites() {
+            const box = document.getElementById('invitesList');
+            try {
+                const { invites } = await apiJson('/api/account/invites');
+                box.innerHTML = invites.slice(0, 8).map(inv => `
+                    <div class="acc-row" style="padding:8px 10px;">
+                        <div>
+                            <strong class="mono" style="font-size:0.8rem;">${esc(inv.email)}</strong>
+                            <div class="muted-text" style="font-size:0.74rem;">Vai trò: ${esc(inv.role)} • ${inv.usedAt ? 'Đã nhận lời mời' : 'Đang chờ xác nhận'}</div>
+                        </div>
+                        <span class="pill ${inv.usedAt ? 'pill-live' : 'pill-proto'}" style="font-size:0.68rem;">${inv.usedAt ? 'Đã tham gia' : 'Chờ nhận'}</span>
+                    </div>
+                `).join('') || '<div class="muted-text" style="font-size:0.78rem;">Chưa có lời mời nhân viên nào.</div>';
+            } catch {}
+        }
+
+        async function submitStaffInvite(e) {
+            e.preventDefault();
+            setAlert('msgInvite', '', '');
+            try {
+                const res = await apiJson('/api/account/invites', 'POST', {
+                    email: document.getElementById('invEmail').value.trim(),
+                    role: document.getElementById('invRole').value
+                });
+                document.getElementById('invEmail').value = '';
+                setAlert('msgInvite', 'ok', res.message + ' (Có thể xem liên kết mời trong Hộp thư Staging tại trang /auth)');
+                await Promise.all([loadInvites(), loadAuditLogs()]);
+            } catch (err) {
+                setAlert('msgInvite', 'err', err.message);
+            }
+        }
+
+        async function logoutAccount() {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+            window.location.href = '/auth';
+        }
+
+        loadAllAccountData();
     </script>
 </body>
 </html>

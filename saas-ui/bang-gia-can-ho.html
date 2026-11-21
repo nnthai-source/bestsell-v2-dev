@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khung giá &amp; trạng thái mở bán – The Solaris Tower</title>
+  <style>
+    :root {
+      --navy-950: #0a1b3d;
+      --navy-900: #0c224c;
+      --navy-800: #13346e;
+      --gold-500: #c39a4b;
+      --gold-600: #ab8235;
+      --gold-bar: #c9a14a;
+      --bg-page: #f5f7fb;
+      --bg-card: #ffffff;
+      --border-soft: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      padding: 34px 20px 76px;
+    }
+
+    .pricing-container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .section-head {
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: clamp(1.65rem, 2.8vw, 2.05rem);
+      font-weight: 800;
+      color: var(--navy-950);
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .section-sub {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    .gold-accent-bar {
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--gold-bar);
+      flex-shrink: 0;
+    }
+
+    /* Filter Toolbar */
+    .toolbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid #dbe3ef;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 17px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 38px;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--navy-800);
+      color: var(--navy-900);
+    }
+
+    .filter-pill.active {
+      background: var(--navy-900);
+      border-color: var(--navy-900);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(12, 34, 76, 0.2);
+    }
+
+    .btn-zalo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #2b6ef2 0%, #1d56d8 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 19px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.26);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      min-height: 40px;
+    }
+
+    .btn-zalo:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.34);
+    }
+
+    /* Main Table Card */
+    .table-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 12px 32px rgba(11, 30, 70, 0.06);
+      overflow: hidden;
+    }
+
+    .pricing-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .pricing-table col.col-tower  { width: 25%; }
+    .pricing-table col.col-area   { width: 20%; }
+    .pricing-table col.col-price  { width: 19%; }
+    .pricing-table col.col-policy { width: 23%; }
+    .pricing-table col.col-action { width: 13%; }
+
+    .pricing-table thead {
+      background: linear-gradient(90deg, #0b2149 0%, #102a5c 55%, #0c224c 100%);
+      color: #ffffff;
+    }
+
+    .pricing-table thead th {
+      text-align: left;
+      padding: 14px 15px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .pricing-table thead th:last-child {
+      text-align: center;
+    }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .th-inner svg {
+      width: 15px;
+      height: 15px;
+      opacity: 0.9;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       PER-PRODUCT HARMONIOUS TONE-ON-TONE PALETTES (4 DISTINCT UNIT THEMES)
+       ===================================================================== */
+    .unit-group {
+      --bar-bg: #e7f0ff;
+      --bar-border: #cfe0fc;
+      --bar-text: #153e84;
+      --bar-icon: #1d54b0;
+      --row-bg: #f8fbff;
+      --row-divider: #dce7f8;
+      --box-bg: #edf4ff;
+      --box-border: #d4e4fc;
+      --accent-icon: #24539e;
+      --price-text: #0f2d63;
+      --compare-border: #c5d7f2;
+      --compare-text: #1d468a;
+    }
+
+    /* SL-01: Studio thông minh — Sapphire Ocean Blue */
+    .unit-group.theme-studio {
+      --bar-bg: #e7f0ff;
+      --bar-border: #cde0fc;
+      --bar-text: #143d82;
+      --bar-icon: #1d55b5;
+      --row-bg: #f8fbff;
+      --row-divider: #dde8fa;
+      --box-bg: #edf4ff;
+      --box-border: #d2e3fc;
+      --accent-icon: #24539e;
+      --price-text: #0f2d63;
+      --compare-border: #bfd4f5;
+      --compare-text: #18448c;
+    }
+
+    /* SL-02: 1PN+ đa năng — Fresh Emerald / Jade Teal */
+    .unit-group.theme-1pn {
+      --bar-bg: #e4f6f0;
+      --bar-border: #c0eadc;
+      --bar-text: #0f5244;
+      --bar-icon: #137460;
+      --row-bg: #f6fcfa;
+      --row-divider: #d4efe6;
+      --box-bg: #eaf8f3;
+      --box-border: #c8ece0;
+      --accent-icon: #156e5c;
+      --price-text: #0d4439;
+      --compare-border: #b6e3d4;
+      --compare-text: #0f594a;
+    }
+
+    /* SL-03: 2PN – 2WC căn góc — Warm Champagne Gold */
+    .unit-group.theme-2pn {
+      --bar-bg: #fdf2d9;
+      --bar-border: #f4dca6;
+      --bar-text: #7c490c;
+      --bar-icon: #b46b10;
+      --row-bg: #fffcf5;
+      --row-divider: #f3e5c6;
+      --box-bg: #fbf1da;
+      --box-border: #f0d9a8;
+      --accent-icon: #9c5d11;
+      --price-text: #5f3708;
+      --compare-border: #ead29c;
+      --compare-text: #824d0e;
+    }
+
+    /* SL-04: 3PN panorama — Soft Royal Lavender */
+    .unit-group.theme-3pn {
+      --bar-bg: #efe9fe;
+      --bar-border: #dacdfb;
+      --bar-text: #4c238c;
+      --bar-icon: #6d3cc2;
+      --row-bg: #faf8ff;
+      --row-divider: #e6dcfb;
+      --box-bg: #f2edfe;
+      --box-border: #ddd1fa;
+      --accent-icon: #5d32a8;
+      --price-text: #3a1a6e;
+      --compare-border: #d2c1f7;
+      --compare-text: #522896;
+    }
+
+    /* Full-width Title Row spanning all 5 columns */
+    .unit-title-row td {
+      padding: 12px 14px 0;
+      background: #ffffff;
+    }
+
+    .unit-group:first-of-type .unit-title-row td {
+      padding-top: 14px;
+    }
+
+    .unit-title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 15px;
+      border-radius: 11px 11px 0 0;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      border-bottom: none;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--bar-text);
+      letter-spacing: -0.01em;
+    }
+
+    .unit-title-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .unit-title-left svg {
+      width: 18px;
+      height: 18px;
+      color: var(--bar-icon);
+      flex-shrink: 0;
+    }
+
+    /* Detail Row across 5 columns — seamlessly connected to the Title Bar above */
+    .unit-detail-row td {
+      padding: 13px 14px;
+      vertical-align: middle;
+      background: var(--row-bg);
+      border-top: 1px solid var(--row-divider);
+      border-bottom: 1px solid var(--bar-border);
+    }
+
+    /* Side card frame borders so each product reads as one unified harmonious block */
+    .unit-detail-row td:first-child {
+      padding-left: 28px;
+      box-shadow: inset 14px 0 0 #ffffff, inset 15px 0 0 var(--bar-border);
+    }
+
+    .unit-detail-row td:last-child {
+      padding-right: 28px;
+      box-shadow: inset -14px 0 0 #ffffff, inset -15px 0 0 var(--bar-border);
+    }
+
+    /* Subtle spacer row between product blocks */
+    .unit-spacer-row td {
+      height: 4px;
+      background: #ffffff;
+      padding: 0;
+      border: none;
+    }
+
+    .unit-group:last-of-type .unit-spacer-row td {
+      height: 14px;
+    }
+
+    /* Col 1: Tower + Status & Compare ON THE SAME LINE */
+    .tower-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .tower-icon {
+      width: 22px;
+      height: 22px;
+      color: var(--accent-icon);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .tower-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tower-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--navy-950);
+      margin-bottom: 7px;
+    }
+
+    .meta-inline-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 10px;
+      height: 27px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-open {
+      background: #dceeff;
+      color: #0f4c81;
+      border: 1px solid #c3e0fb;
+    }
+    .status-open .status-dot { background: #10b981; }
+
+    .unit-group.theme-1pn .status-open {
+      background: #d7f3e9;
+      color: #0f5b4a;
+      border: 1px solid #b3e6d4;
+    }
+    .unit-group.theme-1pn .status-open .status-dot { background: #059669; }
+
+    .status-priority {
+      background: #fdecc8;
+      color: #8c4f0d;
+      border: 1px solid #f4d596;
+    }
+    .status-priority .status-dot { background: #d97706; }
+
+    .status-vip {
+      background: #e9e0fe;
+      color: #54239c;
+      border: 1px solid #d4c2fa;
+    }
+    .status-vip .status-dot { background: #7c3aed; }
+
+    .btn-compare {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 10px;
+      height: 27px;
+      border-radius: 999px;
+      border: 1px solid var(--compare-border);
+      background: #ffffff;
+      color: var(--compare-text);
+      font-family: inherit;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .btn-compare:hover {
+      border-color: var(--bar-icon);
+      background: var(--box-bg);
+    }
+
+    .btn-compare.selected {
+      background: var(--bar-text);
+      border-color: var(--bar-text);
+      color: #ffffff;
+    }
+
+    .btn-compare svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    /* Col 2: Area & Structure */
+    .area-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding-left: 12px;
+      border-left: 1px solid var(--row-divider);
+    }
+
+    .area-icon {
+      width: 19px;
+      height: 19px;
+      color: var(--accent-icon);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .area-value {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--navy-950);
+      margin-bottom: 3px;
+    }
+
+    .area-desc {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    /* Col 3: Tone-Matched Price Box */
+    .price-box {
+      background: var(--box-bg);
+      border: 1px solid var(--box-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .price-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--accent-icon);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .price-range {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--price-text);
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .price-unit {
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Col 4: Clean Policy Block */
+    .policy-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding-left: 8px;
+      font-size: 0.82rem;
+      color: #1e293b;
+      line-height: 1.45;
+    }
+
+    .gift-icon {
+      width: 17px;
+      height: 17px;
+      color: #eab308;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Col 5: Refined, Compact Action Buttons */
+    .action-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-left: 10px;
+      border-left: 1px solid var(--row-divider);
+    }
+
+    .btn-loan,
+    .btn-quote {
+      width: 100%;
+      max-width: 118px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 31px;
+      white-space: nowrap;
+    }
+
+    .btn-loan {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--navy-950);
+    }
+
+    .btn-loan:hover {
+      background: var(--box-bg);
+      border-color: var(--accent-icon);
+    }
+
+    .btn-loan svg {
+      width: 13.5px;
+      height: 13.5px;
+      color: var(--accent-icon);
+    }
+
+    .btn-quote {
+      background: linear-gradient(180deg, #caa353 0%, #ba8f3d 100%);
+      border: 1px solid #b08434;
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(186, 143, 61, 0.24);
+    }
+
+    .btn-quote:hover {
+      background: linear-gradient(180deg, #bc9443 0%, #a57b2d 100%);
+      transform: translateY(-1px);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Floating Compare Dock */
+    .compare-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: var(--navy-950);
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      box-shadow: 0 14px 36px rgba(10, 27, 61, 0.35);
+      display: none;
+      align-items: center;
+      gap: 14px;
+      z-index: 40;
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .compare-dock.show {
+      display: flex;
+    }
+
+    .compare-dock-btn {
+      background: var(--gold-500);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .compare-dock-clear {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 27, 61, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(10, 27, 61, 0.28);
+      padding: 22px;
+    }
+
+    .modal-box.wide {
+      max-width: 820px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--navy-950);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text-sub);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .loan-summary {
+      background: #f1f5fb;
+      border: 1px solid #dce6f5;
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .loan-metric-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .loan-metric-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--navy-950);
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      padding: 10px 12px;
+      border: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .compare-table th {
+      background: #f8fafc;
+      color: var(--navy-950);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--navy-950);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(10, 27, 61, 0.28);
+      display: none;
+      z-index: 80;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    /* Responsive Tablet & Mobile */
+    @media (max-width: 1020px) {
+      body {
+        padding: 22px 12px 84px;
+      }
+
+      .pricing-table thead {
+        display: none;
+      }
+
+      .pricing-table,
+      .pricing-table tbody,
+      .pricing-table tr,
+      .pricing-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .unit-title-row td {
+        padding: 12px 12px 0;
+      }
+
+      .unit-detail-row {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0 12px;
+        width: auto !important;
+        padding: 12px 14px 14px;
+        background: var(--row-bg);
+        border: 1px solid var(--bar-border);
+        border-top: 1px solid var(--row-divider);
+        border-radius: 0 0 11px 11px;
+      }
+
+      .unit-detail-row td,
+      .unit-detail-row td:first-child,
+      .unit-detail-row td:last-child {
+        padding: 0;
+        border: none;
+        box-shadow: none;
+        background: transparent;
+      }
+
+      .unit-detail-row td:nth-child(1),
+      .unit-detail-row td:nth-child(3),
+      .unit-detail-row td:nth-child(4),
+      .unit-detail-row td:nth-child(5) {
+        grid-column: 1 / -1;
+      }
+
+      .unit-detail-row td:nth-child(2) {
+        grid-column: 1 / -1;
+      }
+
+      .area-cell,
+      .policy-row,
+      .action-stack {
+        border-left: none;
+        padding-left: 0;
+      }
+
+      .meta-inline-row {
+        flex-wrap: wrap;
+      }
+
+      .action-stack {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .btn-loan,
+      .btn-quote {
+        max-width: none;
+        min-height: 40px;
+        font-size: 0.82rem;
+      }
+
+      .filter-pill,
+      .btn-zalo {
+        min-height: 42px;
+      }
+
+      .btn-zalo {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .form-grid,
+      .loan-summary {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="pricing-container">
+    <!-- Section Title & Gold Accent Bar -->
+    <header class="section-head">
+      <h1 class="section-title">Khung giá &amp; trạng thái mở bán</h1>
+      <p class="section-sub">
+        <span class="gold-accent-bar" aria-hidden="true"></span>
+        <span>Khung giá tham chiếu đợt mở bán đầu tiên (chưa trừ chiết khấu thanh toán nhanh đến 9%). Chọn từng dòng để tính trả góp hoặc nhận bảng hàng chi tiết.</span>
+      </p>
+    </header>
+
+    <!-- Filter Pills + Zalo CTA -->
+    <section class="toolbar-row" aria-label="Bộ lọc trạng thái mở bán">
+      <div class="filter-pills" id="filterPills" role="tablist">
+        <button type="button" class="filter-pill active" data-filter="all" role="tab" aria-selected="true">Tất cả (4)</button>
+        <button type="button" class="filter-pill" data-filter="open" role="tab" aria-selected="false">Đang mở bán</button>
+        <button type="button" class="filter-pill" data-filter="priority" role="tab" aria-selected="false">Giữ chỗ ưu tiên</button>
+        <button type="button" class="filter-pill" data-filter="vip" role="tab" aria-selected="false">Quỹ căn ngoại giao</button>
+      </div>
+
+      <button type="button" class="btn-zalo" onclick="openQuoteModal('ALL')">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>
+        </svg>
+        <span>Nhận bảng hàng Excel qua Zalo</span>
+      </button>
+    </section>
+
+    <!-- 5-Column Harmonious Pricing Table Card -->
+    <section class="table-card" aria-label="Bảng khung giá căn hộ">
+      <table class="pricing-table" id="pricingTable">
+        <colgroup>
+          <col class="col-tower">
+          <col class="col-area">
+          <col class="col-price">
+          <col class="col-policy">
+          <col class="col-action">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>
+              <span class="th-inner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="3" width="10" height="18" rx="1"/>
+                  <path d="M14 9h5a1 1 0 0 1 1 1v11h-6"/>
+                  <path d="M8 7h2M8 11h2M8 15h2M17 13h1M17 17h1"/>
+                </svg>
+                PHÂN KHU / THÁP
+              </span>
+            </th>
+            <th>
+              <span class="th-inner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                  <line x1="12" y1="22.08" x2="12" y2="12"/>
+                </svg>
+                DIỆN TÍCH &amp; KẾT CẤU
+              </span>
+            </th>
+            <th>
+              <span class="th-inner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+                KHUNG GIÁ
+              </span>
+            </th>
+            <th>
+              <span class="th-inner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                  <polyline points="2 12 12 17 22 12"/>
+                  <polyline points="2 17 12 22 22 17"/>
+                </svg>
+                CHÍNH SÁCH
+              </span>
+            </th>
+            <th>
+              <span class="th-inner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+                HÀNH ĐỘNG
+              </span>
+            </th>
+          </tr>
+        </thead>
+      </table>
+    </section>
+  </main>
+
+  <!-- Floating Compare Dock -->
+  <div class="compare-dock" id="compareDock" role="region" aria-label="Thanh so sánh căn hộ">
+    <span id="compareDockText" style="font-size:0.84rem;font-weight:700;">Đã chọn 0 căn hộ</span>
+    <button type="button" class="compare-dock-btn" onclick="openCompareModal()">Xem bảng so sánh</button>
+    <button type="button" class="compare-dock-clear" onclick="clearCompare()">Bỏ chọn</button>
+  </div>
+
+  <!-- Loan Calculator Modal -->
+  <div class="modal-backdrop" id="loanModal" onclick="closeOnBackdrop(event, 'loanModal')">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="loanModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="loanModalTitle">Dự tính trả góp căn hộ</h2>
+        <button type="button" class="modal-close" onclick="closeModal('loanModal')" aria-label="Đóng">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label class="field-label" for="loanPriceInput">Giá căn hộ tham chiếu (tỷ VNĐ)</label>
+          <input type="number" step="0.05" min="0.5" id="loanPriceInput" class="field-input" oninput="recalcLoan()">
+        </div>
+        <div>
+          <label class="field-label" for="loanRatioInput">Tỷ lệ vay ngân hàng (%)</label>
+          <input type="number" step="5" min="10" max="80" id="loanRatioInput" class="field-input" value="70" oninput="recalcLoan()">
+        </div>
+        <div>
+          <label class="field-label" for="loanYearsInput">Thời hạn vay (năm)</label>
+          <input type="number" step="1" min="5" max="35" id="loanYearsInput" class="field-input" value="20" oninput="recalcLoan()">
+        </div>
+        <div>
+          <label class="field-label" for="loanRateInput">Lãi suất sau ưu đãi (%/năm)</label>
+          <input type="number" step="0.1" min="1" max="18" id="loanRateInput" class="field-input" value="8.5" oninput="recalcLoan()">
+        </div>
+      </div>
+      <div class="loan-summary">
+        <div>
+          <div class="loan-metric-label">Vốn tự có ban đầu</div>
+          <div class="loan-metric-val" id="outOwnCapital">—</div>
+        </div>
+        <div>
+          <div class="loan-metric-label">Số tiền vay dự kiến</div>
+          <div class="loan-metric-val" id="outLoanAmount">—</div>
+        </div>
+        <div>
+          <div class="loan-metric-label">24 tháng đầu (hỗ trợ lãi 0%)</div>
+          <div class="loan-metric-val" style="color:#059669;">0 đ lãi/tháng</div>
+        </div>
+        <div>
+          <div class="loan-metric-label">Gốc + lãi ước tính/tháng (sau ưu đãi)</div>
+          <div class="loan-metric-val" id="outMonthlyPay" style="color:#173f82;">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Request Quote / Zalo Modal -->
+  <div class="modal-backdrop" id="quoteModal" onclick="closeOnBackdrop(event, 'quoteModal')">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="quoteModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="quoteModalTitle">Nhận bảng giá &amp; quỹ căn chi tiết</h2>
+        <button type="button" class="modal-close" onclick="closeModal('quoteModal')" aria-label="Đóng">&times;</button>
+      </div>
+      <form id="quoteForm" onsubmit="submitQuoteForm(event)">
+        <div class="form-grid">
+          <div style="grid-column:1 / -1;">
+            <label class="field-label" for="quoteUnitField">Sản phẩm quan tâm</label>
+            <input type="text" id="quoteUnitField" class="field-input" readonly style="background:#f8fafc;font-weight:700;">
+          </div>
+          <div>
+            <label class="field-label" for="quoteName">Họ và tên *</label>
+            <input type="text" id="quoteName" class="field-input" required placeholder="Nguyễn Văn A">
+          </div>
+          <div>
+            <label class="field-label" for="quotePhone">Số điện thoại / Zalo *</label>
+            <input type="tel" id="quotePhone" class="field-input" required placeholder="0909 xxx xxx">
+          </div>
+        </div>
+        <button type="submit" class="btn-quote" style="max-width:none;min-height:42px;font-size:0.88rem;">Gửi yêu cầu nhận bảng giá chi tiết →</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div class="modal-backdrop" id="compareModal" onclick="closeOnBackdrop(event, 'compareModal')">
+    <div class="modal-box wide" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="compareModalTitle">So sánh nhanh các căn hộ đã chọn</h2>
+        <button type="button" class="modal-close" onclick="closeModal('compareModal')" aria-label="Đóng">&times;</button>
+      </div>
+      <div style="overflow-x:auto;" id="compareModalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox" role="status"></div>
+
+  <script>
+    const UNITS = [
+      {
+        code: 'SL-01',
+        themeClass: 'theme-studio',
+        title: 'Căn hộ Studio thông minh – Mã: SL-01',
+        tower: 'Tháp A – Solaris East',
+        statusKey: 'open',
+        statusLabel: 'Đang mở bán',
+        area: '36 m²',
+        structure: '1 WC • Ban công thoáng',
+        priceRange: '2,35 – 2,65 tỷ',
+        priceMidBillion: 2.50,
+        unitPrice: '~68 tr/m²',
+        policy: 'Chiết khấu 6% • Hỗ trợ vay 70% lãi 0%/24 tháng'
+      },
+      {
+        code: 'SL-02',
+        themeClass: 'theme-1pn',
+        title: 'Căn hộ 1PN+ đa năng – Mã: SL-02',
+        tower: 'Tháp A – Solaris East',
+        statusKey: 'open',
+        statusLabel: 'Đang mở bán',
+        area: '52 m²',
+        structure: '1PN+ • 1 WC • Logia riêng',
+        priceRange: '3,25 – 3,65 tỷ',
+        priceMidBillion: 3.45,
+        unitPrice: '~65 tr/m²',
+        policy: 'Thanh toán chỉ 1%/tháng • Tặng gói SmartHome'
+      },
+      {
+        code: 'SL-03',
+        themeClass: 'theme-2pn',
+        title: 'Căn hộ 2PN – 2WC căn góc – Mã: SL-03',
+        tower: 'Tháp B – Solaris West',
+        statusKey: 'priority',
+        statusLabel: 'Giữ chỗ ưu tiên',
+        area: '74 m²',
+        structure: '2PN • 2 WC • View công viên',
+        priceRange: '4,65 – 5,20 tỷ',
+        priceMidBillion: 4.92,
+        unitPrice: '~66 tr/m²',
+        policy: 'Ân hạn nợ gốc 24 tháng • Miễn phí QL 2 năm'
+      },
+      {
+        code: 'SL-04',
+        themeClass: 'theme-3pn',
+        title: 'Căn hộ 3PN panorama – Mã: SL-04',
+        tower: 'Tháp B – Solaris West',
+        statusKey: 'vip',
+        statusLabel: 'Quỹ căn ngoại giao',
+        area: '108 m²',
+        structure: '3PN • 2 WC • View sông',
+        priceRange: '7,20 – 8,10 tỷ',
+        priceMidBillion: 7.65,
+        unitPrice: '~69 tr/m²',
+        policy: 'Tặng suất đậu ô tô định danh • Chiết khấu đến 9%'
+      }
+    ];
+
+    const ICONS = {
+      building: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 9h5a1 1 0 0 1 1 1v11h-6"/><path d="M8 7h2M8 11h2M8 15h2M17 13h1M17 17h1"/></svg>`,
+      tower: `<svg class="tower-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="1"/><path d="M14 8h5a1 1 0 0 1 1 1v12h-6"/><path d="M7.5 7h3M7.5 10.5h3M7.5 14h3M7.5 17.5h3M16.5 12h1.5M16.5 15.5h1.5"/></svg>`,
+      plan: `<svg class="area-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h8v11M11 10h10M15 3v7"/></svg>`,
+      tag: `<svg class="price-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor"/></svg>`,
+      gift: `<svg class="gift-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 7h-2.18A3 3 0 0 0 15 3c-1.26 0-2.34.78-3 1.88A3.46 3.46 0 0 0 9 3a3 3 0 0 0-2.82 4H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7h1a1 1 0 0 0 1-1V9a2 2 0 0 0-2-2Zm-5-2a1 1 0 0 1 0 2h-2V6a1 1 0 0 1 2-1ZM9 5a1 1 0 0 1 2 1v1H9a1 1 0 0 1 0-2Zm2 14H6v-7h5v7Zm7 0h-5v-7h5v7Z"/></svg>`,
+      scale: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M6 7l-3 6a3 3 0 0 0 6 0l-3-6Zm12 0-3 6a3 3 0 0 0 6 0l-3-6ZM8 21h8"/></svg>`,
+      calc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="7.5" y="5.5" width="9" height="4" rx="0.8"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01M8 19.5h.01M12 19.5h4"/></svg>`
+    };
+
+    let activeFilter = 'all';
+    const selectedCompare = new Set();
+
+    function renderTable() {
+      const table = document.getElementById('pricingTable');
+      table.querySelectorAll('tbody').forEach(tb => tb.remove());
+
+      const filtered = activeFilter === 'all'
+        ? UNITS
+        : UNITS.filter(u => u.statusKey === activeFilter);
+
+      if (!filtered.length) {
+        const emptyTb = document.createElement('tbody');
+        emptyTb.innerHTML = `<tr><td colspan="5" class="empty-state">Chưa có sản phẩm phù hợp bộ lọc này.</td></tr>`;
+        table.appendChild(emptyTb);
+        return;
+      }
+
+      filtered.forEach(u => {
+        const isCompared = selectedCompare.has(u.code);
+        const tb = document.createElement('tbody');
+        tb.className = `unit-group ${u.themeClass}`;
+        tb.innerHTML = `
+          <tr class="unit-title-row">
+            <td colspan="5">
+              <div class="unit-title-bar">
+                <div class="unit-title-left">
+                  ${ICONS.building}
+                  <span>${u.title}</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr class="unit-detail-row">
+            <td>
+              <div class="tower-cell">
+                ${ICONS.tower}
+                <div class="tower-content">
+                  <div class="tower-name">${u.tower}</div>
+                  <div class="meta-inline-row">
+                    <span class="status-pill status-${u.statusKey}">
+                      <span class="status-dot"></span>
+                      <span>${u.statusLabel}</span>
+                    </span>
+                    <button type="button" class="btn-compare ${isCompared ? 'selected' : ''}" onclick="toggleCompare('${u.code}')">
+                      ${ICONS.scale}
+                      <span>${isCompared ? 'Đã chọn' : 'So sánh'}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="area-cell">
+                ${ICONS.plan}
+                <div>
+                  <div class="area-value">${u.area}</div>
+                  <div class="area-desc">${u.structure}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="price-box">
+                ${ICONS.tag}
+                <div>
+                  <div class="price-range">${u.priceRange}</div>
+                  <div class="price-unit">${u.unitPrice}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="policy-row">
+                ${ICONS.gift}
+                <span>${u.policy}</span>
+              </div>
+            </td>
+            <td>
+              <div class="action-stack">
+                <button type="button" class="btn-loan" onclick="openLoanModal('${u.code}')">
+                  ${ICONS.calc}
+                  <span>Tính vay</span>
+                </button>
+                <button type="button" class="btn-quote" onclick="openQuoteModal('${u.code}')">
+                  <span>Nhận giá &rarr;</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          <tr class="unit-spacer-row" aria-hidden="true"><td colspan="5"></td></tr>
+        `;
+        table.appendChild(tb);
+      });
+    }
+
+    // Filter Pills Binding
+    document.querySelectorAll('#filterPills .filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('#filterPills .filter-pill').forEach(b => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        renderTable();
+      });
+    });
+
+    // Compare Logic
+    function toggleCompare(code) {
+      if (selectedCompare.has(code)) {
+        selectedCompare.delete(code);
+      } else {
+        if (selectedCompare.size >= 4) {
+          showToast('Bạn có thể so sánh tối đa 4 căn hộ cùng lúc.');
+          return;
+        }
+        selectedCompare.add(code);
+      }
+      updateCompareDock();
+      renderTable();
+    }
+
+    function clearCompare() {
+      selectedCompare.clear();
+      updateCompareDock();
+      renderTable();
+    }
+
+    function updateCompareDock() {
+      const dock = document.getElementById('compareDock');
+      const text = document.getElementById('compareDockText');
+      if (selectedCompare.size === 0) {
+        dock.classList.remove('show');
+        return;
+      }
+      dock.classList.add('show');
+      text.textContent = `Đang chọn so sánh ${selectedCompare.size} căn hộ (${Array.from(selectedCompare).join(', ')})`;
+    }
+
+    function openCompareModal() {
+      const chosen = UNITS.filter(u => selectedCompare.has(u.code));
+      if (!chosen.length) return;
+      const body = document.getElementById('compareModalBody');
+      body.innerHTML = `
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Tiêu chí</th>
+              ${chosen.map(u => `<th>${u.code}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th>Tên sản phẩm</th>${chosen.map(u => `<td><strong>${u.title}</strong></td>`).join('')}</tr>
+            <tr><th>Phân khu / Tháp</th>${chosen.map(u => `<td>${u.tower}</td>`).join('')}</tr>
+            <tr><th>Trạng thái</th>${chosen.map(u => `<td>${u.statusLabel}</td>`).join('')}</tr>
+            <tr><th>Diện tích &amp; Kết cấu</th>${chosen.map(u => `<td><strong>${u.area}</strong><br>${u.structure}</td>`).join('')}</tr>
+            <tr><th>Khung giá</th>${chosen.map(u => `<td><strong>${u.priceRange}</strong><br>${u.unitPrice}</td>`).join('')}</tr>
+            <tr><th>Chính sách</th>${chosen.map(u => `<td>${u.policy}</td>`).join('')}</tr>
+          </tbody>
+        </table>
+      `;
+      document.getElementById('compareModal').classList.add('open');
+    }
+
+    // Loan Calculator Modal
+    function openLoanModal(code) {
+      const u = UNITS.find(item => item.code === code) || UNITS[0];
+      document.getElementById('loanModalTitle').textContent = `Tính vay trả góp – ${u.title}`;
+      document.getElementById('loanPriceInput').value = u.priceMidBillion.toFixed(2);
+      recalcLoan();
+      document.getElementById('loanModal').classList.add('open');
+    }
+
+    function recalcLoan() {
+      const priceB = Math.max(0, Number(document.getElementById('loanPriceInput').value) || 0);
+      const ratio = Math.min(85, Math.max(0, Number(document.getElementById('loanRatioInput').value) || 70));
+      const years = Math.max(1, Number(document.getElementById('loanYearsInput').value) || 20);
+      const rateYear = Math.max(0, Number(document.getElementById('loanRateInput').value) || 8.5);
+
+      const totalVnd = priceB * 1e9;
+      const loanVnd = totalVnd * (ratio / 100);
+      const ownVnd = totalVnd - loanVnd;
+      const months = years * 12;
+      const r = rateYear / 100 / 12;
+      const monthly = r > 0
+        ? (loanVnd * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1)
+        : (loanVnd / months);
+
+      document.getElementById('outOwnCapital').textContent = (ownVnd / 1e9).toFixed(2).replace('.', ',') + ' tỷ VNĐ';
+      document.getElementById('outLoanAmount').textContent = (loanVnd / 1e9).toFixed(2).replace('.', ',') + ' tỷ VNĐ';
+      document.getElementById('outMonthlyPay').textContent = Math.round(monthly / 1e6).toLocaleString('vi-VN') + ' triệu / tháng';
+    }
+
+    // Quote / Zalo Modal
+    function openQuoteModal(code) {
+      const u = UNITS.find(item => item.code === code);
+      document.getElementById('quoteModalTitle').textContent = u
+        ? `Nhận bảng giá chi tiết – ${u.code}`
+        : 'Nhận bảng hàng Excel đầy đủ qua Zalo';
+      document.getElementById('quoteUnitField').value = u
+        ? `${u.title} (${u.priceRange})`
+        : 'Trọn bộ bảng hàng Excel 4 loại căn hộ – The Solaris Tower';
+      document.getElementById('quoteModal').classList.add('open');
+    }
+
+    function submitQuoteForm(e) {
+      e.preventDefault();
+      const name = document.getElementById('quoteName').value.trim();
+      const unit = document.getElementById('quoteUnitField').value;
+      closeModal('quoteModal');
+      document.getElementById('quoteForm').reset();
+      showToast(`Đã ghi nhận yêu cầu của ${name} cho "${unit}" (Chế độ xem trước cục bộ).`);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function closeOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5913 @@
+// BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
+// 100% fake staging data only; zero production secrets, DNS, or real payments.
+
+const COOKIE_NAME = "bs_staging_sid";
+const MAX_BODY_BYTES = 65536;
+const SESSION_TTL_SECONDS = 43200; // 12 hours
+const DELIVERY_FEE_VND = 30000;
+const ALLOWED_ORDER_STATUSES = new Set([
+  "NEW_TEST_ORDER",
+  "CONFIRMED",
+  "PACKING",
+  "SHIPPING",
+  "COMPLETED",
+  "CANCELLED",
+]);
+
+const PICKUP_POINTS = {
+  "mocvi-farm": [
+    {
+      id: "mocvi-q1",
+      label: "Mộc Vị Farm – Điểm bán Quận 1 (128 Đường Lá Xanh, P. Bến Thành, TP.HCM [Giả lập])",
+    },
+    {
+      id: "mocvi-q3",
+      label: "Mộc Vị Farm – Kho vườn Thảo Mộc (45 Đường Hoa Nhãn, P. Võ Thị Sáu, TP.HCM [Giả lập])",
+    },
+  ],
+  "aurasleep-demo": [
+    {
+      id: "aura-showroom",
+      label: "AuraSleep Demo – Showroom Mẫu (88 Đường Mây Trắng, TP.HCM [Giả lập])",
+    },
+  ],
+};
+
+const LOCAL_DEFAULT_PASSWORDS = new Set([
+  "MocVi@Staging2026",
+  "Aura@Staging2026",
+  "Editor@Staging2026",
+]);
+
+const STORE_META = {
+  "mocvi-farm": {
+    storeId: "mocvi-farm",
+    storeName: "Mộc Vị Farm & Pantry",
+    prefix: "MV",
+  },
+  "aurasleep-demo": {
+    storeId: "aurasleep-demo",
+    storeName: "AuraSleep Demo Store",
+    prefix: "AS",
+  },
+};
+
+const CATALOGS = {
+  "mocvi-farm": {
+    "MV-GT-250": { sku: "MV-GT-250", productName: "Giấm táo mèo lên men tự nhiên", variantLabel: "250ml", priceVnd: 95000 },
+    "MV-GT-500": { sku: "MV-GT-500", productName: "Giấm táo mèo lên men tự nhiên", variantLabel: "500ml", priceVnd: 165000 },
+    "MV-GT-1L":  { sku: "MV-GT-1L",  productName: "Giấm táo mèo lên men tự nhiên", variantLabel: "1 Lít", priceVnd: 290000 },
+    "MV-MO-500": { sku: "MV-MO-500", productName: "Mật ong hoa nhãn rừng nguyên chất", variantLabel: "Hũ 500ml", priceVnd: 240000 },
+    "MV-MO-1L":  { sku: "MV-MO-1L",  productName: "Mật ong hoa nhãn rừng nguyên chất", variantLabel: "Chai 1 Lít", priceVnd: 430000 },
+    "MV-MC-250": { sku: "MV-MC-250", productName: "Mãng cầu xiêm sấy dẻo tách hạt", variantLabel: "Túi 250g", priceVnd: 120000 },
+    "MV-MC-500": { sku: "MV-MC-500", productName: "Mãng cầu xiêm sấy dẻo tách hạt", variantLabel: "Hộp 500g", priceVnd: 225000 },
+    "MV-CB-3":   { sku: "MV-CB-3",   productName: "Hộp quà nông sản Gia đình Xanh", variantLabel: "Set 3 món", priceVnd: 490000 },
+    "MV-CB-5":   { sku: "MV-CB-5",   productName: "Hộp quà nông sản Gia đình Xanh", variantLabel: "Set 5 món VIP", priceVnd: 790000 },
+  },
+  "aurasleep-demo": {
+    "AS-GOI-STD": { sku: "AS-GOI-STD", productName: "Gối công thái học AuraSleep", variantLabel: "Tiêu chuẩn", priceVnd: 690000 },
+  },
+};
+
+const ACCOUNT_DEFS = [
+  {
+    id: "usr-mocvi-owner",
+    email: "owner.mocvi@staging.local",
+    name: "Chủ shop Mộc Vị (Staging)",
+    role: "tenant_owner",
+    storeId: "mocvi-farm",
+    storeName: "Mộc Vị Farm & Pantry",
+    envKey: "BESTSELL_OWNER_MOCVI_PASSWORD",
+  },
+  {
+    id: "usr-aura-owner",
+    email: "owner.aurasleep@staging.local",
+    name: "Chủ shop AuraSleep (Staging)",
+    role: "tenant_owner",
+    storeId: "aurasleep-demo",
+    storeName: "AuraSleep Demo Store",
+    envKey: "BESTSELL_OWNER_AURASLEEP_PASSWORD",
+  },
+  {
+    id: "usr-mocvi-editor",
+    email: "editor.mocvi@staging.local",
+    name: "Biên tập viên Mộc Vị (Staging)",
+    role: "content_editor",
+    storeId: "mocvi-farm",
+    storeName: "Mộc Vị Farm & Pantry",
+    envKey: "BESTSELL_EDITOR_MOCVI_PASSWORD",
+  },
+  {
+    id: "usr-mocvi-sale-1",
+    email: "sale1.mocvi@staging.local",
+    name: "Chuyên viên Sale 1 – Mộc Vị (Staging)",
+    role: "sales_agent",
+    storeId: "mocvi-farm",
+    storeName: "Mộc Vị Farm & Pantry",
+    envKey: "BESTSELL_SALE1_MOCVI_PASSWORD",
+    optional: true,
+  },
+  {
+    id: "usr-mocvi-sale-2",
+    email: "sale2.mocvi@staging.local",
+    name: "Chuyên viên Sale 2 – Mộc Vị (Staging)",
+    role: "sales_agent",
+    storeId: "mocvi-farm",
+    storeName: "Mộc Vị Farm & Pantry",
+    envKey: "BESTSELL_SALE2_MOCVI_PASSWORD",
+    optional: true,
+  },
+  {
+    id: "usr-aura-sale-1",
+    email: "sale1.aurasleep@staging.local",
+    name: "Chuyên viên Sale 1 – AuraSleep (Staging)",
+    role: "sales_agent",
+    storeId: "aurasleep-demo",
+    storeName: "AuraSleep Demo Store",
+    envKey: "BESTSELL_SALE1_AURASLEEP_PASSWORD",
+    optional: true,
+  },
+  {
+    id: "usr-platform-admin",
+    email: "admin@bestsell.local",
+    name: "Quản trị Nền tảng BestSell (Platform Admin)",
+    role: "platform_admin",
+    storeId: "bestsell-platform",
+    storeName: "BestSell Platform HQ",
+    envKey: "BESTSELL_PLATFORM_ADMIN_PASSWORD",
+    optional: true,
+  },
+];
+
+const ENTITLEMENT_PRESETS = {
+  basic_1site: {
+    planTier: "basic_1site",
+    planLabel: "Cơ bản (1 Website mẫu cao cấp)",
+    maxPremiumProjects: 1,
+    maxPricingRows: 6,
+    features: {
+      customDomain: false,
+      stackingPlan: false,
+      crmRouting: false,
+      bilingualEn: false,
+      adsTracking: false,
+      quotes: false,
+    },
+  },
+  pro_agency: {
+    planTier: "pro_agency",
+    planLabel: "Pro / Sàn BĐS (25 dự án)",
+    maxPremiumProjects: 25,
+    maxPricingRows: 60,
+    features: {
+      customDomain: true,
+      stackingPlan: true,
+      crmRouting: true,
+      bilingualEn: true,
+      adsTracking: true,
+      quotes: true,
+    },
+  },
+  enterprise: {
+    planTier: "enterprise",
+    planLabel: "Enterprise (100+ dự án)",
+    maxPremiumProjects: 200,
+    maxPricingRows: 200,
+    features: {
+      customDomain: true,
+      stackingPlan: true,
+      crmRouting: true,
+      bilingualEn: true,
+      adsTracking: true,
+      quotes: true,
+    },
+  },
+};
+
+const LEGACY_PRO_FIXTURE_TENANTS = new Set(["mocvi-farm", "aurasleep-demo", "lan-anh-realty"]);
+
+function formatEntitlementRow(tenantId, row) {
+  const tier = row && ENTITLEMENT_PRESETS[row.plan_tier] ? row.plan_tier : (LEGACY_PRO_FIXTURE_TENANTS.has(tenantId) ? "pro_agency" : "basic_1site");
+  const preset = ENTITLEMENT_PRESETS[tier];
+  if (!row) {
+    return { tenantId, ...preset, features: { ...preset.features }, source: "default" };
+  }
+  return {
+    tenantId,
+    planTier: tier,
+    planLabel: preset.planLabel,
+    maxPremiumProjects: Math.max(1, Number(row.max_premium_projects ?? preset.maxPremiumProjects)),
+    maxPricingRows: Math.max(1, Number(row.max_pricing_rows ?? preset.maxPricingRows)),
+    features: {
+      customDomain: Boolean(row.allow_custom_domain),
+      stackingPlan: Boolean(row.allow_stacking_plan),
+      crmRouting: Boolean(row.allow_crm_routing),
+      bilingualEn: Boolean(row.allow_bilingual_en),
+      adsTracking: Boolean(row.allow_ads_tracking),
+      quotes: Boolean(row.allow_quotes),
+    },
+    updatedBy: row.updated_by || null,
+    updatedAt: row.updated_at || null,
+    source: "database",
+  };
+}
+
+async function getTenantEntitlements(db, tenantId) {
+  try {
+    const row = await db.prepare("SELECT * FROM tenant_entitlements WHERE tenant_id = ? LIMIT 1").bind(tenantId).first();
+    return formatEntitlementRow(tenantId, row);
+  } catch {
+    return formatEntitlementRow(tenantId, null);
+  }
+}
+
+async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system") {
+  const current = await getTenantEntitlements(db, tenantId);
+  const nextTier = typeof input?.planTier === "string" && ENTITLEMENT_PRESETS[input.planTier] ? input.planTier : current.planTier;
+  const presetChanged = Boolean(input?.applyPreset || (input?.planTier && input.planTier !== current.planTier && !input.features));
+  const base = presetChanged ? ENTITLEMENT_PRESETS[nextTier] : current;
+  const fIn = input?.features && typeof input.features === "object" ? input.features : {};
+  const maxProjects = Number.isInteger(Number(input?.maxPremiumProjects)) && Number(input.maxPremiumProjects) >= 1 && Number(input.maxPremiumProjects) <= 500
+    ? Number(input.maxPremiumProjects)
+    : base.maxPremiumProjects;
+  const maxPricingRows = Number.isInteger(Number(input?.maxPricingRows)) && Number(input.maxPricingRows) >= 1 && Number(input.maxPricingRows) <= 500
+    ? Number(input.maxPricingRows)
+    : base.maxPricingRows;
+  const features = {
+    customDomain: Object.hasOwn(fIn, "customDomain") ? Boolean(fIn.customDomain) : base.features.customDomain,
+    stackingPlan: Object.hasOwn(fIn, "stackingPlan") ? Boolean(fIn.stackingPlan) : base.features.stackingPlan,
+    crmRouting: Object.hasOwn(fIn, "crmRouting") ? Boolean(fIn.crmRouting) : base.features.crmRouting,
+    bilingualEn: Object.hasOwn(fIn, "bilingualEn") ? Boolean(fIn.bilingualEn) : base.features.bilingualEn,
+    adsTracking: Object.hasOwn(fIn, "adsTracking") ? Boolean(fIn.adsTracking) : base.features.adsTracking,
+    quotes: Object.hasOwn(fIn, "quotes") ? Boolean(fIn.quotes) : base.features.quotes,
+  };
+  const now = new Date().toISOString();
+  await db.prepare(
+    "INSERT INTO tenant_entitlements (tenant_id, plan_tier, max_premium_projects, max_pricing_rows, allow_custom_domain, allow_stacking_plan, allow_crm_routing, allow_bilingual_en, allow_ads_tracking, allow_quotes, updated_by, updated_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+    "ON CONFLICT (tenant_id) DO UPDATE SET plan_tier = excluded.plan_tier, max_premium_projects = excluded.max_premium_projects, max_pricing_rows = excluded.max_pricing_rows, " +
+    "allow_custom_domain = excluded.allow_custom_domain, allow_stacking_plan = excluded.allow_stacking_plan, allow_crm_routing = excluded.allow_crm_routing, " +
+    "allow_bilingual_en = excluded.allow_bilingual_en, allow_ads_tracking = excluded.allow_ads_tracking, allow_quotes = excluded.allow_quotes, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
+  ).bind(
+    tenantId,
+    nextTier,
+    maxProjects,
+    maxPricingRows,
+    features.customDomain ? 1 : 0,
+    features.stackingPlan ? 1 : 0,
+    features.crmRouting ? 1 : 0,
+    features.bilingualEn ? 1 : 0,
+    features.adsTracking ? 1 : 0,
+    features.quotes ? 1 : 0,
+    updatedBy,
+    now
+  ).run();
+  return await getTenantEntitlements(db, tenantId);
+}
+
+function planLimitResponse(feature, message, entitlements) {
+  return jsonResponse(403, {
+    ok: false,
+    code: "PLAN_LIMIT_REACHED",
+    feature,
+    planTier: entitlements?.planTier || "basic_1site",
+    error: message,
+  });
+}
+
+function checkProjectPayloadEntitlements(project, entitlements) {
+  if (!project || typeof project !== "object") return null;
+  if (Array.isArray(project.pricing) && project.pricing.length > entitlements.maxPricingRows) {
+    return planLimitResponse(
+      "max_pricing_rows",
+      `Gói ${entitlements.planLabel} giới hạn tối đa ${entitlements.maxPricingRows} dòng khung giá sản phẩm. Vui lòng nâng cấp lên gói Pro / Sàn BĐS để mở không giới hạn.`,
+      entitlements
+    );
+  }
+  if (!entitlements.features.bilingualEn && String(project.locale || "").toLowerCase() === "en") {
+    return planLimitResponse(
+      "bilingualEn",
+      "Chế độ song ngữ quốc tế (Tiếng Anh / USD) chỉ mở từ gói Pro / Sàn BĐS.",
+      entitlements
+    );
+  }
+  const trk = project.tracking || {};
+  const hasAdsIds = Boolean(
+    (typeof trk.fbPixelId === "string" && trk.fbPixelId.trim()) ||
+    (typeof trk.gtagId === "string" && trk.gtagId.trim()) ||
+    (typeof trk.zaloPixelId === "string" && trk.zaloPixelId.trim()) ||
+    (typeof project.virtualTourUrl === "string" && project.virtualTourUrl.trim())
+  );
+  if (!entitlements.features.adsTracking && hasAdsIds) {
+    return planLimitResponse(
+      "adsTracking",
+      "Gắn mã đo lường quảng cáo (FB/Google/Zalo Pixel) & Virtual Tour 360° chỉ mở từ gói Pro / Sàn BĐS.",
+      entitlements
+    );
+  }
+  return null;
+}
+
+function isManagerRole(role) {
+  return role === "tenant_owner" || role === "store_manager";
+}
+
+function isDealRole(role) {
+  return isManagerRole(role) || role === "sales_agent";
+}
+
+function accountNameById(userId) {
+  if (!userId) return null;
+  const found = ACCOUNT_DEFS.find((a) => a.id === userId);
+  return found ? found.name : null;
+}
+
+function baseSecurityHeaders() {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "same-origin",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  };
+}
+
+function publicPageSecurityHeaders(env) {
+  const headers = baseSecurityHeaders();
+  if (String(env?.ALLOW_PUBLIC_SEO_INDEX || "").trim() === "1") {
+    delete headers["X-Robots-Tag"];
+  }
+  return headers;
+}
+
+function jsonResponse(status, payload, extraHeaders = {}) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      ...baseSecurityHeaders(),
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+      ...extraHeaders,
+    },
+  });
+}
+
+function errorResponse(status, code, message) {
+  return jsonResponse(status, { ok: false, code, error: message });
+}
+
+function toHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) {
+    out += bytes[i].toString(16).padStart(2, "0");
+  }
+  return out;
+}
+
+function generateTokenHex(byteLen = 32) {
+  const buf = new Uint8Array(byteLen);
+  crypto.getRandomValues(buf);
+  return toHex(buf);
+}
+
+async function sha256Bytes(text) {
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return new Uint8Array(digest);
+}
+
+function constantTimeEqualBytes(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+async function sha256Hex(text) {
+  return toHex(await sha256Bytes(String(text ?? "")));
+}
+
+function fromHex(hex) {
+  const clean = String(hex || "").trim();
+  if (!clean || clean.length % 2 !== 0 || !/^[a-f0-9]+$/i.test(clean)) return null;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+const PBKDF2_ITERATIONS = 100000;
+
+async function hashPasswordPbkdf2(password) {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(password)),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
+    keyMat,
+    256
+  );
+  return `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toHex(salt)}$${toHex(new Uint8Array(bits))}`;
+}
+
+async function verifyPasswordPbkdf2(password, storedHash) {
+  const parts = String(storedHash || "").split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2_sha256") return false;
+  const iterations = Number.parseInt(parts[1], 10);
+  const salt = fromHex(parts[2]);
+  const expected = fromHex(parts[3]);
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 500000 || !salt || !expected) return false;
+  const keyMat = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(password)),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    keyMat,
+    expected.length * 8
+  );
+  return constantTimeEqualBytes(new Uint8Array(bits), expected);
+}
+
+const EMAIL_LOGIN_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const AUTH_ALLOWED_ROLES = new Set(["platform_admin", "tenant_owner", "store_manager", "content_editor", "sales_agent"]);
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+function normalizeLoginEmail(raw) {
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (!email || email.length > 254 || !EMAIL_LOGIN_RE.test(email)) return null;
+  return email;
+}
+
+function validateStrongPassword(raw) {
+  const pwd = typeof raw === "string" ? raw : "";
+  if (pwd.length < 8 || pwd.length > 128) {
+    return { ok: false, error: "Mật khẩu phải từ 8 đến 128 ký tự." };
+  }
+  if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) {
+    return { ok: false, error: "Mật khẩu phải có ít nhất 1 chữ cái và 1 chữ số." };
+  }
+  return { ok: true, value: pwd };
+}
+
+function requestClientIp(request) {
+  const cfIp = request.headers.get("CF-Connecting-IP");
+  if (cfIp) return trimMax(cfIp, 64);
+  const xff = request.headers.get("X-Forwarded-For");
+  if (xff) return trimMax(xff.split(",")[0], 64);
+  return "127.0.0.1";
+}
+
+function requestUserAgent(request) {
+  return trimMax(request.headers.get("User-Agent") || "Unknown-Client", 200);
+}
+
+async function hasAuthV2Tables(db) {
+  if (!db) return false;
+  try {
+    const row = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").bind().first();
+    return Boolean(row?.name === "users");
+  } catch {
+    return false;
+  }
+}
+
+async function logAuthEvent(db, { userId = null, email = null, storeId = null, eventType, ip = "", ua = "", meta = {} }) {
+  try {
+    await db.prepare(
+      "INSERT INTO auth_audit_logs (id, user_id, email, store_id, event_type, ip_address, user_agent, meta_json, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(
+      crypto.randomUUID(),
+      userId,
+      email,
+      storeId,
+      eventType,
+      trimMax(ip, 64),
+      trimMax(ua, 200),
+      JSON.stringify(meta || {}),
+      new Date().toISOString()
+    ).run();
+  } catch {
+    // Graceful no-op on legacy unit-test mock D1
+  }
+}
+
+async function checkRateLimit(db, scopeKey) {
+  try {
+    const row = await db.prepare(
+      "SELECT attempts, window_started_at, blocked_until FROM auth_rate_limits WHERE scope_key = ?"
+    ).bind(scopeKey).first();
+    if (!row) return { allowed: true };
+    const nowMs = Date.now();
+    const blockedMs = row.blocked_until ? Date.parse(row.blocked_until) : NaN;
+    if (Number.isFinite(blockedMs) && blockedMs > nowMs) {
+      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((blockedMs - nowMs) / 1000)) };
+    }
+    const winMs = Date.parse(row.window_started_at || "");
+    if (!Number.isFinite(winMs) || nowMs - winMs > RATE_LIMIT_WINDOW_MS) {
+      await db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = ?").bind(scopeKey).run();
+      return { allowed: true };
+    }
+    if (Number(row.attempts || 0) >= RATE_LIMIT_MAX_ATTEMPTS) {
+      const untilIso = new Date(nowMs + RATE_LIMIT_WINDOW_MS).toISOString();
+      await db.prepare("UPDATE auth_rate_limits SET blocked_until = ? WHERE scope_key = ?").bind(untilIso, scopeKey).run();
+      return { allowed: false, retryAfterSec: Math.ceil(RATE_LIMIT_WINDOW_MS / 1000) };
+    }
+    return { allowed: true };
+  } catch {
+    return { allowed: true };
+  }
+}
+
+async function recordRateLimitHit(db, scopeKey) {
+  try {
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const row = await db.prepare(
+      "SELECT attempts, window_started_at FROM auth_rate_limits WHERE scope_key = ?"
+    ).bind(scopeKey).first();
+    const winMs = row ? Date.parse(row.window_started_at || "") : NaN;
+    if (!row || !Number.isFinite(winMs) || now.getTime() - winMs > RATE_LIMIT_WINDOW_MS) {
+      await db.prepare(
+        "INSERT INTO auth_rate_limits (scope_key, attempts, window_started_at, blocked_until) VALUES (?, 1, ?, NULL) " +
+        "ON CONFLICT (scope_key) DO UPDATE SET attempts = 1, window_started_at = excluded.window_started_at, blocked_until = NULL"
+      ).bind(scopeKey, nowIso).run();
+      return;
+    }
+    const nextAttempts = Number(row.attempts || 0) + 1;
+    const blockedUntil = nextAttempts >= RATE_LIMIT_MAX_ATTEMPTS
+      ? new Date(now.getTime() + RATE_LIMIT_WINDOW_MS).toISOString()
+      : null;
+    await db.prepare(
+      "UPDATE auth_rate_limits SET attempts = ?, blocked_until = ? WHERE scope_key = ?"
+    ).bind(nextAttempts, blockedUntil, scopeKey).run();
+  } catch {
+    // Graceful no-op on legacy unit-test mock D1
+  }
+}
+
+async function clearRateLimit(db, scopeKey) {
+  try {
+    await db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = ?").bind(scopeKey).run();
+  } catch {}
+}
+
+// Provider-agnostic Transactional Email Layer (zero paid APIs / real credentials; pluggable adapter)
+function buildTransactionalEmail(templateKey, ctx = {}) {
+  const display = ctx.alias || ctx.email || "bạn";
+  const actionUrl = ctx.actionUrl || "";
+  switch (templateKey) {
+    case "verify_email":
+      return {
+        subject: "[BestSell] Xác minh địa chỉ email đăng ký tài khoản",
+        textBody: `Xin chào ${display},\n\nVui lòng xác minh địa chỉ email đăng nhập (${ctx.email}) để kích hoạt tài khoản BestSell.\nLiên kết xác minh (hiệu lực 24 giờ, dùng 1 lần): ${actionUrl}\n\nNếu bạn không thực hiện yêu cầu này, hãy bỏ qua email.`,
+      };
+    case "welcome":
+      return {
+        subject: "[BestSell] Chào mừng bạn gia nhập BestSell Workspace",
+        textBody: `Xin chào ${display},\n\nTài khoản BestSell (${ctx.email}) đã được kích hoạt thành công. Bạn có thể quản lý nhiều cửa hàng, tùy chỉnh tên hiển thị (Alias) và thiết lập bảo mật tại trang Tài khoản.\nTruy cập ngay: ${actionUrl}`,
+      };
+    case "password_reset":
+      return {
+        subject: "[BestSell] Yêu cầu đặt lại mật khẩu (liên kết 1 lần)",
+        textBody: `Xin chào ${display},\n\nChúng tôi nhận được yêu cầu đặt lại mật khẩu cho email ${ctx.email}.\nBấm liên kết sau để đặt mật khẩu mới (hiệu lực 30 phút, sử dụng 1 lần): ${actionUrl}\n\nSau khi đổi mật khẩu thành công, toàn bộ phiên đăng nhập cũ sẽ tự động đăng xuất để đảm bảo an toàn.`,
+      };
+    case "security_changed":
+      return {
+        subject: "[BestSell] Thông báo thay đổi mật khẩu / bảo mật tài khoản",
+        textBody: `Xin chào ${display},\n\nThông tin bảo mật của tài khoản ${ctx.email} vừa được cập nhật (${ctx.changeLabel || "Đổi mật khẩu"}) lúc ${ctx.at || new Date().toISOString()}.\nCác phiên đăng nhập cũ đã được thu hồi. Nếu không phải bạn thực hiện, vui lòng đặt lại mật khẩu ngay.`,
+      };
+    case "staff_invite":
+      return {
+        subject: `[BestSell] Lời mời tham gia quản trị cửa hàng ${ctx.storeName || ""}`,
+        textBody: `Xin chào,\n\n${ctx.inviterName || "Quản trị viên"} mời bạn tham gia cửa hàng "${ctx.storeName || ctx.storeId}" với vai trò ${ctx.role || "sales_agent"}.\nLiên kết chấp nhận lời mời (hiệu lực 72 giờ, dùng 1 lần): ${actionUrl}`,
+      };
+    case "unusual_login":
+      return {
+        subject: "[BestSell] Cảnh báo hoạt động đăng nhập từ thiết bị mới",
+        textBody: `Xin chào ${display},\n\nHệ thống ghi nhận lần đăng nhập mới vào tài khoản ${ctx.email} lúc ${ctx.at || new Date().toISOString()}.\n- Thiết bị / Trình duyệt: ${ctx.ua || "Không xác định"}\n- Địa chỉ IP: ${ctx.ip || "Không xác định"}\n\nNếu không phải bạn, hãy đổi mật khẩu và thu hồi phiên đăng nhập ngay tại trang Quản lý bảo mật.`,
+      };
+    default:
+      return {
+        subject: "[BestSell] Thông báo tài khoản",
+        textBody: ctx.textBody || "Thông báo từ hệ thống BestSell.",
+      };
+  }
+}
+
+async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl = "", context = {} }) {
+  const provider = (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase();
+  const rendered = buildTransactionalEmail(templateKey, { ...context, email: toEmail, actionUrl });
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  let deliveryStatus = provider === "local_outbox" ? "queued_local" : "provider_unconfigured";
+  let deliveryNote = "local_outbox";
+
+  // Provider-agnostic adapter: supports HTTPS webhook/SMTP relay strictly via runtime env secrets (zero credentials in code)
+  if (provider === "http_relay" && typeof env?.BESTSELL_EMAIL_RELAY_URL === "string" && env.BESTSELL_EMAIL_RELAY_URL.startsWith("https://")) {
+    try {
+      const relayHeaders = { "Content-Type": "application/json" };
+      if (env.BESTSELL_EMAIL_RELAY_TOKEN) {
+        relayHeaders.Authorization = "Bearer " + env.BESTSELL_EMAIL_RELAY_TOKEN;
+      }
+      const res = await fetch(env.BESTSELL_EMAIL_RELAY_URL, {
+        method: "POST",
+        headers: relayHeaders,
+        body: JSON.stringify({
+          from: env.BESTSELL_EMAIL_FROM || "no-reply@bestsell.vn",
+          to: toEmail.toLowerCase(),
+          subject: rendered.subject,
+          text: rendered.textBody,
+          templateKey,
+          actionUrl: actionUrl || null,
+        }),
+      });
+      deliveryStatus = res.ok ? "sent_relay" : "relay_http_" + res.status;
+      deliveryNote = "http_relay";
+    } catch {
+      deliveryStatus = "relay_network_error";
+      deliveryNote = "http_relay";
+    }
+  }
+
+  // Persist audit record in outbox table (strip raw actionUrl when staging outbox is disabled for production hardening)
+  const storeActionUrl = env?.ALLOW_STAGING_EMAIL_OUTBOX === "0" ? null : (actionUrl || null);
+  try {
+    await db.prepare(
+      "INSERT INTO auth_email_outbox (id, provider, template_key, to_email, subject, text_body, action_url, meta_json, status, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(
+      id,
+      provider,
+      templateKey,
+      toEmail.toLowerCase(),
+      rendered.subject,
+      env?.ALLOW_STAGING_EMAIL_OUTBOX === "0" ? `[Redacted in production mode: ${templateKey}]` : rendered.textBody,
+      storeActionUrl,
+      JSON.stringify({ providerAdapter: deliveryNote, deliveryStatus }),
+      deliveryStatus,
+      now
+    ).run();
+  } catch {
+    // Graceful no-op on legacy unit-test mock D1
+  }
+  return { id, provider, deliveryStatus, templateKey, toEmail: toEmail.toLowerCase(), subject: rendered.subject, actionUrl };
+}
+
+async function issueAuthToken(db, { purpose, userId = null, email, payload = {}, ttlMinutes = 30 }) {
+  const rawToken = generateTokenHex(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ttlMinutes * 60 * 1000).toISOString();
+  await db.prepare(
+    "INSERT INTO auth_tokens (id, token_hash, purpose, user_id, email, payload_json, expires_at, used_at, created_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)"
+  ).bind(
+    crypto.randomUUID(),
+    tokenHash,
+    purpose,
+    userId,
+    email.toLowerCase(),
+    JSON.stringify(payload || {}),
+    expiresAt,
+    now.toISOString()
+  ).run();
+  return { rawToken, expiresAt };
+}
+
+async function consumeAuthToken(db, rawToken, expectedPurpose) {
+  const clean = typeof rawToken === "string" ? rawToken.trim() : "";
+  if (!/^[a-f0-9]{64}$/i.test(clean)) return null;
+  const tokenHash = await sha256Hex(clean);
+  const now = new Date().toISOString();
+  return await db.prepare(
+    "UPDATE auth_tokens SET used_at = ? WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ? RETURNING *"
+  ).bind(now, tokenHash, expectedPurpose, now).first();
+}
+
+async function ensureEnvAccountSyncedToDb(db, account) {
+  try {
+    const now = new Date().toISOString();
+    const existing = await db.prepare("SELECT * FROM users WHERE id = ? OR email = ?").bind(account.id, account.email.toLowerCase()).first();
+    if (!existing) {
+      await db.prepare(
+        "INSERT OR IGNORE INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
+        "VALUES (?, ?, ?, '', ?, 'env_managed', ?, ?, 0, 'active', ?, ?)"
+      ).bind(
+        account.id,
+        account.email.toLowerCase(),
+        account.name,
+        account.storeName,
+        account.role === "platform_admin" ? "platform_admin" : "user",
+        now,
+        now,
+        now
+      ).run();
+    }
+    await db.prepare(
+      "INSERT OR IGNORE INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, 'active', 'system_seed', ?)"
+    ).bind(
+      "mem-" + account.id + "-" + account.storeId,
+      existing ? existing.id : account.id,
+      account.storeId,
+      account.storeName,
+      account.role,
+      now
+    ).run();
+    return await db.prepare("SELECT * FROM users WHERE id = ? OR email = ?").bind(account.id, account.email.toLowerCase()).first();
+  } catch {
+    return null;
+  }
+}
+
+async function getUserMemberships(db, userId, fallbackSession = null) {
+  try {
+    const { results } = await db.prepare(
+      "SELECT id, store_id AS storeId, store_name AS storeName, role, status, created_at AS createdAt " +
+      "FROM store_memberships WHERE user_id = ? AND status = 'active' ORDER BY created_at ASC"
+    ).bind(userId).all();
+    if (results.length) return results;
+  } catch {}
+  if (fallbackSession?.store_id) {
+    return [{
+      id: "fallback",
+      storeId: fallbackSession.store_id,
+      storeName: fallbackSession.store_name || fallbackSession.store_id,
+      role: fallbackSession.role,
+      status: "active",
+    }];
+  }
+  return [];
+}
+
+async function createSessionWithMeta(db, request, { userId, email, displayName, role, storeId, storeName }) {
+  const token = generateTokenHex(32);
+  const sessionId = crypto.randomUUID();
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  await db.prepare(
+    "INSERT INTO staging_sessions (token, user_id, email, name, role, store_id, store_name, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(token, userId, email, displayName, role, storeId, storeName, createdAt, expiresAt).run();
+  try {
+    await db.prepare(
+      "INSERT INTO auth_session_meta (token, session_id, user_id, user_agent, ip_address, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(token, sessionId, userId, requestUserAgent(request), requestClientIp(request), createdAt).run();
+  } catch {}
+  return { token, sessionId, createdAt, expiresAt };
+}
+
+async function revokeAllUserSessions(db, userId, keepToken = null) {
+  if (keepToken) {
+    await db.prepare("DELETE FROM staging_sessions WHERE user_id = ? AND token <> ?").bind(userId, keepToken).run();
+    try {
+      await db.prepare("DELETE FROM auth_session_meta WHERE user_id = ? AND token <> ?").bind(userId, keepToken).run();
+    } catch {}
+  } else {
+    await db.prepare("DELETE FROM staging_sessions WHERE user_id = ?").bind(userId).run();
+    try {
+      await db.prepare("DELETE FROM auth_session_meta WHERE user_id = ?").bind(userId).run();
+    } catch {}
+  }
+}
+
+async function constantTimeEqualText(a, b) {
+  const [ha, hb] = await Promise.all([sha256Bytes(String(a ?? "")), sha256Bytes(String(b ?? ""))]);
+  return constantTimeEqualBytes(ha, hb);
+}
+
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+function base32Encode(bytes) {
+  let bits = 0;
+  let value = 0;
+  let output = "";
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  return output;
+}
+
+function base32Decode(str) {
+  const clean = String(str || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
+    if (idx < 0) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+function generateTotpSecret() {
+  const buf = new Uint8Array(20);
+  crypto.getRandomValues(buf);
+  return base32Encode(buf);
+}
+
+async function computeTotpCode(secretBase32, counter) {
+  const keyBytes = base32Decode(secretBase32);
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const msg = new Uint8Array(8);
+  let c = Math.floor(counter);
+  for (let i = 7; i >= 0; i--) {
+    msg[i] = c & 0xff;
+    c = Math.floor(c / 256);
+  }
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, msg));
+  const offset = sig[sig.length - 1] & 0x0f;
+  const binCode =
+    ((sig[offset] & 0x7f) << 24) |
+    ((sig[offset + 1] & 0xff) << 16) |
+    ((sig[offset + 2] & 0xff) << 8) |
+    (sig[offset + 3] & 0xff);
+  return String(binCode % 1000000).padStart(6, "0");
+}
+
+async function verifyTotpCode(secretBase32, rawCode, windowSteps = 1) {
+  const code = String(rawCode || "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code) || !secretBase32) return false;
+  const nowStep = Math.floor(Date.now() / 30000);
+  for (let delta = -windowSteps; delta <= windowSteps; delta++) {
+    const expected = await computeTotpCode(secretBase32, nowStep + delta);
+    if (await constantTimeEqualText(code, expected)) return true;
+  }
+  return false;
+}
+
+async function generateRecoveryCodes(count = 6) {
+  const plain = [];
+  const hashes = [];
+  for (let i = 0; i < count; i++) {
+    const raw = generateTokenHex(4).toUpperCase();
+    const formatted = raw.slice(0, 4) + "-" + raw.slice(4, 8);
+    plain.push(formatted);
+    hashes.push(await sha256Hex(formatted.replaceAll("-", "")));
+  }
+  return { plain, hashes };
+}
+
+async function verifyOrConsumeRecoveryCode(db, userId, storedHashesJson, rawCode) {
+  const normalized = String(rawCode || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (normalized.length < 6) return false;
+  let hashes = [];
+  try { hashes = JSON.parse(storedHashesJson || "[]"); } catch { hashes = []; }
+  if (!Array.isArray(hashes) || !hashes.length) return false;
+  const candidateHash = await sha256Hex(normalized);
+  const idx = hashes.indexOf(candidateHash);
+  if (idx < 0) return false;
+  hashes.splice(idx, 1);
+  await db.prepare("UPDATE users SET mfa_recovery_hashes = ?, updated_at = ? WHERE id = ?")
+    .bind(JSON.stringify(hashes), new Date().toISOString(), userId).run();
+  return true;
+}
+
+async function issueSecurityToken(db, { purpose, userId, email, payload = {}, ttlMinutes = 30 }) {
+  const rawToken = generateTokenHex(32);
+  const tokenHash = await sha256Hex(rawToken);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + ttlMinutes * 60 * 1000).toISOString();
+  await db.prepare(
+    "INSERT INTO auth_security_tokens (id, token_hash, purpose, user_id, email, payload_json, expires_at, used_at, created_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)"
+  ).bind(crypto.randomUUID(), tokenHash, purpose, userId, email.toLowerCase(), JSON.stringify(payload || {}), expiresAt, now.toISOString()).run();
+  return { rawToken, expiresAt };
+}
+
+async function consumeSecurityToken(db, rawToken, expectedPurpose) {
+  const clean = typeof rawToken === "string" ? rawToken.trim() : "";
+  if (!/^[a-f0-9]{64}$/i.test(clean)) return null;
+  const tokenHash = await sha256Hex(clean);
+  const now = new Date().toISOString();
+  return await db.prepare(
+    "UPDATE auth_security_tokens SET used_at = ? WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ? RETURNING *"
+  ).bind(now, tokenHash, expectedPurpose, now).first();
+}
+
+async function verifyUserCurrentPassword(env, dbUser, sessionEmail, currentPassword) {
+  if (!currentPassword) return false;
+  if (dbUser && dbUser.password_hash && dbUser.password_hash !== "env_managed") {
+    return await verifyPasswordPbkdf2(currentPassword, dbUser.password_hash);
+  }
+  const envCheck = validateEnvPasswords(env);
+  const envAcc = envCheck.ok ? envCheck.accounts.get(sessionEmail.toLowerCase()) : null;
+  if (envAcc) return await constantTimeEqualText(currentPassword, envAcc.password);
+  return false;
+}
+
+function validateEnvPasswords(env) {
+  const resolved = new Map();
+  const seenValues = new Set();
+
+  for (const acc of ACCOUNT_DEFS) {
+    const raw = env?.[acc.envKey];
+    const val = typeof raw === "string" ? raw.trim() : "";
+    if (!val && acc.optional) {
+      continue;
+    }
+    if (!val || val.length < 12) {
+      return {
+        ok: false,
+        error: `Thiếu hoặc không đạt độ dài tối thiểu (>= 12 ký tự) cho biến môi trường ${acc.envKey}.`,
+      };
+    }
+    if (LOCAL_DEFAULT_PASSWORDS.has(val)) {
+      return {
+        ok: false,
+        error: `Biến môi trường ${acc.envKey} không được dùng lại mật khẩu mặc định của bản local 8095.`,
+      };
+    }
+    if (seenValues.has(val)) {
+      return {
+        ok: false,
+        error: "Các tài khoản demo trên HTTPS phải có mật khẩu riêng biệt khác nhau.",
+      };
+    }
+    seenValues.add(val);
+    resolved.set(acc.email.toLowerCase(), { ...acc, password: val });
+  }
+
+  return { ok: true, accounts: resolved };
+}
+
+function extractSessionToken(request) {
+  const cookieHeader = request.headers.get("Cookie") || "";
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const trimmed = part.trim();
+    const eq = trimmed.indexOf("=");
+    if (eq <= 0) continue;
+    const name = trimmed.slice(0, eq).trim();
+    if (name === COOKIE_NAME) {
+      return trimmed.slice(eq + 1).trim();
+    }
+  }
+  return null;
+}
+
+async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
+  const contentLength = Number(request.headers.get("Content-Length") || "0");
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { error: errorResponse(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá giới hạn cho phép.") };
+  }
+  let raw = "";
+  try {
+    raw = await request.text();
+  } catch {
+    return { error: errorResponse(400, "INVALID_JSON", "Không thể đọc dữ liệu JSON.") };
+  }
+  if (new TextEncoder().encode(raw).length > maxBytes) {
+    return { error: errorResponse(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá giới hạn cho phép.") };
+  }
+  if (!raw.trim()) {
+    return { error: errorResponse(400, "EMPTY_BODY", "Thiếu dữ liệu JSON.") };
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { error: errorResponse(400, "INVALID_JSON", "Dữ liệu JSON phải là đối tượng hợp lệ.") };
+    }
+    return { body: parsed };
+  } catch {
+    return { error: errorResponse(400, "INVALID_JSON", "Dữ liệu JSON không hợp lệ.") };
+  }
+}
+
+function trimMax(val, maxLen) {
+  const s = typeof val === "string" ? val.trim() : "";
+  return s.length <= maxLen ? s : s.slice(0, maxLen);
+}
+
+function formatDateYmd(date) {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}${m}${d}`;
+}
+
+function rowToOrder(row) {
+  let items = [];
+  try {
+    items = JSON.parse(row.items_json || "[]");
+  } catch {
+    items = [];
+  }
+  const totalVnd = Number(row.total_vnd || 0);
+  const shippingFeeVnd = Number(row.shipping_fee_vnd || 0);
+  const rawSubtotal = Number(row.subtotal_vnd || 0);
+  const subtotalVnd = rawSubtotal > 0 ? rawSubtotal : Math.max(0, totalVnd - shippingFeeVnd);
+  const fulfillmentMethod = row.fulfillment_method === "delivery" ? "delivery" : "pickup";
+  const pickupPointId = row.pickup_point_id || "";
+  const pickupPointLabel = row.pickup_point_label || "";
+  const deliveryAddress = row.delivery_address || "";
+
+  return {
+    orderCode: row.order_code,
+    storeId: row.store_id,
+    storeName: row.store_name,
+    status: row.status,
+    paymentMethod: row.payment_method,
+    subtotalVnd,
+    shippingFeeVnd,
+    totalVnd,
+    totalQty: Number(row.total_qty),
+    fulfillmentMethod,
+    pickupPointId,
+    pickupPointLabel,
+    deliveryAddress,
+    items,
+    customer: {
+      name: row.customer_name,
+      phone: row.customer_phone,
+      note: row.customer_note || "",
+    },
+    createdAt: row.created_at,
+    isTestOrder: Boolean(row.is_test_order),
+  };
+}
+
+function sessionUserView(s) {
+  return {
+    id: s.user_id,
+    email: s.email,
+    name: s.name,
+    role: s.role,
+    storeId: s.store_id,
+    storeName: s.store_name,
+  };
+}
+
+async function getAuthenticatedSession(request, env) {
+  const token = extractSessionToken(request);
+  if (!token || !env?.DB) return null;
+
+  const row = await env.DB
+    .prepare("SELECT token, user_id, email, name, role, store_id, store_name, created_at, expires_at FROM staging_sessions WHERE token = ?")
+    .bind(token)
+    .first();
+
+  if (!row) return null;
+
+  const expMs = Date.parse(row.expires_at);
+  if (Number.isFinite(expMs) && expMs < Date.now()) {
+    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(token).run();
+    return null;
+  }
+
+  return row;
+}
+
+async function requireOwnerSession(request, env) {
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) {
+    return { error: errorResponse(401, "UNAUTHENTICATED", "Cần đăng nhập tài khoản Chủ shop để xem đơn hàng.") };
+  }
+  if (session.role !== "tenant_owner") {
+    return {
+      error: errorResponse(
+        403,
+        "FORBIDDEN_ROLE",
+        "Tài khoản không có vai trò Chủ shop (tenant_owner), không được phép xem đơn hàng."
+      ),
+    };
+  }
+  return { session };
+}
+
+async function handleCreateOrder(request, env, storeId) {
+  if (!env?.DB) {
+    return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
+  }
+  const meta = STORE_META[storeId];
+  const catalog = CATALOGS[storeId];
+  if (!meta || !catalog) {
+    return errorResponse(404, "STORE_NOT_FOUND", "Cửa hàng không tồn tại trên staging.");
+  }
+
+  const { body, error } = await readJsonBody(request);
+  if (error) return error;
+
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 50) {
+    return errorResponse(400, "INVALID_ITEMS", "Giỏ hàng phải có từ 1 đến 50 dòng sản phẩm hợp lệ.");
+  }
+
+  const normalizedItems = [];
+  let subtotalVnd = 0;
+  let totalQty = 0;
+
+  for (const rawItem of body.items) {
+    if (!rawItem || typeof rawItem !== "object") {
+      return errorResponse(400, "INVALID_ITEM", "Dữ liệu sản phẩm không hợp lệ.");
+    }
+    const sku = typeof rawItem.sku === "string" ? rawItem.sku.trim().toUpperCase() : "";
+    const qty = Number.parseInt(String(rawItem.qty ?? ""), 10);
+
+    if (!sku || !catalog[sku]) {
+      return errorResponse(400, "UNKNOWN_SKU", `SKU không thuộc danh mục cửa hàng: ${sku}`);
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) {
+      return errorResponse(400, "INVALID_QTY", "Số lượng sản phẩm phải từ 1 đến 99.");
+    }
+
+    const catItem = catalog[sku];
+    const lineTotalVnd = catItem.priceVnd * qty;
+    normalizedItems.push({
+      sku: catItem.sku,
+      name: catItem.productName,
+      label: catItem.variantLabel,
+      unitPriceVnd: catItem.priceVnd,
+      qty,
+      lineTotalVnd,
+    });
+    subtotalVnd += lineTotalVnd;
+    totalQty += qty;
+  }
+
+  // Validate fulfillment method & compute shipping fee server-side (backward compatible with legacy clients)
+  const rawMethod = body.fulfillmentMethod == null ? "" : String(body.fulfillmentMethod).trim().toLowerCase();
+  const fulfillmentMethod = rawMethod === "" ? "pickup" : rawMethod;
+  if (fulfillmentMethod !== "pickup" && fulfillmentMethod !== "delivery") {
+    return errorResponse(400, "INVALID_FULFILLMENT_METHOD", "Phương thức nhận hàng chỉ chấp nhận 'pickup' hoặc 'delivery'.");
+  }
+
+  const storePickupPoints = PICKUP_POINTS[storeId] || [];
+  let shippingFeeVnd = 0;
+  let pickupPointId = "";
+  let pickupPointLabel = "";
+  let deliveryAddress = "";
+
+  if (fulfillmentMethod === "pickup") {
+    const requestedPointId = typeof body.pickupPointId === "string" ? body.pickupPointId.trim() : "";
+    const chosenPoint = requestedPointId
+      ? storePickupPoints.find((pt) => pt.id === requestedPointId)
+      : storePickupPoints[0];
+    if (!chosenPoint) {
+      return errorResponse(400, "INVALID_PICKUP_POINT", "Điểm nhận hàng không hợp lệ cho cửa hàng này.");
+    }
+    shippingFeeVnd = 0;
+    pickupPointId = chosenPoint.id;
+    pickupPointLabel = chosenPoint.label;
+    deliveryAddress = "";
+  } else {
+    const addr = trimMax(body.deliveryAddress, 240);
+    if (!addr || addr.length < 6) {
+      return errorResponse(
+        400,
+        "MISSING_DELIVERY_ADDRESS",
+        "Vui lòng nhập địa chỉ giao hàng đầy đủ (tối thiểu 6 ký tự) khi chọn Giao tận nơi."
+      );
+    }
+    shippingFeeVnd = DELIVERY_FEE_VND;
+    pickupPointId = "";
+    pickupPointLabel = "";
+    deliveryAddress = addr;
+  }
+
+  const totalVnd = subtotalVnd + shippingFeeVnd;
+
+  const customerName = trimMax(body.customerName, 120) || "Khách thử nghiệm Mộc Vị";
+  const customerPhone = trimMax(body.customerPhone, 30) || "0900 111 222";
+  const customerNote = trimMax(body.customerNote, 240);
+  const paymentMethod = trimMax(body.paymentMethod, 40) || "COD_MOCK";
+
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const codePrefix = `${meta.prefix}-${formatDateYmd(now)}-`;
+  const itemsJson = JSON.stringify(normalizedItems);
+
+  let orderCode = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const latest = await env.DB
+      .prepare("SELECT order_code FROM staging_orders WHERE order_code LIKE ? ORDER BY order_code DESC LIMIT 1")
+      .bind(`${codePrefix}%`)
+      .first();
+
+    let seq = 0;
+    if (latest?.order_code && latest.order_code.startsWith(codePrefix)) {
+      const parsed = Number.parseInt(latest.order_code.slice(codePrefix.length), 10);
+      if (Number.isInteger(parsed) && parsed > 0) seq = parsed;
+    }
+    const candidate = `${codePrefix}${String(seq + 1 + attempt).padStart(4, "0")}`;
+
+    try {
+      await env.DB
+        .prepare(
+          "INSERT INTO staging_orders (order_code, store_id, store_name, status, payment_method, subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty, fulfillment_method, pickup_point_id, pickup_point_label, delivery_address, items_json, customer_name, customer_phone, customer_note, created_at, is_test_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
+        )
+        .bind(
+          candidate,
+          storeId,
+          meta.storeName,
+          "NEW_TEST_ORDER",
+          paymentMethod,
+          subtotalVnd,
+          shippingFeeVnd,
+          totalVnd,
+          totalQty,
+          fulfillmentMethod,
+          pickupPointId,
+          pickupPointLabel,
+          deliveryAddress,
+          itemsJson,
+          customerName,
+          customerPhone,
+          customerNote,
+          createdAt
+        )
+        .run();
+      orderCode = candidate;
+      break;
+    } catch (err) {
+      const msg = String(err?.message || "");
+      if (attempt < 3 && msg.toLowerCase().includes("unique")) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!orderCode) {
+    return errorResponse(500, "ORDER_CODE_CONFLICT", "Không thể tạo mã đơn hàng duy nhất.");
+  }
+
+  const created = {
+    orderCode,
+    storeId,
+    storeName: meta.storeName,
+    status: "NEW_TEST_ORDER",
+    paymentMethod,
+    subtotalVnd,
+    shippingFeeVnd,
+    totalVnd,
+    totalQty,
+    fulfillmentMethod,
+    pickupPointId,
+    pickupPointLabel,
+    deliveryAddress,
+    items: normalizedItems,
+    customer: {
+      name: customerName,
+      phone: customerPhone,
+      note: customerNote,
+    },
+    createdAt,
+    isTestOrder: true,
+  };
+
+  return jsonResponse(201, {
+    ok: true,
+    message: "Đã tạo đơn thử thành công và lưu trên D1 staging.",
+    order: created,
+  });
+}
+
+async function handleLogin(request, env) {
+  if (!env?.DB) {
+    return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
+  }
+  const hasV2 = await hasAuthV2Tables(env.DB);
+  const envCheck = validateEnvPasswords(env);
+  if (!hasV2 && !envCheck.ok) {
+    return errorResponse(503, "ENV_NOT_CONFIGURED", envCheck.error);
+  }
+
+  const { body, error } = await readJsonBody(request);
+  if (error) return error;
+
+  const rawEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!rawEmail || !password) {
+    return errorResponse(400, "MISSING_CREDENTIALS", "Vui lòng nhập đầy đủ email và mật khẩu.");
+  }
+  if (!EMAIL_LOGIN_RE.test(rawEmail)) {
+    return errorResponse(400, "EMAIL_REQUIRED_FOR_LOGIN", "Chỉ sử dụng địa chỉ email hợp lệ để đăng nhập (không dùng tên hiển thị / Alias).");
+  }
+
+  const ip = requestClientIp(request);
+  const ua = requestUserAgent(request);
+
+  if (hasV2) {
+    const emailRl = await checkRateLimit(env.DB, "login:email:" + rawEmail);
+    const ipRl = await checkRateLimit(env.DB, "login:ip:" + ip);
+    if (!emailRl.allowed || !ipRl.allowed) {
+      await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_RATE_LIMITED", ip, ua });
+      return errorResponse(429, "RATE_LIMITED", "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+    }
+
+    const dbUser = await env.DB.prepare("SELECT * FROM users WHERE email = ? LIMIT 1").bind(rawEmail).first();
+    if (dbUser && dbUser.password_hash && dbUser.password_hash !== "env_managed") {
+      const okPwd = await verifyPasswordPbkdf2(password, dbUser.password_hash);
+      if (!okPwd) {
+        await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
+        await recordRateLimitHit(env.DB, "login:ip:" + ip);
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
+        return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
+      }
+      if (!dbUser.email_verified_at || dbUser.status === "pending_verification") {
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_UNVERIFIED_BLOCKED", ip, ua });
+        return errorResponse(403, "EMAIL_NOT_VERIFIED", "Email chưa được xác minh. Vui lòng kiểm tra hộp thư và bấm liên kết kích hoạt tài khoản.");
+      }
+      if (dbUser.status === "suspended") {
+        return errorResponse(403, "ACCOUNT_SUSPENDED", "Tài khoản tạm thời bị khóa. Vui lòng liên hệ quản trị viên.");
+      }
+      await clearRateLimit(env.DB, "login:email:" + rawEmail);
+      // 2-Step MFA Challenge when TOTP MFA is enabled and secret configured
+      if (dbUser.mfa_enabled && dbUser.mfa_secret) {
+        const { rawToken: challengeToken, expiresAt } = await issueSecurityToken(env.DB, {
+          purpose: "mfa_challenge",
+          userId: dbUser.id,
+          email: dbUser.email,
+          payload: { ip, ua },
+          ttlMinutes: 5,
+        });
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: dbUser.email, eventType: "MFA_CHALLENGE_ISSUED", ip, ua });
+        return jsonResponse(200, {
+          ok: true,
+          mfaRequired: true,
+          challengeToken,
+          challengeExpiresAt: expiresAt,
+          email: dbUser.email,
+          message: "Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng 1 lần).",
+        });
+      }
+      const memberships = await getUserMemberships(env.DB, dbUser.id);
+      const activeMem = memberships[0] || {
+        storeId: "personal-" + dbUser.id.slice(0, 8),
+        storeName: dbUser.organization_name || "Cửa hàng của tôi",
+        role: dbUser.platform_role === "platform_admin" ? "platform_admin" : "tenant_owner",
+      };
+      const displayName = dbUser.alias || dbUser.email;
+      const nowIso = new Date().toISOString();
+      const unusual = Boolean(dbUser.last_login_ua && (dbUser.last_login_ua !== ua || (dbUser.last_login_ip && dbUser.last_login_ip !== ip)));
+      await env.DB.prepare(
+        "UPDATE users SET last_login_at = ?, last_login_ua = ?, last_login_ip = ?, updated_at = ? WHERE id = ?"
+      ).bind(nowIso, ua, ip, nowIso, dbUser.id).run();
+      if (unusual) {
+        await sendTransactionalEmail(env.DB, env, {
+          templateKey: "unusual_login",
+          toEmail: dbUser.email,
+          context: { alias: displayName, ua, ip, at: nowIso },
+        });
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: dbUser.email, storeId: activeMem.storeId, eventType: "UNUSUAL_LOGIN_ALERT", ip, ua });
+      }
+      const { token, sessionId } = await createSessionWithMeta(env.DB, request, {
+        userId: dbUser.id,
+        email: dbUser.email,
+        displayName,
+        role: activeMem.role,
+        storeId: activeMem.storeId,
+        storeName: activeMem.storeName,
+      });
+      await logAuthEvent(env.DB, { userId: dbUser.id, email: dbUser.email, storeId: activeMem.storeId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
+      const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
+      return jsonResponse(200, {
+        ok: true,
+        user: {
+          id: dbUser.id,
+          email: dbUser.email,
+          alias: dbUser.alias || "",
+          name: displayName,
+          role: activeMem.role,
+          platformRole: dbUser.platform_role,
+          storeId: activeMem.storeId,
+          storeName: activeMem.storeName,
+          emailVerified: true,
+          mfaEnabled: Boolean(dbUser.mfa_enabled),
+        },
+        memberships,
+      }, { "Set-Cookie": cookie });
+    }
+  }
+
+  if (!envCheck.ok) {
+    return errorResponse(503, "ENV_NOT_CONFIGURED", envCheck.error);
+  }
+  const account = envCheck.accounts.get(rawEmail);
+  if (!account) {
+    if (hasV2) {
+      await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
+      await recordRateLimitHit(env.DB, "login:ip:" + ip);
+      await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
+    }
+    return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu staging không đúng.");
+  }
+
+  const matched = await constantTimeEqualText(password, account.password);
+  if (!matched) {
+    if (hasV2) {
+      await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
+      await recordRateLimitHit(env.DB, "login:ip:" + ip);
+      await logAuthEvent(env.DB, { userId: account.id, email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
+    }
+    return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu staging không đúng.");
+  }
+
+  let displayName = account.name;
+  let syncedUser = null;
+  let memberships = [{ id: "env", storeId: account.storeId, storeName: account.storeName, role: account.role, status: "active" }];
+  if (hasV2) {
+    await clearRateLimit(env.DB, "login:email:" + rawEmail);
+    syncedUser = await ensureEnvAccountSyncedToDb(env.DB, account);
+    if (syncedUser?.alias) displayName = syncedUser.alias;
+    memberships = await getUserMemberships(env.DB, account.id, { store_id: account.storeId, store_name: account.storeName, role: account.role });
+    const nowIso = new Date().toISOString();
+    if (syncedUser?.last_login_ua && (syncedUser.last_login_ua !== ua || (syncedUser.last_login_ip && syncedUser.last_login_ip !== ip))) {
+      await sendTransactionalEmail(env.DB, env, {
+        templateKey: "unusual_login",
+        toEmail: account.email,
+        context: { alias: displayName, ua, ip, at: nowIso },
+      });
+      await logAuthEvent(env.DB, { userId: account.id, email: account.email, storeId: account.storeId, eventType: "UNUSUAL_LOGIN_ALERT", ip, ua });
+    }
+    try {
+      await env.DB.prepare("UPDATE users SET last_login_at = ?, last_login_ua = ?, last_login_ip = ?, updated_at = ? WHERE id = ?")
+        .bind(nowIso, ua, ip, nowIso, account.id).run();
+    } catch {}
+  }
+
+  const { token, sessionId } = await createSessionWithMeta(env.DB, request, {
+    userId: account.id,
+    email: account.email,
+    displayName,
+    role: account.role,
+    storeId: account.storeId,
+    storeName: account.storeName,
+  });
+  if (hasV2) {
+    await logAuthEvent(env.DB, { userId: account.id, email: account.email, storeId: account.storeId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
+  }
+
+  const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
+  return jsonResponse(
+    200,
+    {
+      ok: true,
+      user: {
+        id: account.id,
+        email: account.email,
+        alias: syncedUser?.alias || account.name,
+        name: displayName,
+        role: account.role,
+        storeId: account.storeId,
+        storeName: account.storeName,
+        emailVerified: true,
+        mfaEnabled: Boolean(syncedUser?.mfa_enabled),
+      },
+      memberships,
+    },
+    { "Set-Cookie": cookie }
+  );
+}
+
+async function handleLogout(request, env, url = null) {
+  if (url) {
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+  }
+  const token = extractSessionToken(request);
+  if (token && env?.DB) {
+    const existing = await getAuthenticatedSession(request, env);
+    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(token).run();
+    try {
+      await env.DB.prepare("DELETE FROM auth_session_meta WHERE token = ?").bind(token).run();
+    } catch {}
+    if (existing) {
+      await logAuthEvent(env.DB, {
+        userId: existing.user_id,
+        email: existing.email,
+        storeId: existing.store_id,
+        eventType: "LOGOUT",
+        ip: requestClientIp(request),
+        ua: requestUserAgent(request),
+      });
+    }
+  }
+  const clearCookie = `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0`;
+  return jsonResponse(200, { ok: true }, { "Set-Cookie": clearCookie });
+}
+
+async function handleAuthV2Routes(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  const db = env.DB;
+  const ip = requestClientIp(request);
+  const ua = requestUserAgent(request);
+
+  if (path === "/api/auth/register") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const rl = await checkRateLimit(db, "register:ip:" + ip);
+    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau.");
+
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const email = normalizeLoginEmail(body.email);
+    if (!email) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập địa chỉ email hợp lệ.");
+    const pwdCheck = validateStrongPassword(body.password);
+    if (!pwdCheck.ok) return errorResponse(400, "WEAK_PASSWORD", pwdCheck.error);
+
+    const alias = trimMax(body.alias, 80); // Optional Vietnamese display name, duplicates allowed, never used for login
+    const phone = trimMax(body.phone, 30);
+    const storeName = trimMax(body.storeName || body.organizationName, 120) || (alias ? `Cửa hàng ${alias}` : "Cửa hàng BestSell");
+    const rawSlug = trimMax(body.storeSlug, 50).toLowerCase().replace(/[^a-z0-9-]/g, "");
+
+    const existing = await db.prepare("SELECT id, email_verified_at FROM users WHERE email = ?").bind(email).first();
+    if (existing || ACCOUNT_DEFS.some(a => a.email.toLowerCase() === email)) {
+      await recordRateLimitHit(db, "register:ip:" + ip);
+      return errorResponse(409, "EMAIL_ALREADY_REGISTERED", "Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng chức năng Quên mật khẩu.");
+    }
+
+    const userId = "usr-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+    const storeId = (rawSlug && rawSlug.length >= 3 && !RESERVED_RE_SLUGS.has(rawSlug) ? rawSlug : "store-" + userId.slice(4, 12));
+    const passwordHash = await hashPasswordPbkdf2(pwdCheck.value);
+    const now = new Date().toISOString();
+
+    await db.prepare(
+      "INSERT INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 'user', NULL, 0, 'pending_verification', ?, ?)"
+    ).bind(userId, email, alias, phone, storeName, passwordHash, now, now).run();
+
+    await db.prepare(
+      "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) VALUES (?, ?, ?, ?, 'tenant_owner', 'active', 'self_register', ?)"
+    ).bind(crypto.randomUUID(), userId, storeId, storeName, now).run();
+
+    const { rawToken, expiresAt } = await issueAuthToken(db, {
+      purpose: "verify_email",
+      userId,
+      email,
+      payload: { storeId, storeName },
+      ttlMinutes: 24 * 60,
+    });
+    const verifyUrl = `${url.origin}/verify-email?token=${rawToken}`;
+    await sendTransactionalEmail(db, env, {
+      templateKey: "verify_email",
+      toEmail: email,
+      actionUrl: verifyUrl,
+      context: { alias: alias || email, storeName },
+    });
+    await logAuthEvent(db, { userId, email, storeId, eventType: "REGISTER", ip, ua, meta: { storeName } });
+
+    return jsonResponse(201, {
+      ok: true,
+      requiresEmailVerification: true,
+      userId,
+      email,
+      alias,
+      storeId,
+      storeName,
+      verificationExpiresAt: expiresAt,
+      message: "Đăng ký thành công! Vui lòng mở email để xác minh tài khoản trước khi đăng nhập.",
+    });
+  }
+
+  if (path === "/api/auth/verify-email") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const consumed = await consumeAuthToken(db, body.token, "verify_email");
+    if (!consumed || !consumed.user_id) {
+      return errorResponse(400, "INVALID_OR_EXPIRED_TOKEN", "Liên kết xác minh không hợp lệ, đã được sử dụng hoặc đã hết hạn.");
+    }
+    const now = new Date().toISOString();
+    const user = await db.prepare(
+      "UPDATE users SET email_verified_at = COALESCE(email_verified_at, ?), status = 'active', updated_at = ? WHERE id = ? RETURNING id, email, alias"
+    ).bind(now, now, consumed.user_id).first();
+    if (!user) return errorResponse(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+    await sendTransactionalEmail(db, env, {
+      templateKey: "welcome",
+      toEmail: user.email,
+      actionUrl: `${url.origin}/auth`,
+      context: { alias: user.alias || user.email },
+    });
+    await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "VERIFY_EMAIL", ip, ua });
+    return jsonResponse(200, {
+      ok: true,
+      verified: true,
+      email: user.email,
+      message: "Xác minh email thành công! Bạn đã có thể đăng nhập bằng email và mật khẩu.",
+    });
+  }
+
+  if (path === "/api/auth/resend-verification") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const email = normalizeLoginEmail(body.email);
+    if (!email) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập email hợp lệ.");
+    const rl = await checkRateLimit(db, "verify_resend:" + email);
+    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Vui lòng chờ 15 phút trước khi yêu cầu gửi lại email xác minh.");
+    await recordRateLimitHit(db, "verify_resend:" + email);
+
+    const user = await db.prepare("SELECT id, email, alias, email_verified_at FROM users WHERE email = ?").bind(email).first();
+    if (user && !user.email_verified_at) {
+      const { rawToken } = await issueAuthToken(db, { purpose: "verify_email", userId: user.id, email: user.email, ttlMinutes: 24 * 60 });
+      await sendTransactionalEmail(db, env, {
+        templateKey: "verify_email",
+        toEmail: user.email,
+        actionUrl: `${url.origin}/verify-email?token=${rawToken}`,
+        context: { alias: user.alias || user.email },
+      });
+      await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "RESEND_VERIFICATION", ip, ua });
+    }
+    return jsonResponse(200, {
+      ok: true,
+      message: "Nếu email này tồn tại và chưa được xác minh, hệ thống đã gửi lại liên kết kích hoạt.",
+    });
+  }
+
+  if (path === "/api/auth/forgot-password") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const email = normalizeLoginEmail(body.email);
+    if (!email) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập địa chỉ email hợp lệ.");
+    const rlEmail = await checkRateLimit(db, "recovery:email:" + email);
+    const rlIp = await checkRateLimit(db, "recovery:ip:" + ip);
+    if (!rlEmail.allowed || !rlIp.allowed) {
+      return errorResponse(429, "RATE_LIMITED", "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút.");
+    }
+    await recordRateLimitHit(db, "recovery:email:" + email);
+    await recordRateLimitHit(db, "recovery:ip:" + ip);
+
+    let user = await db.prepare("SELECT id, email, alias, status FROM users WHERE email = ?").bind(email).first();
+    if (!user) {
+      const envDef = ACCOUNT_DEFS.find(a => a.email.toLowerCase() === email);
+      if (envDef) user = await ensureEnvAccountSyncedToDb(db, envDef);
+    }
+    if (user && user.status !== "suspended") {
+      const { rawToken } = await issueAuthToken(db, { purpose: "password_reset", userId: user.id, email: user.email, ttlMinutes: 30 });
+      await sendTransactionalEmail(db, env, {
+        templateKey: "password_reset",
+        toEmail: user.email,
+        actionUrl: `${url.origin}/reset-password?token=${rawToken}`,
+        context: { alias: user.alias || user.email },
+      });
+      await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "PASSWORD_RESET_REQUEST", ip, ua });
+    } else {
+      await logAuthEvent(db, { email, eventType: "PASSWORD_RESET_REQUEST_UNKNOWN", ip, ua });
+    }
+    // Anti-enumeration: ALWAYS return identical neutral 200 response
+    return jsonResponse(200, {
+      ok: true,
+      message: "Nếu địa chỉ email hợp lệ và tồn tại trong hệ thống, liên kết đặt lại mật khẩu (hiệu lực 30 phút, dùng 1 lần) đã được gửi tới hộp thư của bạn.",
+    });
+  }
+
+  if (path === "/api/auth/reset-password") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const pwdCheck = validateStrongPassword(body.newPassword);
+    if (!pwdCheck.ok) return errorResponse(400, "WEAK_PASSWORD", pwdCheck.error);
+
+    const consumed = await consumeAuthToken(db, body.token, "password_reset");
+    if (!consumed || !consumed.user_id) {
+      return errorResponse(400, "INVALID_OR_EXPIRED_TOKEN", "Liên kết đặt lại mật khẩu không hợp lệ, đã sử dụng hoặc đã hết hạn.");
+    }
+    const newHash = await hashPasswordPbkdf2(pwdCheck.value);
+    const now = new Date().toISOString();
+    const user = await db.prepare(
+      "UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?), status = 'active', updated_at = ? WHERE id = ? RETURNING id, email, alias"
+    ).bind(newHash, now, now, consumed.user_id).first();
+    if (!user) return errorResponse(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+    // Security policy: revoke ALL old sessions immediately upon password reset
+    await revokeAllUserSessions(db, user.id, null);
+    await clearRateLimit(db, "login:email:" + user.email.toLowerCase());
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: user.email,
+      context: { alias: user.alias || user.email, changeLabel: "Đặt lại mật khẩu thành công", at: now },
+    });
+    await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "PASSWORD_RESET_SUCCESS", ip, ua, meta: { sessionsRevoked: "all" } });
+    return jsonResponse(200, {
+      ok: true,
+      message: "Đã đặt lại mật khẩu thành công và đăng xuất toàn bộ phiên đăng nhập cũ. Vui lòng đăng nhập lại bằng mật khẩu mới.",
+    });
+  }
+
+  if (path === "/api/auth/forgot-email") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const rl = await checkRateLimit(db, "forgot_email:ip:" + ip);
+    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu hỗ trợ tìm email. Vui lòng thử lại sau 15 phút.");
+    await recordRateLimitHit(db, "forgot_email:ip:" + ip);
+
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const phone = trimMax(body.phone, 30).replace(/\D/g, "");
+    const storeHint = trimMax(body.storeHint || body.storeName, 120);
+    const aliasHint = trimMax(body.aliasHint || body.alias, 80);
+    if (phone.length < 8 && storeHint.length < 2 && aliasHint.length < 2) {
+      return errorResponse(400, "INSUFFICIENT_HINT", "Vui lòng nhập ít nhất số điện thoại liên hệ hoặc tên cửa hàng / tên hiển thị để hệ thống hỗ trợ.");
+    }
+
+    // Secure recovery: check quietly for a UNIQUE verified match without EVER leaking account existence in HTTP response
+    let matchedUser = null;
+    if (phone.length >= 8) {
+      const { results } = await db.prepare(
+        "SELECT id, email, alias, phone FROM users WHERE email_verified_at IS NOT NULL AND REPLACE(REPLACE(phone, ' ', ''), '-', '') LIKE ? LIMIT 2"
+      ).bind("%" + phone.slice(-8)).all();
+      if (results.length === 1) matchedUser = results[0];
+    }
+    if (!matchedUser && storeHint.length >= 3) {
+      const { results } = await db.prepare(
+        "SELECT DISTINCT u.id, u.email, u.alias FROM users u JOIN store_memberships m ON m.user_id = u.id " +
+        "WHERE u.email_verified_at IS NOT NULL AND (LOWER(m.store_name) = LOWER(?) OR LOWER(m.store_id) = LOWER(?)) LIMIT 2"
+      ).bind(storeHint, storeHint).all();
+      if (results.length === 1) matchedUser = results[0];
+    }
+    if (matchedUser) {
+      await sendTransactionalEmail(db, env, {
+        templateKey: "welcome",
+        toEmail: matchedUser.email,
+        actionUrl: `${url.origin}/auth`,
+        context: {
+          alias: matchedUser.alias || matchedUser.email,
+        },
+      });
+    }
+    await logAuthEvent(db, {
+      userId: matchedUser?.id || null,
+      eventType: "FORGOT_EMAIL_RECOVERY_REQUEST",
+      ip,
+      ua,
+      meta: { hasPhone: phone.length >= 8, hasStoreHint: storeHint.length >= 2, uniqueMatched: Boolean(matchedUser) },
+    });
+    // Strictly neutral response — NEVER discloses whether an email/account exists!
+    return jsonResponse(200, {
+      ok: true,
+      message: "Yêu cầu hỗ trợ khôi phục email đã được ghi nhận an toàn. Nếu thông tin khớp duy nhất với tài khoản đã xác minh, hệ thống sẽ gửi thư nhắc tới hộp thư đăng nhập của bạn; hoặc bạn có thể liên hệ bộ phận hỗ trợ BestSell để xác minh danh tính chủ cửa hàng.",
+    });
+  }
+
+  if (path === "/api/auth/switch-store") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const session = await getAuthenticatedSession(request, env);
+    if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập để chuyển cửa hàng.");
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const targetStoreId = trimMax(body.storeId, 80).toLowerCase();
+    if (!targetStoreId) return errorResponse(400, "INVALID_STORE_ID", "Thiếu mã cửa hàng cần chuyển.");
+
+    const membership = await db.prepare(
+      "SELECT store_id, store_name, role FROM store_memberships WHERE user_id = ? AND LOWER(store_id) = ? AND status = 'active' LIMIT 1"
+    ).bind(session.user_id, targetStoreId).first();
+    if (!membership) {
+      await logAuthEvent(db, { userId: session.user_id, email: session.email, storeId: targetStoreId, eventType: "CROSS_TENANT_SWITCH_DENIED", ip, ua });
+      return errorResponse(403, "FORBIDDEN_STORE", "Tài khoản không có quyền truy cập cửa hàng này.");
+    }
+    await db.prepare(
+      "UPDATE staging_sessions SET store_id = ?, store_name = ?, role = ? WHERE token = ?"
+    ).bind(membership.store_id, membership.store_name, membership.role, session.token).run();
+    await logAuthEvent(db, {
+      userId: session.user_id, email: session.email, storeId: membership.store_id, eventType: "STORE_SWITCHED", ip, ua,
+      meta: { role: membership.role },
+    });
+    return jsonResponse(200, {
+      ok: true,
+      activeStore: { storeId: membership.store_id, storeName: membership.store_name, role: membership.role },
+      message: `Đã chuyển sang cửa hàng ${membership.store_name} (${membership.role}).`,
+    });
+  }
+
+  if (path === "/api/auth/accept-invite") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const consumed = await consumeAuthToken(db, body.token, "staff_invite");
+    if (!consumed) {
+      return errorResponse(400, "INVALID_OR_EXPIRED_INVITE", "Liên kết lời mời không hợp lệ, đã sử dụng hoặc đã hết hạn.");
+    }
+    let payload = {};
+    try { payload = JSON.parse(consumed.payload_json || "{}"); } catch {}
+    const storeId = payload.storeId;
+    const storeName = payload.storeName || storeId;
+    const role = AUTH_ALLOWED_ROLES.has(payload.role) ? payload.role : "sales_agent";
+    const invitedEmail = consumed.email.toLowerCase();
+    const now = new Date().toISOString();
+
+    let user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(invitedEmail).first();
+    if (!user) {
+      const pwdCheck = validateStrongPassword(body.password);
+      if (!pwdCheck.ok) {
+        // Restore token unused so user can retry with valid password
+        await db.prepare("UPDATE auth_tokens SET used_at = NULL WHERE id = ?").bind(consumed.id).run();
+        return errorResponse(400, "PASSWORD_REQUIRED_FOR_NEW_STAFF", "Email chưa có tài khoản BestSell. Vui lòng đặt mật khẩu mạnh (>= 8 ký tự gồm chữ và số) để nhận lời mời.");
+      }
+      const userId = "usr-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+      const alias = trimMax(body.alias, 80);
+      const hash = await hashPasswordPbkdf2(pwdCheck.value);
+      await db.prepare(
+        "INSERT INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
+        "VALUES (?, ?, ?, '', ?, ?, 'user', ?, 0, 'active', ?, ?)"
+      ).bind(userId, invitedEmail, alias, storeName, hash, now, now, now).run();
+      user = await db.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first();
+    } else if (!user.email_verified_at) {
+      await db.prepare("UPDATE users SET email_verified_at = ?, status = 'active', updated_at = ? WHERE id = ?").bind(now, now, user.id).run();
+    }
+
+    await db.prepare(
+      "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, 'active', ?, ?) " +
+      "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name"
+    ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, payload.invitedBy || null, now).run();
+
+    await logAuthEvent(db, { userId: user.id, email: invitedEmail, storeId, eventType: "STAFF_INVITE_ACCEPTED", ip, ua, meta: { role } });
+    return jsonResponse(200, {
+      ok: true,
+      email: invitedEmail,
+      storeId,
+      storeName,
+      role,
+      message: `Bạn đã tham gia cửa hàng ${storeName} với vai trò ${role}. Hãy đăng nhập hoặc chuyển cửa hàng trong mục Tài khoản.`,
+    });
+  }
+
+  if (path === "/api/auth/mfa-verify") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const rl = await checkRateLimit(db, "mfa:ip:" + ip);
+    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Thử mã MFA quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const challengeRaw = typeof body.challengeToken === "string" ? body.challengeToken.trim() : "";
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    if (!/^[a-f0-9]{64}$/i.test(challengeRaw) || !code) {
+      return errorResponse(400, "INVALID_MFA_PAYLOAD", "Thiếu phiên xác thực hoặc mã MFA.");
+    }
+    const tokenHash = await sha256Hex(challengeRaw);
+    const nowIso = new Date().toISOString();
+    const challenge = await db.prepare(
+      "SELECT * FROM auth_security_tokens WHERE token_hash = ? AND purpose = 'mfa_challenge' AND used_at IS NULL AND expires_at > ? LIMIT 1"
+    ).bind(tokenHash, nowIso).first();
+    if (!challenge) {
+      return errorResponse(400, "EXPIRED_MFA_CHALLENGE", "Phiên xác thực MFA không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
+    }
+    const user = await db.prepare("SELECT * FROM users WHERE id = ? LIMIT 1").bind(challenge.user_id).first();
+    if (!user || !user.mfa_enabled || !user.mfa_secret) {
+      return errorResponse(400, "MFA_NOT_ACTIVE", "Tài khoản chưa kích hoạt MFA.");
+    }
+
+    let okCode = await verifyTotpCode(user.mfa_secret, code, 1);
+    let usedRecovery = false;
+    if (!okCode) {
+      okCode = await verifyOrConsumeRecoveryCode(db, user.id, user.mfa_recovery_hashes, code);
+      usedRecovery = okCode;
+    }
+    if (!okCode) {
+      await recordRateLimitHit(db, "mfa:ip:" + ip);
+      await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "MFA_LOGIN_FAILED", ip, ua });
+      return errorResponse(401, "INVALID_MFA_CODE", "Mã xác thực 6 số hoặc mã dự phòng không đúng.");
+    }
+
+    const redeemed = await consumeSecurityToken(db, challengeRaw, "mfa_challenge");
+    if (!redeemed) return errorResponse(400, "EXPIRED_MFA_CHALLENGE", "Phiên xác thực MFA đã được sử dụng.");
+    await clearRateLimit(db, "mfa:ip:" + ip);
+
+    const memberships = await getUserMemberships(db, user.id);
+    const activeMem = memberships[0] || {
+      storeId: "personal-" + user.id.slice(0, 8),
+      storeName: user.organization_name || "Cửa hàng của tôi",
+      role: user.platform_role === "platform_admin" ? "platform_admin" : "tenant_owner",
+    };
+    const displayName = user.alias || user.email;
+    const unusual = Boolean(user.last_login_ua && (user.last_login_ua !== ua || (user.last_login_ip && user.last_login_ip !== ip)));
+    await db.prepare("UPDATE users SET last_login_at = ?, last_login_ua = ?, last_login_ip = ?, updated_at = ? WHERE id = ?")
+      .bind(nowIso, ua, ip, nowIso, user.id).run();
+    if (unusual) {
+      await sendTransactionalEmail(db, env, {
+        templateKey: "unusual_login",
+        toEmail: user.email,
+        context: { alias: displayName, ua, ip, at: nowIso },
+      });
+      await logAuthEvent(db, { userId: user.id, email: user.email, storeId: activeMem.storeId, eventType: "UNUSUAL_LOGIN_ALERT", ip, ua });
+    }
+    const { token, sessionId } = await createSessionWithMeta(db, request, {
+      userId: user.id,
+      email: user.email,
+      displayName,
+      role: activeMem.role,
+      storeId: activeMem.storeId,
+      storeName: activeMem.storeName,
+    });
+    await logAuthEvent(db, { userId: user.id, email: user.email, storeId: activeMem.storeId, eventType: "MFA_LOGIN_SUCCESS", ip, ua, meta: { sessionId, usedRecovery } });
+    const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
+    return jsonResponse(200, {
+      ok: true,
+      usedRecoveryCode: usedRecovery,
+      user: {
+        id: user.id,
+        email: user.email,
+        alias: user.alias || "",
+        name: displayName,
+        role: activeMem.role,
+        platformRole: user.platform_role,
+        storeId: activeMem.storeId,
+        storeName: activeMem.storeName,
+        emailVerified: true,
+        mfaEnabled: true,
+      },
+      memberships,
+    }, { "Set-Cookie": cookie });
+  }
+
+  if (path === "/api/auth/confirm-email-change") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const consumed = await consumeSecurityToken(db, body.token, "email_change");
+    if (!consumed) {
+      return errorResponse(400, "INVALID_OR_EXPIRED_TOKEN", "Liên kết xác nhận đổi email không hợp lệ, đã sử dụng hoặc đã hết hạn.");
+    }
+    let payload = {};
+    try { payload = JSON.parse(consumed.payload_json || "{}"); } catch {}
+    const newEmail = normalizeLoginEmail(payload.newEmail);
+    const oldEmail = String(payload.oldEmail || consumed.email || "").toLowerCase();
+    if (!newEmail) return errorResponse(400, "INVALID_EMAIL", "Email mới không hợp lệ.");
+
+    const conflict = await db.prepare("SELECT id FROM users WHERE email = ? AND id <> ?").bind(newEmail, consumed.user_id).first();
+    if (conflict || ACCOUNT_DEFS.some(a => a.email.toLowerCase() === newEmail)) {
+      return errorResponse(409, "EMAIL_IN_USE", "Email mới đã được tài khoản khác sử dụng.");
+    }
+
+    const now = new Date().toISOString();
+    const updatedUser = await db.prepare(
+      "UPDATE users SET email = ?, email_verified_at = ?, updated_at = ? WHERE id = ? RETURNING id, email, alias"
+    ).bind(newEmail, now, now, consumed.user_id).first();
+    if (!updatedUser) return errorResponse(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản.");
+
+    // Security policy: revoke ALL existing sessions when Login ID (email) changes
+    await revokeAllUserSessions(db, updatedUser.id, null);
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: oldEmail,
+      context: { alias: updatedUser.alias || oldEmail, changeLabel: `Email đăng nhập đã đổi sang ${newEmail}`, at: now },
+    });
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: newEmail,
+      context: { alias: updatedUser.alias || newEmail, changeLabel: "Xác nhận đổi email đăng nhập thành công", at: now },
+    });
+    await logAuthEvent(db, { userId: updatedUser.id, email: newEmail, eventType: "EMAIL_CHANGED", ip, ua, meta: { oldEmail, newEmail, sessionsRevoked: "all" } });
+    return jsonResponse(200, {
+      ok: true,
+      newEmail,
+      message: `Đã đổi email đăng nhập sang ${newEmail} và thu hồi toàn bộ phiên cũ. Vui lòng đăng nhập lại bằng email mới.`,
+    });
+  }
+
+  if (path === "/api/auth/staging-outbox") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    if (env?.ALLOW_STAGING_EMAIL_OUTBOX === "0") {
+      return errorResponse(403, "OUTBOX_DISABLED", "Hộp thư thử nghiệm đã tắt trên môi trường này.");
+    }
+    const filterEmail = (url.searchParams.get("email") || "").trim().toLowerCase();
+    const session = await getAuthenticatedSession(request, env);
+    let rows = [];
+    if (filterEmail) {
+      const res = await db.prepare(
+        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+        "FROM auth_email_outbox WHERE to_email = ? ORDER BY created_at DESC LIMIT 20"
+      ).bind(filterEmail).all();
+      rows = res.results || [];
+    } else if (session && (isManagerRole(session.role) || session.role === "platform_admin")) {
+      const res = await db.prepare(
+        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+        "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 30"
+      ).bind().all();
+      rows = res.results || [];
+    } else {
+      const res = await db.prepare(
+        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+        "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 10"
+      ).bind().all();
+      rows = res.results || [];
+    }
+    return jsonResponse(200, { ok: true, provider: env?.BESTSELL_EMAIL_PROVIDER || "local_outbox", emails: rows });
+  }
+
+  // --- AUTHENTICATED ACCOUNT & SECURITY APIs (/api/account/*) ---
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập để quản lý tài khoản.");
+
+  let dbUser = await db.prepare("SELECT * FROM users WHERE id = ? OR email = ?").bind(session.user_id, session.email.toLowerCase()).first();
+  if (!dbUser) {
+    const envDef = ACCOUNT_DEFS.find(a => a.id === session.user_id || a.email.toLowerCase() === session.email.toLowerCase());
+    if (envDef) dbUser = await ensureEnvAccountSyncedToDb(db, envDef);
+  }
+  const userId = dbUser ? dbUser.id : session.user_id;
+
+  if (path === "/api/account/profile") {
+    if (method === "GET") {
+      const memberships = await getUserMemberships(db, userId, session);
+      return jsonResponse(200, {
+        ok: true,
+        profile: {
+          id: userId,
+          email: dbUser ? dbUser.email : session.email,
+          alias: dbUser ? (dbUser.alias || "") : session.name,
+          phone: dbUser ? (dbUser.phone || "") : "",
+          organizationName: dbUser ? (dbUser.organization_name || session.store_name) : session.store_name,
+          platformRole: dbUser ? dbUser.platform_role : "user",
+          emailVerified: Boolean(dbUser?.email_verified_at || true),
+          mfaEnabled: Boolean(dbUser?.mfa_enabled),
+          mfaTotpConfigured: Boolean(dbUser?.mfa_secret),
+          activeStore: { storeId: session.store_id, storeName: session.store_name, role: session.role },
+          memberships,
+          createdAt: dbUser?.created_at || session.created_at,
+        },
+      });
+    }
+    if (method === "PATCH") {
+      const csrfErr = requireSameOrigin(request, url);
+      if (csrfErr) return csrfErr;
+      const { body, error } = await readJsonBody(request);
+      if (error) return error;
+      const alias = Object.hasOwn(body, "alias") ? trimMax(body.alias, 80) : (dbUser?.alias || "");
+      const phone = Object.hasOwn(body, "phone") ? trimMax(body.phone, 30) : (dbUser?.phone || "");
+      const organizationName = Object.hasOwn(body, "organizationName") ? trimMax(body.organizationName, 120) : (dbUser?.organization_name || "");
+      const now = new Date().toISOString();
+      if (dbUser) {
+        await db.prepare(
+          "UPDATE users SET alias = ?, phone = ?, organization_name = ?, updated_at = ? WHERE id = ?"
+        ).bind(alias, phone, organizationName, now, dbUser.id).run();
+      }
+      const nextDisplay = alias || session.email;
+      await db.prepare("UPDATE staging_sessions SET name = ? WHERE user_id = ?").bind(nextDisplay, userId).run();
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "PROFILE_ALIAS_UPDATED", ip, ua, meta: { alias } });
+      return jsonResponse(200, {
+        ok: true,
+        profile: { id: userId, email: session.email, alias, phone, organizationName },
+        message: "Đã cập nhật hồ sơ & tên hiển thị (Alias). Email đăng nhập giữ nguyên.",
+      });
+    }
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  if (path === "/api/account/change-password") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+    const pwdCheck = validateStrongPassword(body.newPassword);
+    if (!currentPassword) return errorResponse(400, "CURRENT_PASSWORD_REQUIRED", "Vui lòng nhập mật khẩu hiện tại.");
+    if (!pwdCheck.ok) return errorResponse(400, "WEAK_PASSWORD", pwdCheck.error);
+
+    let currentOk = false;
+    if (dbUser && dbUser.password_hash && dbUser.password_hash !== "env_managed") {
+      currentOk = await verifyPasswordPbkdf2(currentPassword, dbUser.password_hash);
+    } else {
+      const envCheck = validateEnvPasswords(env);
+      const envAcc = envCheck.ok ? envCheck.accounts.get(session.email.toLowerCase()) : null;
+      if (envAcc) currentOk = await constantTimeEqualText(currentPassword, envAcc.password);
+    }
+    if (!currentOk) {
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "PASSWORD_CHANGE_FAILED", ip, ua });
+      return errorResponse(401, "INVALID_CURRENT_PASSWORD", "Mật khẩu hiện tại không đúng.");
+    }
+
+    const newHash = await hashPasswordPbkdf2(pwdCheck.value);
+    const now = new Date().toISOString();
+    await db.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?").bind(newHash, now, userId).run();
+    // Revoke all other sessions on other devices, keep current browser active
+    await revokeAllUserSessions(db, userId, session.token);
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: session.email,
+      context: { alias: dbUser?.alias || session.name, changeLabel: "Đổi mật khẩu từ trang Bảo mật tài khoản", at: now },
+    });
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "PASSWORD_CHANGED", ip, ua, meta: { otherSessionsRevoked: true } });
+    return jsonResponse(200, {
+      ok: true,
+      message: "Đổi mật khẩu thành công! Các phiên đăng nhập trên thiết bị khác đã bị đăng xuất.",
+    });
+  }
+
+  if (path === "/api/account/request-email-change") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const rl = await checkRateLimit(db, "email_change:" + userId);
+    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu đổi email. Vui lòng thử lại sau 15 phút.");
+    await recordRateLimitHit(db, "email_change:" + userId);
+
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const newEmail = normalizeLoginEmail(body.newEmail);
+    if (!newEmail) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập địa chỉ email mới hợp lệ.");
+    if (newEmail === session.email.toLowerCase()) {
+      return errorResponse(400, "SAME_EMAIL", "Email mới phải khác email đăng nhập hiện tại.");
+    }
+    const currentOk = await verifyUserCurrentPassword(env, dbUser, session.email, body.currentPassword);
+    if (!currentOk) {
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "EMAIL_CHANGE_AUTH_FAILED", ip, ua });
+      return errorResponse(401, "INVALID_CURRENT_PASSWORD", "Mật khẩu hiện tại không đúng.");
+    }
+    const conflict = await db.prepare("SELECT id FROM users WHERE email = ?").bind(newEmail).first();
+    if (conflict || ACCOUNT_DEFS.some(a => a.email.toLowerCase() === newEmail)) {
+      return errorResponse(409, "EMAIL_IN_USE", "Địa chỉ email mới đã được đăng ký cho tài khoản khác.");
+    }
+
+    const { rawToken, expiresAt } = await issueSecurityToken(db, {
+      purpose: "email_change",
+      userId,
+      email: session.email,
+      payload: { oldEmail: session.email.toLowerCase(), newEmail },
+      ttlMinutes: 30,
+    });
+    const confirmUrl = `${url.origin}/confirm-email-change?token=${rawToken}`;
+    const now = new Date().toISOString();
+    await sendTransactionalEmail(db, env, {
+      templateKey: "verify_email",
+      toEmail: newEmail,
+      actionUrl: confirmUrl,
+      context: { alias: dbUser?.alias || session.name },
+    });
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: session.email,
+      context: { alias: dbUser?.alias || session.name, changeLabel: `Yêu cầu đổi email đăng nhập sang ${newEmail} (đang chờ xác nhận)`, at: now },
+    });
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "EMAIL_CHANGE_REQUESTED", ip, ua, meta: { newEmail } });
+    return jsonResponse(200, {
+      ok: true,
+      pendingEmail: newEmail,
+      expiresAt,
+      message: `Đã gửi liên kết xác minh (30 phút, 1 lần) tới ${newEmail} và thông báo cảnh báo tới email hiện tại.`,
+    });
+  }
+
+  if (path === "/api/account/mfa/setup") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    if (dbUser?.mfa_enabled && dbUser?.mfa_secret) {
+      return errorResponse(409, "MFA_ALREADY_ENABLED", "TOTP MFA đang hoạt động. Vui lòng tắt MFA hiện tại (bằng mật khẩu và mã 6 số) trước khi tạo khóa mới.");
+    }
+    const secret = generateTotpSecret();
+    const { plain: recoveryCodes, hashes } = await generateRecoveryCodes(6);
+    const now = new Date().toISOString();
+    await db.prepare(
+      "UPDATE users SET mfa_secret = ?, mfa_recovery_hashes = ?, updated_at = ? WHERE id = ?"
+    ).bind(secret, JSON.stringify(hashes), now, userId).run();
+    const issuer = "BestSell";
+    const otpauthUri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(session.email)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "MFA_SETUP_INITIATED", ip, ua });
+    return jsonResponse(200, {
+      ok: true,
+      secret,
+      otpauthUri,
+      recoveryCodes,
+      message: "Hãy nhập mã khóa vào Google Authenticator / Apple Passwords rồi xác nhận mã 6 số để kích hoạt MFA.",
+    });
+  }
+
+  if (path === "/api/account/mfa/verify-enable") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const freshUser = await db.prepare("SELECT mfa_secret, alias FROM users WHERE id = ?").bind(userId).first();
+    if (!freshUser?.mfa_secret) {
+      return errorResponse(400, "MFA_NOT_INITIALIZED", "Vui lòng khởi tạo khóa MFA trước khi xác minh.");
+    }
+    const okTotp = await verifyTotpCode(freshUser.mfa_secret, body.code, 1);
+    if (!okTotp) {
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "MFA_VERIFY_ENABLE_FAILED", ip, ua });
+      return errorResponse(400, "INVALID_TOTP_CODE", "Mã xác thực 6 số không đúng hoặc đã hết hạn 30 giây.");
+    }
+    const now = new Date().toISOString();
+    await db.prepare("UPDATE users SET mfa_enabled = 1, updated_at = ? WHERE id = ?").bind(now, userId).run();
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: session.email,
+      context: { alias: freshUser.alias || session.name, changeLabel: "Đã kích hoạt xác thực 2 lớp TOTP MFA", at: now },
+    });
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "MFA_TOTP_ENABLED", ip, ua });
+    return jsonResponse(200, { ok: true, mfaEnabled: true, message: "Đã kích hoạt xác thực 2 lớp (TOTP MFA) thành công!" });
+  }
+
+  if (path === "/api/account/mfa/disable") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const currentOk = await verifyUserCurrentPassword(env, dbUser, session.email, body.currentPassword);
+    if (!currentOk) {
+      return errorResponse(401, "INVALID_CURRENT_PASSWORD", "Mật khẩu hiện tại không đúng.");
+    }
+    const freshUser = await db.prepare("SELECT mfa_secret, mfa_recovery_hashes, alias FROM users WHERE id = ?").bind(userId).first();
+    if (freshUser?.mfa_secret) {
+      let codeOk = await verifyTotpCode(freshUser.mfa_secret, body.code, 1);
+      if (!codeOk) codeOk = await verifyOrConsumeRecoveryCode(db, userId, freshUser.mfa_recovery_hashes, body.code);
+      if (!codeOk) return errorResponse(400, "INVALID_MFA_CODE", "Vui lòng nhập đúng mã 6 số Authenticator hoặc mã dự phòng để tắt MFA.");
+    }
+    const now = new Date().toISOString();
+    await db.prepare("UPDATE users SET mfa_enabled = 0, mfa_secret = NULL, mfa_recovery_hashes = NULL, updated_at = ? WHERE id = ?").bind(now, userId).run();
+    await revokeAllUserSessions(db, userId, session.token);
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: session.email,
+      context: { alias: freshUser?.alias || session.name, changeLabel: "Đã tắt xác thực 2 lớp TOTP MFA", at: now },
+    });
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "MFA_TOTP_DISABLED", ip, ua });
+    return jsonResponse(200, { ok: true, mfaEnabled: false, message: "Đã tắt xác thực 2 lớp TOTP MFA." });
+  }
+
+  if (path === "/api/account/security") {
+    if (method !== "PATCH") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const mfaEnabled = body.mfaEnabled ? 1 : 0;
+    if (!mfaEnabled && dbUser?.mfa_secret && dbUser?.mfa_enabled) {
+      return errorResponse(403, "MFA_DISABLE_REQUIRES_VERIFICATION", "Tài khoản đang bật TOTP MFA. Vui lòng tắt qua bước xác nhận mật khẩu và mã 6 số.");
+    }
+    const now = new Date().toISOString();
+    if (dbUser) {
+      await db.prepare("UPDATE users SET mfa_enabled = ?, updated_at = ? WHERE id = ?").bind(mfaEnabled, now, userId).run();
+    }
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "MFA_TOGGLED", ip, ua, meta: { mfaEnabled: Boolean(mfaEnabled) } });
+    return jsonResponse(200, {
+      ok: true,
+      mfaEnabled: Boolean(mfaEnabled),
+      message: mfaEnabled ? "Đã bật cờ bảo mật MFA theo lộ trình quản trị." : "Đã tắt cờ bảo mật MFA.",
+    });
+  }
+
+  if (path === "/api/account/sessions") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await db.prepare(
+      "SELECT s.token, s.store_id AS storeId, s.store_name AS storeName, s.role, s.created_at AS createdAt, s.expires_at AS expiresAt, " +
+      "m.session_id AS sessionId, m.user_agent AS userAgent, m.ip_address AS ipAddress, m.last_seen_at AS lastSeenAt " +
+      "FROM staging_sessions s LEFT JOIN auth_session_meta m ON m.token = s.token " +
+      "WHERE s.user_id = ? ORDER BY s.created_at DESC LIMIT 30"
+    ).bind(userId).all();
+    return jsonResponse(200, {
+      ok: true,
+      sessions: results.map(r => ({
+        sessionId: r.sessionId || r.token.slice(0, 12),
+        isCurrent: r.token === session.token,
+        storeId: r.storeId,
+        storeName: r.storeName,
+        role: r.role,
+        userAgent: r.userAgent || "Trình duyệt web",
+        ipAddress: r.ipAddress || "127.0.0.1",
+        createdAt: r.createdAt,
+        expiresAt: r.expiresAt,
+      })),
+    });
+  }
+
+  if (path === "/api/account/sessions/revoke-others") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    await revokeAllUserSessions(db, userId, session.token);
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "SESSIONS_REVOKED_OTHERS", ip, ua });
+    return jsonResponse(200, { ok: true, message: "Đã đăng xuất toàn bộ phiên trên các thiết bị khác." });
+  }
+
+  const sessDel = /^\/api\/account\/sessions\/([a-f0-9-]{8,64})$/i.exec(path);
+  if (sessDel && method === "DELETE") {
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const metaRow = await db.prepare("SELECT token FROM auth_session_meta WHERE session_id = ? AND user_id = ?").bind(sessDel[1], userId).first();
+    if (!metaRow) return errorResponse(404, "SESSION_NOT_FOUND", "Không tìm thấy phiên đăng nhập cần thu hồi.");
+    await db.prepare("DELETE FROM staging_sessions WHERE token = ? AND user_id = ?").bind(metaRow.token, userId).run();
+    await db.prepare("DELETE FROM auth_session_meta WHERE token = ? AND user_id = ?").bind(metaRow.token, userId).run();
+    await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "SESSION_REVOKED", ip, ua, meta: { sessionId: sessDel[1] } });
+    return jsonResponse(200, { ok: true, revokedSessionId: sessDel[1] });
+  }
+
+  if (path === "/api/account/audit-logs") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await db.prepare(
+      "SELECT id, event_type AS eventType, email, store_id AS storeId, ip_address AS ipAddress, user_agent AS userAgent, meta_json AS metaJson, created_at AS createdAt " +
+      "FROM auth_audit_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 40"
+    ).bind(userId).all();
+    return jsonResponse(200, { ok: true, logs: results });
+  }
+
+  if (path === "/api/account/invites") {
+    if (!isManagerRole(session.role) && session.role !== "platform_admin") {
+      return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop, Quản lý hoặc Platform Admin được mời nhân viên.");
+    }
+    if (method === "GET") {
+      const { results } = await db.prepare(
+        "SELECT id, email, payload_json AS payloadJson, expires_at AS expiresAt, used_at AS usedAt, created_at AS createdAt " +
+        "FROM auth_tokens WHERE purpose = 'staff_invite' AND json_extract(payload_json, '$.storeId') = ? ORDER BY created_at DESC LIMIT 30"
+      ).bind(session.store_id).all();
+      return jsonResponse(200, {
+        ok: true,
+        invites: results.map(r => {
+          let p = {};
+          try { p = JSON.parse(r.payloadJson || "{}"); } catch {}
+          return { id: r.id, email: r.email, role: p.role || "sales_agent", storeId: p.storeId, storeName: p.storeName, usedAt: r.usedAt, expiresAt: r.expiresAt, createdAt: r.createdAt };
+        }),
+      });
+    }
+    if (method === "POST") {
+      const csrfErr = requireSameOrigin(request, url);
+      if (csrfErr) return csrfErr;
+      const { body, error } = await readJsonBody(request);
+      if (error) return error;
+      const inviteEmail = normalizeLoginEmail(body.email);
+      if (!inviteEmail) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập email nhân viên hợp lệ.");
+      const role = typeof body.role === "string" ? body.role.trim() : "sales_agent";
+      if (!AUTH_ALLOWED_ROLES.has(role) || (role === "platform_admin" && session.role !== "platform_admin")) {
+        return errorResponse(400, "INVALID_ROLE", "Vai trò nhân viên không hợp lệ.");
+      }
+      const { rawToken, expiresAt } = await issueAuthToken(db, {
+        purpose: "staff_invite",
+        userId: null,
+        email: inviteEmail,
+        payload: { storeId: session.store_id, storeName: session.store_name, role, invitedBy: userId },
+        ttlMinutes: 72 * 60,
+      });
+      const inviteUrl = `${url.origin}/auth?tab=invite&token=${rawToken}`;
+      await sendTransactionalEmail(db, env, {
+        templateKey: "staff_invite",
+        toEmail: inviteEmail,
+        actionUrl: inviteUrl,
+        context: { inviterName: dbUser?.alias || session.name, storeId: session.store_id, storeName: session.store_name, role },
+      });
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "STAFF_INVITED", ip, ua, meta: { inviteEmail, role } });
+      return jsonResponse(201, {
+        ok: true,
+        inviteEmail,
+        role,
+        storeId: session.store_id,
+        expiresAt,
+        message: `Đã gửi email mời ${inviteEmail} tham gia ${session.store_name} (${role}).`,
+      });
+    }
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  if (path === "/api/account/entitlements") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const entitlements = await getTenantEntitlements(db, session.store_id);
+    const cntRow = await db.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(session.store_id).first().catch(() => ({ cnt: 0 }));
+    return jsonResponse(200, {
+      ok: true,
+      storeId: session.store_id,
+      storeName: session.store_name,
+      projectsUsed: Number(cntRow?.cnt || 0),
+      entitlements,
+    });
+  }
+
+  if (path === "/api/account/store-members") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await db.prepare(
+      "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, " +
+      "u.email, u.alias, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
+      "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+      "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
+    ).bind(session.store_id).all();
+    return jsonResponse(200, {
+      ok: true,
+      storeId: session.store_id,
+      storeName: session.store_name,
+      canManage: isManagerRole(session.role) || session.role === "platform_admin",
+      isOwner: session.role === "tenant_owner" || session.role === "platform_admin",
+      members: results.map(r => ({
+        userId: r.userId,
+        email: r.email || "",
+        alias: r.alias || "",
+        role: r.role,
+        status: r.status,
+        mfaEnabled: Boolean(r.mfaEnabled && r.mfaTotpConfigured),
+        joinedAt: r.joinedAt,
+        isSelf: r.userId === userId,
+      })),
+    });
+  }
+
+  const storeMemberRoute = /^\/api\/account\/store-members\/([^/]+)$/.exec(path);
+  if (storeMemberRoute) {
+    if (!isManagerRole(session.role) && session.role !== "platform_admin") {
+      return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ cửa hàng hoặc Quản lý mới có quyền điều chỉnh nhân sự.");
+    }
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const targetUserId = decodeURIComponent(storeMemberRoute[1]).trim();
+    if (targetUserId === userId) {
+      return errorResponse(400, "CANNOT_MODIFY_SELF", "Không thể tự thay đổi vai trò hoặc tự gỡ chính mình khỏi cửa hàng.");
+    }
+    const existingMem = await db.prepare(
+      "SELECT m.id, m.user_id, m.role, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+      "WHERE m.store_id = ? AND m.user_id = ? AND m.status = 'active' LIMIT 1"
+    ).bind(session.store_id, targetUserId).first();
+    if (!existingMem) {
+      return errorResponse(404, "MEMBER_NOT_FOUND", "Không tìm thấy thành viên này trong cửa hàng hiện tại.");
+    }
+    if (existingMem.role === "tenant_owner") {
+      return errorResponse(403, "CANNOT_MODIFY_OWNER", "Không thể hạ quyền hoặc gỡ Chủ sở hữu cửa hàng (tenant_owner).");
+    }
+
+    if (method === "PATCH") {
+      const { body, error } = await readJsonBody(request);
+      if (error) return error;
+      const nextRole = typeof body.role === "string" ? body.role.trim() : "";
+      const editableRoles = new Set(["sales_agent", "content_editor", "store_manager"]);
+      if (!editableRoles.has(nextRole)) {
+        return errorResponse(400, "INVALID_ROLE", "Vai trò hợp lệ gồm: sales_agent, content_editor, store_manager.");
+      }
+      if (nextRole === "store_manager" && session.role !== "tenant_owner" && session.role !== "platform_admin") {
+        return errorResponse(403, "OWNER_REQUIRED_FOR_MANAGER", "Chỉ Chủ cửa hàng mới được bổ nhiệm Quản lý cửa hàng (store_manager).");
+      }
+      await db.prepare(
+        "UPDATE store_memberships SET role = ? WHERE store_id = ? AND user_id = ?"
+      ).bind(nextRole, session.store_id, targetUserId).run();
+      await db.prepare(
+        "UPDATE staging_sessions SET role = ? WHERE store_id = ? AND user_id = ?"
+      ).bind(nextRole, session.store_id, targetUserId).run();
+      await logAuthEvent(db, {
+        userId,
+        email: session.email,
+        storeId: session.store_id,
+        eventType: "STORE_MEMBER_ROLE_UPDATED",
+        ip,
+        ua,
+        meta: { targetUserId, targetEmail: existingMem.email, previousRole: existingMem.role, nextRole },
+      });
+      return jsonResponse(200, {
+        ok: true,
+        userId: targetUserId,
+        role: nextRole,
+        message: `Đã cập nhật vai trò của ${existingMem.email || targetUserId} thành ${nextRole}.`,
+      });
+    }
+
+    if (method === "DELETE") {
+      await db.prepare(
+        "DELETE FROM store_memberships WHERE store_id = ? AND user_id = ?"
+      ).bind(session.store_id, targetUserId).run();
+      await db.prepare(
+        "DELETE FROM staging_sessions WHERE store_id = ? AND user_id = ?"
+      ).bind(session.store_id, targetUserId).run();
+      if (existingMem.email) {
+        await sendTransactionalEmail(db, env, {
+          templateKey: "security_changed",
+          toEmail: existingMem.email,
+          context: {
+            alias: existingMem.alias || existingMem.email,
+            changeLabel: `Quyền truy cập cửa hàng ${session.store_name} đã được gỡ bỏ`,
+            at: new Date().toISOString(),
+          },
+        });
+      }
+      await logAuthEvent(db, {
+        userId,
+        email: session.email,
+        storeId: session.store_id,
+        eventType: "STORE_MEMBER_REMOVED",
+        ip,
+        ua,
+        meta: { targetUserId, targetEmail: existingMem.email, previousRole: existingMem.role },
+      });
+      return jsonResponse(200, {
+        ok: true,
+        removed: true,
+        userId: targetUserId,
+        message: `Đã gỡ ${existingMem.email || targetUserId} khỏi ${session.store_name} và thu hồi phiên thuộc cửa hàng này.`,
+      });
+    }
+
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  return errorResponse(404, "NOT_FOUND", "Endpoint tài khoản không tồn tại.");
+}
+
+async function handlePlatformAdminRoutes(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const db = env.DB;
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  const ip = requestClientIp(request);
+  const ua = requestUserAgent(request);
+
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập tài khoản Quản trị Nền tảng (Platform Admin).");
+
+  const dbUser = await db.prepare("SELECT id, email, alias, platform_role FROM users WHERE id = ? OR email = ? LIMIT 1")
+    .bind(session.user_id, session.email.toLowerCase()).first().catch(() => null);
+  const isPlatformAdmin = session.role === "platform_admin" || dbUser?.platform_role === "platform_admin";
+  if (!isPlatformAdmin) {
+    await logAuthEvent(db, { userId: session.user_id, email: session.email, storeId: session.store_id, eventType: "PLATFORM_ACCESS_DENIED", ip, ua, meta: { path } });
+    return errorResponse(403, "FORBIDDEN_PLATFORM_ADMIN", "Chỉ tài khoản Quản trị Nền tảng (platform_admin) được phép truy cập khu vực này.");
+  }
+
+  if (path === "/api/platform/overview") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const uStats = await db.prepare(
+      "SELECT COUNT(*) AS totalUsers, " +
+      "SUM(CASE WHEN email_verified_at IS NOT NULL THEN 1 ELSE 0 END) AS verifiedUsers, " +
+      "SUM(CASE WHEN mfa_enabled = 1 AND mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaUsers, " +
+      "SUM(CASE WHEN status = 'suspended' THEN 1 ELSE 0 END) AS suspendedUsers " +
+      "FROM users"
+    ).bind().first();
+    const sStats = await db.prepare("SELECT COUNT(DISTINCT store_id) AS totalStores, COUNT(*) AS totalMemberships FROM store_memberships WHERE status = 'active'").bind().first();
+    const sessStats = await db.prepare("SELECT COUNT(*) AS activeSessions FROM staging_sessions WHERE expires_at > ?").bind(new Date().toISOString()).first();
+    const auditStats = await db.prepare("SELECT COUNT(*) AS totalAuditEvents FROM auth_audit_logs").bind().first();
+    const emailStats = await db.prepare("SELECT COUNT(*) AS totalEmails FROM auth_email_outbox").bind().first();
+    return jsonResponse(200, {
+      ok: true,
+      overview: {
+        totalUsers: Number(uStats?.totalUsers || 0),
+        verifiedUsers: Number(uStats?.verifiedUsers || 0),
+        mfaUsers: Number(uStats?.mfaUsers || 0),
+        suspendedUsers: Number(uStats?.suspendedUsers || 0),
+        totalStores: Number(sStats?.totalStores || 0),
+        totalMemberships: Number(sStats?.totalMemberships || 0),
+        activeSessions: Number(sessStats?.activeSessions || 0),
+        totalAuditEvents: Number(auditStats?.totalAuditEvents || 0),
+        totalEmails: Number(emailStats?.totalEmails || 0),
+        emailProvider: (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase(),
+        stagingOutboxEnabled: env?.ALLOW_STAGING_EMAIL_OUTBOX !== "0",
+      },
+      admin: { id: session.user_id, email: session.email, alias: dbUser?.alias || session.name },
+    });
+  }
+
+  if (path === "/api/platform/users") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+    const statusFilter = (url.searchParams.get("status") || "").trim().toLowerCase();
+    const { results } = await db.prepare(
+      "SELECT u.id, u.email, u.alias, u.phone, u.organization_name AS organizationName, u.platform_role AS platformRole, " +
+      "u.email_verified_at AS emailVerifiedAt, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured, " +
+      "u.status, u.last_login_at AS lastLoginAt, u.created_at AS createdAt, " +
+      "(SELECT COUNT(*) FROM store_memberships m WHERE m.user_id = u.id AND m.status = 'active') AS storesCount, " +
+      "(SELECT COUNT(*) FROM staging_sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS activeSessionsCount " +
+      "FROM users u ORDER BY u.created_at DESC LIMIT 200"
+    ).bind(new Date().toISOString()).all();
+    const filtered = results.filter(u => {
+      if (statusFilter && statusFilter !== "all" && u.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${u.id} ${u.email} ${u.alias || ""} ${u.organizationName || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).map(u => ({
+      id: u.id,
+      email: u.email,
+      alias: u.alias || "",
+      phone: u.phone || "",
+      organizationName: u.organizationName || "",
+      platformRole: u.platformRole,
+      emailVerified: Boolean(u.emailVerifiedAt),
+      mfaEnabled: Boolean(u.mfaEnabled && u.mfaTotpConfigured),
+      status: u.status,
+      storesCount: Number(u.storesCount || 0),
+      activeSessionsCount: Number(u.activeSessionsCount || 0),
+      lastLoginAt: u.lastLoginAt || null,
+      createdAt: u.createdAt,
+    }));
+    return jsonResponse(200, { ok: true, count: filtered.length, users: filtered });
+  }
+
+  const userStatusRoute = /^\/api\/platform\/users\/([^/]+)\/status$/.exec(path);
+  if (userStatusRoute) {
+    if (method !== "PATCH") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const targetUserId = decodeURIComponent(userStatusRoute[1]).trim();
+    if (targetUserId === session.user_id) {
+      return errorResponse(400, "CANNOT_SUSPEND_SELF", "Không thể tự tạm khóa chính tài khoản Platform Admin đang đăng nhập.");
+    }
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    const nextStatus = typeof body.status === "string" ? body.status.trim().toLowerCase() : "";
+    if (nextStatus !== "active" && nextStatus !== "suspended") {
+      return errorResponse(400, "INVALID_STATUS", "Trạng thái hợp lệ chỉ gồm active hoặc suspended.");
+    }
+    const now = new Date().toISOString();
+    const target = await db.prepare(
+      "UPDATE users SET status = ?, updated_at = ? WHERE id = ? RETURNING id, email, alias, status"
+    ).bind(nextStatus, now, targetUserId).first();
+    if (!target) return errorResponse(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản người dùng.");
+    if (nextStatus === "suspended") {
+      await revokeAllUserSessions(db, target.id, null);
+    }
+    await sendTransactionalEmail(db, env, {
+      templateKey: "security_changed",
+      toEmail: target.email,
+      context: {
+        alias: target.alias || target.email,
+        changeLabel: nextStatus === "suspended" ? "Tài khoản tạm thời bị khóa bởi Quản trị Nền tảng" : "Tài khoản đã được Quản trị Nền tảng mở khóa",
+        at: now,
+      },
+    });
+    await logAuthEvent(db, {
+      userId: session.user_id,
+      email: session.email,
+      storeId: "bestsell-platform",
+      eventType: "PLATFORM_USER_STATUS_CHANGED",
+      ip,
+      ua,
+      meta: { targetUserId: target.id, targetEmail: target.email, nextStatus },
+    });
+    return jsonResponse(200, {
+      ok: true,
+      user: target,
+      message: nextStatus === "suspended"
+        ? `Đã tạm khóa ${target.email} và thu hồi toàn bộ phiên đăng nhập.`
+        : `Đã mở khóa tài khoản ${target.email}.`,
+    });
+  }
+
+  const userRevokeRoute = /^\/api\/platform\/users\/([^/]+)\/revoke-sessions$/.exec(path);
+  if (userRevokeRoute) {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const targetUserId = decodeURIComponent(userRevokeRoute[1]).trim();
+    const target = await db.prepare("SELECT id, email FROM users WHERE id = ?").bind(targetUserId).first();
+    if (!target) return errorResponse(404, "USER_NOT_FOUND", "Không tìm thấy tài khoản.");
+    await revokeAllUserSessions(db, target.id, target.id === session.user_id ? session.token : null);
+    await logAuthEvent(db, {
+      userId: session.user_id,
+      email: session.email,
+      storeId: "bestsell-platform",
+      eventType: "PLATFORM_FORCE_REVOKE_SESSIONS",
+      ip,
+      ua,
+      meta: { targetUserId: target.id, targetEmail: target.email },
+    });
+    return jsonResponse(200, { ok: true, message: `Đã thu hồi toàn bộ phiên đăng nhập của ${target.email}.` });
+  }
+
+  if (path === "/api/platform/tenants") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await db.prepare(
+      "SELECT m.store_id AS storeId, MAX(m.store_name) AS storeName, COUNT(DISTINCT m.user_id) AS memberCount, " +
+      "GROUP_CONCAT(DISTINCT CASE WHEN m.role = 'tenant_owner' THEN u.email END) AS ownerEmails, " +
+      "MIN(m.created_at) AS createdAt " +
+      "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+      "WHERE m.status = 'active' GROUP BY m.store_id ORDER BY memberCount DESC, storeId ASC LIMIT 100"
+    ).bind().all();
+    const reCounts = new Map();
+    try {
+      const rp = await db.prepare("SELECT store_id, COUNT(*) AS cnt FROM re_projects GROUP BY store_id").bind().all();
+      for (const r of rp.results || []) reCounts.set(r.store_id, Number(r.cnt || 0));
+    } catch {}
+    const orderCounts = new Map();
+    try {
+      const oc = await db.prepare("SELECT store_id, COUNT(*) AS cnt FROM staging_orders GROUP BY store_id").bind().all();
+      for (const r of oc.results || []) orderCounts.set(r.store_id, Number(r.cnt || 0));
+    } catch {}
+    const tenants = await Promise.all(results.map(async r => ({
+      storeId: r.storeId,
+      storeName: r.storeName || r.storeId,
+      memberCount: Number(r.memberCount || 0),
+      ownerEmails: r.ownerEmails ? String(r.ownerEmails).split(",").filter(Boolean) : [],
+      reProjectsCount: reCounts.get(r.storeId) || 0,
+      ordersCount: orderCounts.get(r.storeId) || 0,
+      entitlements: await getTenantEntitlements(db, r.storeId),
+      createdAt: r.createdAt,
+    })));
+    return jsonResponse(200, { ok: true, count: tenants.length, tenants });
+  }
+
+  const tenantEntRoute = /^\/api\/platform\/tenants\/([^/]+)\/entitlements$/.exec(path);
+  if (tenantEntRoute) {
+    if (method !== "PATCH") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const targetStoreId = decodeURIComponent(tenantEntRoute[1]).trim().toLowerCase();
+    if (!targetStoreId || targetStoreId.length > 80) return errorResponse(400, "INVALID_STORE_ID", "Mã cửa hàng không hợp lệ.");
+    const { body, error } = await readJsonBody(request);
+    if (error) return error;
+    if (body.planTier && !ENTITLEMENT_PRESETS[body.planTier]) {
+      return errorResponse(400, "INVALID_PLAN_TIER", "Gói hợp lệ gồm: basic_1site, pro_agency, enterprise.");
+    }
+    const updated = await upsertTenantEntitlements(db, targetStoreId, body, session.email);
+    await logAuthEvent(db, {
+      userId: session.user_id,
+      email: session.email,
+      storeId: targetStoreId,
+      eventType: "PLATFORM_ENTITLEMENTS_UPDATED",
+      ip,
+      ua,
+      meta: { planTier: updated.planTier, maxPremiumProjects: updated.maxPremiumProjects, features: updated.features },
+    });
+    return jsonResponse(200, {
+      ok: true,
+      entitlements: updated,
+      message: `Đã cập nhật gói ${updated.planLabel} (${updated.maxPremiumProjects} dự án) cho cửa hàng ${targetStoreId}.`,
+    });
+  }
+
+  if (path === "/api/platform/audit-logs") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const eventFilter = (url.searchParams.get("event") || "").trim().toUpperCase();
+    const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+    const { results } = await db.prepare(
+      "SELECT id, user_id AS userId, email, store_id AS storeId, event_type AS eventType, ip_address AS ipAddress, user_agent AS userAgent, meta_json AS metaJson, created_at AS createdAt " +
+      "FROM auth_audit_logs ORDER BY created_at DESC LIMIT 150"
+    ).bind().all();
+    const logs = results.filter(r => {
+      if (eventFilter && eventFilter !== "ALL" && r.eventType !== eventFilter) return false;
+      if (q) {
+        const hay = `${r.email || ""} ${r.storeId || ""} ${r.eventType} ${r.ipAddress || ""} ${r.metaJson || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).map(r => ({
+      id: r.id,
+      userId: r.userId,
+      email: r.email || "",
+      storeId: r.storeId || "",
+      eventType: r.eventType,
+      ipAddress: r.ipAddress || "",
+      metaJson: r.metaJson || "{}",
+      createdAt: r.createdAt,
+    }));
+    return jsonResponse(200, { ok: true, count: logs.length, logs });
+  }
+
+  if (path === "/api/platform/email-outbox") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const hideSecrets = env?.ALLOW_STAGING_EMAIL_OUTBOX === "0";
+    const { results } = await db.prepare(
+      "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, action_url AS actionUrl, status, created_at AS createdAt " +
+      "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 80"
+    ).bind().all();
+    return jsonResponse(200, {
+      ok: true,
+      provider: (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase(),
+      stagingOutboxEnabled: !hideSecrets,
+      emails: results.map(m => ({
+        ...m,
+        actionUrl: hideSecrets ? null : m.actionUrl,
+      })),
+    });
+  }
+
+  if (path === "/api/platform/preflight") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const checks = [];
+
+    // 1. Database schema & core tables
+    const requiredTables = [
+      "users", "staging_sessions", "auth_session_meta", "store_memberships", "auth_audit_logs",
+      "re_projects", "deals", "tenant_entitlements", "media_assets",
+    ];
+    let presentTables = [];
+    try {
+      const { results } = await db.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table'"
+      ).bind().all();
+      const set = new Set((results || []).map(r => r.name));
+      presentTables = requiredTables.filter(t => set.has(t));
+    } catch {}
+    const dbOk = presentTables.length === requiredTables.length;
+    checks.push({
+      id: "db_migrations",
+      title: "Lược đồ D1 & 13 bản di trú (0000–0012)",
+      status: dbOk ? "pass" : "fail",
+      detail: dbOk
+        ? `Đầy đủ ${presentTables.length}/${requiredTables.length} bảng lõi (Auth V2, Multi-Store, CRM, Entitlements, Media Hub).`
+        : `Thiếu bảng lõi (${presentTables.length}/${requiredTables.length}). Hãy chạy toàn bộ migrations/*.sql.`,
+      fixHint: dbOk ? null : "Chạy wrangler d1 migrations apply trước khi mở công khai.",
+    });
+
+    // 2. Staging email outbox leak guard
+    const outboxDisabled = String(env?.ALLOW_STAGING_EMAIL_OUTBOX || "") === "0";
+    checks.push({
+      id: "staging_outbox_disabled",
+      title: "Tắt hộp thư Outbox lộ liên kết staging",
+      status: outboxDisabled ? "pass" : "warn",
+      detail: outboxDisabled
+        ? "ALLOW_STAGING_EMAIL_OUTBOX=0 — Đã khóa hiển thị token/link xác minh trong API & UI."
+        : "Đang bật chế độ Staging Outbox (tiện kiểm thử cục bộ, PHẢI tắt trước khi Go-Live tên miền thật).",
+      fixHint: outboxDisabled ? null : "Đặt biến môi trường ALLOW_STAGING_EMAIL_OUTBOX=0 trên môi trường Production.",
+    });
+
+    // 3. Real transactional email provider
+    const emailProv = (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase();
+    const hasRealEmail = emailProv !== "local_outbox";
+    checks.push({
+      id: "email_provider",
+      title: "Cổng gửi Email thật (Xác minh & Quên mật khẩu)",
+      status: hasRealEmail ? "pass" : "warn",
+      detail: hasRealEmail
+        ? `Đang cấu hình nhà cung cấp: ${emailProv}.`
+        : "Đang dùng local_outbox (ghi DB cục bộ). Cần cấu hình http_relay + BESTSELL_EMAIL_WEBHOOK_URL khi lên Production.",
+      fixHint: hasRealEmail ? null : "Cài đặt wrangler secret put BESTSELL_EMAIL_WEBHOOK_URL và BESTSELL_EMAIL_PROVIDER=http_relay.",
+    });
+
+    // 4. Local mock switches disabled
+    const mockDnsOn = String(env?.ALLOW_LOCAL_MOCK_DNS || "") === "1";
+    const mockHostOn = String(env?.ALLOW_LOCAL_HOST_OVERRIDE || "") === "1";
+    const mocksClean = !mockDnsOn && !mockHostOn;
+    checks.push({
+      id: "mock_switches_off",
+      title: "Tắt công tắc giả lập DNS / Host cục bộ",
+      status: mocksClean ? "pass" : "warn",
+      detail: mocksClean
+        ? "ALLOW_LOCAL_MOCK_DNS và ALLOW_LOCAL_HOST_OVERRIDE đều đang tắt an toàn."
+        : `Đang bật giả lập cục bộ (${[mockDnsOn ? "ALLOW_LOCAL_MOCK_DNS=1" : "", mockHostOn ? "ALLOW_LOCAL_HOST_OVERRIDE=1" : ""].filter(Boolean).join(", ")}).`,
+      fixHint: mocksClean ? null : "Xóa hoặc đặt bằng 0 cả hai biến ALLOW_LOCAL_MOCK_DNS và ALLOW_LOCAL_HOST_OVERRIDE trên Production.",
+    });
+
+    // 5. Platform Super Admin TOTP MFA enabled
+    let adminMfaCount = 0;
+    try {
+      const mfaRow = await db.prepare(
+        "SELECT COUNT(*) AS cnt FROM users WHERE platform_role = 'platform_admin' AND status = 'active' AND totp_enabled = 1"
+      ).bind().first();
+      adminMfaCount = Number(mfaRow?.cnt || 0);
+    } catch {}
+    checks.push({
+      id: "admin_totp_mfa",
+      title: "Bảo mật 2 lớp (TOTP MFA) cho Super Admin",
+      status: adminMfaCount > 0 ? "pass" : "warn",
+      detail: adminMfaCount > 0
+        ? `Có ${adminMfaCount} tài khoản Super Admin đã kích hoạt TOTP 2FA.`
+        : "Chưa có tài khoản Super Admin nào bật TOTP 2FA. Nên bật tại trang /account trước khi Go-Live.",
+      fixHint: adminMfaCount > 0 ? null : "Mở /account bằng tài khoản Platform Admin và bật Bảo mật 2 lớp (Google Authenticator / iCloud Keychain).",
+    });
+
+    // 6. Public SEO index policy vs Private Admin noindex
+    const seoOpen = String(env?.ALLOW_PUBLIC_SEO_INDEX || "").trim() === "1";
+    checks.push({
+      id: "public_seo_index",
+      title: "Chính sách SEO Google Index (Trang Public vs Trang Quản trị)",
+      status: seoOpen ? "pass" : "warn",
+      detail: seoOpen
+        ? "ALLOW_PUBLIC_SEO_INDEX=1 — Cho phép Google index các trang dự án Public (/slug, /bds); luôn giữ noindex, nofollow trên /auth, /account, /platform-admin và /api/*."
+        : "Đang chặn toàn bộ Google Index (chế độ Staging an toàn). Khi lên tên miền thật, bật ALLOW_PUBLIC_SEO_INDEX=1 để trang dự án lên top tìm kiếm.",
+      fixHint: seoOpen ? null : "Khi trỏ tên miền thật, đặt ALLOW_PUBLIC_SEO_INDEX=1 (các trang /auth, /platform-admin, /api/* vẫn tự động khóa noindex).",
+    });
+
+    const pass = checks.filter(c => c.status === "pass").length;
+    const warn = checks.filter(c => c.status === "warn").length;
+    const fail = checks.filter(c => c.status === "fail").length;
+    return jsonResponse(200, {
+      ok: true,
+      summary: {
+        total: checks.length,
+        pass,
+        warn,
+        fail,
+        readyForGoLive: fail === 0 && warn === 0,
+      },
+      checks,
+      checkedAt: new Date().toISOString(),
+    });
+  }
+
+  return errorResponse(404, "NOT_FOUND", "Endpoint Platform Admin không tồn tại.");
+}
+
+function requireSameOrigin(request, url) {
+  const secFetchSite = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return errorResponse(403, "CROSS_SITE_FORBIDDEN", "Yêu cầu cross-site không được phép.");
+  }
+  const origin = (request.headers.get("Origin") || "").trim();
+  if (origin && origin !== url.origin) {
+    return errorResponse(403, "INVALID_ORIGIN", "Origin không khớp với máy chủ staging.");
+  }
+  return null;
+}
+
+async function handleUpdateOrderStatus(request, env, url, orderCode, requestedStoreId = null) {
+  if (!env?.DB) {
+    return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
+  }
+  const csrfError = requireSameOrigin(request, url);
+  if (csrfError) return csrfError;
+
+  const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Yêu cầu phải gửi Content-Type: application/json.");
+  }
+
+  const { session, error } = await requireOwnerSession(request, env);
+  if (error) return error;
+
+  if (requestedStoreId && requestedStoreId !== session.store_id) {
+    return errorResponse(
+      403,
+      "CROSS_TENANT_FORBIDDEN",
+      "Truy cập bị chặn: tài khoản chủ shop chỉ được cập nhật đơn hàng thuộc cửa hàng của mình."
+    );
+  }
+
+  const { body, error: bodyError } = await readJsonBody(request);
+  if (bodyError) return bodyError;
+
+  const nextStatus = typeof body.status === "string" ? body.status.trim().toUpperCase() : "";
+  if (!ALLOWED_ORDER_STATUSES.has(nextStatus)) {
+    return errorResponse(
+      400,
+      "INVALID_ORDER_STATUS",
+      `Trạng thái đơn không hợp lệ. Chỉ chấp nhận: ${Array.from(ALLOWED_ORDER_STATUSES).join(", ")}.`
+    );
+  }
+
+  const row = await env.DB
+    .prepare("SELECT * FROM staging_orders WHERE order_code = ?")
+    .bind(orderCode)
+    .first();
+  if (!row) {
+    return errorResponse(404, "ORDER_NOT_FOUND", "Không tìm thấy mã đơn hàng.");
+  }
+  if (row.store_id !== session.store_id) {
+    return errorResponse(
+      403,
+      "CROSS_TENANT_FORBIDDEN",
+      "Truy cập bị chặn: không được cập nhật đơn hàng thuộc cửa hàng khác."
+    );
+  }
+
+  await env.DB
+    .prepare("UPDATE staging_orders SET status = ? WHERE order_code = ? AND store_id = ?")
+    .bind(nextStatus, orderCode, session.store_id)
+    .run();
+
+  const updatedRow = await env.DB
+    .prepare("SELECT * FROM staging_orders WHERE order_code = ?")
+    .bind(orderCode)
+    .first();
+
+  return jsonResponse(200, {
+    ok: true,
+    message: "Đã cập nhật trạng thái đơn thử.",
+    order: rowToOrder(updatedRow || { ...row, status: nextStatus }),
+  });
+}
+
+async function handleApi(request, env, url) {
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  if (path === "/api/health") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const envCheck = validateEnvPasswords(env);
+    return jsonResponse(200, {
+      ok: true,
+      mode: "sites-worker-esm",
+      httpsMode: true,
+      secureCookie: true,
+      d1Bound: Boolean(env?.DB),
+      authEnvConfigured: envCheck.ok,
+      emailProvider: (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase(),
+      stagingOutboxEnabled: env?.ALLOW_STAGING_EMAIL_OUTBOX !== "0",
+      time: new Date().toISOString(),
+    });
+  }
+
+  if (path === "/api/auth/login") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    return handleLogin(request, env);
+  }
+
+  if (path === "/api/auth/logout") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    return handleLogout(request, env, url);
+  }
+
+  if (path === "/api/auth/me") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const session = await getAuthenticatedSession(request, env);
+    if (!session) {
+      return errorResponse(401, "UNAUTHENTICATED", "Chưa đăng nhập phiên staging.");
+    }
+    const baseUser = sessionUserView(session);
+    const hasV2 = await hasAuthV2Tables(env.DB);
+    if (!hasV2) {
+      return jsonResponse(200, { ok: true, authenticated: true, user: baseUser });
+    }
+    const dbUser = await env.DB.prepare("SELECT id, email, alias, phone, organization_name, platform_role, email_verified_at, mfa_enabled FROM users WHERE id = ? OR email = ? LIMIT 1")
+      .bind(session.user_id, session.email.toLowerCase()).first().catch(() => null);
+    const memberships = await getUserMemberships(env.DB, dbUser?.id || session.user_id, session);
+    return jsonResponse(200, {
+      ok: true,
+      authenticated: true,
+      user: {
+        ...baseUser,
+        alias: dbUser?.alias ?? baseUser.name,
+        phone: dbUser?.phone || "",
+        organizationName: dbUser?.organization_name || baseUser.storeName,
+        platformRole: dbUser?.platform_role || "user",
+        emailVerified: Boolean(dbUser?.email_verified_at || true),
+        mfaEnabled: Boolean(dbUser?.mfa_enabled),
+      },
+      memberships,
+    });
+  }
+
+  if (path.startsWith("/api/auth/") || path.startsWith("/api/account/")) {
+    return handleAuthV2Routes(request, env, url);
+  }
+
+  if (path.startsWith("/api/platform/")) {
+    return handlePlatformAdminRoutes(request, env, url);
+  }
+
+  if (path.startsWith("/api/public/stores/")) {
+    const parts = path.slice("/api/public/stores/".length).split("/").filter(Boolean);
+    if (parts.length === 2) {
+      const storeId = decodeURIComponent(parts[0]).trim().toLowerCase();
+      const sub = parts[1].toLowerCase();
+      if (sub === "catalog" && method === "GET") {
+        const meta = STORE_META[storeId];
+        const catalog = CATALOGS[storeId];
+        if (!meta || !catalog) {
+          return errorResponse(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng staging.");
+        }
+        return jsonResponse(200, {
+          ok: true,
+          storeId,
+          storeName: meta.storeName,
+          items: Object.values(catalog),
+          fulfillmentOptions: {
+            pickup: { feeVnd: 0, points: PICKUP_POINTS[storeId] || [] },
+            delivery: { feeVnd: DELIVERY_FEE_VND, addressRequired: true },
+          },
+        });
+      }
+      if (sub === "orders" && method === "POST") {
+        return handleCreateOrder(request, env, storeId);
+      }
+    }
+    return errorResponse(404, "NOT_FOUND", "Không tìm thấy endpoint công khai.");
+  }
+
+  if (path.startsWith("/api/stores/")) {
+    const parts = path.slice("/api/stores/".length).split("/").filter(Boolean);
+    if (parts.length === 2 && parts[1].toLowerCase() === "orders") {
+      if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+      const requestedStoreId = decodeURIComponent(parts[0]).trim().toLowerCase();
+      const { session, error } = await requireOwnerSession(request, env);
+      if (error) return error;
+      if (session.store_id !== requestedStoreId) {
+        return errorResponse(
+          403,
+          "CROSS_TENANT_FORBIDDEN",
+          "Truy cập bị chặn: tài khoản chủ shop chỉ được xem đơn hàng thuộc cửa hàng của mình."
+        );
+      }
+      const queryResult = await env.DB
+        .prepare("SELECT * FROM staging_orders WHERE store_id = ? ORDER BY created_at DESC, id DESC")
+        .bind(session.store_id)
+        .all();
+      const orders = (queryResult?.results || []).map(rowToOrder);
+      return jsonResponse(200, {
+        ok: true,
+        storeId: session.store_id,
+        storeName: session.store_name,
+        owner: sessionUserView(session),
+        orders,
+      });
+    }
+    if (parts.length === 4 && parts[1].toLowerCase() === "orders" && parts[3].toLowerCase() === "status") {
+      if (method !== "PATCH") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+      const requestedStoreId = decodeURIComponent(parts[0]).trim().toLowerCase();
+      const orderCode = decodeURIComponent(parts[2]).trim();
+      return handleUpdateOrderStatus(request, env, url, orderCode, requestedStoreId);
+    }
+  }
+
+  if (path === "/api/orders") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { session, error } = await requireOwnerSession(request, env);
+    if (error) return error;
+    const requestedStore = (url.searchParams.get("storeId") || "").trim().toLowerCase();
+    if (requestedStore && requestedStore !== session.store_id) {
+      return errorResponse(
+        403,
+        "CROSS_TENANT_FORBIDDEN",
+        "Truy cập bị chặn: không được truy vấn đơn hàng của cửa hàng khác."
+      );
+    }
+    const queryResult = await env.DB
+      .prepare("SELECT * FROM staging_orders WHERE store_id = ? ORDER BY created_at DESC, id DESC")
+      .bind(session.store_id)
+      .all();
+    const orders = (queryResult?.results || []).map(rowToOrder);
+    return jsonResponse(200, {
+      ok: true,
+      storeId: session.store_id,
+      storeName: session.store_name,
+      owner: sessionUserView(session),
+      orders,
+    });
+  }
+
+  if (path.startsWith("/api/orders/")) {
+    const parts = path.slice("/api/orders/".length).split("/").filter(Boolean);
+    if (parts.length === 2 && parts[1].toLowerCase() === "status") {
+      if (method !== "PATCH") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+      const orderCode = decodeURIComponent(parts[0]).trim();
+      return handleUpdateOrderStatus(request, env, url, orderCode, null);
+    }
+    if (parts.length === 1) {
+      if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+      const { session, error } = await requireOwnerSession(request, env);
+      if (error) return error;
+      const orderCode = decodeURIComponent(parts[0]).trim();
+      const row = await env.DB
+        .prepare("SELECT * FROM staging_orders WHERE order_code = ?")
+        .bind(orderCode)
+        .first();
+      if (!row) {
+        return errorResponse(404, "ORDER_NOT_FOUND", "Không tìm thấy mã đơn hàng.");
+      }
+      if (row.store_id !== session.store_id) {
+        return errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Truy cập bị chặn: mã đơn này thuộc cửa hàng khác.");
+      }
+      return jsonResponse(200, { ok: true, order: rowToOrder(row) });
+    }
+  }
+
+  return errorResponse(404, "NOT_FOUND", "API endpoint không tồn tại.");
+}
+
+async function handleStatic(request, env, url) {
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  const p = url.pathname;
+  if (p === "/" || p === "/saas-ui" || p === "/saas-ui/") {
+    return Response.redirect(new URL("/saas-ui/index.html", url.origin), 302);
+  }
+  if (p === "/mocvi" || p === "/mocvi/") {
+    return Response.redirect(new URL("/saas-ui/demos/ecommerce/index.html", url.origin), 302);
+  }
+  if (p === "/admin" || p === "/admin/") {
+    return Response.redirect(new URL("/saas-ui/tenant-admin.html?tab=orders", url.origin), 302);
+  }
+  if (p === "/media" || p === "/media/") {
+    return Response.redirect(new URL("/saas-ui/media.html" + url.search, url.origin), 302);
+  }
+  if (p === "/auth" || p === "/auth/" || p === "/login" || p === "/login/") {
+    return Response.redirect(new URL("/saas-ui/auth.html" + url.search, url.origin), 302);
+  }
+  if (p === "/register" || p === "/register/") {
+    const qs = new URLSearchParams(url.search);
+    if (!qs.has("tab")) qs.set("tab", "register");
+    return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/verify-email" || p === "/verify-email/") {
+    const qs = new URLSearchParams(url.search);
+    qs.set("tab", "verify");
+    return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/forgot-password" || p === "/forgot-password/") {
+    const qs = new URLSearchParams(url.search);
+    qs.set("tab", "forgot");
+    return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/reset-password" || p === "/reset-password/") {
+    const qs = new URLSearchParams(url.search);
+    qs.set("tab", "reset");
+    return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/confirm-email-change" || p === "/confirm-email-change/") {
+    const qs = new URLSearchParams(url.search);
+    qs.set("tab", "email-change");
+    return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/account" || p === "/account/") {
+    return Response.redirect(new URL("/saas-ui/account.html" + url.search, url.origin), 302);
+  }
+  if (p === "/platform-admin" || p === "/platform-admin/") {
+    return Response.redirect(new URL("/saas-ui/platform-admin.html" + url.search, url.origin), 302);
+  }
+
+  if (env?.ASSETS && typeof env.ASSETS.fetch === "function") {
+    const assetResp = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetResp.headers);
+    for (const [k, v] of Object.entries(baseSecurityHeaders())) {
+      headers.set(k, v);
+    }
+    return new Response(assetResp.body, {
+      status: assetResp.status,
+      statusText: assetResp.statusText,
+      headers,
+    });
+  }
+
+  return new Response("Not Found", {
+    status: 404,
+    headers: {
+      ...baseSecurityHeaders(),
+      "Content-Type": "text/plain; charset=utf-8",
+    },
+  });
+}
+
+const pageLabels = new Map([
+    ['home', 'Trang chủ'], ['products', 'Sản phẩm'], ['about', 'Giới thiệu'],
+    ['landing', 'Ưu đãi'], ['contact', 'Liên hệ']
+]);
+function escapeHtml(value) {
+    return value.replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+}
+
+function isSafeStudioImageUrl(val) {
+    if (val === undefined || val === null || val === '') return true;
+    if (typeof val !== 'string' || val.length > 500) return false;
+    const trimmed = val.trim();
+    if (!trimmed) return true;
+    if (/^\/api\/public\/media\/[a-f0-9]{32}$/.test(trimmed)) return true;
+    if (/^(?:\/)?assets\/[a-zA-Z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..')) return true;
+    try {
+        const u = new URL(trimmed);
+        return u.protocol === 'https:';
+    } catch {
+        return false;
+    }
+}
+
+function validateBlocks(blocks) {
+    const textFields = ['type', 'name', 'heading', 'subtitle', 'cta'];
+    if (!Array.isArray(blocks) || blocks.length > 200) return false;
+    const ids = new Set();
+    for (const block of blocks) {
+        if (!block || typeof block.id !== 'string' || !/^[\w-]{1,80}$/.test(block.id) ||
+            ids.has(block.id) || typeof block.bg !== 'string' || !/^#[a-f0-9]{6}$/i.test(block.bg) ||
+            typeof block.pad !== 'string' || !/^\d{1,3}px$/.test(block.pad) ||
+            !isSafeStudioImageUrl(block.image) ||
+            !textFields.every(field => typeof block[field] === 'string' && block[field].length <= 5000)) {
+            return false;
+        }
+        ids.add(block.id);
+    }
+    return true;
+}
+
+function renderPage(blocks, activePage, publishedFiles, store) {
+    const links = [];
+    for (const [key, label] of pageLabels) {
+        if (key === activePage || publishedFiles.has(key + '-published.json')) {
+            const active = key === activePage ? ' aria-current="page"' : '';
+            links.push('<a href="/sites/' + store + '/' + key + '"' + active + '>' + label + '</a>');
+        }
+    }
+    const navigation = links.length > 1
+        ? '<nav class="content" aria-label="Điều hướng website">' + links.join('') + '</nav>'
+        : '';
+    const heroIndex = blocks.findIndex(block => block.type === 'hero');
+    const mainHeading = heroIndex === -1 ? 0 : heroIndex;
+    const title = blocks[mainHeading]?.heading || 'BestSell';
+    const sections = blocks.map((block, index) => {
+        const dark = block.bg.toLowerCase() === '#09090b';
+        const compactHeader = navigation && block.type === 'header';
+        const heading = index === mainHeading ? 'h1' : compactHeader ? 'p' : 'h2';
+        const rawImg = typeof block.image === 'string' ? block.image.trim() : '';
+        const imgSrc = rawImg && isSafeStudioImageUrl(rawImg)
+            ? (rawImg.startsWith('assets/') ? '/' + rawImg : rawImg)
+            : '';
+        return `<section style="background:${block.bg};color:${dark ? '#fff' : '#09090b'};padding-block:${block.pad}">
+            <div class="content">
+                <${heading}>${escapeHtml(block.heading)}</${heading}>
+                ${!compactHeader && block.subtitle ? `<p>${escapeHtml(block.subtitle)}</p>` : ''}
+                ${!compactHeader && imgSrc ? `<img class="block-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
+                ${!compactHeader && block.cta ? `<p class="cta-label">${escapeHtml(block.cta)}</p>` : ''}
+            </div>
+        </section>`;
+    }).join('');
+    return `<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title><style>
+*{box-sizing:border-box}body{margin:0;font:1rem/1.55 system-ui,sans-serif}section{border-bottom:1px solid #e2e8f0}
+.content{max-width:72rem;margin:auto;padding-inline:clamp(1rem,5vw,3rem);overflow-wrap:anywhere}
+h1,h2,p{margin:0 0 .65rem}h1{font-size:clamp(1.8rem,4vw,3rem)}
+.block-img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:0 0 1rem;display:block}
+nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding-block:.75rem;border-bottom:1px solid #e2e8f0}
+nav a{display:inline-flex;align-items:center;min-height:44px;color:#1d4ed8;padding:.35rem .25rem}nav a[aria-current=page]{color:#09090b;font-weight:700;text-decoration:none}
+.cta-label{font-weight:600}
+</style></head><body>${navigation}<main>${sections}</main></body></html>`;
+}
+
+
+async function handleStudioApi(request, env, url) {
+  const route = /^\/api\/studio\/(draft|published)\/([a-z]+)$/.exec(url.pathname);
+  if (!route || !pageLabels.has(route[2])) return errorResponse(404, "STUDIO_PAGE_NOT_FOUND", "Không tìm thấy trang.");
+  const [, kind, page] = route;
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng ở trang quản trị.");
+  if (session.role !== "tenant_owner") return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ chủ cửa hàng có quyền dùng Builder staging.");
+
+  if (request.method === "GET" || request.method === "HEAD") {
+    const row = await env.DB.prepare(
+      "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = ? AND revision_kind = ?"
+    ).bind(session.store_id, page, kind).first();
+    const result = row ? jsonResponse(200, { blocks: JSON.parse(row.blocks_json) })
+      : errorResponse(404, "STUDIO_REVISION_NOT_FOUND", "Trang này chưa có bản lưu.");
+    return request.method === "HEAD" ? new Response(null, { status: result.status, headers: result.headers }) : result;
+  }
+
+  if (request.method !== "PUT") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  if (request.headers.get("Origin") !== url.origin ||
+      request.headers.get("Content-Type")?.split(";")[0] !== "application/json") {
+    return errorResponse(403, "INVALID_ORIGIN", "Yêu cầu phải đến từ Website Builder staging.");
+  }
+  if (!request.body) return errorResponse(400, "INVALID_JSON", "Thiếu nội dung trang.");
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 2 * 1024 * 1024) {
+      await reader.cancel();
+      return errorResponse(413, "BODY_TOO_LARGE", "Nội dung trang quá lớn.");
+    }
+    parts.push(decoder.decode(value, { stream: true }));
+  }
+  parts.push(decoder.decode());
+  let blocks;
+  try {
+    blocks = JSON.parse(parts.join(""))?.blocks;
+  } catch {
+    return errorResponse(400, "INVALID_JSON", "Dữ liệu JSON không hợp lệ.");
+  }
+  if (!validateBlocks(blocks) || (kind === "published" && !blocks.length)) {
+    return errorResponse(400, "INVALID_BLOCKS", "Các khối nội dung không hợp lệ hoặc trang xuất bản đang trống.");
+  }
+  await env.DB.prepare(
+    "INSERT INTO staging_studio_pages (store_id, page_key, revision_kind, blocks_json, updated_at) VALUES (?, ?, ?, ?, ?) " +
+    "ON CONFLICT (store_id, page_key, revision_kind) DO UPDATE SET blocks_json = excluded.blocks_json, updated_at = excluded.updated_at"
+  ).bind(session.store_id, page, kind, JSON.stringify(blocks), new Date().toISOString()).run();
+  return jsonResponse(200, kind === "draft" ? { saved: true } : { url: "/sites/" + session.store_id + "/" + page });
+}
+
+async function handlePublishedStudioPage(request, env, path) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  const [, store, page] = /^\/sites\/([a-z0-9-]+)\/([a-z]+)$/.exec(path) || [];
+  const headers = { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+  if (store && pageLabels.has(page)) {
+    const { results } = await env.DB.prepare(
+      "SELECT page_key, blocks_json FROM staging_studio_pages WHERE store_id = ? AND revision_kind = 'published'"
+    ).bind(store).all();
+    const current = results.find(row => row.page_key === page);
+    if (current) {
+      const files = new Set(results.map(row => row.page_key + "-published.json"));
+      const body = request.method === "HEAD" ? null : renderPage(JSON.parse(current.blocks_json), page, files, store);
+      return new Response(body, { headers });
+    }
+  }
+  const missing = '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Không tìm thấy trang | BestSell</title><h1>Trang này chưa được xuất bản</h1><a href="/saas-ui/">Về trang chủ BestSell</a></html>';
+  return new Response(request.method === "HEAD" ? null : missing, { status: 404, headers });
+}
+
+
+const RESERVED_RE_SLUGS = new Set("admin api assets auth bds builder commerce docs favicon js mocvi orders pricing prototype quote saas-ui sites templates v2".split(" "));
+const RE_ID = /^[a-f0-9]{32}$/;
+const RE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const RE_STATUS = new Set(["Mới đăng ký", "Đã liên hệ", "Đã hẹn xem nhà mẫu", "Đã giữ chỗ / Chốt"]);
+const RE_PUBLIC_KEYS = new Set([
+  "slug", "projectName", "presetKey", "themeKey", "sections", "hero", "quickFacts", "location",
+  "layouts", "amenities", "pricing", "policies", "legal", "progress", "news", "gallery", "contact",
+  "leadForm", "developer", "seo", "branding", "publishedAt", "tagline", "targetDomain", "legalSummary", "utilityGroups", "pricingNotice", "salesPolicy", "legalProgress", "tracking",
+  "locale", "fxRateUsd", "virtualTourUrl", "completionPercent"
+]);
+const PUBLIC_QUOTE_TOKEN_RE = /^[a-f0-9]{64}$/;
+const DOMAIN_CLAIM_TTL_MS = 72 * 60 * 60 * 1000;
+const FB_PIXEL_RE = /^\d{8,20}$/;
+const GTAG_ID_RE = /^(?:G|AW|GT|DC)-[A-Z0-9]{4,20}$/;
+const ZALO_PIXEL_RE = /^[a-zA-Z0-9_-]{6,40}$/;
+const ALLOWED_TOUR_HOSTS = new Set([
+  "youtube.com", "www.youtube.com", "youtu.be", "my.matterport.com",
+  "kuula.co", "vimeo.com", "player.vimeo.com", "www.google.com", "maps.google.com"
+]);
+
+function sanitizeVirtualTourUrl(raw) {
+  if (raw == null || raw === "") return { ok: true, value: "" };
+  if (typeof raw !== "string") return { ok: false, error: "Đường dẫn Virtual Tour 360° / Video không hợp lệ." };
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, value: "" };
+  if (trimmed.length > 500) return { ok: false, error: "Đường dẫn Virtual Tour vượt quá 500 ký tự." };
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, error: "Đường dẫn Virtual Tour phải là URL https:// hợp lệ." };
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (parsed.protocol !== "https:" || !ALLOWED_TOUR_HOSTS.has(host)) {
+    return {
+      ok: false,
+      error: "Chỉ chấp nhận đường dẫn https:// từ nền tảng video/360° tin cậy (YouTube, Matterport, Kuula, Vimeo, Google Maps).",
+    };
+  }
+  return { ok: true, value: parsed.toString() };
+}
+
+function sanitizeLocale(raw) {
+  return String(raw || "").trim().toLowerCase() === "en" ? "en" : "vi";
+}
+
+function formatAttributionSource(baseSource, body, matchedRefCode = "") {
+  const cleanBase = trimMax(baseSource, 80) || "Trang dự án Public";
+  const parts = [];
+  for (const key of ["utm_source", "utm_medium", "utm_campaign"]) {
+    const val = trimMax(body?.[key], 32).replace(/[^a-zA-Z0-9._-]/g, "");
+    if (val) parts.push(`${key.slice(4)}=${val}`);
+  }
+  const refClean = trimMax(matchedRefCode || body?.ref, 40).replace(/[^a-zA-Z0-9._-]/g, "");
+  if (refClean) parts.push(`ref=${refClean}`);
+  if (!parts.length) return cleanBase;
+  return trimMax(`${cleanBase} | ${parts.join("&")}`, 120);
+}
+
+function sanitizeTrackingConfig(raw) {
+  if (raw == null) return { ok: true, value: undefined };
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    return { ok: false, error: "Cấu hình Ads Tracking không hợp lệ." };
+  }
+  const fb = typeof raw.fbPixelId === "string" ? raw.fbPixelId.trim() : "";
+  const gt = typeof raw.gtagId === "string" ? raw.gtagId.trim().toUpperCase() : "";
+  const zl = typeof raw.zaloPixelId === "string" ? raw.zaloPixelId.trim() : "";
+  if (fb && !FB_PIXEL_RE.test(fb)) {
+    return { ok: false, error: "Facebook Pixel ID chỉ nhận chuỗi số từ 8 đến 20 ký tự (VD: 123456789012345)." };
+  }
+  if (gt && !GTAG_ID_RE.test(gt)) {
+    return { ok: false, error: "Google Tag ID phải có dạng G-..., AW-..., GT-... hoặc DC-... (không chứa mã HTML/JS)." };
+  }
+  if (zl && !ZALO_PIXEL_RE.test(zl)) {
+    return { ok: false, error: "Zalo Pixel ID chỉ nhận chữ, số, dấu gạch ngang hoặc gạch dưới (6–40 ký tự)." };
+  }
+  return {
+    ok: true,
+    value: {
+      fbPixelId: fb,
+      gtagId: gt,
+      zaloPixelId: zl,
+    },
+  };
+}
+
+function normalizeCustomDomain(raw) {
+  if (typeof raw !== "string") return null;
+  let host = raw.trim().toLowerCase();
+  if (!host || host.includes("://") || host.includes("/") || host.includes(":") || /\s/.test(host)) {
+    return null;
+  }
+  host = host.replace(/\.+$/, "");
+  if (host.length < 4 || host.length > 253) return null;
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "bestsell.vn" ||
+    host.endsWith(".bestsell.vn")
+  ) {
+    return null;
+  }
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.includes("[") || host.includes("]")) {
+    return null;
+  }
+  const labels = host.split(".");
+  if (labels.length < 2) return null;
+  for (const label of labels) {
+    if (!label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) {
+      return null;
+    }
+  }
+  const tld = labels[labels.length - 1];
+  if (!/^[a-z]{2,24}$/.test(tld)) return null;
+  return host;
+}
+
+function resolveTrustedHost(request, env, url) {
+  let candidate = (url.hostname || "").trim().toLowerCase();
+  if (env?.ALLOW_LOCAL_TRUSTED_HOST_HEADER === "1") {
+    const headerHost = (request.headers.get("X-BestSell-Trusted-Host") || "").trim().toLowerCase();
+    if (headerHost) {
+      candidate = headerHost.replace(/:\d+$/, "").replace(/\.+$/, "");
+    }
+  }
+  return candidate;
+}
+
+function formatSiteDomainRow(row) {
+  const expMs = Date.parse(row.expires_at);
+  const isExpired = row.dns_status !== "verified" && Number.isFinite(expMs) && expMs < Date.now();
+  return {
+    domain: row.domain,
+    siteId: row.site_id,
+    tenantId: row.tenant_id,
+    verificationToken: row.verification_token,
+    dnsStatus: row.dns_status,
+    sslStatus: row.ssl_status,
+    isPrimary: Boolean(row.is_primary),
+    isActive: row.dns_status === "verified" && row.ssl_status === "active",
+    isExpired,
+    expiresAt: row.expires_at,
+    verifiedAt: row.verified_at || null,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    instructions: {
+      txtHost: `_bestsell-verify.${row.domain}`,
+      txtValue: row.verification_token,
+      cnameTarget: "sites.bestsell.vn (mô phỏng cục bộ)",
+    },
+  };
+}
+
+async function readRealEstateBody(request, url) {
+  const originError = requireSameOrigin(request, url);
+  if (originError) return { error: originError };
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return { error: errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Cần gửi dữ liệu JSON.") };
+  }
+  return readJsonBody(request);
+}
+
+async function handleSiteDomainsApi(request, env, url, session, projectId, rawDomain = null, subAction = null) {
+  const db = env.DB;
+  const store = session.store_id;
+  const method = request.method;
+  const project = await db.prepare(
+    "SELECT slug, project_id, site_id, published_at FROM re_projects WHERE project_id = ? AND store_id = ?"
+  ).bind(projectId, store).first();
+  if (!project) return errorResponse(403, "FORBIDDEN_PROJECT", "Không có quyền thao tác tên miền cho dự án này.");
+
+  const nowDate = new Date();
+  const now = nowDate.toISOString();
+
+  if (!rawDomain) {
+    if (method === "GET") {
+      const { results } = await db.prepare(
+        "SELECT * FROM site_domains WHERE site_id = ? AND tenant_id = ? ORDER BY created_at DESC, domain ASC"
+      ).bind(project.site_id, store).all();
+      return jsonResponse(200, {
+        projectId: project.project_id,
+        siteId: project.site_id,
+        domains: results.map(formatSiteDomainRow),
+      });
+    }
+    if (method === "POST") {
+      const ent = await getTenantEntitlements(db, store);
+      if (!ent.features.customDomain) {
+        return planLimitResponse("customDomain", "Gắn tên miền internet riêng (Custom Domain) chỉ mở từ gói Pro / Sàn BĐS.", ent);
+      }
+      const { body, error } = await readRealEstateBody(request, url);
+      if (error) return error;
+      const domain = normalizeCustomDomain(body.domain);
+      if (!domain) {
+        return errorResponse(
+          400,
+          "INVALID_DOMAIN",
+          "Tên miền không hợp lệ. Chỉ nhận tên miền FQDN công khai (không nhận bestsell.vn, localhost hoặc địa chỉ IP)."
+        );
+      }
+
+      // Reclaim expired non-verified claims so abandoned pending domains cannot permanently squat
+      await db.prepare(
+        "DELETE FROM site_domains WHERE domain = ? AND dns_status <> 'verified' AND expires_at < ?"
+      ).bind(domain, now).run();
+
+      const existing = await db.prepare("SELECT * FROM site_domains WHERE domain = ?").bind(domain).first();
+      if (existing) {
+        if (existing.site_id !== project.site_id || existing.tenant_id !== store) {
+          return errorResponse(409, "DOMAIN_IN_USE", "Tên miền này đang được gắn hoặc chờ xác minh bởi dự án khác.");
+        }
+        if (existing.dns_status === "failed") {
+          const nextToken = "bestsell-verify=" + generateTokenHex(16);
+          const nextExpires = new Date(nowDate.getTime() + DOMAIN_CLAIM_TTL_MS).toISOString();
+          const refreshed = await db.prepare(
+            "UPDATE site_domains SET verification_token = ?, dns_status = 'pending', ssl_status = 'pending', expires_at = ?, updated_at = ? " +
+            "WHERE domain = ? AND site_id = ? AND tenant_id = ? RETURNING *"
+          ).bind(nextToken, nextExpires, now, domain, project.site_id, store).first();
+          return jsonResponse(200, { domain: formatSiteDomainRow(refreshed) });
+        }
+        return jsonResponse(200, { domain: formatSiteDomainRow(existing) });
+      }
+
+      const token = "bestsell-verify=" + generateTokenHex(16);
+      const expiresAt = new Date(nowDate.getTime() + DOMAIN_CLAIM_TTL_MS).toISOString();
+      const inserted = await db.prepare(
+        "INSERT INTO site_domains (domain, site_id, tenant_id, verification_token, dns_status, ssl_status, is_primary, expires_at, created_at, updated_at) " +
+        "VALUES (?, ?, ?, ?, 'pending', 'pending', 0, ?, ?, ?) RETURNING *"
+      ).bind(domain, project.site_id, store, token, expiresAt, now, now).first();
+      return jsonResponse(201, { domain: formatSiteDomainRow(inserted) });
+    }
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  const domain = normalizeCustomDomain(decodeURIComponent(rawDomain));
+  if (!domain) return errorResponse(400, "INVALID_DOMAIN", "Tên miền không hợp lệ.");
+
+  if (subAction === "verify") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+
+    let body = {};
+    const ct = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (ct === "application/json") {
+      const parsed = await readJsonBody(request);
+      if (parsed.error) return parsed.error;
+      body = parsed.body;
+    }
+
+    const row = await db.prepare(
+      "SELECT * FROM site_domains WHERE domain = ? AND site_id = ? AND tenant_id = ?"
+    ).bind(domain, project.site_id, store).first();
+    if (!row) return errorResponse(404, "DOMAIN_NOT_FOUND", "Không tìm thấy tên miền trên dự án này.");
+
+    const expMs = Date.parse(row.expires_at);
+    if (row.dns_status !== "verified" && Number.isFinite(expMs) && expMs < Date.now()) {
+      await db.prepare(
+        "UPDATE site_domains SET dns_status = 'failed', updated_at = ? WHERE domain = ? AND site_id = ?"
+      ).bind(now, domain, project.site_id).run();
+      return errorResponse(410, "DOMAIN_VERIFICATION_EXPIRED", "Mã xác minh tên miền đã hết hạn 72 giờ. Vui lòng tạo yêu cầu xác minh lại.");
+    }
+
+    const allowMock = env?.ALLOW_LOCAL_MOCK_DOMAIN_VERIFY !== "0";
+    const txtOk = Object.hasOwn(body, "mockTxtMatched") ? body.mockTxtMatched === true : allowMock;
+    const sslOk = Object.hasOwn(body, "mockSslReady") ? body.mockSslReady === true : allowMock;
+
+    if (!txtOk) {
+      const failed = await db.prepare(
+        "UPDATE site_domains SET dns_status = 'failed', ssl_status = 'pending', updated_at = ? WHERE domain = ? AND site_id = ? RETURNING *"
+      ).bind(now, domain, project.site_id).first();
+      return jsonResponse(422, {
+        ok: false,
+        code: "DNS_VERIFICATION_FAILED",
+        error: "Chưa tìm thấy bản ghi TXT xác minh (mô phỏng cục bộ).",
+        domain: formatSiteDomainRow(failed),
+      });
+    }
+
+    if (!sslOk) {
+      const sslErr = await db.prepare(
+        "UPDATE site_domains SET dns_status = 'verified', ssl_status = 'error', updated_at = ? WHERE domain = ? AND site_id = ? RETURNING *"
+      ).bind(now, domain, project.site_id).first();
+      return jsonResponse(422, {
+        ok: false,
+        code: "SSL_PROVISIONING_FAILED",
+        error: "DNS đã xác minh nhưng chứng chỉ SSL chưa sẵn sàng (mô phỏng cục bộ).",
+        domain: formatSiteDomainRow(sslErr),
+      });
+    }
+
+    const active = await db.prepare(
+      "UPDATE site_domains SET dns_status = 'verified', ssl_status = 'active', verified_at = ?, updated_at = ? " +
+      "WHERE domain = ? AND site_id = ? AND tenant_id = ? RETURNING *"
+    ).bind(now, now, domain, project.site_id, store).first();
+    return jsonResponse(200, {
+      ok: true,
+      verified: true,
+      mockMode: true,
+      domain: formatSiteDomainRow(active),
+    });
+  }
+
+  if (method === "DELETE" && !subAction) {
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+    const deleted = await db.prepare(
+      "DELETE FROM site_domains WHERE domain = ? AND site_id = ? AND tenant_id = ? RETURNING domain"
+    ).bind(domain, project.site_id, store).first();
+    if (!deleted) return errorResponse(404, "DOMAIN_NOT_FOUND", "Không tìm thấy tên miền để gỡ.");
+    return jsonResponse(200, { ok: true, deleted: true, domain: deleted.domain });
+  }
+
+  return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+}
+
+async function handleRealEstateSlug(request, env, url, session, projectId) {
+  const db = env.DB;
+  const store = session.store_id;
+  let project = await db.prepare(
+    "SELECT slug, project_id, site_id, published_at FROM re_projects WHERE project_id = ? AND store_id = ?"
+  ).bind(projectId, store).first();
+  if (!project) return errorResponse(403, "FORBIDDEN_PROJECT", "Không có quyền thao tác dự án này.");
+
+  if (request.method === "PATCH") {
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const slug = trimMax(body.slug, 81).toLowerCase();
+    if (slug.length > 80 || !RE_SLUG.test(slug) || RE_ID.test(slug) || RESERVED_RE_SLUGS.has(slug)) {
+      return errorResponse(400, "INVALID_SLUG", "Dùng chữ thường, số và dấu gạch ngang. Đường dẫn hệ thống không được sử dụng.");
+    }
+    if (slug !== project.slug) {
+      project = await db.prepare(
+        "UPDATE re_projects SET slug = ?, updated_at = ?, draft_json = json_set(draft_json, '$.slug', ?), " +
+        "published_json = json_set(published_json, '$.slug', ?) WHERE project_id = ? AND store_id = ? AND slug = ? " +
+        "AND NOT EXISTS (SELECT 1 FROM re_projects WHERE slug = ? AND project_id <> ?) " +
+        "AND NOT EXISTS (SELECT 1 FROM staging_site_routes WHERE slug = ? AND site_id <> re_projects.site_id) " +
+        "AND NOT EXISTS (SELECT 1 FROM site_slug_redirects WHERE old_slug = ? AND site_id <> re_projects.site_id) " +
+        "RETURNING slug, project_id, site_id, published_at"
+      ).bind(slug, new Date().toISOString(), slug, slug, projectId, store, project.slug, slug, projectId, slug, slug).first();
+      if (!project) return errorResponse(409, "SLUG_IN_USE", "Đường dẫn đã được dùng hoặc dự án vừa thay đổi. Hãy tải lại và thử lại.");
+    }
+  } else if (request.method !== "GET") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  const { results } = await db.prepare(
+    "SELECT old_slug FROM site_slug_redirects WHERE site_id = ? ORDER BY created_at, old_slug"
+  ).bind(project.site_id).all();
+  return jsonResponse(200, {
+    slug: project.slug, projectId: project.project_id, siteId: project.site_id,
+    publicUrl: project.published_at ? "/" + project.slug : null,
+    oldSlugs: results.map(row => row.old_slug)
+  });
+}
+
+async function handleRealEstateApi(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/api/public/re-directory") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await env.DB.prepare(
+      "SELECT p.slug, p.published_json, p.published_at, " +
+      "(SELECT d.domain FROM site_domains d WHERE d.site_id = p.site_id AND d.tenant_id = p.store_id AND d.dns_status = 'verified' AND d.ssl_status = 'active' ORDER BY d.verified_at DESC LIMIT 1) AS active_domain " +
+      "FROM re_projects p WHERE p.published_json IS NOT NULL ORDER BY p.published_at DESC LIMIT 60"
+    ).bind().all();
+    const items = results.map(row => {
+      let proj = {};
+      try { proj = JSON.parse(row.published_json || "{}"); } catch { proj = {}; }
+      const rawCover = String(proj.hero?.coverImage || "assets/images/tpl_re_6_hero.jpg");
+      const coverImage = rawCover.startsWith("http://") || rawCover.startsWith("https://") || rawCover.startsWith("/")
+        ? rawCover
+        : "/" + rawCover.replace(/^(\.\.\/)+/, "");
+      return {
+        slug: row.slug,
+        publicUrl: "/" + row.slug,
+        projectName: proj.projectName || row.slug,
+        tagline: proj.tagline || "",
+        developer: proj.developer || "",
+        presetKey: proj.presetKey || "condo",
+        themeKey: proj.themeKey || "navy-gold",
+        targetDomain: proj.targetDomain || (row.slug + ".bestsell.vn"),
+        customDomain: row.active_domain || null,
+        hotlineDisplay: proj.contact?.hotlineDisplay || proj.contact?.hotline || "",
+        locale: sanitizeLocale(proj.locale),
+        virtualTourUrl: proj.virtualTourUrl || "",
+        coverImage,
+        publishedAt: row.published_at,
+      };
+    });
+    return jsonResponse(200, { ok: true, count: items.length, projects: items });
+  }
+
+  const publicRoute = /^\/api\/public\/re-projects\/([^/]+)\/([^/]+)(\/leads|\/bookings)?$/.exec(path);
+  if (publicRoute) {
+    const [, store, slug, subPath] = publicRoute;
+    if (store.length > 80 || slug.length > 80 || !RE_SLUG.test(store) || !RE_SLUG.test(slug)) {
+      return errorResponse(404, "PROJECT_NOT_FOUND", "Không tìm thấy dự án.");
+    }
+    if (method !== (subPath ? "POST" : "GET")) {
+      return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    }
+    const published = await env.DB.prepare(
+      "SELECT project_id, published_json, published_at FROM re_projects WHERE store_id = ? AND " +
+      (RE_ID.test(slug) ? "project_id" : "slug") + " = ? AND published_json IS NOT NULL"
+    ).bind(store, slug).first();
+    if (!published) return errorResponse(404, "PROJECT_NOT_FOUND", "Dự án chưa xuất bản.");
+    if (!subPath) {
+      const refRaw = url.searchParams.get("ref") || "";
+      const referralAgent = refRaw ? await resolveProjectReferralAgent(env.DB, store, refRaw) : null;
+      return jsonResponse(200, {
+        project: JSON.parse(published.published_json),
+        publishedAt: published.published_at,
+        referralAgent,
+      });
+    }
+
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const name = trimMax(body.name, 120);
+    const phone = trimMax(body.phone, 30);
+    const digits = phone.replace(/\D/g, "");
+    const email = trimMax(body.email, 254);
+    if (name.length < 2 || digits.length < 8 || digits.length > 15 ||
+        (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      return errorResponse(400, "INVALID_LEAD", "Vui lòng nhập họ tên và thông tin liên hệ hợp lệ.");
+    }
+    const now = new Date().toISOString();
+    const matchedRef = body.ref ? await resolveProjectReferralAgent(env.DB, store, body.ref) : null;
+    if (subPath === "/bookings") {
+      const start = body.scheduled_at;
+      const time = typeof start === "string" && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(start) ? Date.parse(start) : NaN;
+      if (!Number.isFinite(time)) {
+        return errorResponse(400, "INVALID_BOOKING", "Vui lòng chọn thời gian xem nhà mẫu hợp lệ (có múi giờ).");
+      }
+      const scheduled = new Date(time).toISOString();
+      let pubObj = {};
+      try { pubObj = JSON.parse(published.published_json || "{}"); } catch { pubObj = {}; }
+      const location = trimMax(body.location, 300) || trimMax(pubObj.contact?.salesOffice, 300) || "Nhà mẫu dự án";
+      const note = trimMax(body.note, 600);
+      const leadId = crypto.randomUUID();
+      await env.DB.prepare(
+        "INSERT INTO re_leads (id, store_id, slug, name, phone, email, interest, source, note, created_at) " +
+        "SELECT ?, store_id, slug, ?, ?, ?, ?, ?, ?, ? FROM re_projects WHERE project_id = ? RETURNING id"
+      ).bind(
+        leadId, name, phone, email,
+        trimMax(body.interest, 180) || "Đặt lịch xem nhà mẫu",
+        formatAttributionSource(body.source || "Đặt lịch nhà mẫu Public", body, matchedRef?.refCode || ""),
+        note, now, published.project_id
+      ).first();
+      const bookingId = crypto.randomUUID();
+      await env.DB.prepare(
+        "INSERT INTO bookings (id, deal_id, tenant_id, project_id, scheduled_at, location, status, note, created_at, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, 'BOOKED', ?, ?, ?)"
+      ).bind(bookingId, leadId, store, published.project_id, scheduled, location, note, now, now).run();
+      let assignedTo = null;
+      if (matchedRef) {
+        await env.DB.prepare(
+          "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?"
+        ).bind(matchedRef.id, now, leadId, store).run();
+        assignedTo = matchedRef.id;
+      } else {
+        assignedTo = await maybeAutoAssignDeal(env.DB, store, leadId, now);
+      }
+      return jsonResponse(201, {
+        ok: true,
+        dealId: leadId,
+        bookingId,
+        scheduledAt: scheduled,
+        location,
+        status: "BOOKED",
+        assignedUserId: assignedTo,
+        referralAgent: matchedRef,
+      });
+    }
+
+    const id = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO re_leads (id, store_id, slug, name, phone, email, interest, source, note, created_at) " +
+      "SELECT ?, store_id, slug, ?, ?, ?, ?, ?, ?, ? FROM re_projects WHERE project_id = ? RETURNING id"
+    ).bind(id, name, phone, email, trimMax(body.interest, 180), formatAttributionSource(body.source, body, matchedRef?.refCode || ""),
+      trimMax(body.note, 600), now, published.project_id).first();
+    let assignedTo = null;
+    if (matchedRef) {
+      await env.DB.prepare(
+        "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?"
+      ).bind(matchedRef.id, now, id, store).run();
+      assignedTo = matchedRef.id;
+    } else {
+      assignedTo = await maybeAutoAssignDeal(env.DB, store, id, now);
+    }
+    return jsonResponse(201, { id, assignedUserId: assignedTo, referralAgent: matchedRef });
+  }
+
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng.");
+  const store = session.store_id;
+
+  if (path === "/api/re-team" && method === "GET") {
+    if (!isDealRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Không có quyền xem danh sách nhân sự bán hàng.");
+    const members = await getTenantDealMembers(env.DB, store);
+    return jsonResponse(200, { members, currentUser: sessionUserView(session) });
+  }
+
+  if (path === "/api/re-projects" && method === "GET") {
+    if (!isDealRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Cần quyền chủ cửa hàng hoặc chuyên viên bán hàng.");
+    const { results } = await env.DB.prepare(
+      "SELECT p.slug, p.project_id, p.site_id, p.draft_json, p.updated_at, p.published_at, " +
+      "(SELECT json_group_array(r.old_slug ORDER BY r.created_at, r.old_slug) FROM site_slug_redirects r WHERE r.site_id = p.site_id) AS old_slugs " +
+      "FROM re_projects p WHERE p.store_id = ? ORDER BY p.updated_at DESC"
+    ).bind(store).all();
+    const entitlements = await getTenantEntitlements(env.DB, store);
+    return jsonResponse(200, {
+      userRole: session.role,
+      entitlements,
+      projectsUsed: results.length,
+      projects: results.map(row => ({
+        slug: row.slug, projectId: row.project_id, siteId: row.site_id, projectName: JSON.parse(row.draft_json).projectName,
+        updatedAt: row.updated_at, publishedAt: row.published_at, oldSlugs: JSON.parse(row.old_slugs)
+      }))
+    });
+  }
+
+  if (!isManagerRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Cần quyền chủ cửa hàng.");
+
+  const domainRoute = /^\/api\/re-projects\/([a-f0-9]{32})\/domains(?:\/([^/]+)(?:\/(verify))?)?$/.exec(path);
+  if (domainRoute) {
+    return handleSiteDomainsApi(request, env, url, session, domainRoute[1], domainRoute[2] || null, domainRoute[3] || null);
+  }
+
+  if (path === "/api/re-leads" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT l.id, l.slug, l.name, l.phone, l.email, l.interest, l.source, l.note, l.status, l.created_at AS createdAt, " +
+      "p.project_id AS projectId, json_extract(p.draft_json, '$.projectName') AS projectName FROM re_leads l JOIN re_projects p " +
+      "ON p.store_id = l.store_id AND p.slug = l.slug WHERE l.store_id = ? ORDER BY l.created_at DESC, l.id DESC LIMIT 100"
+    ).bind(store).all();
+    return jsonResponse(200, { leads: results });
+  }
+  if (path === "/api/re-projects" && method === "POST") {
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const ent = await getTenantEntitlements(env.DB, store);
+    const existingCnt = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(store).first();
+    if (Number(existingCnt?.cnt || 0) >= ent.maxPremiumProjects) {
+      return planLimitResponse(
+        "max_premium_projects",
+        `Gói ${ent.planLabel} chỉ cho phép tạo tối đa ${ent.maxPremiumProjects} website/dự án mẫu cao cấp. Vui lòng nâng cấp lên gói Pro / Sàn BĐS để tạo thêm dự án.`,
+        ent
+      );
+    }
+    const slug = trimMax(body.project?.slug, 81);
+    const projectName = trimMax(body.project?.projectName, 160);
+    if (!projectName || slug.length > 80 || !RE_SLUG.test(slug) || RE_ID.test(slug) || RESERVED_RE_SLUGS.has(slug)) {
+      return errorResponse(400, "INVALID_PROJECT", "Tên hoặc đường dẫn dự án không hợp lệ.");
+    }
+    const trackingCheck = sanitizeTrackingConfig(body.project?.tracking);
+    if (!trackingCheck.ok) return errorResponse(400, "INVALID_TRACKING_ID", trackingCheck.error);
+    const tourCheck = sanitizeVirtualTourUrl(body.project?.virtualTourUrl);
+    if (!tourCheck.ok) return errorResponse(400, "INVALID_TOUR_URL", tourCheck.error);
+    const entErr = checkProjectPayloadEntitlements(body.project, ent);
+    if (entErr) return entErr;
+    const project = {
+      ...body.project,
+      slug,
+      projectName,
+      ...(body.project?.locale !== undefined ? { locale: sanitizeLocale(body.project.locale) } : {}),
+      ...(body.project?.virtualTourUrl !== undefined ? { virtualTourUrl: tourCheck.value } : {}),
+      ...(trackingCheck.value !== undefined ? { tracking: trackingCheck.value } : {}),
+      publishedAt: null,
+    };
+    const identity = await env.DB.prepare(
+      "INSERT INTO re_projects (store_id, slug, draft_json, updated_at, project_id, site_id) SELECT ?, ?, ?, ?, ?, ? " +
+      "WHERE NOT EXISTS (SELECT 1 FROM site_slug_redirects WHERE old_slug = ?) " +
+      "ON CONFLICT (store_id, slug) DO NOTHING RETURNING project_id, site_id"
+    ).bind(store, slug, JSON.stringify(project), new Date().toISOString(),
+      crypto.randomUUID().replaceAll("-", ""), crypto.randomUUID().replaceAll("-", ""), slug).first();
+    if (!identity) return errorResponse(409, "SLUG_IN_USE", "Mã dự án đã được sử dụng trong cửa hàng.");
+    return jsonResponse(201, { project, projectId: identity.project_id, siteId: identity.site_id });
+  }
+  const route = /^\/api\/re-projects\/([^/]+)\/(draft|publish|leads|slug)(?:\/([a-f0-9-]+))?$/.exec(path);
+  if (!route || route[1].length > 80 || !RE_SLUG.test(route[1]) || (route[3] && route[2] !== "leads")) {
+    return errorResponse(404, "PROJECT_NOT_FOUND", "Không tìm thấy dự án.");
+  }
+  const [, key, action, leadId] = route;
+  const byId = RE_ID.test(key);
+  if (action === "slug") {
+    if (!byId) return errorResponse(400, "INVALID_PROJECT_ID", "Cần mã dự án máy chủ.");
+    return handleRealEstateSlug(request, env, url, session, key);
+  }
+  const identity = await env.DB.prepare(
+    "SELECT slug, project_id, site_id FROM re_projects WHERE store_id = ? AND " + (byId ? "project_id" : "slug") + " = ?"
+  ).bind(store, key).first();
+  if (!identity && byId) return errorResponse(404, "PROJECT_NOT_FOUND", "Không tìm thấy dự án.");
+  const slug = identity?.slug || key;
+  const now = new Date().toISOString();
+  if (action === "draft" && method === "PUT") {
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const projectName = trimMax(body.project?.projectName, 160);
+    if (!projectName || !body.project || Array.isArray(body.project) ||
+        (body.project.slug && body.project.slug !== slug)) {
+      return errorResponse(400, "INVALID_PROJECT", "Vui lòng cung cấp tên và mã dự án hợp lệ.");
+    }
+    const trackingCheck = sanitizeTrackingConfig(body.project?.tracking);
+    if (!trackingCheck.ok) return errorResponse(400, "INVALID_TRACKING_ID", trackingCheck.error);
+    const tourCheck = sanitizeVirtualTourUrl(body.project?.virtualTourUrl);
+    if (!tourCheck.ok) return errorResponse(400, "INVALID_TOUR_URL", tourCheck.error);
+    const ent = await getTenantEntitlements(env.DB, store);
+    if (!identity) {
+      const existingCnt = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(store).first();
+      if (Number(existingCnt?.cnt || 0) >= ent.maxPremiumProjects) {
+        return planLimitResponse(
+          "max_premium_projects",
+          `Gói ${ent.planLabel} chỉ cho phép tạo tối đa ${ent.maxPremiumProjects} website/dự án mẫu cao cấp. Vui lòng nâng cấp lên gói Pro / Sàn BĐS để tạo thêm dự án.`,
+          ent
+        );
+      }
+    }
+    const entErr = checkProjectPayloadEntitlements(body.project, ent);
+    if (entErr) return entErr;
+    const project = {
+      ...body.project,
+      slug,
+      projectName,
+      ...(body.project?.locale !== undefined ? { locale: sanitizeLocale(body.project.locale) } : {}),
+      ...(body.project?.virtualTourUrl !== undefined ? { virtualTourUrl: tourCheck.value } : {}),
+      ...(trackingCheck.value !== undefined ? { tracking: trackingCheck.value } : {}),
+    };
+    const saved = identity
+      ? await env.DB.prepare(
+        "UPDATE re_projects SET draft_json = ?, updated_at = ? WHERE project_id = ? AND slug = ? RETURNING project_id, site_id"
+      ).bind(JSON.stringify(project), now, identity.project_id, slug).first()
+      : await env.DB.prepare(
+        "INSERT INTO re_projects (store_id, slug, draft_json, updated_at, project_id, site_id) SELECT ?, ?, ?, ?, ?, ? " +
+        "WHERE NOT EXISTS (SELECT 1 FROM site_slug_redirects WHERE old_slug = ?) " +
+        "ON CONFLICT (store_id, slug) DO NOTHING RETURNING project_id, site_id"
+      ).bind(store, slug, JSON.stringify(project), now, crypto.randomUUID().replaceAll("-", ""),
+        crypto.randomUUID().replaceAll("-", ""), slug).first();
+    if (!saved) return errorResponse(409, "SLUG_IN_USE", "Đường dẫn đã thay đổi hoặc đã được dùng.");
+    return jsonResponse(200, { project, projectId: saved.project_id, siteId: saved.site_id });
+  }
+  if (action === "draft" && method === "GET") {
+    const row = await env.DB.prepare("SELECT draft_json FROM re_projects WHERE store_id = ? AND slug = ?").bind(store, slug).first();
+    if (!row) return errorResponse(404, "PROJECT_NOT_FOUND", "Không tìm thấy dự án.");
+    return jsonResponse(200, { project: JSON.parse(row.draft_json), projectId: identity.project_id, siteId: identity.site_id });
+  }
+  if (action === "publish" && method === "POST") {
+    const originError = requireSameOrigin(request, url);
+    if (originError || request.headers.get("Origin") !== url.origin) {
+      return originError || errorResponse(403, "INVALID_ORIGIN", "Yêu cầu cần đến từ Studio Bestsell.");
+    }
+    const row = await env.DB.prepare("SELECT draft_json FROM re_projects WHERE store_id = ? AND slug = ?").bind(store, slug).first();
+    if (!row) return errorResponse(404, "PROJECT_NOT_FOUND", "Chưa có bản nháp để xuất bản.");
+    const project = Object.fromEntries(Object.entries(JSON.parse(row.draft_json)).filter(([key]) => RE_PUBLIC_KEYS.has(key)));
+    if (project.tracking !== undefined) {
+      const safeTrack = sanitizeTrackingConfig(project.tracking);
+      if (safeTrack.ok && safeTrack.value) project.tracking = safeTrack.value;
+      else delete project.tracking;
+    }
+    if (project.virtualTourUrl !== undefined) {
+      const safeTour = sanitizeVirtualTourUrl(project.virtualTourUrl);
+      if (safeTour.ok) project.virtualTourUrl = safeTour.value;
+      else delete project.virtualTourUrl;
+    }
+    if (project.locale !== undefined) project.locale = sanitizeLocale(project.locale);
+    if (RESERVED_RE_SLUGS.has(slug)) return errorResponse(409, "RESERVED_SLUG", "Đường dẫn này dành cho hệ thống.");
+    const claimed = await env.DB.prepare(
+      "INSERT INTO staging_site_routes (slug, site_id) SELECT p.slug, p.site_id FROM re_projects p WHERE p.project_id = ? " +
+      "AND NOT EXISTS (SELECT 1 FROM site_slug_redirects WHERE old_slug = p.slug AND site_id <> p.site_id) " +
+      "ON CONFLICT (slug) DO UPDATE SET site_id = excluded.site_id WHERE staging_site_routes.site_id = excluded.site_id RETURNING slug"
+    ).bind(identity.project_id).first();
+    if (!claimed) return errorResponse(409, "SLUG_IN_USE", "Đường dẫn công khai đã được dùng.");
+    const published = await env.DB.prepare(
+      "UPDATE re_projects SET published_json = json_set(?, '$.slug', slug), published_at = ? WHERE project_id = ? RETURNING slug"
+    ).bind(JSON.stringify(project), now, identity.project_id).first();
+    return jsonResponse(200, { project: { ...project, slug: published.slug }, publishedAt: now,
+      projectId: identity.project_id, siteId: identity.site_id, publicUrl: "/" + published.slug });
+  }
+  if (action === "leads" && method === "GET" && !leadId) {
+    const { results } = await env.DB.prepare(
+      "SELECT l.id, l.slug, l.name, l.phone, l.email, l.interest, l.source, l.note, l.status, l.created_at AS createdAt, " +
+      "p.project_id AS projectId, json_extract(p.draft_json, '$.projectName') AS projectName FROM re_leads l JOIN re_projects p " +
+      "ON p.store_id = l.store_id AND p.slug = l.slug WHERE l.store_id = ? AND l.slug = ? ORDER BY l.created_at DESC, l.id DESC LIMIT 100"
+    ).bind(store, slug).all();
+    return jsonResponse(200, { leads: results });
+  }
+  if (action === "leads" && method === "PATCH" && leadId) {
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    if (!RE_STATUS.has(body.status)) return errorResponse(400, "INVALID_STATUS", "Trạng thái khách quan tâm không hợp lệ.");
+    const row = await env.DB.prepare(
+      "UPDATE re_leads SET status = ? WHERE store_id = ? AND slug = ? AND id = ? RETURNING id, status"
+    ).bind(body.status, store, slug, leadId).first();
+    if (!row) return errorResponse(404, "LEAD_NOT_FOUND", "Không tìm thấy khách quan tâm.");
+    return jsonResponse(200, { lead: row });
+  }
+  return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+}
+
+async function renderRealEstateHtml(env, url, site, customDomain = null) {
+  const template = await env.ASSETS.fetch(new Request(new URL("/saas-ui/demos/re-master/index.html", url.origin)));
+  if (!template.ok) return errorResponse(503, "TEMPLATE_UNAVAILABLE", "Trang dự án chưa sẵn sàng.");
+  const bootstrap = JSON.stringify({
+    siteId: site.site_id,
+    projectId: site.project_id,
+    customDomain: customDomain || null,
+    dataUrl: "/api/public/re-projects/" + encodeURIComponent(site.store_id) + "/" + encodeURIComponent(site.project_id)
+  }).replace(/</g, "\\u003c");
+  const source = await template.text();
+  const html = source.replace("</head>", () => '<script id="bestsell-site-context" type="application/json">' + bootstrap + '</script></head>')
+    .replaceAll("../../assets/", "/assets/").replaceAll("../../js/", "/saas-ui/js/");
+  return new Response(html, { headers: { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+async function handleRealEstateSite(request, env, url) {
+  if (!env?.DB || !env.ASSETS || request.method !== "GET") return null;
+
+  // Nhịp 3A: Trusted-host custom domain routing at root path "/"
+  if (url.pathname === "/" || url.pathname === "") {
+    const trustedHost = resolveTrustedHost(request, env, url);
+    const normalizedHost = normalizeCustomDomain(trustedHost);
+    if (normalizedHost) {
+      const domainSite = await env.DB.prepare(
+        "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
+        "FROM site_domains d JOIN re_projects p ON p.site_id = d.site_id AND p.store_id = d.tenant_id " +
+        "WHERE d.domain = ? AND d.dns_status = 'verified' AND d.ssl_status = 'active' AND p.published_json IS NOT NULL LIMIT 1"
+      ).bind(normalizedHost).first();
+      if (domainSite) {
+        return renderRealEstateHtml(env, url, domainSite, domainSite.domain);
+      }
+    }
+    return null;
+  }
+
+  const slug = url.pathname.slice(1).replace(/\/$/, "");
+  if (!RE_SLUG.test(slug) || slug.length > 80 || RESERVED_RE_SLUGS.has(slug)) return null;
+  const site = await env.DB.prepare(
+    "SELECT p.store_id, p.project_id, p.site_id, p.slug FROM (" +
+    "SELECT site_id FROM staging_site_routes WHERE slug = ? UNION ALL " +
+    "SELECT site_id FROM site_slug_redirects WHERE old_slug = ?" +
+    ") route JOIN re_projects p ON p.site_id = route.site_id WHERE p.published_json IS NOT NULL LIMIT 1"
+  ).bind(slug, slug).first();
+  if (!site) return null;
+  if (slug !== site.slug) return new Response(null, {
+    status: 302, headers: { ...baseSecurityHeaders(), Location: "/" + site.slug + url.search, "Cache-Control": "no-store" }
+  });
+  return renderRealEstateHtml(env, url, site, null);
+}
+
+const DEAL_STAGES = new Set(["NEW_LEAD", "QUOTED", "VISIT_BOOKED", "NEGOTIATING", "RESERVED", "CLOSED_WON", "CANCELLED"]);
+const BOOKING_STATES = new Set(["BOOKED", "RESCHEDULED", "COMPLETED", "CANCELLED", "NO_SHOW"]);
+const QUOTE_UPDATE_STATES = new Set(["SENT", "ACCEPTED"]);
+const QUOTE_FIELDS = "id, deal_id, version, unit_code, price_vnd, discount_note, payment_plan, loan_summary, status, public_token, created_at";
+
+function decorateQuote(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    publicUrl: row.public_token ? "/quote/" + row.public_token : null,
+  };
+}
+
+function deriveRefCode(email, fallbackId) {
+  const prefix = String(email || "").split("@")[0].trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "");
+  if (prefix && prefix.length >= 2) return prefix.slice(0, 36);
+  return String(fallbackId || "").trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "").slice(0, 36);
+}
+
+async function getTenantDealMembers(db, tenant) {
+  const byId = new Map();
+  for (const a of ACCOUNT_DEFS) {
+    if (a.storeId === tenant && isDealRole(a.role)) {
+      byId.set(a.id, {
+        id: a.id,
+        name: a.name,
+        role: a.role,
+        refCode: deriveRefCode(a.email, a.id),
+        phone: a.phone || "",
+      });
+    }
+  }
+  try {
+    const { results } = await db.prepare(
+      "SELECT m.user_id AS id, COALESCE(NULLIF(u.alias, ''), u.email, m.user_id) AS name, u.email AS email, m.role " +
+      "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+      "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
+    ).bind(tenant).all();
+    for (const r of results || []) {
+      if (isDealRole(r.role)) {
+        const existing = byId.get(r.id);
+        byId.set(r.id, {
+          id: r.id,
+          name: r.name,
+          role: r.role,
+          refCode: deriveRefCode(r.email, r.id),
+          phone: existing?.phone || "",
+        });
+      }
+    }
+  } catch {}
+  return Array.from(byId.values());
+}
+
+async function resolveProjectReferralAgent(db, tenant, rawRef) {
+  const key = String(rawRef || "").trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "").slice(0, 64);
+  if (!key) return null;
+  try {
+    const ent = await getTenantEntitlements(db, tenant);
+    if (!ent?.features?.crmRouting) return null;
+  } catch {}
+  const members = await getTenantDealMembers(db, tenant);
+  const found = members.find(m =>
+    String(m.refCode || "").toLowerCase() === key ||
+    String(m.id || "").toLowerCase() === key
+  );
+  if (!found) return null;
+  return {
+    id: found.id,
+    name: found.name,
+    role: found.role,
+    refCode: found.refCode,
+    phone: found.phone || "",
+  };
+}
+
+async function getEligibleSalesAgents(db, tenant) {
+  const all = await getTenantDealMembers(db, tenant);
+  const salesOnly = all.filter(a => a.role === "sales_agent");
+  return salesOnly.length ? salesOnly : all;
+}
+
+function pickNextRoundRobinAgent(agents, lastAssignedUserId) {
+  if (!agents.length) return null;
+  if (!lastAssignedUserId) return agents[0];
+  const idx = agents.findIndex(a => a.id === lastAssignedUserId);
+  return agents[(idx + 1) % agents.length];
+}
+
+async function getTenantRoutingSettings(db, tenant) {
+  try {
+    const row = await db.prepare(
+      "SELECT auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at FROM tenant_routing_settings WHERE tenant_id = ? LIMIT 1"
+    ).bind(tenant).first();
+    if (row) {
+      return {
+        mode: row.auto_assign_mode === "round_robin" ? "round_robin" : "manual",
+        slaMinutes: Math.max(1, Math.min(1440, Number(row.sla_minutes) || 15)),
+        lastAssignedUserId: row.last_assigned_user_id || null,
+        updatedAt: row.updated_at || null,
+      };
+    }
+  } catch {
+    // Graceful fallback if an isolated test DB has not applied 0009 yet
+  }
+  return { mode: "manual", slaMinutes: 15, lastAssignedUserId: null, updatedAt: null };
+}
+
+async function maybeAutoAssignDeal(db, tenant, dealId, now) {
+  const settings = await getTenantRoutingSettings(db, tenant);
+  if (settings.mode !== "round_robin") return null;
+  const agents = await getEligibleSalesAgents(db, tenant);
+  const nextAgent = pickNextRoundRobinAgent(agents, settings.lastAssignedUserId);
+  if (!nextAgent) return null;
+  await db.prepare(
+    "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND assigned_user_id IS NULL"
+  ).bind(nextAgent.id, now, dealId, tenant).run();
+  await db.prepare(
+    "INSERT INTO tenant_routing_settings (tenant_id, auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at) " +
+    "VALUES (?, 'round_robin', ?, ?, ?) " +
+    "ON CONFLICT (tenant_id) DO UPDATE SET last_assigned_user_id = excluded.last_assigned_user_id, updated_at = excluded.updated_at"
+  ).bind(tenant, settings.slaMinutes, nextAgent.id, now).run();
+  return nextAgent.id;
+}
+
+function decorateDeal(row, slaMinutes = 15) {
+  if (!row) return row;
+  const createdMs = Date.parse(row.created_at || "");
+  const ageMinutes = Number.isFinite(createdMs) ? Math.max(0, Math.floor((Date.now() - createdMs) / 60000)) : 0;
+  const isSlaBreached = row.stage === "NEW_LEAD" && ageMinutes >= slaMinutes;
+  return {
+    ...row,
+    assigned_user_name: accountNameById(row.assigned_user_id),
+    sla_minutes: slaMinutes,
+    age_minutes: ageMinutes,
+    is_sla_breached: isSlaBreached,
+  };
+}
+
+async function loadPublicQuoteView(db, token) {
+  if (!PUBLIC_QUOTE_TOKEN_RE.test(token)) return null;
+  const row = await db.prepare(
+    "SELECT q.version, q.unit_code, q.price_vnd, q.discount_note, q.payment_plan, q.loan_summary, q.status, q.created_at, " +
+    "d.customer_name, p.slug, p.published_at, p.published_json, p.draft_json " +
+    "FROM quotes q JOIN deals d ON d.id = q.deal_id AND d.tenant_id = q.tenant_id " +
+    "JOIN re_projects p ON p.project_id = d.project_id AND p.store_id = d.tenant_id " +
+    "WHERE q.public_token = ? LIMIT 1"
+  ).bind(token).first();
+  if (!row) return null;
+  let proj = {};
+  try {
+    proj = JSON.parse(row.published_json || row.draft_json || "{}");
+  } catch {
+    proj = {};
+  }
+  const contact = proj.contact && typeof proj.contact === "object" ? proj.contact : {};
+  return {
+    quote: {
+      version: Number(row.version),
+      unitCode: row.unit_code || "",
+      priceVnd: Number(row.price_vnd),
+      discountNote: row.discount_note || "",
+      paymentPlan: row.payment_plan || "",
+      loanSummary: row.loan_summary || "",
+      status: row.status,
+      isSuperseded: row.status === "SUPERSEDED",
+      createdAt: row.created_at,
+    },
+    customer: {
+      name: row.customer_name || "Quý khách hàng",
+    },
+    project: {
+      projectName: proj.projectName || "Dự án Bất động sản",
+      tagline: proj.tagline || "",
+      developer: proj.developer || "",
+      targetDomain: proj.targetDomain || "",
+      publicUrl: row.published_at ? "/" + row.slug : null,
+      hotline: contact.hotline || "",
+      hotlineDisplay: contact.hotlineDisplay || contact.hotline || "",
+      zalo: contact.zalo || contact.hotline || "",
+      email: contact.email || "",
+      salesOffice: contact.salesOffice || "",
+    },
+  };
+}
+
+async function handlePublicQuoteApi(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  if (request.method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  const m = /^\/api\/public\/quotes\/([^/]+)$/.exec(url.pathname);
+  if (!m) return errorResponse(404, "QUOTE_NOT_FOUND", "Không tìm thấy báo giá.");
+  const view = await loadPublicQuoteView(env.DB, m[1]);
+  if (!view) return errorResponse(404, "QUOTE_NOT_FOUND", "Liên kết báo giá không tồn tại hoặc không hợp lệ.");
+  return jsonResponse(200, { ok: true, ...view });
+}
+
+async function handlePublicQuotePage(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  const m = /^\/quote\/([^/]+)\/?$/.exec(url.pathname);
+  const headers = { ...baseSecurityHeaders(), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+  const view = m ? await loadPublicQuoteView(env.DB, m[1]) : null;
+  if (!view) {
+    const notFoundHtml = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Không tìm thấy báo giá | Bestsell</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;padding:24px}.box{max-width:520px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px}</style></head><body><main class="box"><h1>Không tìm thấy báo giá</h1><p>Liên kết báo giá không hợp lệ hoặc đã bị gỡ.</p></main></body></html>`;
+    return new Response(request.method === "HEAD" ? null : notFoundHtml, { status: 404, headers });
+  }
+
+  const { quote, customer, project } = view;
+  const isEn = (url.searchParams.get("lang") || "").trim().toLowerCase() === "en";
+  const lang = isEn ? "en" : "vi";
+  const priceText = new Intl.NumberFormat(isEn ? "en-US" : "vi-VN").format(quote.priceVnd) + (isEn ? " VND" : " ₫");
+  const usdApprox = Math.round(quote.priceVnd / 25400);
+  const usdText = "~USD " + new Intl.NumberFormat("en-US").format(usdApprox);
+  const createdText = new Date(quote.createdAt).toLocaleString(isEn ? "en-US" : "vi-VN");
+  const phoneDigits = String(project.hotline || "").replace(/\D/g, "");
+  const zaloDigits = String(project.zalo || project.hotline || "").replace(/\D/g, "");
+  const statusMap = isEn
+    ? {
+        DRAFT: "Reference Draft",
+        SENT: "Issued",
+        SUPERSEDED: "Outdated Version (Superseded)",
+        ACCEPTED: "Acknowledged by Client",
+      }
+    : {
+        DRAFT: "Bản nháp tham khảo",
+        SENT: "Đã phát hành",
+        SUPERSEDED: "Phiên bản cũ (đã thay thế)",
+        ACCEPTED: "Khách đã xác nhận tham khảo",
+      };
+  const statusLabel = statusMap[quote.status] || quote.status;
+  const supersededBanner = quote.isSuperseded
+    ? (isEn
+        ? `<div class="warn-banner" role="alert"><strong>Outdated Version Notice (SUPERSEDED):</strong> Quote v${quote.version} has been replaced by a newer revision. Please contact your advisor for the latest quotation.</div>`
+        : `<div class="warn-banner" role="alert"><strong>Lưu ý phiên bản cũ (SUPERSEDED):</strong> Báo giá v${quote.version} này đã có phiên bản cập nhật mới hơn. Vui lòng liên hệ tư vấn viên để nhận bản mới nhất.</div>`)
+    : "";
+  const switchUrl = url.pathname + (isEn ? "?lang=vi" : "?lang=en");
+  const switchLabel = isEn ? "Xem bản Tiếng Việt (VI)" : "English Version (EN)";
+
+  const html = `<!doctype html>
+<html lang="${lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${isEn ? `Reference Quote v${quote.version}` : `Phiếu báo giá v${quote.version}`} – ${escapeHtml(project.projectName)}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; line-height: 1.55; padding: 16px; }
+    .sheet { max-width: 720px; width: 100%; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08); }
+    .hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #f8fafc; padding: 24px 20px; }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .eyebrow { display: inline-block; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #fbbf24; }
+    .lang-pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24); color: #f8fafc; font-size: 0.76rem; font-weight: 700; text-decoration: none; }
+    .hero h1 { margin: 0 0 6px; font-size: clamp(1.35rem, 4.5vw, 1.85rem); line-height: 1.25; overflow-wrap: anywhere; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 0.92rem; overflow-wrap: anywhere; }
+    .body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .warn-banner { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; overflow-wrap: anywhere; }
+    .price-card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; display: grid; gap: 6px; }
+    .price-label { font-size: 0.82rem; color: #475569; font-weight: 600; }
+    .price-value { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 800; color: #0f172a; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    .price-usd { font-size: 0.88rem; color: #475569; font-weight: 600; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .meta-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; min-width: 0; overflow-wrap: anywhere; }
+    .meta-box span { display: block; font-size: 0.76rem; color: #64748b; margin-bottom: 3px; }
+    .meta-box strong { font-size: 0.95rem; color: #0f172a; }
+    .detail-block { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; overflow-wrap: anywhere; }
+    .detail-block h2 { margin: 0 0 6px; font-size: 0.95rem; color: #0f172a; }
+    .detail-block p { margin: 0; color: #334155; font-size: 0.92rem; white-space: pre-wrap; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; text-decoration: none; border: 1px solid transparent; cursor: pointer; }
+    .btn-primary { background: #0f172a; color: #ffffff; }
+    .btn-zalo { background: #0284c7; color: #ffffff; }
+    .btn-outline { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    .disclaimer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 20px; font-size: 0.8rem; color: #475569; }
+    @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; border: none; } .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="eyebrow">${isEn ? `Reference Quotation • Version v${quote.version}` : `Phiếu báo giá tham khảo • Phiên bản v${quote.version}`}</div>
+        <a class="lang-pill no-print" href="${escapeHtml(switchUrl)}">${escapeHtml(switchLabel)}</a>
+      </div>
+      <h1>${escapeHtml(project.projectName)}</h1>
+      ${project.developer ? `<p>${isEn ? "Developer:" : "Đơn vị phát triển:"} ${escapeHtml(project.developer)}</p>` : ""}
+    </header>
+    <div class="body">
+      ${supersededBanner}
+      <div class="meta-grid">
+        <div class="meta-box"><span>${isEn ? "Prepared for" : "Kính gửi khách hàng"}</span><strong>${escapeHtml(customer.name)}</strong></div>
+        <div class="meta-box"><span>${isEn ? "Unit / Residence Code" : "Mã căn / sản phẩm"}</span><strong>${escapeHtml(quote.unitCode || (isEn ? "Per advisor sheet" : "Theo tư vấn dự án"))}</strong></div>
+        <div class="meta-box"><span>${isEn ? "Quotation Status" : "Trạng thái báo giá"}</span><strong>${escapeHtml(statusLabel)}</strong></div>
+        <div class="meta-box"><span>${isEn ? "Issued Date" : "Ngày phát hành"}</span><strong>${escapeHtml(createdText)}</strong></div>
+      </div>
+      <div class="price-card">
+        <div class="price-label">${isEn ? "Reference Quoted Price" : "Giá báo tham khảo (VND)"}</div>
+        <div class="price-value">${escapeHtml(priceText)}</div>
+        <div class="price-usd">${escapeHtml(isEn ? `Indicative equivalent: ${usdText}` : `Quy đổi tham khảo: ${usdText}`)}</div>
+        ${quote.discountNote ? `<div style="font-size:0.9rem;color:#0f766e;font-weight:600;overflow-wrap:anywhere;">${isEn ? "Incentive / Discount:" : "Ưu đãi / chiết khấu:"} ${escapeHtml(quote.discountNote)}</div>` : ""}
+      </div>
+      ${quote.paymentPlan ? `<section class="detail-block"><h2>${isEn ? "Indicative Payment Schedule" : "Tiến độ thanh toán dự kiến"}</h2><p>${escapeHtml(quote.paymentPlan)}</p></section>` : ""}
+      ${quote.loanSummary ? `<section class="detail-block"><h2>${isEn ? "Mortgage & Financing Overview" : "Phương án hỗ trợ vay ngân hàng"}</h2><p>${escapeHtml(quote.loanSummary)}</p></section>` : ""}
+      ${project.salesOffice ? `<section class="detail-block"><h2>${isEn ? "Sales Gallery / Showflat" : "Văn phòng bán hàng / Nhà mẫu"}</h2><p>${escapeHtml(project.salesOffice)}</p></section>` : ""}
+      <div class="actions no-print">
+        ${phoneDigits ? `<a class="btn btn-primary" href="tel:${escapeHtml(phoneDigits)}">${isEn ? "Call Advisor" : "Gọi tư vấn"} ${escapeHtml(project.hotlineDisplay)}</a>` : ""}
+        ${zaloDigits ? `<a class="btn btn-zalo" href="https://zalo.me/${escapeHtml(zaloDigits)}" target="_blank" rel="noopener">${isEn ? "Chat via Zalo" : "Nhắn Zalo tư vấn"}</a>` : ""}
+        ${project.publicUrl ? `<a class="btn btn-outline" href="${escapeHtml(project.publicUrl + (isEn ? "?lang=en" : ""))}">${isEn ? "View Property Page" : "Xem trang dự án"}</a>` : ""}
+        <button type="button" class="btn btn-outline" onclick="window.print()">${isEn ? "Print / Save PDF" : "In / Lưu PDF"}</button>
+      </div>
+    </div>
+    <footer class="disclaimer">
+      ${isEn
+        ? `This indicative quotation is issued via Bestsell Real Estate Studio for informational purposes only. This page <strong>does not collect online property deposits or purchase payments</strong>.`
+        : `Phiếu báo giá tham khảo được phát hành qua nền tảng Bestsell Real Estate Studio. Trang này chỉ phục vụ xem thông tin, <strong>không thu tiền đặt cọc hoặc giao dịch trực tuyến</strong>.`}
+    </footer>
+  </article>
+</body>
+</html>`;
+  return new Response(request.method === "HEAD" ? null : html, { status: 200, headers });
+}
+
+async function handleDealApi(request, env, url) {
+  const db = env?.DB;
+  if (!db) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập để dùng Deal CRM.");
+  if (!isDealRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Tài khoản không có quyền truy cập Deal CRM.");
+  const tenant = session.store_id;
+  const isSale = session.role === "sales_agent";
+  const path = url.pathname;
+  const method = request.method;
+  const denied = () => errorResponse(403, "FORBIDDEN_RESOURCE", "Không có quyền truy cập mục này.");
+  const unsupported = () => errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+
+  if (path === "/api/deals/routing") {
+    const settings = await getTenantRoutingSettings(db, tenant);
+    const agents = (await getEligibleSalesAgents(db, tenant)).map(a => ({ id: a.id, name: a.name, role: a.role }));
+    const unassignedRow = await db.prepare(
+      "SELECT COUNT(*) AS cnt FROM deals WHERE tenant_id = ? AND assigned_user_id IS NULL AND stage = 'NEW_LEAD'"
+    ).bind(tenant).first();
+    const unassignedCount = Number(unassignedRow?.cnt || 0);
+
+    if (method === "GET") {
+      return jsonResponse(200, {
+        ok: true,
+        ...settings,
+        salesAgents: agents,
+        unassignedCount,
+      });
+    }
+    if (method === "PATCH") {
+      if (!isManagerRole(session.role)) {
+        return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop hoặc Quản lý được đổi cấu hình chia Lead & SLA.");
+      }
+      const ent = await getTenantEntitlements(db, tenant);
+      if (!ent.features.crmRouting) {
+        return planLimitResponse("crmRouting", "Tự động chia Lead Round-Robin & cảnh báo SLA chỉ mở từ gói Pro / Sàn BĐS.", ent);
+      }
+      const { body, error } = await readRealEstateBody(request, url);
+      if (error) return error;
+      const nextMode = Object.hasOwn(body, "mode") ? String(body.mode || "").trim().toLowerCase() : settings.mode;
+      if (nextMode !== "manual" && nextMode !== "round_robin") {
+        return errorResponse(400, "INVALID_ROUTING_MODE", "Chế độ chia Lead chỉ chấp nhận manual hoặc round_robin.");
+      }
+      const rawSla = Object.hasOwn(body, "slaMinutes") ? Number(body.slaMinutes) : settings.slaMinutes;
+      if (!Number.isInteger(rawSla) || rawSla < 1 || rawSla > 1440) {
+        return errorResponse(400, "INVALID_SLA_MINUTES", "Thời gian SLA phải là số nguyên từ 1 đến 1440 phút.");
+      }
+      const now = new Date().toISOString();
+      await db.prepare(
+        "INSERT INTO tenant_routing_settings (tenant_id, auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT (tenant_id) DO UPDATE SET auto_assign_mode = excluded.auto_assign_mode, sla_minutes = excluded.sla_minutes, updated_at = excluded.updated_at"
+      ).bind(tenant, nextMode, rawSla, settings.lastAssignedUserId, now).run();
+      return jsonResponse(200, {
+        ok: true,
+        mode: nextMode,
+        slaMinutes: rawSla,
+        lastAssignedUserId: settings.lastAssignedUserId,
+        updatedAt: now,
+        salesAgents: agents,
+        unassignedCount,
+      });
+    }
+    return unsupported();
+  }
+
+  if (path === "/api/deals/routing/distribute") {
+    if (method !== "POST") return unsupported();
+    if (!isManagerRole(session.role)) {
+      return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop hoặc Quản lý được chia Pool Lead chung.");
+    }
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+    const settings = await getTenantRoutingSettings(db, tenant);
+    const agents = await getEligibleSalesAgents(db, tenant);
+    if (!agents.length) {
+      return errorResponse(400, "NO_SALES_AGENTS", "Cửa hàng chưa có chuyên viên Sale để chia Lead.");
+    }
+    const { results: poolDeals } = await db.prepare(
+      "SELECT id FROM deals WHERE tenant_id = ? AND assigned_user_id IS NULL AND stage = 'NEW_LEAD' ORDER BY created_at ASC, id ASC LIMIT 200"
+    ).bind(tenant).all();
+    const now = new Date().toISOString();
+    let cursor = settings.lastAssignedUserId;
+    const assignments = [];
+    for (const row of poolDeals) {
+      const nextAgent = pickNextRoundRobinAgent(agents, cursor);
+      if (!nextAgent) break;
+      await db.prepare(
+        "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND assigned_user_id IS NULL"
+      ).bind(nextAgent.id, now, row.id, tenant).run();
+      cursor = nextAgent.id;
+      assignments.push({ dealId: row.id, assignedUserId: nextAgent.id, assignedUserName: nextAgent.name });
+    }
+    if (assignments.length) {
+      await db.prepare(
+        "INSERT INTO tenant_routing_settings (tenant_id, auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT (tenant_id) DO UPDATE SET last_assigned_user_id = excluded.last_assigned_user_id, updated_at = excluded.updated_at"
+      ).bind(tenant, settings.mode, settings.slaMinutes, cursor, now).run();
+    }
+    return jsonResponse(200, {
+      ok: true,
+      distributedCount: assignments.length,
+      lastAssignedUserId: cursor,
+      assignments,
+    });
+  }
+
+  if (path === "/api/deals/analytics") {
+    if (method !== "GET") return unsupported();
+    const routingSettings = await getTenantRoutingSettings(db, tenant);
+    const projectId = (url.searchParams.get("projectId") || "").trim() || null;
+    if (projectId) {
+      if (!RE_ID.test(projectId)) return errorResponse(400, "INVALID_PROJECT_ID", "Mã dự án không hợp lệ.");
+      const owned = await db.prepare("SELECT 1 FROM re_projects WHERE project_id = ? AND store_id = ?").bind(projectId, tenant).first();
+      if (!owned) return denied();
+    }
+    const params = [tenant];
+    let whereExtra = "";
+    if (projectId) {
+      whereExtra += "AND d.project_id = ? ";
+      params.push(projectId);
+    }
+    if (isSale) {
+      whereExtra += "AND d.assigned_user_id = ? ";
+      params.push(session.user_id);
+    }
+    const { results: dealRows } = await db.prepare(
+      "SELECT d.id, d.stage, d.assigned_user_id, d.created_at, " +
+      "(SELECT COUNT(*) FROM quotes q WHERE q.deal_id = d.id) AS quote_count, " +
+      "(SELECT q.price_vnd FROM quotes q WHERE q.deal_id = d.id AND q.status <> 'SUPERSEDED' ORDER BY q.version DESC LIMIT 1) AS latest_quote_vnd, " +
+      "(SELECT COUNT(*) FROM bookings b WHERE b.deal_id = d.id) AS booking_count, " +
+      "(SELECT COUNT(*) FROM bookings b WHERE b.deal_id = d.id AND b.status IN ('BOOKED','RESCHEDULED')) AS active_booking_count " +
+      "FROM deals d WHERE d.tenant_id = ? " + whereExtra
+    ).bind(...params).all();
+
+    const byStage = { NEW_LEAD: 0, QUOTED: 0, VISIT_BOOKED: 0, NEGOTIATING: 0, RESERVED: 0, CLOSED_WON: 0, CANCELLED: 0 };
+    let totalQuotes = 0;
+    let totalBookings = 0;
+    let activeBookings = 0;
+    let slaBreachedCount = 0;
+    let unassignedCount = 0;
+    let pipelineValueVnd = 0;
+    let wonValueVnd = 0;
+    let quotedDealsCount = 0;
+    const assigneeMap = new Map();
+    const nowMs = Date.now();
+
+    for (const row of dealRows) {
+      if (Object.hasOwn(byStage, row.stage)) byStage[row.stage] += 1;
+      const qc = Number(row.quote_count || 0);
+      const bc = Number(row.booking_count || 0);
+      const abc = Number(row.active_booking_count || 0);
+      const qVal = Number(row.latest_quote_vnd || 0);
+      totalQuotes += qc;
+      totalBookings += bc;
+      activeBookings += abc;
+      if (qVal > 0) {
+        quotedDealsCount += 1;
+        if (row.stage === "RESERVED" || row.stage === "CLOSED_WON") wonValueVnd += qVal;
+        else if (row.stage !== "CANCELLED") pipelineValueVnd += qVal;
+      }
+      if (!row.assigned_user_id && row.stage === "NEW_LEAD") unassignedCount += 1;
+      const createdMs = Date.parse(row.created_at || "");
+      const ageMin = Number.isFinite(createdMs) ? Math.max(0, Math.floor((nowMs - createdMs) / 60000)) : 0;
+      if (row.stage === "NEW_LEAD" && ageMin >= routingSettings.slaMinutes) slaBreachedCount += 1;
+
+      if (!isSale) {
+        const key = row.assigned_user_id || "__unassigned__";
+        if (!assigneeMap.has(key)) {
+          assigneeMap.set(key, {
+            userId: row.assigned_user_id || null,
+            name: row.assigned_user_id ? (accountNameById(row.assigned_user_id) || row.assigned_user_id) : "Chưa phân công (Pool chung)",
+            totalDeals: 0,
+            activePipeline: 0,
+            reservedDeals: 0,
+            closedWonDeals: 0,
+            quoteCount: 0,
+            bookingCount: 0,
+          });
+        }
+        const stat = assigneeMap.get(key);
+        stat.totalDeals += 1;
+        if (row.stage === "QUOTED" || row.stage === "VISIT_BOOKED" || row.stage === "NEGOTIATING") stat.activePipeline += 1;
+        if (row.stage === "RESERVED") stat.reservedDeals += 1;
+        if (row.stage === "CLOSED_WON") stat.closedWonDeals += 1;
+        stat.quoteCount += qc;
+        stat.bookingCount += bc;
+      }
+    }
+
+    const byAssignee = isSale
+      ? []
+      : Array.from(assigneeMap.values()).sort((a, b) => b.totalDeals - a.totalDeals || a.name.localeCompare(b.name, "vi"));
+
+    return jsonResponse(200, {
+      ok: true,
+      viewerRole: session.role,
+      scopedToUser: isSale ? session.user_id : null,
+      projectId,
+      summary: {
+        totalDeals: dealRows.length,
+        activePipeline: byStage.QUOTED + byStage.VISIT_BOOKED + byStage.NEGOTIATING,
+        reservedAndWon: byStage.RESERVED + byStage.CLOSED_WON,
+        totalQuotes,
+        totalBookings,
+        activeBookings,
+        slaMinutes: routingSettings.slaMinutes,
+        slaBreachedCount,
+        unassignedCount,
+        routingMode: routingSettings.mode,
+        pipelineValueVnd,
+        wonValueVnd,
+        quotedDealsCount,
+        byStage,
+      },
+      byAssignee,
+    });
+  }
+
+  if (path === "/api/bookings") {
+    if (method !== "GET") return unsupported();
+    const projectId = (url.searchParams.get("projectId") || "").trim() || null;
+    if (projectId) {
+      if (!RE_ID.test(projectId)) return errorResponse(400, "INVALID_PROJECT_ID", "Mã dự án không hợp lệ.");
+      const owned = await db.prepare("SELECT 1 FROM re_projects WHERE project_id = ? AND store_id = ?").bind(projectId, tenant).first();
+      if (!owned) return denied();
+    }
+    const params = [tenant];
+    let whereExtra = "";
+    if (projectId) {
+      whereExtra += "AND b.project_id = ? ";
+      params.push(projectId);
+    }
+    if (isSale) {
+      whereExtra += "AND d.assigned_user_id = ? ";
+      params.push(session.user_id);
+    }
+    const { results } = await db.prepare(
+      "SELECT b.id, b.deal_id, b.project_id, b.scheduled_at, b.location, b.status, b.note, b.created_at, " +
+      "d.customer_name, d.phone, d.stage AS deal_stage, d.assigned_user_id, d.unit_code, " +
+      "json_extract(p.draft_json, '$.projectName') AS project_name " +
+      "FROM bookings b JOIN deals d ON b.deal_id = d.id AND b.tenant_id = d.tenant_id " +
+      "JOIN re_projects p ON b.project_id = p.project_id AND b.tenant_id = p.store_id " +
+      "WHERE b.tenant_id = ? " + whereExtra +
+      "ORDER BY CASE WHEN b.status IN ('BOOKED','RESCHEDULED') THEN 0 ELSE 1 END, b.scheduled_at ASC LIMIT 100"
+    ).bind(...params).all();
+    return jsonResponse(200, {
+      ok: true,
+      viewerRole: session.role,
+      bookings: results.map(r => ({
+        ...r,
+        assigned_user_name: accountNameById(r.assigned_user_id),
+      })),
+    });
+  }
+
+  const projectRoute = /^\/api\/re-projects\/([a-f0-9]{32})\/deals$/.exec(path);
+  if (projectRoute || path === "/api/deals") {
+    if (method !== "GET") return unsupported();
+    const routingSettings = await getTenantRoutingSettings(db, tenant);
+    const projectId = projectRoute?.[1] ?? null;
+    if (projectId && !await db.prepare("SELECT 1 FROM re_projects WHERE project_id = ? AND store_id = ?").bind(projectId, tenant).first()) return denied();
+    const params = [tenant];
+    let whereExtra = "";
+    if (projectId) {
+      whereExtra += "AND d.project_id = ? ";
+      params.push(projectId);
+    }
+    if (isSale) {
+      whereExtra += "AND d.assigned_user_id = ? ";
+      params.push(session.user_id);
+    }
+    const { results } = await db.prepare(
+      "SELECT d.*, json_extract(p.draft_json, '$.projectName') AS project_name, l.interest, l.source, " +
+      "(SELECT COUNT(*) FROM quotes q WHERE q.deal_id = d.id) AS quote_count, " +
+      "(SELECT scheduled_at FROM bookings b WHERE b.deal_id = d.id ORDER BY b.created_at DESC, b.id DESC LIMIT 1) AS last_booking_at " +
+      "FROM deals d JOIN re_projects p ON d.project_id = p.project_id AND d.tenant_id = p.store_id " +
+      "LEFT JOIN re_leads l ON d.lead_id = l.id WHERE d.tenant_id = ? " +
+      whereExtra + "ORDER BY d.created_at DESC, d.id DESC LIMIT 100"
+    ).bind(...params).all();
+    return jsonResponse(200, {
+      deals: results.map(r => decorateDeal(r, routingSettings.slaMinutes)),
+      viewerRole: session.role,
+      routing: { mode: routingSettings.mode, slaMinutes: routingSettings.slaMinutes },
+    });
+  }
+
+  const dealRoute = /^\/api\/deals\/([a-f0-9-]{36})(?:\/(quotes|bookings))?$/.exec(path);
+  const bookingRoute = /^\/api\/bookings\/([a-f0-9-]{36})$/.exec(path);
+  const quoteRoute = /^\/api\/quotes\/([a-f0-9-]{36})$/.exec(path);
+  if (!dealRoute && !bookingRoute && !quoteRoute) return errorResponse(404, "NOT_FOUND", "Không tìm thấy mục này.");
+
+  const booking = bookingRoute && await db.prepare("SELECT * FROM bookings WHERE id = ? AND tenant_id = ?").bind(bookingRoute[1], tenant).first();
+  const quoteRow = quoteRoute && await db.prepare("SELECT * FROM quotes WHERE id = ? AND tenant_id = ?").bind(quoteRoute[1], tenant).first();
+  const targetDealId = dealRoute ? dealRoute[1] : (booking?.deal_id || quoteRow?.deal_id || null);
+  const deal = targetDealId && await db.prepare("SELECT * FROM deals WHERE id = ? AND tenant_id = ?").bind(targetDealId, tenant).first();
+
+  if (!deal) return denied();
+  if (isSale && deal.assigned_user_id !== session.user_id) return denied();
+
+  const action = dealRoute?.[2];
+  if (method === "GET" && action) {
+    const sql = action === "quotes"
+      ? "SELECT " + QUOTE_FIELDS + " FROM quotes WHERE deal_id = ? AND tenant_id = ? ORDER BY version DESC"
+      : "SELECT * FROM bookings WHERE deal_id = ? AND tenant_id = ? ORDER BY scheduled_at DESC, id";
+    const { results } = await db.prepare(sql).bind(deal.id, tenant).all();
+    return jsonResponse(200, { [action]: action === "quotes" ? results.map(decorateQuote) : results });
+  }
+  if (method !== (action ? "POST" : "PATCH")) return unsupported();
+  const { body, error } = await readRealEstateBody(request, url);
+  if (error) return error;
+  const now = new Date().toISOString();
+
+  if (quoteRow) {
+    const nextStatus = typeof body.status === "string" ? body.status.trim().toUpperCase() : "";
+    if (!QUOTE_UPDATE_STATES.has(nextStatus)) {
+      return errorResponse(400, "INVALID_QUOTE_STATUS", "Chỉ chấp nhận cập nhật trạng thái báo giá sang SENT hoặc ACCEPTED.");
+    }
+    if (quoteRow.status === "SUPERSEDED") {
+      return errorResponse(409, "QUOTE_SUPERSEDED", "Phiên bản báo giá này đã bị thay thế bởi bản mới hơn.");
+    }
+    const updatedQuote = await db.prepare(
+      "UPDATE quotes SET status = ? WHERE id = ? AND tenant_id = ? RETURNING " + QUOTE_FIELDS
+    ).bind(nextStatus, quoteRow.id, tenant).first();
+    return jsonResponse(200, { quote: decorateQuote(updatedQuote) });
+  }
+
+  if (action === "quotes") {
+    const ent = await getTenantEntitlements(db, tenant);
+    if (!ent.features.quotes) {
+      return planLimitResponse("quotes", "Xuất link báo giá chính thức (/quote) chỉ mở từ gói Pro / Sàn BĐS.", ent);
+    }
+    if (!Number.isSafeInteger(body.price_vnd) || body.price_vnd <= 0) {
+      return errorResponse(400, "INVALID_PRICE", "Giá báo phải là số nguyên dương (VND).");
+    }
+    const quote = await db.prepare(
+      "INSERT INTO quotes (id, deal_id, tenant_id, version, unit_code, price_vnd, discount_note, payment_plan, loan_summary, public_token, created_at) " +
+      "SELECT ?, ?, ?, COALESCE(MAX(version), 0) + 1, ?, ?, ?, ?, ?, ?, ? FROM quotes WHERE deal_id = ? RETURNING " + QUOTE_FIELDS
+    ).bind(crypto.randomUUID(), deal.id, tenant, trimMax(body.unit_code ?? deal.unit_code, 80), body.price_vnd,
+      trimMax(body.discount_note, 1000), trimMax(body.payment_plan, 3000), trimMax(body.loan_summary, 2000),
+      crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", ""), now, deal.id).first();
+    if (quote?.version > 1) {
+      await db.prepare(
+        "UPDATE quotes SET status = 'SUPERSEDED' WHERE deal_id = ? AND tenant_id = ? AND version < ? AND status IN ('DRAFT', 'SENT')"
+      ).bind(deal.id, tenant, quote.version).run();
+    }
+    return jsonResponse(201, { quote: decorateQuote(quote) });
+  }
+
+  if (action === "bookings" || booking) {
+    const status = booking ? (body.status ?? booking.status) : "BOOKED";
+    const start = body.scheduled_at ?? booking?.scheduled_at;
+    const time = typeof start === "string" && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(start) ? Date.parse(start) : NaN;
+    const location = trimMax(body.location ?? booking?.location, 300);
+    if (!BOOKING_STATES.has(status) || !Number.isFinite(time) || !location) {
+      return errorResponse(400, "INVALID_BOOKING", "Cần thời gian có múi giờ, địa điểm và trạng thái lịch hẹn hợp lệ.");
+    }
+    const scheduled = new Date(time).toISOString();
+    const note = trimMax(body.note ?? booking?.note, 1200);
+    const saved = booking
+      ? await db.prepare("UPDATE bookings SET scheduled_at = ?, location = ?, status = ?, note = ?, updated_at = ? WHERE id = ? AND tenant_id = ? RETURNING *")
+        .bind(scheduled, location, status, note, now, booking.id, tenant).first()
+      : await db.prepare("INSERT INTO bookings (id, deal_id, tenant_id, project_id, scheduled_at, location, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *")
+        .bind(crypto.randomUUID(), deal.id, tenant, deal.project_id, scheduled, location, note, now, now).first();
+    return jsonResponse(booking ? 200 : 201, { booking: saved });
+  }
+
+  if (Object.hasOwn(body, "stage") && !DEAL_STAGES.has(body.stage)) {
+    return errorResponse(400, "INVALID_STAGE", "Giai đoạn Deal không hợp lệ.");
+  }
+  if (Object.hasOwn(body, "assigned_user_id")) {
+    if (!isManagerRole(session.role)) {
+      return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop hoặc Quản lý mới được phân công nhân sự cho Deal.");
+    }
+    const validMembers = await getTenantDealMembers(db, tenant);
+    if (body.assigned_user_id !== null &&
+        !validMembers.some(account => account.id === body.assigned_user_id)) {
+      return errorResponse(400, "INVALID_ASSIGNEE", "Tài khoản được giao không thuộc nhóm bán hàng của cửa hàng.");
+    }
+  }
+  const fields = [];
+  const values = [];
+  for (const [key, length] of [["stage", 0], ["assigned_user_id", 0], ["unit_code", 80], ["note", 1200]]) {
+    if (!Object.hasOwn(body, key)) continue;
+    fields.push(key + " = ?");
+    values.push(length ? trimMax(body[key], length) : body[key]);
+  }
+  if (!fields.length) return errorResponse(400, "EMPTY_UPDATE", "Chọn ít nhất một trường để cập nhật.");
+  const updated = await db.prepare("UPDATE deals SET " + fields.join(", ") + ", updated_at = ? WHERE id = ? AND tenant_id = ? RETURNING *")
+    .bind(...values, now, deal.id, tenant).first();
+  return jsonResponse(200, { deal: decorateDeal(updated) });
+}
+
+const MEDIA_INDUSTRIES = new Set([
+  "re-condo", "re-township", "re-resort", "re-land",
+  "retail-fnb", "services-wellness", "general"
+]);
+const MEDIA_SLOTS = new Set(["hero", "location", "layout", "news", "gallery"]);
+const MAX_MEDIA_BYTES = 3 * 1024 * 1024;
+const MAX_MEDIA_JSON_BYTES = 4500000;
+
+function decodeAndDetectImage(rawInput) {
+  if (typeof rawInput !== "string" || !rawInput.trim()) {
+    return { ok: false, error: "Thiếu dữ liệu ảnh tải lên." };
+  }
+  let b64 = rawInput.trim();
+  const dataUrlIdx = b64.indexOf(";base64,");
+  if (b64.startsWith("data:") && dataUrlIdx > 0) {
+    b64 = b64.slice(dataUrlIdx + 8);
+  }
+  b64 = b64.replace(/\s+/g, "");
+  if (!b64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    return { ok: false, error: "Dữ liệu mã hóa ảnh (base64) không hợp lệ." };
+  }
+  let bin;
+  try {
+    bin = atob(b64);
+  } catch {
+    return { ok: false, error: "Không thể giải mã dữ liệu ảnh." };
+  }
+  const len = bin.length;
+  if (len < 12 || len > MAX_MEDIA_BYTES) {
+    return { ok: false, error: "Kích thước ảnh phải từ 12 byte đến tối đa 3 MB." };
+  }
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+
+  let mimeType = null;
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    mimeType = "image/jpeg";
+  } else if (
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) {
+    mimeType = "image/png";
+  } else if (
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    mimeType = "image/webp";
+  }
+  if (!mimeType) {
+    return { ok: false, error: "Chỉ chấp nhận tệp ảnh thật định dạng JPG, PNG hoặc WebP (chặn SVG/HTML/tệp giả mạo)." };
+  }
+  return { ok: true, mimeType, sizeBytes: len, cleanBase64: b64 };
+}
+
+function formatMediaItem(row) {
+  return {
+    id: row.id,
+    projectId: row.project_id || null,
+    industry: row.industry,
+    slot: row.slot,
+    title: row.title,
+    altText: row.alt_text || "",
+    mimeType: row.mime_type,
+    sizeBytes: Number(row.size_bytes),
+    url: "/api/public/media/" + row.id,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  };
+}
+
+async function handlePublicMedia(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  const m = /^\/api\/public\/media\/([a-f0-9]{32})$/.exec(url.pathname);
+  if (!m) return errorResponse(404, "MEDIA_NOT_FOUND", "Không tìm thấy tệp ảnh.");
+  const row = await env.DB.prepare(
+    "SELECT mime_type, data_base64 FROM media_assets WHERE id = ? LIMIT 1"
+  ).bind(m[1]).first();
+  if (!row) return errorResponse(404, "MEDIA_NOT_FOUND", "Không tìm thấy tệp ảnh.");
+  const headers = {
+    ...baseSecurityHeaders(),
+    "Content-Type": row.mime_type,
+    "Content-Disposition": "inline",
+    "Cache-Control": "public, max-age=31536000, immutable",
+  };
+  if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+  const bin = atob(row.data_base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Response(bytes, { status: 200, headers });
+}
+
+async function handleMediaApi(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập Chủ shop để quản lý thư viện ảnh.");
+  if (!isManagerRole(session.role)) {
+    return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop hoặc Quản lý được quản trị thư viện ảnh.");
+  }
+  const db = env.DB;
+  const tenant = session.store_id;
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/api/media") {
+    if (method === "GET") {
+      const industry = (url.searchParams.get("industry") || "").trim().toLowerCase();
+      const slot = (url.searchParams.get("slot") || "").trim().toLowerCase();
+      const projectId = (url.searchParams.get("projectId") || "").trim();
+      const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+      const params = [tenant];
+      let where = "WHERE tenant_id = ? ";
+      if (industry && industry !== "all" && MEDIA_INDUSTRIES.has(industry)) {
+        where += "AND industry = ? ";
+        params.push(industry);
+      }
+      if (slot && slot !== "all" && MEDIA_SLOTS.has(slot)) {
+        where += "AND slot = ? ";
+        params.push(slot);
+      }
+      if (projectId && RE_ID.test(projectId)) {
+        where += "AND (project_id = ? OR project_id IS NULL) ";
+        params.push(projectId);
+      }
+      const { results } = await db.prepare(
+        "SELECT id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, created_by, created_at " +
+        "FROM media_assets " + where + "ORDER BY created_at DESC LIMIT 200"
+      ).bind(...params).all();
+      let items = results.map(formatMediaItem);
+      if (q) {
+        items = items.filter(it => (it.title + " " + it.altText + " " + it.industry + " " + it.slot).toLowerCase().includes(q));
+      }
+      return jsonResponse(200, { ok: true, count: items.length, items });
+    }
+
+    if (method === "POST") {
+      const originError = requireSameOrigin(request, url);
+      if (originError) return originError;
+      if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+        return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Cần gửi dữ liệu JSON.");
+      }
+      const { body, error } = await readJsonBody(request, MAX_MEDIA_JSON_BYTES);
+      if (error) return error;
+
+      const industry = String(body.industry || "general").trim().toLowerCase();
+      const slot = String(body.slot || "gallery").trim().toLowerCase();
+      if (!MEDIA_INDUSTRIES.has(industry)) {
+        return errorResponse(400, "INVALID_INDUSTRY", "Lĩnh vực hình ảnh không hợp lệ.");
+      }
+      if (!MEDIA_SLOTS.has(slot)) {
+        return errorResponse(400, "INVALID_SLOT", "Vùng hiển thị hình ảnh không hợp lệ.");
+      }
+      let projectId = body.projectId ? String(body.projectId).trim() : null;
+      if (projectId) {
+        if (!RE_ID.test(projectId)) return errorResponse(400, "INVALID_PROJECT_ID", "Mã dự án không hợp lệ.");
+        const ownProj = await db.prepare("SELECT 1 FROM re_projects WHERE project_id = ? AND store_id = ?").bind(projectId, tenant).first();
+        if (!ownProj) return errorResponse(403, "FORBIDDEN_PROJECT", "Không có quyền gắn ảnh cho dự án này.");
+      }
+      const title = trimMax(body.title, 140) || "Ảnh tải lên";
+      const altText = trimMax(body.altText, 240);
+      const decoded = decodeAndDetectImage(body.dataBase64);
+      if (!decoded.ok) return errorResponse(400, "INVALID_IMAGE_FORMAT", decoded.error);
+
+      const id = crypto.randomUUID().replaceAll("-", "");
+      const now = new Date().toISOString();
+      const inserted = await db.prepare(
+        "INSERT INTO media_assets (id, tenant_id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, data_base64, created_by, created_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, created_by, created_at"
+      ).bind(id, tenant, projectId, industry, slot, title, altText, decoded.mimeType, decoded.sizeBytes, decoded.cleanBase64, session.user_id, now).first();
+      return jsonResponse(201, { ok: true, item: formatMediaItem(inserted) });
+    }
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  const itemRoute = /^\/api\/media\/([a-f0-9]{32})$/.exec(path);
+  if (!itemRoute) return errorResponse(404, "MEDIA_NOT_FOUND", "Không tìm thấy tệp ảnh.");
+  const mediaId = itemRoute[1];
+
+  if (method === "PATCH") {
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const fields = [];
+    const values = [];
+    if (Object.hasOwn(body, "title")) {
+      const t = trimMax(body.title, 140);
+      if (!t) return errorResponse(400, "INVALID_TITLE", "Tiêu đề ảnh không được để trống.");
+      fields.push("title = ?");
+      values.push(t);
+    }
+    if (Object.hasOwn(body, "altText")) {
+      fields.push("alt_text = ?");
+      values.push(trimMax(body.altText, 240));
+    }
+    if (Object.hasOwn(body, "industry")) {
+      const ind = String(body.industry || "").trim().toLowerCase();
+      if (!MEDIA_INDUSTRIES.has(ind)) return errorResponse(400, "INVALID_INDUSTRY", "Lĩnh vực không hợp lệ.");
+      fields.push("industry = ?");
+      values.push(ind);
+    }
+    if (Object.hasOwn(body, "slot")) {
+      const sl = String(body.slot || "").trim().toLowerCase();
+      if (!MEDIA_SLOTS.has(sl)) return errorResponse(400, "INVALID_SLOT", "Vùng hiển thị không hợp lệ.");
+      fields.push("slot = ?");
+      values.push(sl);
+    }
+    if (!fields.length) return errorResponse(400, "EMPTY_UPDATE", "Chọn ít nhất một trường để cập nhật.");
+    const updated = await db.prepare(
+      "UPDATE media_assets SET " + fields.join(", ") + " WHERE id = ? AND tenant_id = ? " +
+      "RETURNING id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, created_by, created_at"
+    ).bind(...values, mediaId, tenant).first();
+    if (!updated) return errorResponse(404, "MEDIA_NOT_FOUND", "Không tìm thấy tệp ảnh thuộc cửa hàng này.");
+    return jsonResponse(200, { ok: true, item: formatMediaItem(updated) });
+  }
+
+  if (method === "DELETE") {
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+    const deleted = await db.prepare(
+      "DELETE FROM media_assets WHERE id = ? AND tenant_id = ? RETURNING id"
+    ).bind(mediaId, tenant).first();
+    if (!deleted) return errorResponse(404, "MEDIA_NOT_FOUND", "Không tìm thấy tệp ảnh để xóa.");
+    return jsonResponse(200, { ok: true, deleted: true, id: deleted.id });
+  }
+
+  return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+}
+
+// =========================================================================
+// SPEC-GLP-ML-V1.1 — P1.1 SECURITY HARDENING & CORE MULTI-TENANT GLP APIs
+// =========================================================================
+const GLP_CONTROL_BIDI_RE = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\uFEFF]/;
+const GLP_FORBIDDEN_SCHEME_RE = /^(?:javascript|vbscript|data|blob|file|filesystem):/i;
+const GLP_HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const GLP_PX_LEN_RE = /^(?:0|[1-9]\d{0,2})px$/;
+const GLP_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const GLP_LOCALE_RE = /^[a-z]{2,5}(?:-[a-zA-Z0-9]{2,4})?$/;
+const GLP_SECTION_ID_RE = /^[a-zA-Z0-9_-]{1,80}$/;
+const GLP_ALLOWED_GROUPS = new Set([
+  "header", "hero", "trust-bar", "brand-story", "products", "features",
+  "promo-combo", "gallery", "spotlight", "process", "case-studies",
+  "pricing", "testimonials", "faq", "form-cta", "cta", "contact-map", "footer",
+]);
+const GLP_ALLOWED_THEMES = new Set([
+  "lp01-vn-commerce", "lp03-seoul-minimal", "lp08-london-pro",
+]);
+
+function glpDecodeEntitiesOnce(str) {
+  return str
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&#(\d+);?/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10FFFF ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&colon;/gi, ":")
+    .replace(/&tab;/gi, "\t")
+    .replace(/&newline;/gi, "\n");
+}
+
+function glpHasEncodedForbiddenScheme(raw) {
+  let cur = String(raw || "");
+  for (let i = 0; i < 3; i++) {
+    const collapsed = cur.replace(/[\s\u0000-\u001F\u007F]+/g, "");
+    if (GLP_FORBIDDEN_SCHEME_RE.test(collapsed)) return true;
+    let next = glpDecodeEntitiesOnce(cur);
+    try { next = decodeURIComponent(next); } catch {}
+    if (next === cur) break;
+    cur = next;
+  }
+  return GLP_FORBIDDEN_SCHEME_RE.test(cur.replace(/[\s\u0000-\u001F\u007F]+/g, ""));
+}
+
+function glpValidateHrefStrict(raw) {
+  if (raw === undefined || raw === null || raw === "") return { ok: true, value: "#" };
+  if (typeof raw !== "string" || GLP_CONTROL_BIDI_RE.test(raw)) {
+    return { ok: false, error: "Liên kết URL chứa ký tự điều khiển hoặc định dạng không hợp lệ." };
+  }
+  const val = raw.trim();
+  if (!val) return { ok: true, value: "#" };
+  if (val.length > 500) return { ok: false, error: "Liên kết URL vượt quá 500 ký tự." };
+  if (val.includes("\\") || val.startsWith("//") || val.startsWith("/\\") || val.startsWith("\\/") || glpHasEncodedForbiddenScheme(val)) {
+    return { ok: false, error: "Chặn liên kết không an toàn (protocol-relative hoặc scheme bị cấm)." };
+  }
+  if (/^#[a-zA-Z0-9_-]{1,80}$/.test(val)) return { ok: true, value: val };
+  if (/^\/(?!\/|\\)[a-zA-Z0-9._~:/?#[\]@!$&'()*+,;=%-]*$/.test(val)) {
+    if (val.includes("..")) return { ok: false, error: "Đường dẫn nội bộ không được chứa '..'." };
+    return { ok: true, value: val };
+  }
+  try {
+    const u = new URL(val);
+    if (u.username || u.password) return { ok: false, error: "URL không được chứa thông tin đăng nhập." };
+    if (u.protocol === "https:" || u.protocol === "mailto:" || u.protocol === "tel:") {
+      return { ok: true, value: u.toString() };
+    }
+  } catch {}
+  return { ok: false, error: "Chỉ chấp nhận liên kết #anchor, /đường-dẫn, https://, mailto: hoặc tel:." };
+}
+
+function glpValidateImgUrlStrict(raw) {
+  if (raw === undefined || raw === null || raw === "") return { ok: true, value: "" };
+  if (typeof raw !== "string" || GLP_CONTROL_BIDI_RE.test(raw)) {
+    return { ok: false, error: "Đường dẫn ảnh chứa ký tự điều khiển không hợp lệ." };
+  }
+  const val = raw.trim();
+  if (!val) return { ok: true, value: "" };
+  if (val.length > 500 || val.includes("..") || val.includes("\\") || val.startsWith("//") || glpHasEncodedForbiddenScheme(val)) {
+    return { ok: false, error: "Chặn đường dẫn ảnh không an toàn (traversal, protocol-relative hoặc scheme bị cấm)." };
+  }
+  const normalized = val.startsWith("assets/") ? "/" + val : val;
+  if (/^\/assets\/[a-zA-Z0-9._/-]+\.(?:jpg|jpeg|png|webp|avif)$/i.test(normalized)) {
+    return { ok: true, value: normalized };
+  }
+  if (/^\/api\/public\/media\/[a-f0-9]{32}$/.test(normalized)) {
+    return { ok: true, value: normalized };
+  }
+  try {
+    const u = new URL(normalized);
+    if (u.protocol === "https:" && !u.username && !u.password && !/\.svg(?:$|\?)/i.test(u.pathname)) {
+      return { ok: true, value: u.toString() };
+    }
+  } catch {}
+  return { ok: false, error: "Chỉ chấp nhận ảnh nội bộ (/assets/..., /api/public/media/...) hoặc https:// (không SVG)." };
+}
+
+function glpValidateStyleOverridesStrict(overrides) {
+  if (overrides === undefined || overrides === null) return { ok: true, value: {} };
+  if (typeof overrides !== "object" || Array.isArray(overrides)) {
+    return { ok: false, error: "styleOverrides phải là đối tượng JSON hợp lệ." };
+  }
+  const allowed = new Set(["bg", "ink", "accent", "py", "radius"]);
+  const clean = {};
+  for (const [k, v] of Object.entries(overrides)) {
+    if (!allowed.has(k)) {
+      return { ok: false, error: `Thuộc tính CSS override không được phép: ${k}` };
+    }
+    if (v === undefined || v === null || v === "") continue;
+    if (typeof v !== "string" || GLP_CONTROL_BIDI_RE.test(v)) {
+      return { ok: false, error: `Giá trị CSS override không hợp lệ cho ${k}.` };
+    }
+    const t = v.trim();
+    if (k === "bg" || k === "ink" || k === "accent") {
+      if (!GLP_HEX_COLOR_RE.test(t)) {
+        return { ok: false, error: `Màu CSS cho ${k} chỉ chấp nhận mã hex thuần (#RGB hoặc #RRGGBB).` };
+      }
+      clean[k] = t;
+    } else if (k === "py" || k === "radius") {
+      if (!GLP_PX_LEN_RE.test(t)) {
+        return { ok: false, error: `Kích thước CSS cho ${k} chỉ chấp nhận đơn vị px thuần.` };
+      }
+      const n = parseInt(t, 10);
+      const max = k === "py" ? 160 : 999;
+      if (n < 0 || n > max) {
+        return { ok: false, error: `Kích thước ${k} vượt biên cho phép (0..${max}px).` };
+      }
+      clean[k] = `${n}px`;
+    }
+  }
+  return { ok: true, value: clean };
+}
+
+function glpValidateContentObjectUrls(obj, depth = 0) {
+  if (depth > 8) return { ok: false, error: "Cấu trúc nội dung lồng quá sâu." };
+  if (obj === null || obj === undefined) return { ok: true };
+  if (typeof obj === "string") {
+    if (obj.length > 5000) return { ok: false, error: "Trường văn bản vượt quá 5000 ký tự." };
+    return { ok: true };
+  }
+  if (Array.isArray(obj)) {
+    if (obj.length > 60) return { ok: false, error: "Danh sách mục trong section vượt quá 60 phần tử." };
+    for (const item of obj) {
+      const r = glpValidateContentObjectUrls(item, depth + 1);
+      if (!r.ok) return r;
+    }
+    return { ok: true };
+  }
+  if (typeof obj === "object") {
+    for (const [k, v] of Object.entries(obj)) {
+      if (k === "href" || k === "ctaHref" || k === "primaryHref" || k === "secondaryHref") {
+        const chk = glpValidateHrefStrict(v);
+        if (!chk.ok) return chk;
+        obj[k] = chk.value;
+      } else if (k === "image" || k === "hero") {
+        const chk = glpValidateImgUrlStrict(v);
+        if (!chk.ok) return chk;
+        obj[k] = chk.value;
+      } else {
+        const r = glpValidateContentObjectUrls(v, depth + 1);
+        if (!r.ok) return r;
+      }
+    }
+  }
+  return { ok: true };
+}
+
+function glpValidateSectionsPayload(sections) {
+  if (!Array.isArray(sections) || sections.length === 0 || sections.length > 40) {
+    return { ok: false, error: "Danh sách sections phải có từ 1 đến 40 phần tử." };
+  }
+  const seenIds = new Set();
+  const cleanSections = [];
+  for (const raw of sections) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, error: "Phần tử section không hợp lệ." };
+    }
+    const id = typeof raw.id === "string" ? raw.id.trim() : "";
+    const group = typeof raw.group === "string" ? raw.group.trim() : "";
+    if (!GLP_SECTION_ID_RE.test(id) || seenIds.has(id)) {
+      return { ok: false, error: `Mã section không hợp lệ hoặc bị trùng: ${id}` };
+    }
+    if (!GLP_ALLOWED_GROUPS.has(group)) {
+      return { ok: false, error: `Nhóm section không được hỗ trợ: ${group}` };
+    }
+    seenIds.add(id);
+
+    const styleChk = glpValidateStyleOverridesStrict(raw.styleOverrides);
+    if (!styleChk.ok) return styleChk;
+
+    const mediaClean = {};
+    if (raw.media && typeof raw.media === "object" && !Array.isArray(raw.media)) {
+      for (const [mk, mv] of Object.entries(raw.media)) {
+        const imgChk = glpValidateImgUrlStrict(mv);
+        if (!imgChk.ok) return imgChk;
+        if (imgChk.value) mediaClean[mk] = imgChk.value;
+      }
+    }
+
+    const baseContent = raw.baseContent && typeof raw.baseContent === "object" && !Array.isArray(raw.baseContent)
+      ? JSON.parse(JSON.stringify(raw.baseContent))
+      : {};
+    const contentChk = glpValidateContentObjectUrls(baseContent);
+    if (!contentChk.ok) return contentChk;
+
+    cleanSections.push({
+      id,
+      group,
+      variant: typeof raw.variant === "string" ? trimMax(raw.variant, 40) : "default",
+      tone: ["default", "alt", "tint", "dark"].includes(raw.tone) ? raw.tone : "default",
+      visible: raw.visible !== false,
+      media: mediaClean,
+      styleOverrides: styleChk.value,
+      baseContent,
+    });
+  }
+  return { ok: true, sections: cleanSections };
+}
+
+function glpCanonicalJson(val) {
+  if (val === null || typeof val !== "object") return JSON.stringify(val);
+  if (Array.isArray(val)) return "[" + val.map(glpCanonicalJson).join(",") + "]";
+  const keys = Object.keys(val).sort();
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + glpCanonicalJson(val[k])).join(",") + "}";
+}
+
+async function computeGlpSectionHashes(sections) {
+  const out = {};
+  for (const s of sections) {
+    out[s.id] = await sha256Hex(glpCanonicalJson({ baseContent: s.baseContent || {}, media: s.media || {} }));
+  }
+  return out;
+}
+
+async function requireGlpManagerSession(request, env, url, body = null) {
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) {
+    return { session: null, error: errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập để quản lý trang GLP.") };
+  }
+  const clientStore = (
+    url.searchParams.get("store_id") ||
+    url.searchParams.get("storeId") ||
+    (body && typeof body.store_id === "string" ? body.store_id : "") ||
+    (body && typeof body.storeId === "string" ? body.storeId : "")
+  ).trim();
+  if (clientStore && clientStore !== session.store_id) {
+    await logAuthEvent(env.DB, {
+      userId: session.user_id,
+      email: session.email || "",
+      storeId: session.store_id,
+      eventType: "GLP_CROSS_TENANT_BLOCKED",
+      ip: request.headers.get("CF-Connecting-IP") || "",
+      ua: request.headers.get("User-Agent") || "",
+      meta: { attemptedStore: clientStore, path: url.pathname },
+    });
+    return {
+      session: null,
+      error: errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Truy cập bị chặn: không được phép thao tác ngoài phạm vi cửa hàng của phiên hiện tại."),
+    };
+  }
+  // Live server-side check against store_memberships (do NOT blindly trust stale session role)
+  let effectiveRole = session.role;
+  try {
+    const dbMember = await env.DB.prepare(
+      "SELECT role, status FROM store_memberships WHERE user_id = ? AND store_id = ? LIMIT 1"
+    ).bind(session.user_id, session.store_id).first();
+    if (dbMember) {
+      if (dbMember.status !== "active") {
+        return { session: null, error: errorResponse(403, "MEMBERSHIP_INACTIVE", "Quyền thành viên cửa hàng không còn hiệu lực.") };
+      }
+      effectiveRole = dbMember.role;
+    } else if (session.user_id && !ACCOUNT_DEFS.some(a => a.id === session.user_id)) {
+      return { session: null, error: errorResponse(403, "MEMBERSHIP_NOT_FOUND", "Không tìm thấy quyền quản trị hợp lệ tại cửa hàng này.") };
+    }
+  } catch {}
+  if (!isManagerRole(effectiveRole)) {
+    return { session: null, error: errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ cửa hàng hoặc Quản lý mới có quyền thao tác GLP Builder.") };
+  }
+  return { session: { ...session, role: effectiveRole }, error: null };
+}
+
+async function appendGlpVersion(db, { pageId, storeId, actionType, locale, snapshot, createdBy, now }) {
+  const row = await db.prepare(
+    "SELECT COALESCE(MAX(version_num), 0) AS maxVer FROM glp_page_versions WHERE page_id = ? AND store_id = ?"
+  ).bind(pageId, storeId).first();
+  const nextVer = Number(row?.maxVer || 0) + 1;
+  const verId = crypto.randomUUID().replaceAll("-", "");
+  await db.prepare(
+    "INSERT INTO glp_page_versions (id, page_id, store_id, version_num, action_type, locale, snapshot_json, created_by, created_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(verId, pageId, storeId, nextVer, actionType, locale || null, JSON.stringify(snapshot), createdBy || null, now).run();
+  return { id: verId, versionNum: nextVer };
+}
+
+function requireStrictGlpOrigin(request, url) {
+  const secFetchSite = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return errorResponse(403, "CROSS_SITE_FORBIDDEN", "Yêu cầu cross-site không được phép.");
+  }
+  const origin = (request.headers.get("Origin") || "").trim();
+  if (!origin || origin !== url.origin) {
+    return errorResponse(403, "INVALID_ORIGIN", "Thiếu hoặc sai Origin cho thao tác ghi GLP.");
+  }
+  return null;
+}
+
+async function markStaleGlpLocales(db, pageId, storeId, newHashes, now) {
+  const { results } = await db.prepare(
+    "SELECT locale, status, approved_section_hashes_json FROM glp_page_locales WHERE page_id = ? AND store_id = ?"
+  ).bind(pageId, storeId).all();
+  const affected = [];
+  for (const row of results || []) {
+    if (row.status !== "approved" && row.status !== "needs_update") continue;
+    let approvedHashes = {};
+    try { approvedHashes = JSON.parse(row.approved_section_hashes_json || "{}"); } catch {}
+    // Detect ALL three base changes symmetrically: added, deleted, and modified sections
+    const allSectionIds = new Set([...Object.keys(newHashes), ...Object.keys(approvedHashes)]);
+    const staleIds = [];
+    for (const secId of allSectionIds) {
+      if (approvedHashes[secId] !== newHashes[secId]) {
+        staleIds.push(secId);
+      }
+    }
+    if (staleIds.length > 0) {
+      await db.prepare(
+        "UPDATE glp_page_locales SET status = 'needs_update', stale_section_ids_json = ?, updated_at = ? " +
+        "WHERE page_id = ? AND store_id = ? AND locale = ?"
+      ).bind(JSON.stringify(staleIds), now, pageId, storeId, row.locale).run();
+      affected.push({ locale: row.locale, staleSectionIds: staleIds });
+    } else if (row.status === "needs_update") {
+      await db.prepare(
+        "UPDATE glp_page_locales SET stale_section_ids_json = '[]', updated_at = ? " +
+        "WHERE page_id = ? AND store_id = ? AND locale = ?"
+      ).bind(now, pageId, storeId, row.locale).run();
+    }
+  }
+  return affected;
+}
+
+async function handleGlpApi(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1.");
+  if (String(env?.ENABLE_GLP_P1 ?? "1").trim() === "0") {
+    return errorResponse(503, "GLP_FEATURE_DISABLED", "Phân hệ GLP P1 đang tạm tắt theo cấu hình an toàn (ENABLE_GLP_P1=0).");
+  }
+
+  const path = url.pathname;
+  const method = request.method;
+
+  // 1. PUBLIC IMMUTABLE SNAPSHOT ENDPOINT: GET /api/public/glp/:store/:slug?lang=...
+  const pubMatch = /^\/api\/public\/glp\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(path);
+  if (pubMatch) {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Chỉ hỗ trợ GET.");
+    const [, store, slug] = pubMatch;
+    const page = await env.DB.prepare(
+      "SELECT id, store_id, slug, title, published_json, published_base_locale, published_theme_id, published_at " +
+      "FROM glp_pages WHERE store_id = ? AND slug = ? AND published_json IS NOT NULL AND published_at IS NOT NULL LIMIT 1"
+    ).bind(store, slug).first();
+    if (!page) return errorResponse(404, "GLP_PAGE_NOT_PUBLISHED", "Trang chưa được xuất bản.");
+
+    const { results: pubLocales } = await env.DB.prepare(
+      "SELECT locale, published_overrides_json, published_seo_json, published_at " +
+      "FROM glp_page_locales WHERE page_id = ? AND store_id = ? AND published_overrides_json IS NOT NULL AND published_at IS NOT NULL"
+    ).bind(page.id, store).all();
+
+    const baseLocale = page.published_base_locale || "vi";
+    const availableLocales = [baseLocale, ...(pubLocales || []).map(l => l.locale).filter(l => l !== baseLocale)];
+    const reqLang = (url.searchParams.get("lang") || "").trim().toLowerCase();
+    const activeLocale = reqLang || baseLocale;
+
+    let responseTitle = page.title;
+    let responseThemeId = page.published_theme_id;
+    let responseSections = JSON.parse(page.published_json);
+    let responsePublishedAt = page.published_at;
+    let localeOverrides = {};
+    let seo = {};
+
+    if (activeLocale !== baseLocale) {
+      const found = (pubLocales || []).find(l => l.locale === activeLocale);
+      if (!found) {
+        return errorResponse(404, "LOCALE_NOT_PUBLISHED", "Ngôn ngữ này chưa được phê duyệt và xuất bản.");
+      }
+      let parsedSnap = {};
+      try { parsedSnap = JSON.parse(found.published_overrides_json || "{}"); } catch {}
+      if (parsedSnap && parsedSnap.__glpSnapshotV === 2 && Array.isArray(parsedSnap.sections)) {
+        // Serve the locale's own self-contained immutable published snapshot (never mix newer base sections)
+        responseSections = parsedSnap.sections;
+        responseThemeId = parsedSnap.themeId || page.published_theme_id;
+        responseTitle = parsedSnap.title || page.title;
+        localeOverrides = parsedSnap.overrides && typeof parsedSnap.overrides === "object" ? parsedSnap.overrides : {};
+        responsePublishedAt = found.published_at || page.published_at;
+      } else {
+        localeOverrides = parsedSnap && typeof parsedSnap === "object" ? parsedSnap : {};
+      }
+      try { seo = JSON.parse(found.published_seo_json || "{}"); } catch {}
+    }
+
+    return jsonResponse(200, {
+      ok: true,
+      page: {
+        id: page.id,
+        storeId: page.store_id,
+        slug: page.slug,
+        title: responseTitle,
+        themeId: responseThemeId,
+        baseLocale,
+        activeLocale,
+        availableLocales,
+        sections: responseSections,
+        localeOverrides,
+        seo,
+        publishedAt: responsePublishedAt,
+      },
+    });
+  }
+
+  // 2. AUTHENTICATED MULTI-TENANT MANAGEMENT ENDPOINTS (/api/glp/*)
+  let body = null;
+  if (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") {
+    const csrfErr = requireStrictGlpOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    if (method !== "DELETE") {
+      const ct = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      if (ct !== "application/json") {
+        return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Yêu cầu phải gửi Content-Type: application/json.");
+      }
+      const parsed = await readJsonBody(request, 1024 * 1024);
+      if (parsed.error) return parsed.error;
+      body = parsed.body;
+    }
+  }
+
+  const { session, error: authErr } = await requireGlpManagerSession(request, env, url, body);
+  if (authErr) return authErr;
+  const store = session.store_id;
+  const now = new Date().toISOString();
+
+  if (path === "/api/glp/pages" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT id, slug, title, theme_id AS themeId, base_locale AS baseLocale, updated_at AS updatedAt, published_at AS publishedAt " +
+      "FROM glp_pages WHERE store_id = ? ORDER BY updated_at DESC"
+    ).bind(store).all();
+    return jsonResponse(200, { ok: true, pages: results || [] });
+  }
+
+  if (path === "/api/glp/pages" && method === "POST") {
+    const slug = trimMax(body?.slug, 80).toLowerCase();
+    const title = trimMax(body?.title, 160);
+    const themeId = typeof body?.themeId === "string" && GLP_ALLOWED_THEMES.has(body.themeId.trim())
+      ? body.themeId.trim() : "lp01-vn-commerce";
+    const baseLocale = typeof body?.baseLocale === "string" && GLP_LOCALE_RE.test(body.baseLocale.trim().toLowerCase())
+      ? body.baseLocale.trim().toLowerCase() : "vi";
+    if (!title || !GLP_SLUG_RE.test(slug)) {
+      return errorResponse(400, "INVALID_GLP_PAGE", "Tiêu đề hoặc đường dẫn slug không hợp lệ.");
+    }
+    const secChk = glpValidateSectionsPayload(body?.sections);
+    if (!secChk.ok) return errorResponse(400, "INVALID_GLP_SECTIONS", secChk.error);
+
+    const hashes = await computeGlpSectionHashes(secChk.sections);
+    const pageId = crypto.randomUUID().replaceAll("-", "");
+    const inserted = await env.DB.prepare(
+      "INSERT INTO glp_pages (id, store_id, slug, title, theme_id, base_locale, draft_json, base_section_hashes_json, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (store_id, slug) DO NOTHING RETURNING id"
+    ).bind(pageId, store, slug, title, themeId, baseLocale, JSON.stringify(secChk.sections), JSON.stringify(hashes), now).first();
+    if (!inserted) return errorResponse(409, "GLP_SLUG_IN_USE", "Slug trang GLP đã tồn tại trong cửa hàng.");
+
+    const ver = await appendGlpVersion(env.DB, {
+      pageId, storeId: store, actionType: "create", locale: baseLocale,
+      snapshot: { title, themeId, baseLocale, sections: secChk.sections },
+      createdBy: session.user_id, now,
+    });
+    return jsonResponse(201, {
+      ok: true,
+      page: { id: pageId, storeId: store, slug, title, themeId, baseLocale, sections: secChk.sections, updatedAt: now },
+      version: ver,
+    });
+  }
+
+  const pageRoute = /^\/api\/glp\/pages\/([a-f0-9]{32})(?:\/(draft|publish|versions|restore|locales)(?:\/([^/]+)(?:\/(approve))?)?)?$/.exec(path);
+  if (!pageRoute) return errorResponse(404, "NOT_FOUND", "Endpoint GLP không tồn tại.");
+  const [, pageId, action, subKey, subAction] = pageRoute;
+
+  const existing = await env.DB.prepare(
+    "SELECT * FROM glp_pages WHERE id = ? AND store_id = ? LIMIT 1"
+  ).bind(pageId, store).first();
+  if (!existing) return errorResponse(404, "GLP_PAGE_NOT_FOUND", "Không tìm thấy trang GLP thuộc cửa hàng hiện tại.");
+
+  if (!action && method === "GET") {
+    const { results: locRows } = await env.DB.prepare(
+      "SELECT locale, status, draft_overrides_json, draft_seo_json, stale_section_ids_json, published_at, approved_at, updated_at " +
+      "FROM glp_page_locales WHERE page_id = ? AND store_id = ? ORDER BY locale ASC"
+    ).bind(pageId, store).all();
+    return jsonResponse(200, {
+      ok: true,
+      page: {
+        id: existing.id,
+        storeId: existing.store_id,
+        slug: existing.slug,
+        title: existing.title,
+        themeId: existing.theme_id,
+        baseLocale: existing.base_locale,
+        sections: JSON.parse(existing.draft_json),
+        publishedAt: existing.published_at,
+        updatedAt: existing.updated_at,
+        locales: (locRows || []).map(r => ({
+          locale: r.locale,
+          status: r.status,
+          overrides: JSON.parse(r.draft_overrides_json || "{}"),
+          seo: JSON.parse(r.draft_seo_json || "{}"),
+          staleSectionIds: JSON.parse(r.stale_section_ids_json || "[]"),
+          publishedAt: r.published_at,
+          approvedAt: r.approved_at,
+          updatedAt: r.updated_at,
+        })),
+      },
+    });
+  }
+
+  if (action === "draft" && method === "PUT") {
+    const title = trimMax(body?.title ?? existing.title, 160);
+    const themeId = typeof body?.themeId === "string" && GLP_ALLOWED_THEMES.has(body.themeId.trim())
+      ? body.themeId.trim() : existing.theme_id;
+    const secChk = glpValidateSectionsPayload(body?.sections);
+    if (!secChk.ok) return errorResponse(400, "INVALID_GLP_SECTIONS", secChk.error);
+
+    const newHashes = await computeGlpSectionHashes(secChk.sections);
+    await env.DB.prepare(
+      "UPDATE glp_pages SET title = ?, theme_id = ?, draft_json = ?, base_section_hashes_json = ?, updated_at = ? " +
+      "WHERE id = ? AND store_id = ?"
+    ).bind(title, themeId, JSON.stringify(secChk.sections), JSON.stringify(newHashes), now, pageId, store).run();
+
+    const staleLocales = await markStaleGlpLocales(env.DB, pageId, store, newHashes, now);
+    const ver = await appendGlpVersion(env.DB, {
+      pageId, storeId: store, actionType: "save_draft", locale: existing.base_locale,
+      snapshot: { title, themeId, baseLocale: existing.base_locale, sections: secChk.sections },
+      createdBy: session.user_id, now,
+    });
+    return jsonResponse(200, { ok: true, saved: true, version: ver, staleLocales });
+  }
+
+  if (action === "locales" && subKey && !subAction && method === "PUT") {
+    const locale = subKey.trim().toLowerCase();
+    if (!GLP_LOCALE_RE.test(locale) || locale === existing.base_locale) {
+      return errorResponse(400, "INVALID_LOCALE", "Mã ngôn ngữ không hợp lệ hoặc trùng ngôn ngữ gốc.");
+    }
+    const overrides = body?.overrides && typeof body.overrides === "object" && !Array.isArray(body.overrides)
+      ? JSON.parse(JSON.stringify(body.overrides)) : {};
+    const ovChk = glpValidateContentObjectUrls(overrides);
+    if (!ovChk.ok) return errorResponse(400, "INVALID_LOCALE_CONTENT", ovChk.error);
+    const seo = body?.seo && typeof body.seo === "object" && !Array.isArray(body.seo)
+      ? {
+          title: trimMax(body.seo.title, 140),
+          description: trimMax(body.seo.description, 280),
+        }
+      : {};
+    await env.DB.prepare(
+      "INSERT INTO glp_page_locales (page_id, store_id, locale, status, draft_overrides_json, draft_seo_json, stale_section_ids_json, updated_at) " +
+      "VALUES (?, ?, ?, 'draft', ?, ?, '[]', ?) " +
+      "ON CONFLICT (page_id, locale) DO UPDATE SET status = 'draft', draft_overrides_json = excluded.draft_overrides_json, " +
+      "draft_seo_json = excluded.draft_seo_json, stale_section_ids_json = '[]', updated_at = excluded.updated_at"
+    ).bind(pageId, store, locale, JSON.stringify(overrides), JSON.stringify(seo), now).run();
+    return jsonResponse(200, { ok: true, locale, status: "draft", updatedAt: now });
+  }
+
+  if (action === "locales" && subKey && subAction === "approve" && method === "POST") {
+    const locale = subKey.trim().toLowerCase();
+    const locRow = await env.DB.prepare(
+      "SELECT * FROM glp_page_locales WHERE page_id = ? AND store_id = ? AND locale = ? LIMIT 1"
+    ).bind(pageId, store, locale).first();
+    if (!locRow) return errorResponse(404, "LOCALE_NOT_FOUND", "Chưa có bản dịch nháp cho ngôn ngữ này.");
+    await env.DB.prepare(
+      "UPDATE glp_page_locales SET status = 'approved', approved_section_hashes_json = ?, stale_section_ids_json = '[]', " +
+      "approved_by = ?, approved_at = ?, updated_at = ? WHERE page_id = ? AND store_id = ? AND locale = ?"
+    ).bind(existing.base_section_hashes_json || "{}", session.user_id, now, now, pageId, store, locale).run();
+    return jsonResponse(200, { ok: true, locale, status: "approved", approvedAt: now });
+  }
+
+  if (action === "publish" && method === "POST") {
+    if (typeof env.DB.batch !== "function") {
+      return errorResponse(500, "DB_BATCH_UNSUPPORTED", "Cơ sở dữ liệu không hỗ trợ giao dịch xuất bản nguyên tử (DB.batch).");
+    }
+
+    // Read-only pre-fetch before building atomic publish batch
+    const draftSections = JSON.parse(existing.draft_json);
+    const [{ results: locRows }, maxVerRow] = await Promise.all([
+      env.DB.prepare(
+        "SELECT locale, status, draft_overrides_json, draft_seo_json FROM glp_page_locales WHERE page_id = ? AND store_id = ?"
+      ).bind(pageId, store).all(),
+      env.DB.prepare(
+        "SELECT COALESCE(MAX(version_num), 0) AS maxVer FROM glp_page_versions WHERE page_id = ? AND store_id = ?"
+      ).bind(pageId, store).first(),
+    ]);
+
+    const nextVer = Number(maxVerRow?.maxVer || 0) + 1;
+    const verId = crypto.randomUUID().replaceAll("-", "");
+    const promotedLocales = [];
+    const skippedLocales = [];
+
+    const batchStmts = [
+      env.DB.prepare(
+        "UPDATE glp_pages SET published_json = ?, published_base_locale = ?, published_theme_id = ?, " +
+        "published_at = ?, updated_at = ? WHERE id = ? AND store_id = ?"
+      ).bind(existing.draft_json, existing.base_locale, existing.theme_id, now, now, pageId, store),
+    ];
+
+    // ONLY promote locales whose draft status is explicitly 'approved';
+    // Each promoted locale stores its own self-contained immutable snapshot (__glpSnapshotV: 2)
+    // so future base publishes NEVER mix new base sections into a 'needs_update' locale!
+    for (const r of locRows || []) {
+      if (r.status === "approved") {
+        let draftOverrides = {};
+        try { draftOverrides = JSON.parse(r.draft_overrides_json || "{}"); } catch {}
+        const immutableLocaleSnapshot = {
+          __glpSnapshotV: 2,
+          title: existing.title,
+          themeId: existing.theme_id,
+          baseLocale: existing.base_locale,
+          sections: draftSections,
+          overrides: draftOverrides,
+        };
+        batchStmts.push(
+          env.DB.prepare(
+            "UPDATE glp_page_locales SET published_overrides_json = ?, published_seo_json = ?, " +
+            "published_at = ?, updated_at = ? WHERE page_id = ? AND store_id = ? AND locale = ?"
+          ).bind(JSON.stringify(immutableLocaleSnapshot), r.draft_seo_json || "{}", now, now, pageId, store, r.locale)
+        );
+        promotedLocales.push(r.locale);
+      } else {
+        skippedLocales.push({ locale: r.locale, status: r.status });
+      }
+    }
+
+    const versionSnapshot = {
+      title: existing.title,
+      themeId: existing.theme_id,
+      baseLocale: existing.base_locale,
+      sections: draftSections,
+      promotedLocales,
+      skippedLocales,
+    };
+    batchStmts.push(
+      env.DB.prepare(
+        "INSERT INTO glp_page_versions (id, page_id, store_id, version_num, action_type, locale, snapshot_json, created_by, created_at) " +
+        "VALUES (?, ?, ?, ?, 'publish', ?, ?, ?, ?)"
+      ).bind(verId, pageId, store, nextVer, existing.base_locale, JSON.stringify(versionSnapshot), session.user_id || null, now)
+    );
+
+    try {
+      await env.DB.batch(batchStmts);
+    } catch (err) {
+      return errorResponse(
+        500,
+        "GLP_PUBLISH_FAILED",
+        `Xuất bản nguyên tử thất bại và đã được hoàn tác toàn bộ: ${err instanceof Error ? err.message : "unknown"}`
+      );
+    }
+
+    return jsonResponse(200, {
+      ok: true,
+      publishedAt: now,
+      publicUrl: `/api/public/glp/${encodeURIComponent(store)}/${encodeURIComponent(existing.slug)}`,
+      promotedLocales,
+      skippedLocales,
+      version: { id: verId, versionNum: nextVer },
+    });
+  }
+
+  if (action === "versions" && method === "GET") {
+    const { results } = await env.DB.prepare(
+      "SELECT id, version_num AS versionNum, action_type AS actionType, locale, created_by AS createdBy, created_at AS createdAt " +
+      "FROM glp_page_versions WHERE page_id = ? AND store_id = ? ORDER BY version_num DESC LIMIT 50"
+    ).bind(pageId, store).all();
+    return jsonResponse(200, { ok: true, versions: results || [] });
+  }
+
+  if (action === "restore" && subKey && method === "POST") {
+    const verRow = await env.DB.prepare(
+      "SELECT * FROM glp_page_versions WHERE id = ? AND page_id = ? AND store_id = ? LIMIT 1"
+    ).bind(subKey, pageId, store).first();
+    if (!verRow) return errorResponse(404, "VERSION_NOT_FOUND", "Không tìm thấy phiên bản để khôi phục.");
+    const snap = JSON.parse(verRow.snapshot_json || "{}");
+    const targetSectionId = typeof body?.sectionId === "string" ? body.sectionId.trim() : "";
+    let restoredSections = Array.isArray(snap.sections) ? snap.sections : JSON.parse(existing.draft_json);
+    if (targetSectionId) {
+      const snapSec = restoredSections.find(s => s.id === targetSectionId);
+      if (!snapSec) return errorResponse(404, "SECTION_NOT_IN_VERSION", "Không tìm thấy section trong phiên bản này.");
+      const curSections = JSON.parse(existing.draft_json);
+      const idx = curSections.findIndex(s => s.id === targetSectionId);
+      if (idx >= 0) curSections[idx] = snapSec;
+      else curSections.push(snapSec);
+      restoredSections = curSections;
+    }
+    const newHashes = await computeGlpSectionHashes(restoredSections);
+    await env.DB.prepare(
+      "UPDATE glp_pages SET title = ?, theme_id = ?, draft_json = ?, base_section_hashes_json = ?, updated_at = ? WHERE id = ? AND store_id = ?"
+    ).bind(
+      targetSectionId ? existing.title : (snap.title || existing.title),
+      targetSectionId ? existing.theme_id : (snap.themeId || existing.theme_id),
+      JSON.stringify(restoredSections),
+      JSON.stringify(newHashes),
+      now,
+      pageId,
+      store
+    ).run();
+    const staleLocales = await markStaleGlpLocales(env.DB, pageId, store, newHashes, now);
+    const ver = await appendGlpVersion(env.DB, {
+      pageId, storeId: store, actionType: targetSectionId ? "restore_section" : "restore",
+      locale: existing.base_locale,
+      snapshot: { title: existing.title, themeId: existing.theme_id, baseLocale: existing.base_locale, sections: restoredSections },
+      createdBy: session.user_id, now,
+    });
+    return jsonResponse(200, { ok: true, restoredVersion: verRow.version_num, sectionId: targetSectionId || null, version: ver, staleLocales });
+  }
+
+  return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    void ctx;
+    try {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
+        return await handleGlpApi(request, env, url);
+      }
+      if (url.pathname.startsWith("/api/public/media/")) {
+        return await handlePublicMedia(request, env, url);
+      }
+      if (url.pathname === "/api/media" || url.pathname.startsWith("/api/media/")) {
+        return await handleMediaApi(request, env, url);
+      }
+      if (url.pathname.startsWith("/api/public/quotes/")) {
+        return await handlePublicQuoteApi(request, env, url);
+      }
+      if (url.pathname.startsWith("/quote/")) {
+        return await handlePublicQuotePage(request, env, url);
+      }
+      if (url.pathname === "/api/deals" || url.pathname.startsWith("/api/deals/") ||
+          url.pathname === "/api/bookings" || url.pathname.startsWith("/api/bookings/") ||
+          url.pathname.startsWith("/api/quotes/") ||
+          /^\/api\/re-projects\/[^/]+\/deals$/.test(url.pathname)) {
+        return await handleDealApi(request, env, url);
+      }
+      if (url.pathname === "/api/re-team" || url.pathname === "/api/re-projects" || url.pathname === "/api/re-leads" ||
+          url.pathname === "/api/public/re-directory" ||
+          url.pathname.startsWith("/api/re-projects/") || url.pathname.startsWith("/api/public/re-projects/")) {
+        return await handleRealEstateApi(request, env, url);
+      }
+      if ((url.pathname === "/bds" || url.pathname === "/bds/" || url.pathname === "/bds/en" || url.pathname === "/bds/en/") && env.ASSETS) {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+        }
+        const isEnRoute = url.pathname === "/bds/en" || url.pathname === "/bds/en/";
+        const bdsUrl = new URL("/saas-ui/bds.html", url.origin);
+        const assetResp = await env.ASSETS.fetch(new Request(bdsUrl, { method: request.method }));
+        if (!assetResp.ok) return errorResponse(503, "BDS_PORTAL_UNAVAILABLE", "Cổng Bất động sản chưa sẵn sàng.");
+        const headers = { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+        if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+        let html = (await assetResp.text())
+          .replaceAll('href="assets/', 'href="/assets/')
+          .replaceAll('href="css/', 'href="/saas-ui/css/')
+          .replaceAll('src="js/', 'src="/saas-ui/js/');
+        if (isEnRoute) {
+          html = html.replace('<html lang="vi">', '<html lang="en" data-default-lang="en">');
+        }
+        return new Response(html, { status: 200, headers });
+      }
+      if (url.pathname.startsWith("/api/studio/")) return await handleStudioApi(request, env, url);
+      if (url.pathname.startsWith("/sites/")) return await handlePublishedStudioPage(request, env, url.pathname);
+      if (url.pathname.startsWith("/api/")) {
+        return await handleApi(request, env, url);
+      }
+      if (url.pathname.startsWith("/assets/") && env.ASSETS) {
+        return await handleStatic(new Request(new URL("/saas-ui" + url.pathname + url.search, url.origin), request), env,
+          new URL("/saas-ui" + url.pathname + url.search, url.origin));
+      }
+      return await handleRealEstateSite(request, env, url) || await handleStatic(request, env, url);
+    } catch (err) {
+      return errorResponse(
+        500,
+        "INTERNAL_ERROR",
+        `Lỗi xử lý Worker staging: ${err instanceof Error ? err.message : "unknown"}`
+      );
+    }
+  },
+};

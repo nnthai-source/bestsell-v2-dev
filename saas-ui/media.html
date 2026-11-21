@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BestSell Media Hub — Trình quản lý ảnh độc lập (DAM)</title>
+    <link rel="stylesheet" href="assets/fonts/fonts.css">
+    <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        body { background: #f8fafc; color: #0f172a; margin: 0; }
+        .dam-topbar {
+            position: sticky; top: 0; z-index: 40;
+            background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+            border-bottom: 1px solid #e2e8f0; padding: 10px 20px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        }
+        .dam-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; color: #0f172a; text-decoration: none; }
+        .dam-brand-icon { width: 34px; height: 34px; border-radius: 10px; background: #0f172a; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+        .dam-shell { max-width: 1320px; margin: 0 auto; padding: 18px 20px 64px; }
+        .dam-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .dam-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; }
+        .dam-kpi-lbl { font-size: 0.76rem; color: #64748b; font-weight: 600; }
+        .dam-kpi-val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; color: #0f172a; }
+        .dam-panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+        .dam-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 14px; }
+        .dam-chip-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .dam-chip { padding: 5px 11px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.76rem; font-weight: 700; color: #334155; cursor: pointer; transition: 0.15s; }
+        .dam-chip.active { background: #0f172a; border-color: #0f172a; color: #fff; }
+        .dam-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .dam-spec { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #cbd5e1; font-size: 0.78rem; color: #334155; margin-bottom: 12px; }
+        .dam-bulk-bar { display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #eff6ff; border: 1px solid #93c5fd; margin-bottom: 12px; }
+        .dam-bulk-bar.visible { display: flex; }
+        .dam-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .dam-card { border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column; position: relative; transition: box-shadow 0.15s, border-color 0.15s; min-width: 0; }
+        .dam-card:hover { box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08); }
+        .dam-card.selected { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+        .dam-thumb-wrap { position: relative; cursor: zoom-in; background: #e2e8f0; aspect-ratio: 16 / 10; overflow: hidden; }
+        .dam-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+        .dam-thumb-wrap:hover img { transform: scale(1.03); }
+        .dam-check { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; accent-color: #2563eb; cursor: pointer; z-index: 2; }
+        .dam-ratio-tag { position: absolute; bottom: 8px; right: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(15, 23, 42, 0.78); color: #fff; font-size: 0.68rem; font-weight: 700; }
+        .dam-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .dam-dropzone { border: 2px dashed #94a3b8; border-radius: 16px; padding: 28px 18px; text-align: center; background: #f8fafc; cursor: pointer; transition: 0.18s; }
+        .dam-dropzone.dragover { border-color: #2563eb; background: #eff6ff; }
+        .dam-queue { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+        .dam-queue-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; min-width: 0; }
+        .dam-queue-item img { width: 64px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+        .dam-edit-box { margin-top: 6px; padding: 8px; border-radius: 10px; background: #f8fafc; border: 1px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px; }
+        .dam-auth-card { max-width: 480px; margin: 16px auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 18px; }
+        .lightbox-bg { display: none; position: fixed; inset: 0; z-index: 120; background: rgba(15, 23, 42, 0.84); align-items: center; justify-content: center; padding: 18px; }
+        .lightbox-bg.open { display: flex; }
+        .lightbox-card { background: #fff; border-radius: 16px; max-width: 960px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .lightbox-card img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 10px; background: #0f172a; }
+        @media (max-width: 1024px) {
+            .dam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .dam-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 680px) {
+            .dam-shell { padding: 12px 12px 48px; }
+            .dam-grid, .dam-filters, .dam-queue, .dam-kpi-row, #packsGrid { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="dam-topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <a href="/media" class="dam-brand">
+                <span class="dam-brand-icon"><i class="fa-solid fa-images"></i></span>
+                <span>BestSell Media Hub</span>
+                <span class="pill pill-live" style="font-size:0.7rem;" id="damBadgeStandalone">Trình quản lý ảnh độc lập</span>
+            </a>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:inline-flex;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#fff;">
+                <button type="button" id="btnLangVi" class="btn btn-sm" style="border:none;border-radius:0;" onclick="setLang('vi')">VI</button>
+                <button type="button" id="btnLangEn" class="btn btn-sm" style="border:none;border-radius:0;" onclick="setLang('en')">EN</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenPosterTop" onclick="openPosterFromMedia()"><i class="fa-solid fa-qrcode"></i> Tạo Poster + QR</button>
+            <a href="/saas-ui/re-master-admin.html" class="btn btn-secondary btn-sm" id="linkToReStudio"><i class="fa-solid fa-building"></i> Studio BĐS</a>
+            <a href="/saas-ui/builder.html" class="btn btn-secondary btn-sm" id="linkToBuilder"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Builder</a>
+            <span id="damAuthPill" class="pill pill-neutral" style="font-size:0.74rem;">Chưa đăng nhập</span>
+            <button type="button" id="btnDamLogout" class="btn btn-secondary btn-sm" style="display:none;" onclick="damLogout()"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+    </header>
+
+    <main class="dam-shell">
+        <div style="margin-bottom:14px;">
+            <h1 style="font-size:1.35rem;font-weight:800;margin:0 0 4px;" id="damTitle">Trình quản lý ảnh gọn nhẹ (Vùng hiển thị × Lĩnh vực)</h1>
+            <p class="muted-text" style="font-size:0.86rem;margin:0;" id="damSub">Tải hàng loạt, phân loại, sửa nhãn SEO, sao chép đường dẫn hoặc xóa ảnh dùng chung cho toàn bộ website BestSell mà không cần mở trình Studio nặng.</p>
+        </div>
+
+        <section id="damAuthCard" class="dam-auth-card" style="display:none;">
+            <strong style="font-size:0.95rem;display:block;margin-bottom:4px;" id="authTitle">Đăng nhập Chủ shop để quản lý Ảnh cửa hàng trên máy chủ</strong>
+            <p class="muted-text" style="font-size:0.8rem;margin:0 0 12px;" id="authDesc">Bạn vẫn có thể xem trước Kho ảnh mẫu BestSell ở bên dưới mà không cần đăng nhập.</p>
+            <form id="damLoginForm" onsubmit="damLogin(event)" style="display:flex;flex-direction:column;gap:10px;">
+                <div>
+                    <label class="field-label" for="damEmail">Email tài khoản</label>
+                    <input type="email" id="damEmail" class="input" required value="owner.mocvi@staging.local">
+                </div>
+                <div>
+                    <label class="field-label" for="damPassword">Mật khẩu</label>
+                    <input type="password" id="damPassword" class="input" required placeholder="Nhập mật khẩu Chủ shop...">
+                </div>
+                <div id="damAuthMsg" role="status" style="font-size:0.8rem;color:#dc2626;"></div>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập Media Hub</button>
+            </form>
+        </section>
+
+        <section class="dam-kpi-row" id="damKpiRow"></section>
+
+        <section class="dam-panel">
+            <div class="dam-tabs">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="tabShop" onclick="switchTab('shop')"><i class="fa-solid fa-folder-open"></i> Ảnh cửa hàng (0)</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="tabStock" onclick="switchTab('stock')"><i class="fa-solid fa-layer-group"></i> Kho ảnh mẫu BestSell (64)</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="tabPacks" onclick="switchTab('packs')"><i class="fa-solid fa-wand-magic-sparkles"></i> Bộ ảnh chủ đề (6 Packs)</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="tabUpload" onclick="switchTab('upload')"><i class="fa-solid fa-cloud-arrow-up"></i> Tải lên hàng loạt</button>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnToggleAuth" onclick="toggleAuthBox()"><i class="fa-solid fa-user"></i> Tài khoản</button>
+            </div>
+
+            <div id="browsePane">
+                <div class="dam-spec" id="damSpecBanner"></div>
+                <div class="dam-chip-bar" id="damIndustryChips"></div>
+                <div class="dam-filters">
+                    <div>
+                        <label class="field-label" for="fSlot" id="lblFilterSlot">Vùng hiển thị trên trang</label>
+                        <select id="fSlot" class="select" onchange="renderGrid()"></select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="fIndustry" id="lblFilterInd">Lĩnh vực / Ngành hàng</label>
+                        <select id="fIndustry" class="select" onchange="renderGrid()"></select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="fProject" id="lblFilterProj">Dự án liên kết</label>
+                        <select id="fProject" class="select" onchange="renderGrid()">
+                            <option value="all">Tất cả dự án / Dùng chung</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="fSearch" id="lblFilterSearch">Tìm nhanh tên ảnh / SEO Alt</label>
+                        <input type="search" id="fSearch" class="input" placeholder="Tìm biệt thự, mặt bằng, cà phê, spa..." oninput="renderGrid()">
+                    </div>
+                </div>
+
+                <!-- Bulk Action Bar (Shop tab only) -->
+                <div class="dam-bulk-bar" id="damBulkBar">
+                    <div style="font-size:0.84rem;font-weight:700;color:#1e3a8a;" id="bulkCountLabel">Đã chọn 0 ảnh</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <select id="bulkSlot" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;"></select>
+                        <select id="bulkInd" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;"></select>
+                        <button type="button" class="btn btn-primary btn-xs" onclick="applyBulkRetag()"><i class="fa-solid fa-tags"></i> Chuyển phân loại</button>
+                        <button type="button" class="btn btn-danger-outline btn-xs" onclick="applyBulkDelete()"><i class="fa-solid fa-trash"></i> Xóa đã chọn</button>
+                        <button type="button" class="btn btn-secondary btn-xs" onclick="clearSelection()">Bỏ chọn</button>
+                    </div>
+                </div>
+
+                <div id="gridStatus" class="muted-text" style="font-size:0.82rem;margin-bottom:10px;"></div>
+                <div class="dam-grid" id="damGrid"></div>
+            </div>
+
+            <div id="packsPane" style="display:none;">
+                <div class="dam-spec" style="margin-bottom:14px;">
+                    <div><i class="fa-solid fa-wand-magic-sparkles" style="color:#2563eb;margin-right:6px;"></i><strong>Bộ ảnh chủ đề đồng bộ 1 chạm (Photo Packs):</strong> Mỗi bộ gồm sẵn Hero + Vị trí + Mặt bằng 3D + Album tiện ích + Tin tức đồng bộ tông kiến trúc. Áp dụng thẳng 1 chạm trong Studio BĐS hoặc tạo Poster + QR ngay lập tức!</div>
+                </div>
+                <div id="packsGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;"></div>
+            </div>
+
+            <div id="uploadPane" style="display:none;">
+                <form id="damUploadForm" onsubmit="submitBatchUpload(event)" style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="dam-spec" id="uploadSpecBanner"></div>
+                    <div class="grid-3">
+                        <div>
+                            <label class="field-label" for="upSlot" id="lblUpSlot">Gắn vào Vùng hiển thị *</label>
+                            <select id="upSlot" class="select" onchange="renderUploadSpec()"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="upInd" id="lblUpInd">Phân loại theo Lĩnh vực *</label>
+                            <select id="upInd" class="select"></select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="upProject" id="lblUpProj">Gắn với Dự án (tùy chọn)</label>
+                            <select id="upProject" class="select">
+                                <option value="">Dùng chung toàn cửa hàng</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="upCrop" id="lblUpCrop">Cắt khung tự động theo tỷ lệ chuẩn</label>
+                            <select id="upCrop" class="select" onchange="reprocessQueue()">
+                                <option value="original">Giữ nguyên tỷ lệ gốc (tối ưu chiều rộng ≤ 1600px)</option>
+                                <option value="16:9">Cắt chuẩn 16:9 (Hero / Vị trí / Banner)</option>
+                                <option value="4:3">Cắt chuẩn 4:3 (Mặt bằng / Nội thất)</option>
+                                <option value="1:1">Cắt chuẩn 1:1 (Ảnh vuông / Sản phẩm)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="upWatermark" id="lblUpWm">Đóng dấu bản quyền góc ảnh (Watermark chống sao chép — tùy chọn)</label>
+                            <input type="text" id="upWatermark" class="input" maxlength="60" placeholder="VD: THE SOLARIS • 0819 005 040" onchange="reprocessQueue()">
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="field-label" for="upTitle" id="lblUpTitle">Tiền tố tên gợi nhớ (để trống sẽ lấy tên tệp)</label>
+                            <input type="text" id="upTitle" class="input" maxlength="140" placeholder="VD: Phối cảnh dự án Emerald Marina">
+                        </div>
+                        <div>
+                            <label class="field-label" for="upAlt" id="lblUpAlt">Mô tả SEO (Alt text)</label>
+                            <input type="text" id="upAlt" class="input" maxlength="240" placeholder="Mô tả nội dung ảnh để tối ưu tìm kiếm Google">
+                        </div>
+                    </div>
+                    <div class="dam-dropzone" id="damDropzone" onclick="document.getElementById('upFile').click()" ondragover="event.preventDefault();this.classList.add('dragover');" ondragleave="this.classList.remove('dragover');" ondrop="handleDrop(event)">
+                        <i class="fa-solid fa-cloud-arrow-up" style="font-size:2rem;color:#2563eb;margin-bottom:8px;"></i>
+                        <div style="font-weight:800;font-size:0.95rem;">Kéo &amp; thả tối đa 10 ảnh vào đây, hoặc bấm chọn từ máy tính / điện thoại</div>
+                        <div class="muted-text" style="font-size:0.8rem;margin-top:4px;">Tự động nén chuẩn Web (tối đa 1600px, JPG/PNG/WebP ≤ 3MB) • Quét chữ ký nhị phân chống tệp độc hại</div>
+                    </div>
+                    <input type="file" id="upFile" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple onchange="queueFiles(this.files)">
+                    <div class="dam-queue" id="damQueue"></div>
+                    <div id="upStatus" role="status" class="muted-text" style="font-size:0.84rem;"></div>
+                    <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('shop')">Xem ảnh cửa hàng</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnSubmitUpload"><i class="fa-solid fa-cloud-arrow-up"></i> Tải lên &amp; lưu vào máy chủ</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- LIGHTBOX INSPECTOR -->
+    <div class="lightbox-bg" id="lightboxModal" onclick="if(event.target===this) closeLightbox()">
+        <div class="lightbox-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <strong id="lbTitle" style="font-size:1rem;"></strong>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeLightbox()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <img id="lbImg" src="" alt="">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div id="lbMeta" class="muted-text" style="font-size:0.82rem;"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" id="lbPosterBtn"><i class="fa-solid fa-qrcode"></i> Tạo Poster + QR</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="lbCopyBtn"><i class="fa-solid fa-copy"></i> Sao chép URL</button>
+                    <a id="lbDownloadBtn" href="#" download class="btn btn-secondary btn-sm"><i class="fa-solid fa-download"></i> Tải ảnh gốc</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/re-master-store.js"></script>
+    <script src="js/poster-qr-kit.js"></script>
+    <script>
+        let lang = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase() === 'en' ? 'en' : 'vi';
+        let activeTab = 'shop';
+        let currentUser = null;
+        let shopItems = [];
+        let shopProjects = [];
+        let selectedIds = new Set();
+        let editingId = null;
+        let pendingQueue = [];
+        let rawSelectedFiles = [];
+
+        function esc(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function toast(msg, tone) {
+            const root = document.getElementById('toastContainer');
+            const item = document.createElement('div');
+            item.className = 'toast-item';
+            const icon = tone === 'warn' ? 'fa-triangle-exclamation' : 'fa-circle-check';
+            const color = tone === 'warn' ? '#f59e0b' : '#34d399';
+            item.innerHTML = `<i class="fa-solid ${icon}" style="color:${color};"></i><span>${esc(msg)}</span>`;
+            root.appendChild(item);
+            setTimeout(() => { item.style.opacity = '0'; setTimeout(() => item.remove(), 250); }, 3000);
+        }
+
+        function resolveSrc(url) {
+            if (!url) return '/assets/images/re_en_emerald_marina_hero.jpg';
+            if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/') || url.startsWith('data:')) return url;
+            return '/saas-ui/' + url;
+        }
+
+        function indMeta(key) {
+            return (window.ReMasterStore?.MEDIA_INDUSTRIES || []).find(i => i.key === key) || { key, vi: key, en: key };
+        }
+        function slotMeta(key) {
+            return (window.ReMasterStore?.MEDIA_SLOTS || []).find(s => s.key === key) || { key, vi: key, en: key, ratio: '16:9', specVi: '', specEn: '' };
+        }
+        function indLabel(k) { const m = indMeta(k); return lang === 'en' ? m.en : m.vi; }
+        function slotLabel(k) { const m = slotMeta(k); return lang === 'en' ? m.en : m.vi; }
+
+        async function api(path, method = 'GET', body = null) {
+            const opts = { method, credentials: 'same-origin', headers: {} };
+            if (body !== null) {
+                opts.headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(path, opts);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+            return data;
+        }
+
+        function setLang(next) {
+            lang = next === 'en' ? 'en' : 'vi';
+            document.documentElement.lang = lang;
+            const en = lang === 'en';
+            document.getElementById('btnLangVi').style.background = !en ? '#0f172a' : 'transparent';
+            document.getElementById('btnLangVi').style.color = !en ? '#fff' : '#0f172a';
+            document.getElementById('btnLangEn').style.background = en ? '#0f172a' : 'transparent';
+            document.getElementById('btnLangEn').style.color = en ? '#fff' : '#0f172a';
+            document.getElementById('damBadgeStandalone').textContent = en ? 'Standalone DAM' : 'Trình quản lý ảnh độc lập';
+            document.getElementById('damTitle').textContent = en ? 'Lightweight Media Manager (Page Region × Industry)' : 'Trình quản lý ảnh gọn nhẹ (Vùng hiển thị × Lĩnh vực)';
+            document.getElementById('damSub').textContent = en
+                ? 'Batch-upload, organize by region & industry, edit SEO alt text, copy URLs, or delete shared assets without loading the heavy Studio.'
+                : 'Tải hàng loạt, phân loại, sửa nhãn SEO, sao chép đường dẫn hoặc xóa ảnh dùng chung cho toàn bộ website BestSell mà không cần mở trình Studio nặng.';
+            document.getElementById('lblFilterSlot').textContent = en ? 'Page Region (Slot)' : 'Vùng hiển thị trên trang';
+            document.getElementById('lblFilterInd').textContent = en ? 'Industry / Sector' : 'Lĩnh vực / Ngành hàng';
+            document.getElementById('lblFilterProj').textContent = en ? 'Linked Project' : 'Dự án liên kết';
+            document.getElementById('lblFilterSearch').textContent = en ? 'Quick Search Title / SEO Alt' : 'Tìm nhanh tên ảnh / SEO Alt';
+            document.getElementById('lblUpSlot').textContent = en ? 'Assign to Page Region *' : 'Gắn vào Vùng hiển thị *';
+            document.getElementById('lblUpInd').textContent = en ? 'Classify by Industry *' : 'Phân loại theo Lĩnh vực *';
+            document.getElementById('lblUpProj').textContent = en ? 'Link to Project (optional)' : 'Gắn với Dự án (tùy chọn)';
+            document.getElementById('lblUpCrop').textContent = en ? 'Auto-Crop Aspect Ratio' : 'Cắt khung tự động theo tỷ lệ chuẩn';
+            document.getElementById('lblUpWm').textContent = en ? 'Corner Copyright Watermark (optional)' : 'Đóng dấu bản quyền góc ảnh (Watermark chống sao chép — tùy chọn)';
+            document.getElementById('lblUpTitle').textContent = en ? 'Title Prefix (defaults to filename)' : 'Tiền tố tên gợi nhớ (để trống sẽ lấy tên tệp)';
+            document.getElementById('lblUpAlt').textContent = en ? 'SEO Alt Text' : 'Mô tả SEO (Alt text)';
+            document.getElementById('btnSubmitUpload').innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> ${en ? 'Optimize & Upload to Server' : 'Tải lên & lưu vào máy chủ'}`;
+            document.getElementById('lbCopyBtn').innerHTML = `<i class="fa-solid fa-copy"></i> ${en ? 'Copy URL' : 'Sao chép URL'}`;
+            document.getElementById('lbDownloadBtn').innerHTML = `<i class="fa-solid fa-download"></i> ${en ? 'Download Original' : 'Tải ảnh gốc'}`;
+            populateSelects();
+            populateProjectSelects();
+            renderKpis();
+            renderGrid();
+            renderUploadSpec();
+        }
+
+        function populateProjectSelects() {
+            const en = lang === 'en';
+            const fProj = document.getElementById('fProject');
+            const uProj = document.getElementById('upProject');
+            if (fProj) {
+                const prev = fProj.value || 'all';
+                fProj.innerHTML = `<option value="all">${en ? 'All Projects / Shared' : 'Tất cả dự án / Dùng chung'}</option>`
+                    + shopProjects.map(p => `<option value="${esc(p.projectId)}">${esc(p.projectName)}</option>`).join('');
+                fProj.value = prev;
+            }
+            if (uProj) {
+                const prevU = uProj.value || '';
+                uProj.innerHTML = `<option value="">${en ? 'Shared across entire store' : 'Dùng chung toàn cửa hàng'}</option>`
+                    + shopProjects.map(p => `<option value="${esc(p.projectId)}">${esc(p.projectName)}</option>`).join('');
+                uProj.value = prevU;
+            }
+        }
+
+        function populateSelects() {
+            const en = lang === 'en';
+            const inds = window.ReMasterStore?.MEDIA_INDUSTRIES || [];
+            const slots = window.ReMasterStore?.MEDIA_SLOTS || [];
+            const curS = document.getElementById('fSlot').value || 'all';
+            const curI = document.getElementById('fIndustry').value || 'all';
+            document.getElementById('fSlot').innerHTML = slots.map(s => `<option value="${esc(s.key)}">${esc(en ? s.en : s.vi)}</option>`).join('');
+            document.getElementById('fIndustry').innerHTML = inds.map(i => `<option value="${esc(i.key)}">${esc(en ? i.en : i.vi)}</option>`).join('');
+            document.getElementById('fSlot').value = curS;
+            document.getElementById('fIndustry').value = curI;
+            const nonAllSlots = slots.filter(s => s.key !== 'all');
+            const nonAllInds = inds.filter(i => i.key !== 'all');
+            document.getElementById('upSlot').innerHTML = nonAllSlots.map(s => `<option value="${esc(s.key)}">${esc(en ? s.en : s.vi)}</option>`).join('');
+            document.getElementById('upInd').innerHTML = nonAllInds.map(i => `<option value="${esc(i.key)}">${esc(en ? i.en : i.vi)}</option>`).join('');
+            document.getElementById('bulkSlot').innerHTML = nonAllSlots.map(s => `<option value="${esc(s.key)}">${esc(en ? s.en : s.vi)}</option>`).join('');
+            document.getElementById('bulkInd').innerHTML = nonAllInds.map(i => `<option value="${esc(i.key)}">${esc(en ? i.en : i.vi)}</option>`).join('');
+        }
+
+        function updateTabBadges() {
+            const en = lang === 'en';
+            const stockN = (window.ReMasterStore?.IMAGE_LIBRARY || []).length;
+            const packN = (window.ReMasterStore?.PHOTO_PACKS || []).length;
+            document.getElementById('tabShop').innerHTML = `<i class="fa-solid fa-folder-open"></i> ${en ? 'Shop Library' : 'Ảnh cửa hàng'} (${shopItems.length})`;
+            document.getElementById('tabStock').innerHTML = `<i class="fa-solid fa-layer-group"></i> ${en ? 'Curated Stock' : 'Kho ảnh mẫu BestSell'} (${stockN})`;
+            const tabPacks = document.getElementById('tabPacks');
+            if (tabPacks) tabPacks.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> ${en ? 'Photo Packs' : 'Bộ ảnh chủ đề'} (${packN})`;
+            document.getElementById('tabUpload').innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> ${en ? 'Batch Upload' : 'Tải lên hàng loạt'}`;
+        }
+
+        function renderKpis() {
+            const en = lang === 'en';
+            const stockList = window.ReMasterStore?.IMAGE_LIBRARY || [];
+            const totalBytes = shopItems.reduce((acc, x) => acc + Number(x.sizeBytes || 0), 0);
+            const sizeText = totalBytes >= 1024 * 1024 ? (totalBytes / (1024 * 1024)).toFixed(2) + ' MB' : Math.round(totalBytes / 1024) + ' KB';
+            const allAssets = [...shopItems, ...stockList];
+            const coveredSlots = new Set(allAssets.map(x => x.slot).filter(Boolean)).size;
+            const coveredInds = new Set(allAssets.map(x => x.industry).filter(Boolean)).size;
+            document.getElementById('damKpiRow').innerHTML = `
+                <div class="dam-kpi">
+                    <div class="dam-kpi-lbl">${en ? 'Shop Server Assets' : 'Ảnh cửa hàng (Máy chủ)'}</div>
+                    <div class="dam-kpi-val">${shopItems.length} <span class="muted-text mono" style="font-size:0.8rem;font-weight:600;">(${sizeText})</span></div>
+                </div>
+                <div class="dam-kpi">
+                    <div class="dam-kpi-lbl">${en ? 'Curated Pro Stock' : 'Kho ảnh mẫu chuẩn BestSell'}</div>
+                    <div class="dam-kpi-val" style="color:#2563eb;">${stockList.length}</div>
+                </div>
+                <div class="dam-kpi">
+                    <div class="dam-kpi-lbl">${en ? 'Page Regions Covered' : 'Vùng hiển thị đã phủ'}</div>
+                    <div class="dam-kpi-val" style="color:#059669;">${coveredSlots} / 5</div>
+                </div>
+                <div class="dam-kpi">
+                    <div class="dam-kpi-lbl">${en ? 'Industries Covered' : 'Lĩnh vực / Ngành hàng đã phủ'}</div>
+                    <div class="dam-kpi-val">${coveredInds} / 7</div>
+                </div>
+            `;
+            updateTabBadges();
+        }
+
+        function renderUploadSpec() {
+            const en = lang === 'en';
+            const sm = slotMeta(document.getElementById('upSlot')?.value || 'hero');
+            document.getElementById('uploadSpecBanner').innerHTML = `
+                <div><i class="fa-solid fa-wand-magic-sparkles" style="color:#2563eb;margin-right:6px;"></i><strong>${en ? 'Auto-Optimize:' : 'Tự động tối ưu chuẩn Web:'}</strong> ${esc(en ? sm.specEn : sm.specVi)}</div>
+                <span class="pill pill-live mono" style="font-size:0.72rem;">Max 1600px • JPEG/PNG/WebP</span>
+            `;
+        }
+
+        async function checkSessionAndLoad() {
+            try {
+                const me = await api('/api/auth/me');
+                currentUser = me.user || null;
+            } catch {
+                currentUser = null;
+            }
+            const pill = document.getElementById('damAuthPill');
+            const outBtn = document.getElementById('btnDamLogout');
+            const authCard = document.getElementById('damAuthCard');
+            if (currentUser) {
+                pill.className = 'pill pill-live';
+                pill.textContent = currentUser.name + ' (' + currentUser.role + ')';
+                outBtn.style.display = 'inline-flex';
+                authCard.style.display = 'none';
+                await loadShopMedia();
+            } else {
+                pill.className = 'pill pill-neutral';
+                pill.textContent = lang === 'en' ? 'Guest (Stock Only)' : 'Chưa đăng nhập (Xem kho mẫu)';
+                outBtn.style.display = 'none';
+                shopItems = [];
+                authCard.style.display = 'block';
+                activeTab = 'stock';
+            }
+            renderKpis();
+            switchTab(currentUser ? activeTab : 'stock');
+        }
+
+        function toggleAuthBox() {
+            const box = document.getElementById('damAuthCard');
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function damLogin(event) {
+            event.preventDefault();
+            const msg = document.getElementById('damAuthMsg');
+            msg.textContent = '';
+            try {
+                await api('/api/auth/login', 'POST', {
+                    email: document.getElementById('damEmail').value.trim(),
+                    password: document.getElementById('damPassword').value
+                });
+                toast('Đăng nhập Media Hub thành công!');
+                activeTab = 'shop';
+                await checkSessionAndLoad();
+            } catch (err) {
+                msg.textContent = err.message;
+            }
+        }
+
+        async function damLogout() {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+            currentUser = null;
+            shopItems = [];
+            selectedIds.clear();
+            await checkSessionAndLoad();
+            toast('Đã đăng xuất.');
+        }
+
+        async function loadShopMedia() {
+            try {
+                const [res, projRes] = await Promise.all([
+                    api('/api/media'),
+                    api('/api/re-projects').catch(() => ({ projects: [] }))
+                ]);
+                shopItems = Array.isArray(res.items) ? res.items : [];
+                shopProjects = Array.isArray(projRes.projects) ? projRes.projects : [];
+            } catch {
+                shopItems = [];
+                shopProjects = [];
+            }
+            populateProjectSelects();
+            renderKpis();
+            if (activeTab === 'shop') renderGrid();
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            editingId = null;
+            selectedIds.clear();
+            updateBulkBar();
+            ['shop', 'stock', 'packs', 'upload'].forEach(k => {
+                const btn = document.getElementById('tab' + k[0].toUpperCase() + k.slice(1));
+                if (btn) btn.className = 'btn btn-sm ' + (k === tab ? 'btn-primary' : 'btn-secondary');
+            });
+            document.getElementById('browsePane').style.display = (tab === 'shop' || tab === 'stock') ? 'block' : 'none';
+            document.getElementById('packsPane').style.display = tab === 'packs' ? 'block' : 'none';
+            document.getElementById('uploadPane').style.display = tab === 'upload' ? 'block' : 'none';
+            if (tab === 'upload') {
+                renderUploadSpec();
+                const btn = document.getElementById('btnSubmitUpload');
+                const st = document.getElementById('upStatus');
+                const canUp = Boolean(currentUser && (currentUser.role === 'tenant_owner' || currentUser.role === 'store_manager' || currentUser.role === 'platform_admin'));
+                btn.disabled = !canUp;
+                st.textContent = canUp ? '' : (lang === 'en' ? 'Please sign in as Store Owner to upload files.' : 'Vui lòng đăng nhập tài khoản Chủ shop ở trên để tải ảnh lên máy chủ.');
+            } else if (tab === 'packs') {
+                renderPacksGrid();
+            } else {
+                renderGrid();
+            }
+        }
+
+        function openPosterFromMedia(opts) {
+            const o = opts || {};
+            const firstProj = shopProjects[0] || null;
+            if (typeof window.openBestSellPosterStudio !== 'function') {
+                toast('Trình tạo Poster + QR đang tải...', 'warn');
+                return;
+            }
+            window.openBestSellPosterStudio({
+                imageUrl: o.imageUrl || 'assets/images/re_en_emerald_marina_hero.jpg',
+                title: o.title || (firstProj ? firstProj.projectName : 'THE SOLARIS RESIDENCES'),
+                tagline: o.tagline || 'Ưu đãi mở bán trực tiếp • Sổ hồng lâu dài minh bạch',
+                slug: firstProj ? firstProj.slug : 'the-solaris-tower',
+                projectId: firstProj ? firstProj.projectId : null,
+                industry: o.industry || 're-condo',
+                onSavedToLibrary: () => {
+                    loadShopMedia();
+                    toast('Đã lưu Poster + QR vào Kho ảnh cửa hàng!');
+                }
+            });
+        }
+
+        function renderPacksGrid() {
+            const host = document.getElementById('packsGrid');
+            if (!host) return;
+            const en = lang === 'en';
+            const packs = window.ReMasterStore?.PHOTO_PACKS || [];
+            host.innerHTML = packs.map(p => {
+                const thumbs = [p.hero, p.location, (p.layouts && p.layouts[0]) || '', (p.gallery && p.gallery[0] && p.gallery[0].url) || ''].filter(Boolean);
+                const totalImgs = 2 + (p.layouts?.length || 0) + (p.gallery?.length || 0) + (p.news?.length || 0);
+                return `
+                    <article class="dam-card" style="padding:14px;gap:10px;">
+                        <div style="display:grid;grid-template-columns:2fr 1fr;gap:6px;height:170px;overflow:hidden;flex-shrink:0;">
+                            <img src="${esc(resolveSrc(thumbs[0]))}" alt="${esc(p.name)}" style="width:100%;height:100%;min-height:0;object-fit:cover;border-radius:10px;display:block;">
+                            <div style="display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;height:100%;min-height:0;overflow:hidden;">
+                                ${thumbs.slice(1, 4).map(u => `<img src="${esc(resolveSrc(u))}" alt="" style="width:100%;height:100%;min-height:0;object-fit:cover;border-radius:8px;display:block;">`).join('')}
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="pill pill-proto" style="font-size:0.7rem;">${esc(indLabel(p.industry))}</span>
+                            <span class="pill pill-live mono" style="font-size:0.7rem;">${totalImgs} ảnh đồng bộ</span>
+                        </div>
+                        <strong style="font-size:0.96rem;">${esc(en ? p.nameEn : p.name)}</strong>
+                        <p class="muted-text" style="font-size:0.8rem;margin:0;line-height:1.45;">${esc(en ? p.descEn : p.desc)}</p>
+                        <div style="margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">
+                            <a href="/saas-ui/re-master-admin.html?pack=${encodeURIComponent(p.key)}" class="btn btn-primary btn-xs" style="flex:1;justify-content:center;"><i class="fa-solid fa-wand-magic-sparkles"></i> Áp dụng trong Studio BĐS</a>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="openPosterFromMedia({ imageUrl: '${esc(p.hero)}', title: '${esc(p.name)}', industry: '${esc(p.industry)}' })"><i class="fa-solid fa-qrcode"></i> Poster + QR</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function toggleSelect(id, checked) {
+            if (checked) selectedIds.add(id);
+            else selectedIds.delete(id);
+            updateBulkBar();
+            const card = document.querySelector(`[data-card-id="${id}"]`);
+            if (card) card.classList.toggle('selected', checked);
+        }
+
+        function clearSelection() {
+            selectedIds.clear();
+            updateBulkBar();
+            renderGrid();
+        }
+
+        function updateBulkBar() {
+            const bar = document.getElementById('damBulkBar');
+            const lbl = document.getElementById('bulkCountLabel');
+            if (!bar) return;
+            const show = activeTab === 'shop' && selectedIds.size > 0;
+            bar.classList.toggle('visible', show);
+            if (lbl) lbl.textContent = lang === 'en' ? `${selectedIds.size} photo(s) selected` : `Đã chọn ${selectedIds.size} ảnh`;
+        }
+
+        async function applyBulkRetag() {
+            if (!selectedIds.size) return;
+            const slot = document.getElementById('bulkSlot').value;
+            const industry = document.getElementById('bulkInd').value;
+            let count = 0;
+            for (const id of Array.from(selectedIds)) {
+                try {
+                    const res = await api('/api/media/' + encodeURIComponent(id), 'PATCH', { slot, industry });
+                    shopItems = shopItems.map(x => x.id === id ? res.item : x);
+                    count++;
+                } catch {}
+            }
+            selectedIds.clear();
+            updateBulkBar();
+            renderKpis();
+            renderGrid();
+            toast(`Đã chuyển phân loại ${count} ảnh sang ${slotLabel(slot)} • ${indLabel(industry)}!`);
+        }
+
+        async function applyBulkDelete() {
+            if (!selectedIds.size) return;
+            let count = 0;
+            for (const id of Array.from(selectedIds)) {
+                try {
+                    await api('/api/media/' + encodeURIComponent(id), 'DELETE');
+                    shopItems = shopItems.filter(x => x.id !== id);
+                    count++;
+                } catch {}
+            }
+            selectedIds.clear();
+            updateBulkBar();
+            renderKpis();
+            renderGrid();
+            toast(`Đã xóa ${count} ảnh khỏi máy chủ.`);
+        }
+
+        function toggleInlineEdit(id) {
+            editingId = editingId === id ? null : id;
+            renderGrid();
+        }
+
+        async function saveInlineEdit(id) {
+            const title = document.getElementById('edT_' + id)?.value.trim();
+            const altText = document.getElementById('edA_' + id)?.value.trim() || '';
+            const slot = document.getElementById('edS_' + id)?.value;
+            const industry = document.getElementById('edI_' + id)?.value;
+            if (!title) return toast('Tên ảnh không được để trống.', 'warn');
+            try {
+                const res = await api('/api/media/' + encodeURIComponent(id), 'PATCH', { title, altText, slot, industry });
+                shopItems = shopItems.map(x => x.id === id ? res.item : x);
+                editingId = null;
+                renderKpis();
+                renderGrid();
+                toast('Đã cập nhật thông tin & phân loại ảnh!');
+            } catch (err) {
+                toast(err.message, 'warn');
+            }
+        }
+
+        async function deleteOne(id) {
+            try {
+                await api('/api/media/' + encodeURIComponent(id), 'DELETE');
+                shopItems = shopItems.filter(x => x.id !== id);
+                selectedIds.delete(id);
+                updateBulkBar();
+                renderKpis();
+                renderGrid();
+                toast('Đã xóa ảnh khỏi thư viện cửa hàng.');
+            } catch (err) {
+                toast(err.message, 'warn');
+            }
+        }
+
+        async function copyUrl(url) {
+            try { await navigator.clipboard.writeText(url); } catch {}
+            toast('Đã sao chép đường dẫn ảnh: ' + url);
+        }
+
+        function openLightbox(url, title, metaTxt) {
+            const src = resolveSrc(url);
+            document.getElementById('lbTitle').textContent = title;
+            const img = document.getElementById('lbImg');
+            img.src = src;
+            img.onload = () => {
+                document.getElementById('lbMeta').textContent = `${metaTxt} • ${img.naturalWidth}×${img.naturalHeight}px • ${url}`;
+            };
+            document.getElementById('lbMeta').textContent = `${metaTxt} • ${url}`;
+            document.getElementById('lbPosterBtn').onclick = () => { closeLightbox(); openPosterFromMedia({ imageUrl: url, title }); };
+            document.getElementById('lbCopyBtn').onclick = () => copyUrl(url);
+            document.getElementById('lbDownloadBtn').href = src;
+            document.getElementById('lightboxModal').classList.add('open');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightboxModal').classList.remove('open');
+        }
+
+        function renderGrid() {
+            const en = lang === 'en';
+            const slotVal = document.getElementById('fSlot').value || 'all';
+            const indVal = document.getElementById('fIndustry').value || 'all';
+            const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+
+            const sm = slotMeta(slotVal);
+            document.getElementById('damSpecBanner').innerHTML = `
+                <div><i class="fa-solid fa-crop-simple" style="color:#2563eb;margin-right:6px;"></i><strong>${esc(en ? sm.en : sm.vi)}:</strong> ${esc(en ? sm.specEn : sm.specVi)}</div>
+                <span class="pill pill-proto mono" style="font-size:0.72rem;">${en ? 'Ratio' : 'Tỷ lệ'}: ${esc(sm.ratio || '16:9')}</span>
+            `;
+
+            const inds = window.ReMasterStore?.MEDIA_INDUSTRIES || [];
+            document.getElementById('damIndustryChips').innerHTML = inds.map(i => `
+                <button type="button" class="dam-chip ${indVal === i.key ? 'active' : ''}" onclick="document.getElementById('fIndustry').value='${esc(i.key)}';renderGrid();">${esc(en ? i.en : i.vi)}</button>
+            `).join('');
+
+            const src = activeTab === 'stock'
+                ? (window.ReMasterStore?.IMAGE_LIBRARY || []).map(it => ({
+                    id: null, url: it.path, title: en && it.labelEn ? it.labelEn : it.label,
+                    altText: it.labelEn || '', industry: it.industry || 'general', slot: it.slot || 'gallery', ratio: it.ratio || '16:9', sizeBytes: null
+                }))
+                : shopItems;
+
+            const projVal = document.getElementById('fProject')?.value || 'all';
+            const filtered = src.filter(it => {
+                if (slotVal !== 'all' && it.slot !== slotVal) return false;
+                if (indVal !== 'all' && it.industry !== indVal) return false;
+                if (activeTab === 'shop' && projVal !== 'all' && it.projectId !== projVal) return false;
+                if (q && !(it.title + ' ' + (it.altText || '') + ' ' + indLabel(it.industry) + ' ' + slotLabel(it.slot)).toLowerCase().includes(q)) return false;
+                return true;
+            });
+
+            document.getElementById('gridStatus').textContent = en
+                ? `Showing ${filtered.length} of ${src.length} assets (${slotLabel(slotVal)} • ${indLabel(indVal)}).`
+                : `Hiển thị ${filtered.length} / ${src.length} ảnh (${slotLabel(slotVal)} • ${indLabel(indVal)}).`;
+
+            const grid = document.getElementById('damGrid');
+            if (!filtered.length) {
+                grid.innerHTML = `<div style="grid-column:1/-1;padding:24px;text-align:center;border:1px dashed #cbd5e1;border-radius:14px;color:#64748b;">
+                    ${activeTab === 'shop' && !currentUser
+                        ? 'Hãy đăng nhập Chủ shop để xem và quản lý kho ảnh máy chủ, hoặc chuyển sang tab Kho ảnh mẫu BestSell.'
+                        : 'Chưa có ảnh khớp bộ lọc này. Thử chọn "Tất cả vùng" / "Tất cả lĩnh vực" hoặc tải ảnh mới lên.'}
+                </div>`;
+                return;
+            }
+
+            const slotsOpt = (window.ReMasterStore?.MEDIA_SLOTS || []).filter(s => s.key !== 'all');
+            const indsOpt = inds.filter(i => i.key !== 'all');
+
+            grid.innerHTML = filtered.map(it => {
+                const isShop = Boolean(it.id);
+                const isChecked = isShop && selectedIds.has(it.id);
+                const isEd = isShop && editingId === it.id;
+                const metaStr = `${indLabel(it.industry)} • ${slotLabel(it.slot)}${it.sizeBytes ? ' • ' + Math.max(1, Math.round(it.sizeBytes / 1024)) + ' KB' : ''}`;
+                return `
+                <article class="dam-card ${isChecked ? 'selected' : ''}" data-card-id="${esc(it.id || '')}">
+                    ${isShop ? `<input type="checkbox" class="dam-check" ${isChecked ? 'checked' : ''} onchange="toggleSelect('${esc(it.id)}', this.checked)" aria-label="Chọn ảnh">` : ''}
+                    <div class="dam-thumb-wrap" onclick="openLightbox('${esc(it.url)}','${esc(it.title)}','${esc(metaStr)}')">
+                        <img src="${esc(resolveSrc(it.url))}" alt="${esc(it.altText || it.title)}" loading="lazy">
+                        ${it.ratio ? `<span class="dam-ratio-tag mono">${esc(it.ratio)}</span>` : ''}
+                    </div>
+                    <div class="dam-body">
+                        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <span class="pill pill-proto" style="font-size:0.68rem;">${esc(indLabel(it.industry))}</span>
+                            <span class="pill pill-live" style="font-size:0.68rem;">${esc(slotLabel(it.slot))}</span>
+                        </div>
+                        <strong style="font-size:0.84rem;line-height:1.3;">${esc(it.title)}</strong>
+                        ${it.altText && isShop ? `<span class="muted-text" style="font-size:0.72rem;">SEO: ${esc(it.altText)}</span>` : ''}
+                        ${it.sizeBytes ? `<span class="muted-text mono" style="font-size:0.72rem;">${Math.max(1, Math.round(it.sizeBytes / 1024))} KB • ${esc((it.mimeType || 'image').replace('image/', '').toUpperCase())}</span>` : ''}
+                        ${isEd ? `
+                            <div class="dam-edit-box">
+                                <input type="text" class="input" id="edT_${esc(it.id)}" value="${esc(it.title)}" placeholder="Tên ảnh">
+                                <input type="text" class="input" id="edA_${esc(it.id)}" value="${esc(it.altText || '')}" placeholder="SEO Alt">
+                                <select class="select" id="edS_${esc(it.id)}">${slotsOpt.map(s => `<option value="${esc(s.key)}" ${it.slot === s.key ? 'selected' : ''}>${esc(en ? s.en : s.vi)}</option>`).join('')}</select>
+                                <select class="select" id="edI_${esc(it.id)}">${indsOpt.map(i => `<option value="${esc(i.key)}" ${it.industry === i.key ? 'selected' : ''}>${esc(en ? i.en : i.vi)}</option>`).join('')}</select>
+                                <div style="display:flex;gap:6px;">
+                                    <button type="button" class="btn btn-primary btn-xs" style="flex:1;" onclick="saveInlineEdit('${esc(it.id)}')"><i class="fa-solid fa-check"></i> Lưu</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" onclick="toggleInlineEdit(null)">Hủy</button>
+                                </div>
+                            </div>
+                        ` : ''}
+                        <div style="margin-top:auto;display:flex;gap:6px;padding-top:6px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-primary btn-xs" style="flex:1;" onclick="openPosterFromMedia({ imageUrl: '${esc(it.url)}', title: '${esc(it.title)}', industry: '${esc(it.industry)}' })"><i class="fa-solid fa-qrcode"></i> Poster + QR</button>
+                            <button type="button" class="btn btn-secondary btn-xs" onclick="copyUrl('${esc(it.url)}')" title="${en ? 'Copy URL' : 'Sao chép URL'}"><i class="fa-solid fa-copy"></i></button>
+                            ${isShop ? `<button type="button" class="btn btn-secondary btn-xs" onclick="toggleInlineEdit('${esc(it.id)}')" title="Sửa nhãn &amp; SEO"><i class="fa-solid fa-pen"></i></button>` : ''}
+                            ${isShop ? `<button type="button" class="btn btn-danger-outline btn-xs" onclick="deleteOne('${esc(it.id)}')" title="Xóa ảnh"><i class="fa-solid fa-trash"></i></button>` : ''}
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function handleDrop(ev) {
+            ev.preventDefault();
+            document.getElementById('damDropzone')?.classList.remove('dragover');
+            if (ev.dataTransfer?.files?.length) queueFiles(ev.dataTransfer.files);
+        }
+
+        function compressFile(file) {
+            const cropMode = document.getElementById('upCrop')?.value || 'original';
+            const wmText = (document.getElementById('upWatermark')?.value || '').trim();
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Không đọc được tệp.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => resolve({ dataUrl: reader.result, width: 0, height: 0, origBytes: file.size, compBytes: file.size });
+                    img.onload = () => {
+                        const maxDim = 1600;
+                        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+                        const targetRatios = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1 };
+                        if (targetRatios[cropMode]) {
+                            const tr = targetRatios[cropMode];
+                            const curR = sw / sh;
+                            if (curR > tr) {
+                                sw = Math.round(sh * tr);
+                                sx = Math.round((img.width - sw) / 2);
+                            } else if (curR < tr) {
+                                sh = Math.round(sw / tr);
+                                sy = Math.round((img.height - sh) / 2);
+                            }
+                        }
+                        const needsTransform = cropMode !== 'original' || Boolean(wmText) || sw > maxDim || sh > maxDim || file.size > 900 * 1024;
+                        if (!needsTransform) {
+                            resolve({ dataUrl: reader.result, width: sw, height: sh, origBytes: file.size, compBytes: file.size });
+                            return;
+                        }
+                        const scale = Math.min(1, maxDim / Math.max(sw, sh));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = Math.max(1, Math.round(sw * scale));
+                        canvas.height = Math.max(1, Math.round(sh * scale));
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+                        if (wmText) {
+                            const fs = Math.max(14, Math.round(canvas.width * 0.022));
+                            ctx.font = `700 ${fs}px sans-serif`;
+                            const tw = ctx.measureText(wmText).width;
+                            const padX = Math.round(fs * 0.7);
+                            const padY = Math.round(fs * 0.45);
+                            const bx = canvas.width - tw - padX * 2 - 16;
+                            const by = canvas.height - fs - padY * 2 - 14;
+                            ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+                            ctx.fillRect(Math.max(8, bx), Math.max(8, by), tw + padX * 2, fs + padY * 2);
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                            ctx.textBaseline = 'top';
+                            ctx.fillText(wmText, Math.max(8, bx) + padX, Math.max(8, by) + padY);
+                        }
+                        const out = canvas.toDataURL('image/jpeg', 0.86);
+                        const compBytes = Math.round((out.length - out.indexOf(',') - 1) * 0.75);
+                        resolve({ dataUrl: out, width: canvas.width, height: canvas.height, origBytes: file.size, compBytes });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function reprocessQueue() {
+            if (rawSelectedFiles.length) await queueFiles(rawSelectedFiles);
+        }
+
+        async function queueFiles(fileList) {
+            const files = Array.from(fileList || []).filter(f => /^image\/(jpeg|png|webp)$/i.test(f.type)).slice(0, 10);
+            rawSelectedFiles = files;
+            pendingQueue = [];
+            if (!files.length) {
+                document.getElementById('damQueue').innerHTML = '';
+                document.getElementById('upStatus').textContent = 'Chỉ hỗ trợ JPG, PNG hoặc WebP.';
+                return;
+            }
+            document.getElementById('damQueue').innerHTML = '<div class="muted-text">Đang xử lý cắt khung &amp; nén tối ưu ảnh…</div>';
+            for (const f of files) {
+                const meta = await compressFile(f);
+                pendingQueue.push({
+                    defaultTitle: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Ảnh tải lên',
+                    ...meta
+                });
+            }
+            renderQueue();
+            document.getElementById('upStatus').textContent = `Đã chuẩn bị ${pendingQueue.length} ảnh tối ưu sẵn sàng tải lên.`;
+        }
+
+        function renderQueue() {
+            document.getElementById('damQueue').innerHTML = pendingQueue.map((it, idx) => `
+                <div class="dam-queue-item">
+                    <img src="${it.dataUrl}" alt="${esc(it.defaultTitle)}">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-weight:700;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.defaultTitle)}</div>
+                        <div class="muted-text mono" style="font-size:0.72rem;">${it.width}×${it.height}px • ${Math.round(it.origBytes / 1024)} KB → <strong>${Math.round(it.compBytes / 1024)} KB</strong></div>
+                    </div>
+                    <button type="button" class="btn btn-danger-outline btn-xs" onclick="pendingQueue.splice(${idx},1);rawSelectedFiles.splice(${idx},1);renderQueue();">×</button>
+                </div>
+            `).join('');
+        }
+
+        async function submitBatchUpload(event) {
+            event.preventDefault();
+            if (!pendingQueue.length) {
+                document.getElementById('upStatus').textContent = 'Vui lòng chọn hoặc kéo thả ít nhất 1 ảnh.';
+                return;
+            }
+            const btn = document.getElementById('btnSubmitUpload');
+            const st = document.getElementById('upStatus');
+            btn.disabled = true;
+            const prefix = document.getElementById('upTitle').value.trim();
+            const altText = document.getElementById('upAlt').value.trim();
+            const slot = document.getElementById('upSlot').value;
+            const industry = document.getElementById('upInd').value;
+            const projectId = document.getElementById('upProject')?.value || null;
+            try {
+                for (let i = 0; i < pendingQueue.length; i++) {
+                    const it = pendingQueue[i];
+                    st.textContent = `Đang tải ảnh ${i + 1}/${pendingQueue.length}…`;
+                    const title = pendingQueue.length === 1
+                        ? (prefix || it.defaultTitle)
+                        : (prefix ? `${prefix} #${i + 1}` : it.defaultTitle);
+                    await api('/api/media', 'POST', { title, altText: altText || title, slot, industry, projectId, dataBase64: it.dataUrl });
+                }
+                const n = pendingQueue.length;
+                pendingQueue = [];
+                rawSelectedFiles = [];
+                document.getElementById('damUploadForm').reset();
+                document.getElementById('damQueue').innerHTML = '';
+                await loadShopMedia();
+                switchTab('shop');
+                toast(`Đã tải lên thành công ${n} ảnh vào Media Hub!`);
+            } catch (err) {
+                st.textContent = err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        setLang(lang);
+        checkSessionAndLoad();
+    </script>
+</body>
+</html>

@@ -32,12 +32,12 @@
         </div>
     </section>
 
-    <!-- 5 Flagship Independent Industry Demos -->
+    <!-- 6 Flagship Independent Industry Demos -->
     <section class="page-section-sm">
         <div class="container">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
                 <div>
-                    <h2 class="h2-section">5 website demo ngành nghề độc lập</h2>
+                    <h2 class="h2-section">6 website demo ngành nghề độc lập</h2>
                     <p class="muted-text">Mỗi demo mở ra một ứng dụng website hoàn chỉnh độc lập với màu sắc, điều hướng và tính năng chuyên biệt.</p>
                 </div>
                 <span class="pill pill-proto">Interactive Standalone Demos</span>
@@ -140,6 +140,20 @@
                 href: 'demos/it-tech/index.html',
                 pages: ['Nền tảng', 'Modules', 'Tài liệu API', 'Bảng giá &amp; SLA', 'Changelog', 'Đặt Demo'],
                 features: 'Trình xem code API (cURL / TypeScript / Python), bảng cam kết SLA, đặt lịch tư vấn kỹ thuật.'
+            },
+            {
+                id: 'demo-re-master',
+                cat: 'realestate',
+                style: 'luxury',
+                industry: '6. Mẫu shop BĐS đa dự án (100+ dự án)',
+                name: 'BestSell Real Estate Master Studio',
+                palette: ['#0f2440', '#c5963e', '#0b3a35'],
+                img: 'assets/images/tpl_re_6_hero.jpg',
+                href: '/the-solaris-tower',
+                actionHref: 're-master-admin.html?action=new',
+                actionLabel: 'Dùng mẫu tạo dự án mới',
+                pages: ['Chung cư', 'Khu đô thị', 'Đất nền', 'Nghỉ dưỡng', '10 khối bật/tắt', 'Tính vay & CRM'],
+                features: '1 mẫu Shop BĐS chuẩn cho 100+ dự án: 4 loại hình dựng sẵn, 6 bảng màu, bật/tắt 10 khối, bảng giá lọc nhanh, máy tính vay & hộp Lead CRM.'
             }
         ];
 
@@ -193,7 +207,7 @@
                     </div>
                     <div style="padding:0 16px 16px;display:flex;gap:8px;">
                         <a href="${d.href}" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở website demo</a>
-                        <a href="builder.html?prompt=${encodeURIComponent(d.industry + ': ' + d.name)}" class="btn btn-secondary btn-sm">Dùng trong AI Builder</a>
+                        <a href="${d.actionHref || ('builder.html?prompt=' + encodeURIComponent(d.industry + ': ' + d.name))}" class="btn btn-secondary btn-sm">${d.actionLabel || 'Dùng trong AI Builder'}</a>
                     </div>
                 </div>
             `).join('') : '<div class="card-subtle">Không có demo nào khớp bộ lọc hiện tại.</div>';

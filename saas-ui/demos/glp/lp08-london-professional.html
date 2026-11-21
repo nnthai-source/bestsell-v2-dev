@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-glp-theme="lp08-london-pro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>LP08 London Professional — ThamesGrid Cloud (EN / FR / VI Demo)</title>
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../../css/glp-tokens.css">
+    <link rel="stylesheet" href="../../css/glp-sections.css">
+</head>
+<body class="glp-body">
+    <div id="glpApp"></div>
+    <script src="../../js/glp-section-library.js"></script>
+    <script src="../../js/glp-demo-data.js"></script>
+    <script>
+        (function () {
+            const doc = window.BestSellGlpDemos.LP08;
+            const reqLang = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase();
+            if (reqLang && doc.locales[reqLang]) doc.defaultLocale = reqLang;
+            window.BestSellGlpEngine.mount(doc, '#glpApp');
+        })();
+    </script>
+</body>
+</html>
