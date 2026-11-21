@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -9,11 +10,12 @@ const db=new DatabaseSync(':memory:');
 const root=join(stage,'drizzle');
 const journal=JSON.parse(readFileSync(join(root,'meta/_journal.json'),'utf8'));
 for(const {tag} of journal.entries) db.exec(readFileSync(join(root,tag+'.sql'),'utf8'));
+const sha256=t=>createHash('sha256').update(t).digest('hex');
 const seed=db.prepare('INSERT INTO staging_sessions VALUES (?,?,?,?,?,?,?,?,?)');
 const tokens=['d'.repeat(64),'e'.repeat(64),'f'.repeat(64)];
-seed.run(tokens[0],'owner1','m@example.test','M','tenant_owner','mocvi-farm','M','2026-11-20','2099-01-01');
-seed.run(tokens[1],'owner2','a@example.test','A','tenant_owner','aurasleep-demo','A','2026-11-20','2099-01-01');
-seed.run(tokens[2],'editor','e@example.test','E','content_editor','mocvi-farm','M','2026-11-20','2099-01-01');
+seed.run(sha256(tokens[0]),'owner1','m@example.test','M','tenant_owner','mocvi-farm','M','2026-11-20','2099-01-01');
+seed.run(sha256(tokens[1]),'owner2','a@example.test','A','tenant_owner','aurasleep-demo','A','2026-11-20','2099-01-01');
+seed.run(sha256(tokens[2]),'editor','e@example.test','E','content_editor','mocvi-farm','M','2026-11-20','2099-01-01');
 const env={DB:{prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
  first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>stmt.run(...args)
 };}};}}};

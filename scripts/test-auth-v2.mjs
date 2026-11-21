@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -792,8 +793,50 @@ const preflightRes = await req("/api/platform/preflight", { cookie: platCookie }
 assert.equal(preflightRes.status, 200);
 const preflightData = await preflightRes.json();
 assert.equal(preflightData.ok, true);
-assert.equal(preflightData.checks.length, 6);
+assert.equal(preflightData.checks.length, 7);
 assert.equal(preflightData.checks.find(c => c.id === "db_migrations")?.status, "pass");
+assert.equal(preflightData.checks.find(c => c.id === "csp_header_policy")?.status, "warn", "CSP preflight check must warn when CSP_MODE is off");
+// Case 1: Admin chưa bật MFA -> warn
+assert.equal(preflightData.checks.find(c => c.id === "admin_totp_mfa")?.status, "warn", "Admin MFA check must warn before platform_admin enables TOTP");
+
+// Case 2: Admin bật MFA và có mfa_secret -> pass (không lộ secret trong phản hồi)
+db.prepare("UPDATE users SET mfa_enabled = 1, mfa_secret = 'JBSWY3DPEHPK3PXP' WHERE platform_role = 'platform_admin' AND status = 'active'").run();
+const preflightAfterMfa = await (await req("/api/platform/preflight", { cookie: platCookie })).json();
+assert.equal(preflightAfterMfa.checks.find(c => c.id === "admin_totp_mfa")?.status, "pass", "Admin MFA preflight check must pass when mfa_enabled=1 and mfa_secret IS NOT NULL");
+assert.ok(!JSON.stringify(preflightAfterMfa).includes("JBSWY3DPEHPK3PXP"), "Preflight must NEVER expose mfa_secret");
+
+// Case 3: Admin bật MFA nhưng không có mfa_secret -> không được pass (phải là warn)
+db.prepare("UPDATE users SET mfa_enabled = 1, mfa_secret = NULL WHERE platform_role = 'platform_admin' AND status = 'active'").run();
+const preflightNoSecret = await (await req("/api/platform/preflight", { cookie: platCookie })).json();
+assert.notEqual(preflightNoSecret.checks.find(c => c.id === "admin_totp_mfa")?.status, "pass", "Admin with mfa_enabled=1 but NULL mfa_secret must NOT pass");
+assert.equal(preflightNoSecret.checks.find(c => c.id === "admin_totp_mfa")?.status, "warn");
+db.prepare("UPDATE users SET mfa_enabled = 0, mfa_secret = NULL WHERE platform_role = 'platform_admin'").run();
+
+// Case 4: Truy vấn SQL MFA bị lỗi -> phải báo fail với mã lỗi kỹ thuật, không nuốt lỗi, không lộ thông tin nhạy cảm
+const failingMfaDb = {
+  prepare(sql) {
+    if (sql.includes("platform_role = 'platform_admin'") && sql.includes("mfa_enabled")) {
+      return {
+        bind() {
+          return {
+            first: async () => {
+              throw new Error("SQLITE_ERROR: simulated failure mfa_secret=LEAK_GUARD_SECRET");
+            },
+          };
+        },
+      };
+    }
+    return env.DB.prepare(sql);
+  },
+};
+const preflightSqlFail = await (await req("/api/platform/preflight", { cookie: platCookie, envOverride: { DB: failingMfaDb } })).json();
+const mfaFailCheck = preflightSqlFail.checks.find(c => c.id === "admin_totp_mfa");
+assert.equal(mfaFailCheck?.status, "fail", "SQL failure in admin MFA preflight must report fail, never warn/pass");
+assert.equal(mfaFailCheck?.errorCode, "PREFLIGHT_ADMIN_MFA_QUERY_FAILED");
+assert.equal(preflightSqlFail.summary.readyForGoLive, false);
+assert.ok(preflightSqlFail.summary.fail >= 1);
+const failPayloadStr = JSON.stringify(preflightSqlFail);
+assert.ok(!failPayloadStr.includes("LEAK_GUARD_SECRET") && !failPayloadStr.includes("SQLITE_ERROR"), "Preflight error response must not leak raw SQL error or secrets");
 
 // Verify ALLOW_PUBLIC_SEO_INDEX="1" strips X-Robots-Tag ONLY on public pages, NOT on /api/*
 const seoEnv = {
@@ -816,4 +859,110 @@ assert.equal(pubHtmlProd.headers.get("X-Robots-Tag"), null, "Public page must al
 const apiRespProd = await worker.fetch(new Request("https://bestsell.vn/api/auth/me"), seoEnv);
 assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API endpoints must ALWAYS keep noindex, nofollow");
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK (PHOTO PACKS, POSTER QR, ?ref= ATTRIBUTION, PREFLIGHT & SEO) TESTS PASSED");
+// 17. AUDIT V1 REMEDIATION: P1-1 SESSION TOKEN SHA-256 HASHING + ORPHAN CLEANUP
+{
+  const rawPlatToken = platCookie.split("=")[1];
+  const expectedHash = createHash("sha256").update(rawPlatToken).digest("hex");
+  assert.notEqual(rawPlatToken, expectedHash);
+
+  // DB MUST store SHA-256 hash, NEVER raw cookie token!
+  const rawHit = db.prepare("SELECT token FROM staging_sessions WHERE token = ?").get(rawPlatToken);
+  assert.equal(rawHit, undefined, "P1-1: staging_sessions MUST NEVER store raw session tokens");
+  const hashHit = db.prepare("SELECT token FROM staging_sessions WHERE token = ?").get(expectedHash);
+  assert.ok(hashHit, "P1-1: staging_sessions must store SHA-256 hash of session token");
+  const metaHashHit = db.prepare("SELECT token FROM auth_session_meta WHERE token = ?").get(expectedHash);
+  assert.ok(metaHashHit, "P1-1: auth_session_meta must store SHA-256 hash of session token");
+
+  // Replaying stolen DB hash directly in Cookie MUST be rejected with 401!
+  const replayRes = await req("/api/auth/me", { cookie: `bs_staging_sid=${expectedHash}` });
+  assert.equal(replayRes.status, 401, "P1-1: Stolen DB token hash MUST NOT authenticate when sent as cookie");
+
+  // Missing auth_session_meta row must NEVER leak prefix of token in /api/account/sessions
+  db.prepare("DELETE FROM auth_session_meta WHERE token = ?").run(expectedHash);
+  const sessListRes = await (await req("/api/account/sessions", { cookie: platCookie })).json();
+  assert.equal(sessListRes.ok, true);
+  assert.ok(sessListRes.sessions.some(s => s.sessionId === "legacy-session"), "P1-1: Missing meta must return safe fallback");
+  assert.ok(!JSON.stringify(sessListRes).includes(rawPlatToken.slice(0, 8)) && !JSON.stringify(sessListRes).includes(expectedHash.slice(0, 8)),
+    "P1-1: /api/account/sessions must NEVER expose raw or hashed token prefix");
+
+  // Expired session cleanup MUST remove BOTH staging_sessions and auth_session_meta rows (zero orphans)
+  const freshLogin = await req("/api/auth/login", { method: "POST", body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD } });
+  const freshCookie = freshLogin.headers.get("Set-Cookie").split(";")[0];
+  const freshHash = createHash("sha256").update(freshCookie.split("=")[1]).digest("hex");
+  assert.ok(db.prepare("SELECT 1 FROM auth_session_meta WHERE token = ?").get(freshHash));
+  db.prepare("UPDATE staging_sessions SET expires_at = '2020-01-01T00:00:00.000Z' WHERE token = ?").run(freshHash);
+  assert.equal((await req("/api/auth/me", { cookie: freshCookie })).status, 401);
+  assert.equal(db.prepare("SELECT 1 FROM staging_sessions WHERE token = ?").get(freshHash), undefined);
+  assert.equal(db.prepare("SELECT 1 FROM auth_session_meta WHERE token = ?").get(freshHash), undefined, "P1-1: Expired session cleanup must delete auth_session_meta too");
+}
+
+// 18. AUDIT V1 REMEDIATION: P2-4 ORDER-01 (CSPRNG ORDER CODES, >9999 OVERFLOW & 10-WAY CONCURRENCY)
+{
+  const ymd = (() => { const d = new Date(); return `${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,"0")}${String(d.getUTCDate()).padStart(2,"0")}`; })();
+  const prefix = `MV-${ymd}-`;
+  for (const num of ["9999", "10000", "10001", "10002", "10003"]) {
+    db.prepare(
+      "INSERT INTO staging_orders (order_code, store_id, store_name, status, payment_method, subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty, fulfillment_method, pickup_point_id, pickup_point_label, delivery_address, items_json, customer_name, customer_phone, customer_note, created_at, is_test_order) VALUES (?, 'mocvi-farm', 'Mộc Vị', 'NEW_TEST_ORDER', 'COD_MOCK', 95000, 0, 95000, 1, 'PICKUP', 'p1', 'P1', '', '[]', 'A', '0900', '', ?, 1)"
+    ).run(prefix + num, new Date().toISOString());
+  }
+  const over9999 = await req("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "DELIVERY", deliveryAddress: "123 Lê Lợi, Q1, TP.HCM" },
+  });
+  assert.equal(over9999.status, 201, "ORDER-01: Must never break past order #9999/day");
+
+  const concurrent = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      req("/api/public/stores/mocvi-farm/orders", {
+        method: "POST",
+        body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "DELIVERY", deliveryAddress: `Addr ${i}, Q1, TP.HCM`, customerName: `Buyer ${i}` },
+      })
+    )
+  );
+  const codes = new Set();
+  for (const r of concurrent) {
+    assert.equal(r.status, 201, "ORDER-01: All 10 concurrent order requests must succeed with 201");
+    const j = await r.json();
+    assert.match(j.order.orderCode, new RegExp(`^MV-${ymd}-[0-9A-F]{8}$`));
+    codes.add(j.order.orderCode);
+  }
+  assert.equal(codes.size, 10, "ORDER-01: All 10 concurrent order codes must be unique");
+}
+
+// 19. AUDIT V1 REMEDIATION: P2-5 CSP REPORT-ONLY / ENFORCE & PREFLIGHT CHECK
+{
+  const cspAssets = {
+    async fetch() {
+      return new Response("<!doctype html><html><body>ok</body></html>", { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    },
+  };
+  // Default CSP_MODE=off -> no CSP header
+  const offResp = await worker.fetch(new Request("https://bestsell.vn/saas-ui/platform-admin.html"), { ...env, ASSETS: cspAssets });
+  assert.equal(offResp.headers.get("Content-Security-Policy"), null);
+  assert.equal(offResp.headers.get("Content-Security-Policy-Report-Only"), null);
+
+  // CSP_MODE=report-only -> distinct Report-Only policies per profile, zero unsafe-eval
+  const roEnv = { ...env, CSP_MODE: "report-only", ASSETS: cspAssets };
+  const roAdmin = await worker.fetch(new Request("https://bestsell.vn/saas-ui/platform-admin.html"), roEnv);
+  const roAdminCsp = roAdmin.headers.get("Content-Security-Policy-Report-Only") || "";
+  assert.ok(roAdminCsp.includes("frame-ancestors 'none'") && roAdminCsp.includes("script-src 'self'") && !roAdminCsp.includes("unsafe-eval"));
+  assert.equal(roAdmin.headers.get("Content-Security-Policy"), null);
+
+  const roGlp = await worker.fetch(new Request("https://bestsell.vn/saas-ui/demos/glp/lp01-vietnam-commerce.html"), roEnv);
+  const roGlpCsp = roGlp.headers.get("Content-Security-Policy-Report-Only") || "";
+  assert.ok(roGlpCsp.includes("style-src-elem 'self'") && !roGlpCsp.includes("unsafe-eval"));
+
+  const roApi = await worker.fetch(new Request("https://bestsell.vn/api/auth/me"), roEnv);
+  assert.ok((roApi.headers.get("Content-Security-Policy-Report-Only") || "").includes("default-src 'none'"));
+
+  const roPreflight = await (await req("/api/platform/preflight", { cookie: platCookie, envOverride: { CSP_MODE: "report-only" } })).json();
+  assert.equal(roPreflight.checks.find(c => c.id === "csp_header_policy")?.status, "warn");
+
+  // CSP_MODE=enforce -> enforces header & Preflight reports pass
+  const enfAdmin = await worker.fetch(new Request("https://bestsell.vn/saas-ui/platform-admin.html"), { ...env, CSP_MODE: "enforce", ASSETS: cspAssets });
+  assert.ok((enfAdmin.headers.get("Content-Security-Policy") || "").includes("frame-ancestors 'none'"));
+  const enfPreflight = await (await req("/api/platform/preflight", { cookie: platCookie, envOverride: { CSP_MODE: "enforce" } })).json();
+  assert.equal(enfPreflight.checks.find(c => c.id === "csp_header_policy")?.status, "pass");
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 (SESSION HASHING, ORDER-01, CSP REPORT-ONLY & PREFLIGHT) TESTS PASSED");

@@ -340,6 +340,56 @@ function publicPageSecurityHeaders(env) {
   return headers;
 }
 
+const ADMIN_HTML_PATHS = new Set([
+  "/saas-ui/auth.html",
+  "/saas-ui/account.html",
+  "/saas-ui/platform-admin.html",
+  "/saas-ui/tenant-admin.html",
+  "/saas-ui/builder.html",
+  "/saas-ui/media.html",
+  "/saas-ui/re-master-admin.html",
+  "/saas-ui/izumi-shop-admin.html",
+  "/saas-ui/billing.html",
+  "/saas-ui/commerce.html",
+  "/saas-ui/platform.html",
+  "/saas-ui/support.html",
+]);
+
+function buildCspPolicy(profile) {
+  if (profile === "api") {
+    return "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+  }
+  if (profile === "glp") {
+    return "default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+  }
+  if (profile === "admin") {
+    return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+  }
+  return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+}
+
+function resolveStaticCspProfile(pathname) {
+  const p = String(pathname || "").toLowerCase();
+  if (p.includes("/demos/glp/")) return "glp";
+  if (ADMIN_HTML_PATHS.has(p) || p.startsWith("/auth") || p.startsWith("/account") || p.startsWith("/platform-admin")) {
+    return "admin";
+  }
+  return "public";
+}
+
+function applyCspHeader(headersObjOrMap, env, profile) {
+  const mode = String(env?.CSP_MODE || "off").trim().toLowerCase();
+  if (mode !== "report-only" && mode !== "enforce") return headersObjOrMap;
+  const headerName = mode === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+  const value = buildCspPolicy(profile);
+  if (headersObjOrMap instanceof Headers) {
+    headersObjOrMap.set(headerName, value);
+  } else {
+    headersObjOrMap[headerName] = value;
+  }
+  return headersObjOrMap;
+}
+
 function jsonResponse(status, payload, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -756,20 +806,21 @@ async function getUserMemberships(db, userId, fallbackSession = null) {
 }
 
 async function createSessionWithMeta(db, request, { userId, email, displayName, role, storeId, storeName }) {
-  const token = generateTokenHex(32);
+  const rawToken = generateTokenHex(32);
+  const tokenHash = await sha256Hex(rawToken);
   const sessionId = crypto.randomUUID();
   const now = new Date();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
   await db.prepare(
     "INSERT INTO staging_sessions (token, user_id, email, name, role, store_id, store_name, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-  ).bind(token, userId, email, displayName, role, storeId, storeName, createdAt, expiresAt).run();
+  ).bind(tokenHash, userId, email, displayName, role, storeId, storeName, createdAt, expiresAt).run();
   try {
     await db.prepare(
       "INSERT INTO auth_session_meta (token, session_id, user_id, user_agent, ip_address, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(token, sessionId, userId, requestUserAgent(request), requestClientIp(request), createdAt).run();
+    ).bind(tokenHash, sessionId, userId, requestUserAgent(request), requestClientIp(request), createdAt).run();
   } catch {}
-  return { token, sessionId, createdAt, expiresAt };
+  return { token: rawToken, tokenHash, sessionId, createdAt, expiresAt };
 }
 
 async function revokeAllUserSessions(db, userId, keepToken = null) {
@@ -1067,19 +1118,23 @@ function sessionUserView(s) {
 }
 
 async function getAuthenticatedSession(request, env) {
-  const token = extractSessionToken(request);
-  if (!token || !env?.DB) return null;
+  const rawToken = extractSessionToken(request);
+  if (!rawToken || !env?.DB) return null;
 
+  const tokenHash = await sha256Hex(rawToken);
   const row = await env.DB
     .prepare("SELECT token, user_id, email, name, role, store_id, store_name, created_at, expires_at FROM staging_sessions WHERE token = ?")
-    .bind(token)
+    .bind(tokenHash)
     .first();
 
   if (!row) return null;
 
   const expMs = Date.parse(row.expires_at);
   if (Number.isFinite(expMs) && expMs < Date.now()) {
-    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(token).run();
+    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(tokenHash).run();
+    try {
+      await env.DB.prepare("DELETE FROM auth_session_meta WHERE token = ?").bind(tokenHash).run();
+    } catch {}
     return null;
   }
 
@@ -1205,18 +1260,10 @@ async function handleCreateOrder(request, env, storeId) {
   const itemsJson = JSON.stringify(normalizedItems);
 
   let orderCode = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const latest = await env.DB
-      .prepare("SELECT order_code FROM staging_orders WHERE order_code LIKE ? ORDER BY order_code DESC LIMIT 1")
-      .bind(`${codePrefix}%`)
-      .first();
-
-    let seq = 0;
-    if (latest?.order_code && latest.order_code.startsWith(codePrefix)) {
-      const parsed = Number.parseInt(latest.order_code.slice(codePrefix.length), 10);
-      if (Number.isInteger(parsed) && parsed > 0) seq = parsed;
-    }
-    const candidate = `${codePrefix}${String(seq + 1 + attempt).padStart(4, "0")}`;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    // Cryptographically random 8-hex suffix (32-bit entropy per store/day)
+    // Prevents SELECT-MAX race conditions, >9999 TEXT sort lockouts, sequence gaps & volume enumeration.
+    const candidate = `${codePrefix}${generateTokenHex(4).toUpperCase()}`;
 
     try {
       await env.DB
@@ -1248,7 +1295,7 @@ async function handleCreateOrder(request, env, storeId) {
       break;
     } catch (err) {
       const msg = String(err?.message || "");
-      if (attempt < 3 && msg.toLowerCase().includes("unique")) {
+      if (msg.toLowerCase().includes("unique")) {
         continue;
       }
       throw err;
@@ -1493,12 +1540,13 @@ async function handleLogout(request, env, url = null) {
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
   }
-  const token = extractSessionToken(request);
-  if (token && env?.DB) {
+  const rawToken = extractSessionToken(request);
+  if (rawToken && env?.DB) {
+    const tokenHash = await sha256Hex(rawToken);
     const existing = await getAuthenticatedSession(request, env);
-    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(token).run();
+    await env.DB.prepare("DELETE FROM staging_sessions WHERE token = ?").bind(tokenHash).run();
     try {
-      await env.DB.prepare("DELETE FROM auth_session_meta WHERE token = ?").bind(token).run();
+      await env.DB.prepare("DELETE FROM auth_session_meta WHERE token = ?").bind(tokenHash).run();
     } catch {}
     if (existing) {
       await logAuthEvent(env.DB, {
@@ -2301,7 +2349,7 @@ async function handleAuthV2Routes(request, env, url) {
     return jsonResponse(200, {
       ok: true,
       sessions: results.map(r => ({
-        sessionId: r.sessionId || r.token.slice(0, 12),
+        sessionId: r.sessionId || "legacy-session",
         isCurrent: r.token === session.token,
         storeId: r.storeId,
         storeName: r.storeName,
@@ -2500,6 +2548,11 @@ async function handleAuthV2Routes(request, env, url) {
       await db.prepare(
         "DELETE FROM store_memberships WHERE store_id = ? AND user_id = ?"
       ).bind(session.store_id, targetUserId).run();
+      try {
+        await db.prepare(
+          "DELETE FROM auth_session_meta WHERE token IN (SELECT token FROM staging_sessions WHERE store_id = ? AND user_id = ?)"
+        ).bind(session.store_id, targetUserId).run();
+      } catch {}
       await db.prepare(
         "DELETE FROM staging_sessions WHERE store_id = ? AND user_id = ?"
       ).bind(session.store_id, targetUserId).run();
@@ -2870,22 +2923,31 @@ async function handlePlatformAdminRoutes(request, env, url) {
       fixHint: mocksClean ? null : "Xóa hoặc đặt bằng 0 cả hai biến ALLOW_LOCAL_MOCK_DNS và ALLOW_LOCAL_HOST_OVERRIDE trên Production.",
     });
 
-    // 5. Platform Super Admin TOTP MFA enabled
+    // 5. Platform Super Admin TOTP MFA enabled (canonical columns: mfa_enabled + mfa_secret)
     let adminMfaCount = 0;
+    let adminMfaErrorCode = null;
     try {
       const mfaRow = await db.prepare(
-        "SELECT COUNT(*) AS cnt FROM users WHERE platform_role = 'platform_admin' AND status = 'active' AND totp_enabled = 1"
+        "SELECT COUNT(*) AS cnt FROM users WHERE platform_role = 'platform_admin' AND status = 'active' AND mfa_enabled = 1 AND mfa_secret IS NOT NULL"
       ).bind().first();
       adminMfaCount = Number(mfaRow?.cnt || 0);
-    } catch {}
+    } catch {
+      adminMfaErrorCode = "PREFLIGHT_ADMIN_MFA_QUERY_FAILED";
+      console.error("[preflight] admin_totp_mfa check failed", { errorCode: adminMfaErrorCode });
+    }
     checks.push({
       id: "admin_totp_mfa",
       title: "Bảo mật 2 lớp (TOTP MFA) cho Super Admin",
-      status: adminMfaCount > 0 ? "pass" : "warn",
-      detail: adminMfaCount > 0
-        ? `Có ${adminMfaCount} tài khoản Super Admin đã kích hoạt TOTP 2FA.`
-        : "Chưa có tài khoản Super Admin nào bật TOTP 2FA. Nên bật tại trang /account trước khi Go-Live.",
-      fixHint: adminMfaCount > 0 ? null : "Mở /account bằng tài khoản Platform Admin và bật Bảo mật 2 lớp (Google Authenticator / iCloud Keychain).",
+      status: adminMfaErrorCode ? "fail" : (adminMfaCount > 0 ? "pass" : "warn"),
+      ...(adminMfaErrorCode ? { errorCode: adminMfaErrorCode } : {}),
+      detail: adminMfaErrorCode
+        ? `Không thể kiểm tra trạng thái MFA của Super Admin (mã lỗi: ${adminMfaErrorCode}).`
+        : (adminMfaCount > 0
+          ? `Có ${adminMfaCount} tài khoản Super Admin đã kích hoạt TOTP 2FA.`
+          : "Chưa có tài khoản Super Admin nào bật TOTP 2FA. Nên bật tại trang /account trước khi Go-Live."),
+      fixHint: adminMfaErrorCode
+        ? "Kiểm tra kết nối D1 và schema bảng users (migration 0010/0011) trước khi Go-Live."
+        : (adminMfaCount > 0 ? null : "Mở /account bằng tài khoản Platform Admin và bật Bảo mật 2 lớp (Google Authenticator / iCloud Keychain)."),
     });
 
     // 6. Public SEO index policy vs Private Admin noindex
@@ -2898,6 +2960,23 @@ async function handlePlatformAdminRoutes(request, env, url) {
         ? "ALLOW_PUBLIC_SEO_INDEX=1 — Cho phép Google index các trang dự án Public (/slug, /bds); luôn giữ noindex, nofollow trên /auth, /account, /platform-admin và /api/*."
         : "Đang chặn toàn bộ Google Index (chế độ Staging an toàn). Khi lên tên miền thật, bật ALLOW_PUBLIC_SEO_INDEX=1 để trang dự án lên top tìm kiếm.",
       fixHint: seoOpen ? null : "Khi trỏ tên miền thật, đặt ALLOW_PUBLIC_SEO_INDEX=1 (các trang /auth, /platform-admin, /api/* vẫn tự động khóa noindex).",
+    });
+
+    // 7. Content-Security-Policy (CSP) mode check
+    const cspMode = String(env?.CSP_MODE || "off").trim().toLowerCase();
+    const cspStatus = cspMode === "enforce" ? "pass" : "warn";
+    checks.push({
+      id: "csp_header_policy",
+      title: "Chính sách Content-Security-Policy (CSP)",
+      status: cspStatus,
+      detail: cspMode === "enforce"
+        ? "CSP_MODE=enforce — Đang bật CSP thực thi phân tách theo nhóm trang (API/GLP/Admin/Public), cấm unsafe-eval."
+        : (cspMode === "report-only"
+          ? "CSP_MODE=report-only — Đang chạy chế độ giám sát vi phạm CSP (chưa chặn). Cần xác minh 0 violation rồi chuyển sang enforce."
+          : "CSP_MODE=off — Chưa bật Content-Security-Policy. Nên bật report-only trên local/staging trước khi bật enforce."),
+      fixHint: cspMode === "enforce"
+        ? null
+        : "Đặt CSP_MODE=report-only để kiểm thử không gián đoạn, sau đó chuyển CSP_MODE=enforce khi sẵn sàng Go-Live.",
     });
 
     const pass = checks.filter(c => c.status === "pass").length;
@@ -3246,6 +3325,10 @@ async function handleStatic(request, env, url) {
     for (const [k, v] of Object.entries(baseSecurityHeaders())) {
       headers.set(k, v);
     }
+    const ct = (headers.get("Content-Type") || "").toLowerCase();
+    if (ct.includes("text/html") || p.endsWith(".html") || p === "/") {
+      applyCspHeader(headers, env, resolveStaticCspProfile(p));
+    }
     return new Response(assetResp.body, {
       status: assetResp.status,
       statusText: assetResp.statusText,
@@ -3408,7 +3491,7 @@ async function handlePublishedStudioPage(request, env, path) {
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
   }
   const [, store, page] = /^\/sites\/([a-z0-9-]+)\/([a-z]+)$/.exec(path) || [];
-  const headers = { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+  const headers = applyCspHeader({ ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
   if (store && pageLabels.has(page)) {
     const { results } = await env.DB.prepare(
       "SELECT page_key, blocks_json FROM staging_studio_pages WHERE store_id = ? AND revision_kind = 'published'"
@@ -4140,7 +4223,8 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
   const source = await template.text();
   const html = source.replace("</head>", () => '<script id="bestsell-site-context" type="application/json">' + bootstrap + '</script></head>')
     .replaceAll("../../assets/", "/assets/").replaceAll("../../js/", "/saas-ui/js/");
-  return new Response(html, { headers: { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const headers = applyCspHeader({ ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
+  return new Response(html, { headers });
 }
 
 async function handleRealEstateSite(request, env, url) {
@@ -4380,7 +4464,7 @@ async function handlePublicQuotePage(request, env, url) {
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
   }
   const m = /^\/quote\/([^/]+)\/?$/.exec(url.pathname);
-  const headers = { ...baseSecurityHeaders(), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+  const headers = applyCspHeader({ ...baseSecurityHeaders(), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
   const view = m ? await loadPublicQuoteView(env.DB, m[1]) : null;
   if (!view) {
     const notFoundHtml = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Không tìm thấy báo giá | Bestsell</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;padding:24px}.box{max-width:520px;margin:40px auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px}</style></head><body><main class="box"><h1>Không tìm thấy báo giá</h1><p>Liên kết báo giá không hợp lệ hoặc đã bị gỡ.</p></main></body></html>`;
@@ -5845,19 +5929,26 @@ async function handleGlpApi(request, env, url) {
 export default {
   async fetch(request, env, ctx) {
     void ctx;
+    const attachApiCsp = (url, resp) => {
+      const mode = String(env?.CSP_MODE || "off").trim().toLowerCase();
+      if ((mode !== "report-only" && mode !== "enforce") || !url.pathname.startsWith("/api/")) return resp;
+      const headers = new Headers(resp.headers);
+      applyCspHeader(headers, env, "api");
+      return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers });
+    };
     try {
       const url = new URL(request.url);
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
-        return await handleGlpApi(request, env, url);
+        return attachApiCsp(url, await handleGlpApi(request, env, url));
       }
       if (url.pathname.startsWith("/api/public/media/")) {
-        return await handlePublicMedia(request, env, url);
+        return attachApiCsp(url, await handlePublicMedia(request, env, url));
       }
       if (url.pathname === "/api/media" || url.pathname.startsWith("/api/media/")) {
-        return await handleMediaApi(request, env, url);
+        return attachApiCsp(url, await handleMediaApi(request, env, url));
       }
       if (url.pathname.startsWith("/api/public/quotes/")) {
-        return await handlePublicQuoteApi(request, env, url);
+        return attachApiCsp(url, await handlePublicQuoteApi(request, env, url));
       }
       if (url.pathname.startsWith("/quote/")) {
         return await handlePublicQuotePage(request, env, url);
@@ -5866,12 +5957,12 @@ export default {
           url.pathname === "/api/bookings" || url.pathname.startsWith("/api/bookings/") ||
           url.pathname.startsWith("/api/quotes/") ||
           /^\/api\/re-projects\/[^/]+\/deals$/.test(url.pathname)) {
-        return await handleDealApi(request, env, url);
+        return attachApiCsp(url, await handleDealApi(request, env, url));
       }
       if (url.pathname === "/api/re-team" || url.pathname === "/api/re-projects" || url.pathname === "/api/re-leads" ||
           url.pathname === "/api/public/re-directory" ||
           url.pathname.startsWith("/api/re-projects/") || url.pathname.startsWith("/api/public/re-projects/")) {
-        return await handleRealEstateApi(request, env, url);
+        return attachApiCsp(url, await handleRealEstateApi(request, env, url));
       }
       if ((url.pathname === "/bds" || url.pathname === "/bds/" || url.pathname === "/bds/en" || url.pathname === "/bds/en/") && env.ASSETS) {
         if (request.method !== "GET" && request.method !== "HEAD") {
@@ -5881,7 +5972,7 @@ export default {
         const bdsUrl = new URL("/saas-ui/bds.html", url.origin);
         const assetResp = await env.ASSETS.fetch(new Request(bdsUrl, { method: request.method }));
         if (!assetResp.ok) return errorResponse(503, "BDS_PORTAL_UNAVAILABLE", "Cổng Bất động sản chưa sẵn sàng.");
-        const headers = { ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" };
+        const headers = applyCspHeader({ ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
         if (request.method === "HEAD") return new Response(null, { status: 200, headers });
         let html = (await assetResp.text())
           .replaceAll('href="assets/', 'href="/assets/')
@@ -5892,10 +5983,10 @@ export default {
         }
         return new Response(html, { status: 200, headers });
       }
-      if (url.pathname.startsWith("/api/studio/")) return await handleStudioApi(request, env, url);
+      if (url.pathname.startsWith("/api/studio/")) return attachApiCsp(url, await handleStudioApi(request, env, url));
       if (url.pathname.startsWith("/sites/")) return await handlePublishedStudioPage(request, env, url.pathname);
       if (url.pathname.startsWith("/api/")) {
-        return await handleApi(request, env, url);
+        return attachApiCsp(url, await handleApi(request, env, url));
       }
       if (url.pathname.startsWith("/assets/") && env.ASSETS) {
         return await handleStatic(new Request(new URL("/saas-ui" + url.pathname + url.search, url.origin), request), env,

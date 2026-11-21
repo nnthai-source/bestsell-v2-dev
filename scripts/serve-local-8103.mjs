@@ -128,6 +128,7 @@ const env = {
   BESTSELL_PLATFORM_ADMIN_PASSWORD: process.env.BESTSELL_PLATFORM_ADMIN_PASSWORD || 'PlatformAdmin!Local8103',
   ALLOW_LOCAL_TRUSTED_HOST_HEADER: '1',
   ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: '1',
+  CSP_MODE: process.env.CSP_MODE || 'report-only',
 };
 
 const server = http.createServer(async (req, res) => {
