@@ -128,6 +128,7 @@ const env = {
   BESTSELL_PLATFORM_ADMIN_PASSWORD: process.env.BESTSELL_PLATFORM_ADMIN_PASSWORD || 'PlatformAdmin!Local8103',
   ALLOW_LOCAL_TRUSTED_HOST_HEADER: '1',
   ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: '1',
+  TRUST_CF_CONNECTING_IP: '0',
   ...(HOST === '127.0.0.1' ? {
     __LOCAL_TEST_DOMAIN_VERIFIER: ({ body }) => ({
       txtMatched: body?.mockTxtMatched === true,
@@ -138,6 +139,14 @@ const env = {
   CSP_MODE: process.env.CSP_MODE || 'report-only',
 };
 
+const UNTRUSTED_CLIENT_IP_HEADERS = new Set([
+  'cf-connecting-ip',
+  'x-forwarded-for',
+  'x-real-ip',
+  'true-client-ip',
+  'forwarded',
+]);
+
 const server = http.createServer(async (req, res) => {
   try {
     const chunks = [];
@@ -146,6 +155,7 @@ const server = http.createServer(async (req, res) => {
     const headers = new Headers();
     for (const [k, v] of Object.entries(req.headers)) {
       if (v === undefined) continue;
+      if (UNTRUSTED_CLIENT_IP_HEADERS.has(k.toLowerCase())) continue;
       if (Array.isArray(v)) v.forEach(item => headers.append(k, item));
       else headers.set(k, v);
     }
@@ -155,7 +165,11 @@ const server = http.createServer(async (req, res) => {
       headers,
       ...(req.method !== 'GET' && req.method !== 'HEAD' && bodyBuf ? { body: bodyBuf } : {}),
     };
-    const response = await worker.fetch(new Request(url, init), env, {});
+    const peerIp = req.socket?.remoteAddress || '';
+    const reqEnv = HOST === '127.0.0.1'
+      ? { ...env, __LOCAL_TEST_CLIENT_IP_RESOLVER: () => peerIp }
+      : env;
+    const response = await worker.fetch(new Request(url, init), reqEnv, {});
     res.statusCode = response.status;
     response.headers.forEach((value, key) => {
       if (key.toLowerCase() === 'set-cookie') {

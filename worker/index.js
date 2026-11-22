@@ -20,6 +20,7 @@ import {
 } from "./shared/crypto.js";
 import {
   MAX_BODY_BYTES,
+  UNKNOWN_CLIENT_IP,
   requestClientIp,
   requestUserAgent,
   readJsonBody,
@@ -393,6 +394,69 @@ const EMAIL_LOGIN_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUTH_ALLOWED_ROLES = new Set(["platform_admin", "tenant_owner", "store_manager", "content_editor", "sales_agent"]);
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
+const RATE_LIMIT_POLICIES = Object.freeze({
+  login_email: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  login_ip: Object.freeze({ maxAttempts: 30, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  login_ip_unknown: Object.freeze({ maxAttempts: 10, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+
+  register_ip: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  register_ip_unknown: Object.freeze({ maxAttempts: 3, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+
+  verify_resend_ip: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  verify_resend_ip_unknown: Object.freeze({ maxAttempts: 3, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+  verify_resend_email: Object.freeze({ maxAttempts: 3, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+
+  recovery_ip: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  recovery_ip_unknown: Object.freeze({ maxAttempts: 3, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+  recovery_email: Object.freeze({ maxAttempts: 3, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+
+  forgot_email_ip: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  forgot_email_ip_unknown: Object.freeze({ maxAttempts: 3, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+
+  mfa_ip: Object.freeze({ maxAttempts: 20, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  mfa_ip_unknown: Object.freeze({ maxAttempts: 10, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+  mfa_challenge: Object.freeze({ maxAttempts: 5, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+
+  email_change_user: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+});
+
+function ipRateLimitPolicy(baseKey, ip) {
+  if (ip === UNKNOWN_CLIENT_IP) {
+    const unknownKey = baseKey + "_unknown";
+    if (RATE_LIMIT_POLICIES[unknownKey]) return RATE_LIMIT_POLICIES[unknownKey];
+  }
+  return RATE_LIMIT_POLICIES[baseKey] || {
+    maxAttempts: RATE_LIMIT_MAX_ATTEMPTS,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    blockMs: RATE_LIMIT_WINDOW_MS,
+  };
+}
+
+function rateLimitResponse(rl, message) {
+  const retryAfterSec = Math.max(1, Math.ceil(Number(rl?.retryAfterSec) || 60));
+  if (rl?.unavailable) {
+    return jsonResponse(
+      503,
+      {
+        ok: false,
+        code: "RATE_LIMIT_UNAVAILABLE",
+        error: "Hệ thống kiểm soát lưu lượng tạm thời không khả dụng. Vui lòng thử lại sau.",
+        retryAfterSec,
+      },
+      { "Retry-After": String(retryAfterSec) }
+    );
+  }
+  return jsonResponse(
+    429,
+    {
+      ok: false,
+      code: "RATE_LIMITED",
+      error: message,
+      retryAfterSec,
+    },
+    { "Retry-After": String(retryAfterSec) }
+  );
+}
 
 function normalizeLoginEmail(raw) {
   const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
@@ -448,57 +512,62 @@ async function logAuthEvent(db, { userId = null, email = null, storeId = null, e
   }
 }
 
-async function checkRateLimit(db, scopeKey) {
-  try {
-    const row = await db.prepare(
-      "SELECT attempts, window_started_at, blocked_until FROM auth_rate_limits WHERE scope_key = ?"
-    ).bind(scopeKey).first();
-    if (!row) return { allowed: true };
-    const nowMs = Date.now();
-    const blockedMs = row.blocked_until ? Date.parse(row.blocked_until) : NaN;
-    if (Number.isFinite(blockedMs) && blockedMs > nowMs) {
-      return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((blockedMs - nowMs) / 1000)) };
-    }
-    const winMs = Date.parse(row.window_started_at || "");
-    if (!Number.isFinite(winMs) || nowMs - winMs > RATE_LIMIT_WINDOW_MS) {
-      await db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = ?").bind(scopeKey).run();
-      return { allowed: true };
-    }
-    if (Number(row.attempts || 0) >= RATE_LIMIT_MAX_ATTEMPTS) {
-      const untilIso = new Date(nowMs + RATE_LIMIT_WINDOW_MS).toISOString();
-      await db.prepare("UPDATE auth_rate_limits SET blocked_until = ? WHERE scope_key = ?").bind(untilIso, scopeKey).run();
-      return { allowed: false, retryAfterSec: Math.ceil(RATE_LIMIT_WINDOW_MS / 1000) };
-    }
-    return { allowed: true };
-  } catch {
-    return { allowed: true };
-  }
-}
+async function consumeRateLimit(db, scopeKey, policy = null) {
+  const maxAttempts = Math.max(1, Number(policy?.maxAttempts) || RATE_LIMIT_MAX_ATTEMPTS);
+  const windowMs = Math.max(1000, Number(policy?.windowMs) || RATE_LIMIT_WINDOW_MS);
+  const blockMs = Math.max(1000, Number(policy?.blockMs) || windowMs);
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const windowCutoffIso = new Date(nowMs - windowMs).toISOString();
+  const blockUntilIso = new Date(nowMs + blockMs).toISOString();
 
-async function recordRateLimitHit(db, scopeKey) {
   try {
-    const now = new Date();
-    const nowIso = now.toISOString();
     const row = await db.prepare(
-      "SELECT attempts, window_started_at FROM auth_rate_limits WHERE scope_key = ?"
-    ).bind(scopeKey).first();
-    const winMs = row ? Date.parse(row.window_started_at || "") : NaN;
-    if (!row || !Number.isFinite(winMs) || now.getTime() - winMs > RATE_LIMIT_WINDOW_MS) {
-      await db.prepare(
-        "INSERT INTO auth_rate_limits (scope_key, attempts, window_started_at, blocked_until) VALUES (?, 1, ?, NULL) " +
-        "ON CONFLICT (scope_key) DO UPDATE SET attempts = 1, window_started_at = excluded.window_started_at, blocked_until = NULL"
-      ).bind(scopeKey, nowIso).run();
-      return;
+      "INSERT INTO auth_rate_limits (scope_key, attempts, window_started_at, blocked_until) " +
+      "VALUES (?, 1, ?, NULL) " +
+      "ON CONFLICT (scope_key) DO UPDATE SET " +
+      "  attempts = CASE " +
+      "    WHEN auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until > ? THEN " +
+      "      CASE WHEN auth_rate_limits.attempts > ? THEN auth_rate_limits.attempts ELSE ? END " +
+      "    WHEN (auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until <= ?) " +
+      "      OR auth_rate_limits.window_started_at < ? THEN 1 " +
+      "    ELSE auth_rate_limits.attempts + 1 " +
+      "  END, " +
+      "  window_started_at = CASE " +
+      "    WHEN auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until > ? THEN auth_rate_limits.window_started_at " +
+      "    WHEN (auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until <= ?) " +
+      "      OR auth_rate_limits.window_started_at < ? THEN ? " +
+      "    ELSE auth_rate_limits.window_started_at " +
+      "  END, " +
+      "  blocked_until = CASE " +
+      "    WHEN auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until > ? THEN auth_rate_limits.blocked_until " +
+      "    WHEN (auth_rate_limits.blocked_until IS NOT NULL AND auth_rate_limits.blocked_until <= ?) " +
+      "      OR auth_rate_limits.window_started_at < ? THEN NULL " +
+      "    WHEN auth_rate_limits.attempts + 1 > ? THEN ? " +
+      "    ELSE NULL " +
+      "  END " +
+      "RETURNING attempts, window_started_at, blocked_until"
+    ).bind(
+      scopeKey, nowIso,
+      nowIso, maxAttempts, maxAttempts + 1, nowIso, windowCutoffIso,
+      nowIso, nowIso, windowCutoffIso, nowIso,
+      nowIso, nowIso, windowCutoffIso, maxAttempts, blockUntilIso
+    ).first();
+
+    if (!row) {
+      return { allowed: false, unavailable: true, retryAfterSec: 60 };
     }
-    const nextAttempts = Number(row.attempts || 0) + 1;
-    const blockedUntil = nextAttempts >= RATE_LIMIT_MAX_ATTEMPTS
-      ? new Date(now.getTime() + RATE_LIMIT_WINDOW_MS).toISOString()
-      : null;
-    await db.prepare(
-      "UPDATE auth_rate_limits SET attempts = ?, blocked_until = ? WHERE scope_key = ?"
-    ).bind(nextAttempts, blockedUntil, scopeKey).run();
+    const attempts = Number(row.attempts || 0);
+    const blockedMs = row.blocked_until ? Date.parse(row.blocked_until) : NaN;
+    if (attempts > maxAttempts || (Number.isFinite(blockedMs) && blockedMs > nowMs)) {
+      const retryAfterSec = Number.isFinite(blockedMs) && blockedMs > nowMs
+        ? Math.max(1, Math.ceil((blockedMs - nowMs) / 1000))
+        : Math.max(1, Math.ceil(blockMs / 1000));
+      return { allowed: false, attempts, retryAfterSec };
+    }
+    return { allowed: true, attempts, remaining: Math.max(0, maxAttempts - attempts) };
   } catch {
-    // Graceful no-op on legacy unit-test mock D1
+    return { allowed: false, unavailable: true, retryAfterSec: 60 };
   }
 }
 
@@ -699,7 +768,7 @@ async function getUserMemberships(db, userId, fallbackSession = null) {
   return [];
 }
 
-async function createSessionWithMeta(db, request, { userId, email, displayName, role, storeId, storeName }) {
+async function createSessionWithMeta(db, request, { userId, email, displayName, role, storeId, storeName }, env = null) {
   const rawToken = generateTokenHex(32);
   const tokenHash = await sha256Hex(rawToken);
   const sessionId = crypto.randomUUID();
@@ -712,7 +781,7 @@ async function createSessionWithMeta(db, request, { userId, email, displayName, 
   try {
     await db.prepare(
       "INSERT INTO auth_session_meta (token, session_id, user_id, user_agent, ip_address, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(tokenHash, sessionId, userId, requestUserAgent(request), requestClientIp(request), createdAt).run();
+    ).bind(tokenHash, sessionId, userId, requestUserAgent(request), requestClientIp(request, env), createdAt).run();
   } catch {}
   return { token: rawToken, tokenHash, sessionId, createdAt, expiresAt };
 }
@@ -1283,23 +1352,32 @@ async function handleLogin(request, env, url = null) {
     return errorResponse(400, "EMAIL_REQUIRED_FOR_LOGIN", "Chỉ sử dụng địa chỉ email hợp lệ để đăng nhập (không dùng tên hiển thị / Alias).");
   }
 
-  const ip = requestClientIp(request);
+  const ip = requestClientIp(request, env);
   const ua = requestUserAgent(request);
+  const loginIpPolicy = ipRateLimitPolicy("login_ip", ip);
 
   if (hasV2) {
-    const emailRl = await checkRateLimit(env.DB, "login:email:" + rawEmail);
-    const ipRl = await checkRateLimit(env.DB, "login:ip:" + ip);
-    if (!emailRl.allowed || !ipRl.allowed) {
-      await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_RATE_LIMITED", ip, ua });
-      return errorResponse(429, "RATE_LIMITED", "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+    // Upfront atomic rate-limit consumption BEFORE any user lookup or password verification (eliminates login TOCTOU).
+    // IP bucket counts all login attempts without slot release to prevent concurrent-release or valid/invalid interleaving bypass.
+    const ipRl = await consumeRateLimit(env.DB, "login:ip:" + ip, loginIpPolicy);
+    if (!ipRl.allowed) {
+      if (!ipRl.unavailable) {
+        await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(ipRl, "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+    }
+    const emailRl = await consumeRateLimit(env.DB, "login:email:" + rawEmail, RATE_LIMIT_POLICIES.login_email);
+    if (!emailRl.allowed) {
+      if (!emailRl.unavailable) {
+        await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(emailRl, "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.");
     }
 
     const dbUser = await env.DB.prepare("SELECT * FROM users WHERE email = ? LIMIT 1").bind(rawEmail).first();
     if (dbUser && dbUser.password_hash && dbUser.password_hash !== "env_managed") {
       const okPwd = await verifyPasswordPbkdf2(password, dbUser.password_hash);
       if (!okPwd) {
-        await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
-        await recordRateLimitHit(env.DB, "login:ip:" + ip);
         await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
         return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng.");
       }
@@ -1315,8 +1393,7 @@ async function handleLogin(request, env, url = null) {
         await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_INACTIVE_BLOCKED", ip, ua, meta: { status: dbUser.status } });
         return errorResponse(403, "ACCOUNT_INACTIVE", "Tài khoản hiện không ở trạng thái hoạt động.");
       }
-      await clearRateLimit(env.DB, "login:email:" + rawEmail);
-      // 2-Step MFA Challenge when TOTP MFA is enabled and secret configured
+      // 2-Step MFA Challenge: do NOT clear login:email rate limit until MFA actually completes
       if (dbUser.mfa_enabled && dbUser.mfa_secret) {
         const { rawToken: challengeToken, expiresAt } = await issueSecurityToken(env.DB, {
           purpose: "mfa_challenge",
@@ -1335,6 +1412,7 @@ async function handleLogin(request, env, url = null) {
           message: "Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng 1 lần).",
         });
       }
+      await clearRateLimit(env.DB, "login:email:" + rawEmail);
       const memberships = await getUserMemberships(env.DB, dbUser.id);
       const activeMem = memberships[0] || {
         storeId: "personal-" + dbUser.id.slice(0, 8),
@@ -1362,7 +1440,7 @@ async function handleLogin(request, env, url = null) {
         role: activeMem.role,
         storeId: activeMem.storeId,
         storeName: activeMem.storeName,
-      });
+      }, env);
       await logAuthEvent(env.DB, { userId: dbUser.id, email: dbUser.email, storeId: activeMem.storeId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
       const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
       return jsonResponse(200, {
@@ -1390,8 +1468,6 @@ async function handleLogin(request, env, url = null) {
   const account = envCheck.accounts.get(rawEmail);
   if (!account) {
     if (hasV2) {
-      await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
-      await recordRateLimitHit(env.DB, "login:ip:" + ip);
       await logAuthEvent(env.DB, { email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
     }
     return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu staging không đúng.");
@@ -1400,8 +1476,6 @@ async function handleLogin(request, env, url = null) {
   const matched = await constantTimeEqualText(password, account.password);
   if (!matched) {
     if (hasV2) {
-      await recordRateLimitHit(env.DB, "login:email:" + rawEmail);
-      await recordRateLimitHit(env.DB, "login:ip:" + ip);
       await logAuthEvent(env.DB, { userId: account.id, email: rawEmail, eventType: "LOGIN_FAILED", ip, ua });
     }
     return errorResponse(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu staging không đúng.");
@@ -1431,7 +1505,6 @@ async function handleLogin(request, env, url = null) {
       await logAuthEvent(env.DB, { userId: syncedUser.id, email: rawEmail, eventType: "LOGIN_INACTIVE_BLOCKED", ip, ua, meta: { status: syncedUser.status } });
       return errorResponse(403, "ACCOUNT_INACTIVE", "Tài khoản hiện không ở trạng thái hoạt động.");
     }
-    await clearRateLimit(env.DB, "login:email:" + rawEmail);
     if (syncedUser.mfa_enabled && syncedUser.mfa_secret) {
       const { rawToken: challengeToken, expiresAt } = await issueSecurityToken(env.DB, {
         purpose: "mfa_challenge",
@@ -1450,6 +1523,7 @@ async function handleLogin(request, env, url = null) {
         message: "Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng 1 lần).",
       });
     }
+    await clearRateLimit(env.DB, "login:email:" + rawEmail);
     sessionUserId = syncedUser.id;
     if (syncedUser.alias) displayName = syncedUser.alias;
     memberships = await getUserMemberships(env.DB, syncedUser.id);
@@ -1483,7 +1557,7 @@ async function handleLogin(request, env, url = null) {
     role: sessionRole,
     storeId: sessionStoreId,
     storeName: sessionStoreName,
-  });
+  }, env);
   if (hasV2) {
     await logAuthEvent(env.DB, { userId: sessionUserId, email: account.email, storeId: sessionStoreId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
   }
@@ -1529,7 +1603,7 @@ async function handleLogout(request, env, url = null) {
         email: existing.email,
         storeId: existing.store_id,
         eventType: "LOGOUT",
-        ip: requestClientIp(request),
+        ip: requestClientIp(request, env),
         ua: requestUserAgent(request),
       });
     }
@@ -1543,15 +1617,20 @@ async function handleAuthV2Routes(request, env, url) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
   const db = env.DB;
-  const ip = requestClientIp(request);
+  const ip = requestClientIp(request, env);
   const ua = requestUserAgent(request);
 
   if (path === "/api/auth/register") {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
-    const rl = await checkRateLimit(db, "register:ip:" + ip);
-    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau.");
+    const rl = await consumeRateLimit(db, "register:ip:" + ip, ipRateLimitPolicy("register_ip", ip));
+    if (!rl.allowed) {
+      if (!rl.unavailable) {
+        await logAuthEvent(db, { eventType: "REGISTER_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(rl, "Bạn gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau.");
+    }
 
     const { body, error } = await readJsonBody(request);
     if (error) return error;
@@ -1567,7 +1646,6 @@ async function handleAuthV2Routes(request, env, url) {
 
     const existing = await db.prepare("SELECT id, email_verified_at FROM users WHERE email = ?").bind(email).first();
     if (existing || ACCOUNT_DEFS.some(a => a.email.toLowerCase() === email)) {
-      await recordRateLimitHit(db, "register:ip:" + ip);
       return errorResponse(409, "EMAIL_ALREADY_REGISTERED", "Email này đã được đăng ký. Vui lòng đăng nhập hoặc dùng chức năng Quên mật khẩu.");
     }
 
@@ -1649,13 +1727,24 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
+    const rlIp = await consumeRateLimit(db, "verify_resend:ip:" + ip, ipRateLimitPolicy("verify_resend_ip", ip));
+    if (!rlIp.allowed) {
+      if (!rlIp.unavailable) {
+        await logAuthEvent(db, { eventType: "RESEND_VERIFICATION_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(rlIp, "Vui lòng chờ trước khi yêu cầu gửi lại email xác minh.");
+    }
     const { body, error } = await readJsonBody(request);
     if (error) return error;
     const email = normalizeLoginEmail(body.email);
     if (!email) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập email hợp lệ.");
-    const rl = await checkRateLimit(db, "verify_resend:" + email);
-    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Vui lòng chờ 15 phút trước khi yêu cầu gửi lại email xác minh.");
-    await recordRateLimitHit(db, "verify_resend:" + email);
+    const rlEmail = await consumeRateLimit(db, "verify_resend:email:" + email, RATE_LIMIT_POLICIES.verify_resend_email);
+    if (!rlEmail.allowed) {
+      if (!rlEmail.unavailable) {
+        await logAuthEvent(db, { email, eventType: "RESEND_VERIFICATION_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(rlEmail, "Vui lòng chờ 15 phút trước khi yêu cầu gửi lại email xác minh.");
+    }
 
     const user = await db.prepare("SELECT id, email, alias, email_verified_at FROM users WHERE email = ?").bind(email).first();
     if (user && !user.email_verified_at) {
@@ -1678,17 +1767,18 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
+    const rlIp = await consumeRateLimit(db, "recovery:ip:" + ip, ipRateLimitPolicy("recovery_ip", ip));
+    if (!rlIp.allowed) {
+      return rateLimitResponse(rlIp, "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút.");
+    }
     const { body, error } = await readJsonBody(request);
     if (error) return error;
     const email = normalizeLoginEmail(body.email);
     if (!email) return errorResponse(400, "INVALID_EMAIL", "Vui lòng nhập địa chỉ email hợp lệ.");
-    const rlEmail = await checkRateLimit(db, "recovery:email:" + email);
-    const rlIp = await checkRateLimit(db, "recovery:ip:" + ip);
-    if (!rlEmail.allowed || !rlIp.allowed) {
-      return errorResponse(429, "RATE_LIMITED", "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút.");
+    const rlEmail = await consumeRateLimit(db, "recovery:email:" + email, RATE_LIMIT_POLICIES.recovery_email);
+    if (!rlEmail.allowed) {
+      return rateLimitResponse(rlEmail, "Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau 15 phút.");
     }
-    await recordRateLimitHit(db, "recovery:email:" + email);
-    await recordRateLimitHit(db, "recovery:ip:" + ip);
 
     let user = await db.prepare("SELECT id, email, alias, status FROM users WHERE email = ?").bind(email).first();
     if (!user) {
@@ -1753,9 +1843,8 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
-    const rl = await checkRateLimit(db, "forgot_email:ip:" + ip);
-    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu hỗ trợ tìm email. Vui lòng thử lại sau 15 phút.");
-    await recordRateLimitHit(db, "forgot_email:ip:" + ip);
+    const rl = await consumeRateLimit(db, "forgot_email:ip:" + ip, ipRateLimitPolicy("forgot_email_ip", ip));
+    if (!rl.allowed) return rateLimitResponse(rl, "Bạn gửi quá nhiều yêu cầu hỗ trợ tìm email. Vui lòng thử lại sau 15 phút.");
 
     const { body, error } = await readJsonBody(request);
     if (error) return error;
@@ -1896,8 +1985,14 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
-    const rl = await checkRateLimit(db, "mfa:ip:" + ip);
-    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Thử mã MFA quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+    const mfaIpPolicy = ipRateLimitPolicy("mfa_ip", ip);
+    const rlIp = await consumeRateLimit(db, "mfa:ip:" + ip, mfaIpPolicy);
+    if (!rlIp.allowed) {
+      if (!rlIp.unavailable) {
+        await logAuthEvent(db, { eventType: "MFA_RATE_LIMITED", ip, ua });
+      }
+      return rateLimitResponse(rlIp, "Thử mã MFA quá nhiều lần. Vui lòng thử lại sau 15 phút.");
+    }
 
     const { body, error } = await readJsonBody(request);
     if (error) return error;
@@ -1930,6 +2025,22 @@ async function handleAuthV2Routes(request, env, url) {
       return errorResponse(400, "MFA_NOT_ACTIVE", "Tài khoản chưa kích hoạt MFA.");
     }
 
+    const challengeScopeKey = "mfa:challenge:" + tokenHash;
+    const rlChallenge = await consumeRateLimit(db, challengeScopeKey, RATE_LIMIT_POLICIES.mfa_challenge);
+    if (!rlChallenge.allowed) {
+      if (!rlChallenge.unavailable) {
+        await logAuthEvent(db, {
+          userId: user.id,
+          email: user.email,
+          eventType: "MFA_CHALLENGE_RATE_LIMITED",
+          ip,
+          ua,
+          meta: { challengeHashPrefix: tokenHash.slice(0, 12) },
+        });
+      }
+      return rateLimitResponse(rlChallenge, "Phiên xác thực MFA đã vượt quá số lần thử cho phép. Vui lòng đăng nhập lại để nhận phiên xác thực mới.");
+    }
+
     let okCode = await verifyTotpCode(user.mfa_secret, code, 1);
     let usedRecovery = false;
     if (!okCode) {
@@ -1937,14 +2048,14 @@ async function handleAuthV2Routes(request, env, url) {
       usedRecovery = okCode;
     }
     if (!okCode) {
-      await recordRateLimitHit(db, "mfa:ip:" + ip);
       await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "MFA_LOGIN_FAILED", ip, ua });
       return errorResponse(401, "INVALID_MFA_CODE", "Mã xác thực 6 số hoặc mã dự phòng không đúng.");
     }
 
     const redeemed = await consumeSecurityToken(db, challengeRaw, "mfa_challenge");
     if (!redeemed) return errorResponse(400, "EXPIRED_MFA_CHALLENGE", "Phiên xác thực MFA đã được sử dụng.");
-    await clearRateLimit(db, "mfa:ip:" + ip);
+    await clearRateLimit(db, challengeScopeKey);
+    await clearRateLimit(db, "login:email:" + String(user.email || "").toLowerCase());
 
     const memberships = await getUserMemberships(db, user.id);
     const activeMem = memberships[0] || {
@@ -1971,7 +2082,7 @@ async function handleAuthV2Routes(request, env, url) {
       role: activeMem.role,
       storeId: activeMem.storeId,
       storeName: activeMem.storeName,
-    });
+    }, env);
     await logAuthEvent(db, { userId: user.id, email: user.email, storeId: activeMem.storeId, eventType: "MFA_LOGIN_SUCCESS", ip, ua, meta: { sessionId, usedRecovery } });
     const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
     return jsonResponse(200, {
@@ -2173,9 +2284,8 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const csrfErr = requireSameOrigin(request, url);
     if (csrfErr) return csrfErr;
-    const rl = await checkRateLimit(db, "email_change:" + userId);
-    if (!rl.allowed) return errorResponse(429, "RATE_LIMITED", "Bạn gửi quá nhiều yêu cầu đổi email. Vui lòng thử lại sau 15 phút.");
-    await recordRateLimitHit(db, "email_change:" + userId);
+    const rl = await consumeRateLimit(db, "email_change:" + userId, RATE_LIMIT_POLICIES.email_change_user);
+    if (!rl.allowed) return rateLimitResponse(rl, "Bạn gửi quá nhiều yêu cầu đổi email. Vui lòng thử lại sau 15 phút.");
 
     const { body, error } = await readJsonBody(request);
     if (error) return error;
@@ -2589,7 +2699,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
   const db = env.DB;
   const path = url.pathname;
   const method = request.method.toUpperCase();
-  const ip = requestClientIp(request);
+  const ip = requestClientIp(request, env);
   const ua = requestUserAgent(request);
 
   const session = await getAuthenticatedSession(request, env);

@@ -46,18 +46,22 @@ async function req(path, { method = "GET", cookie = null, body = null, ua = "Chr
   const headers = {
     Origin: ORIGIN,
     "User-Agent": ua,
-    "CF-Connecting-IP": ip,
     ...extraHeaders,
   };
   if (cookie) headers.Cookie = cookie;
   if (body !== null) headers["Content-Type"] = "application/json";
+  const reqEnv = {
+    ...env,
+    __LOCAL_TEST_CLIENT_IP_RESOLVER: () => ip,
+    ...(envOverride || {}),
+  };
   return await worker.fetch(
     new Request(ORIGIN + path, {
       method,
       headers,
       body: body !== null ? JSON.stringify(body) : undefined,
     }),
-    envOverride ? { ...env, ...envOverride } : env,
+    reqEnv,
     {}
   );
 }
@@ -1585,4 +1589,775 @@ assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API 
   assert.equal(pfAllConfigGreen.summary.readiness.overallDeploymentReady, false);
 }
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 + AUD-001/001B TESTS PASSED");
+// =========================================================================
+// 23. AUD-004A SECURITY SUITE: Trusted Client IP, Atomic Fail-Closed Rate
+//     Limiter & Auth Email Spam Hardening (12 Mandatory Cases)
+// =========================================================================
+{
+  const httpHelpers = await import(pathToFileURL(join(ROOT, "worker/shared/http.js")));
+  const { normalizeClientIp, requestClientIp, UNKNOWN_CLIENT_IP } = httpHelpers;
+
+  // Helper that sends a raw Request WITHOUT injecting __LOCAL_TEST_CLIENT_IP_RESOLVER automatically
+  async function rawAuthReq(path, { method = "POST", headers = {}, body = null, envOverride = null, cfEdge = null } = {}) {
+    const h = {
+      Origin: ORIGIN,
+      "User-Agent": "AUD004A-Security-Test/1.0",
+      ...headers,
+    };
+    if (body !== null) h["Content-Type"] = "application/json";
+    const requestObj = new Request(ORIGIN + path, {
+      method,
+      headers: h,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    });
+    if (cfEdge) {
+      Object.defineProperty(requestObj, "cf", { value: cfEdge, enumerable: true, configurable: true });
+    }
+    return await worker.fetch(
+      requestObj,
+      envOverride ? { ...env, ...envOverride } : env,
+      {}
+    );
+  }
+
+  function assertValidRetryAfter(res, maxExpectedSec = 900) {
+    const ra = res.headers.get("Retry-After");
+    assert.ok(ra && /^\d+$/.test(ra), `Expected positive integer Retry-After header, got: ${ra}`);
+    const sec = Number(ra);
+    assert.ok(sec >= 1 && sec <= maxExpectedSec, `Retry-After ${sec} out of expected range 1..${maxExpectedSec}`);
+  }
+
+  // Case 3 (Unit + E2E): Consistent IPv4 & IPv6 canonicalization + RISK-01 default-OFF trust checks
+  assert.equal(normalizeClientIp("203.0.113.77"), "203.0.113.77");
+  assert.equal(normalizeClientIp("203.0.113.77:54321"), "203.0.113.77");
+  assert.equal(normalizeClientIp("::ffff:203.0.113.77"), "203.0.113.77");
+  assert.equal(normalizeClientIp("::FFFF:cb00:714d"), "203.0.113.77");
+  assert.equal(normalizeClientIp("0:0:0:0:0:ffff:203.0.113.77"), "203.0.113.77");
+  assert.equal(normalizeClientIp("2001:0DB8:0000:0000:0000:0000:0000:0001"), "2001:db8::1");
+  assert.equal(normalizeClientIp("[2001:0db8::0001]:443"), "2001:db8::1");
+  assert.equal(normalizeClientIp("fe80::1%eth0"), "fe80::1");
+  assert.equal(normalizeClientIp("0000:0000:0000:0000:0000:0000:0000:0001"), "::1");
+  assert.equal(normalizeClientIp("0:0:0:0:0:0:0:0"), "::");
+  assert.equal(normalizeClientIp("2001:db8:0:1:1:1:1:1"), "2001:db8:0:1:1:1:1:1");
+  for (const bad of ["", "010.0.0.1", "256.0.0.1", "1.2.3.4, 5.6.7.8", "1::2::3", "not-an-ip", "[203.0.113.1]:80", "203.0.113.1:99999"]) {
+    assert.equal(normalizeClientIp(bad), null, `Malformed IP must be rejected: ${bad}`);
+  }
+  assert.equal(
+    requestClientIp(new Request(ORIGIN, { headers: { "X-Forwarded-For": "198.51.100.1" } })),
+    UNKNOWN_CLIENT_IP,
+    "X-Forwarded-For alone must NEVER be trusted and must resolve to unknown (not 127.0.0.1)"
+  );
+  assert.equal(
+    requestClientIp(new Request(ORIGIN, { headers: { "CF-Connecting-IP": "198.51.100.2" } }), {}),
+    UNKNOWN_CLIENT_IP,
+    "RISK-01: TRUST_CF_CONNECTING_IP unset MUST default OFF and ignore CF-Connecting-IP"
+  );
+  assert.equal(
+    requestClientIp(new Request(ORIGIN, { headers: { "CF-Connecting-IP": "198.51.100.2" } }), { TRUST_CF_CONNECTING_IP: "0" }),
+    UNKNOWN_CLIENT_IP,
+    "RISK-01: TRUST_CF_CONNECTING_IP=0 must disable trusting CF-Connecting-IP"
+  );
+  assert.equal(
+    requestClientIp(new Request(ORIGIN, { headers: { "CF-Connecting-IP": "198.51.100.2" } }), { TRUST_CF_CONNECTING_IP: "1" }),
+    UNKNOWN_CLIENT_IP,
+    "RISK-01: TRUST_CF_CONNECTING_IP=1 without Cloudflare runtime request.cf edge context MUST NOT trust CF-Connecting-IP"
+  );
+  const trustedCfReq = new Request(ORIGIN, { headers: { "CF-Connecting-IP": "::ffff:198.51.100.2" } });
+  Object.defineProperty(trustedCfReq, "cf", { value: { colo: "SGN" }, enumerable: true });
+  assert.equal(
+    requestClientIp(trustedCfReq, { TRUST_CF_CONNECTING_IP: "1" }),
+    "198.51.100.2",
+    "RISK-01: TRUST_CF_CONNECTING_IP=1 with verified Cloudflare request.cf.colo must return canonical IP"
+  );
+  assert.equal(
+    requestClientIp(new Request(ORIGIN), { __LOCAL_TEST_CLIENT_IP_RESOLVER: () => "::ffff:198.51.100.9" }),
+    "198.51.100.9",
+    "Programmatic local resolver must canonicalize IP"
+  );
+
+  const cfTrustedOpt = { envOverride: { TRUST_CF_CONNECTING_IP: "1" }, cfEdge: { colo: "SGN" } };
+
+  // Case 1: X-Forwarded-For spoofing cannot bypass rate limits (even under trusted Cloudflare edge mode)
+  for (let i = 1; i <= 5; i++) {
+    const r = await rawAuthReq("/api/auth/register", {
+      ...cfTrustedOpt,
+      headers: {
+        "CF-Connecting-IP": "198.51.100.41",
+        "X-Forwarded-For": `10.10.0.${i}, 172.16.0.${i}`,
+        "X-Real-IP": `10.20.0.${i}`,
+        "True-Client-IP": `10.30.0.${i}`,
+      },
+      body: { email: `aud4a.xff.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201, `XFF test attempt ${i} under limit should succeed`);
+  }
+  const xffBlocked = await rawAuthReq("/api/auth/register", {
+    ...cfTrustedOpt,
+    headers: {
+      "CF-Connecting-IP": "198.51.100.41",
+      "X-Forwarded-For": "10.99.99.99",
+      "X-Real-IP": "10.88.88.88",
+    },
+    body: { email: "aud4a.xff.6@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(xffBlocked.status, 429, "Spoofing X-Forwarded-For must NOT bypass register rate limit");
+  assert.equal((await xffBlocked.json()).code, "RATE_LIMITED");
+  assertValidRetryAfter(xffBlocked, 900);
+  const spoofedKey = db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key LIKE '%10.10.0.%' OR scope_key LIKE '%10.99.99.99%'").get();
+  assert.equal(spoofedKey, undefined, "Spoofed XFF IPs must NEVER become rate-limit keys");
+
+  // Case 2: Unknown IP policy (isolated from 127.0.0.1 and real Cloudflare IPs)
+  for (let i = 1; i <= 3; i++) {
+    const r = await rawAuthReq("/api/auth/register", {
+      headers: { "X-Forwarded-For": `11.0.0.${i}` }, // No CF-Connecting-IP -> unknown
+      body: { email: `aud4a.unk.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201, `Unknown IP attempt ${i}/3 under dedicated unknown policy should succeed`);
+  }
+  const unkBlocked = await rawAuthReq("/api/auth/register", {
+    headers: { "X-Forwarded-For": "11.0.0.99" },
+    body: { email: "aud4a.unk.4@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(unkBlocked.status, 429, "Unknown IP 4th register must be rate-limited even when XFF rotates");
+  assertValidRetryAfter(unkBlocked, 300);
+  const unkRow = db.prepare("SELECT scope_key, attempts FROM auth_rate_limits WHERE scope_key = 'register:ip:unknown'").get();
+  assert.ok(unkRow && unkRow.attempts > 3, "Unknown IP must be tracked under register:ip:unknown");
+  const fakeLocalRow = db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key = 'register:ip:127.0.0.1'").get();
+  assert.equal(fakeLocalRow, undefined, "Unknown IP must NEVER map to register:ip:127.0.0.1");
+  const unkAuditRow = db.prepare("SELECT ip_address FROM auth_audit_logs WHERE email = 'aud4a.unk.1@example.test' AND event_type = 'REGISTER'").get();
+  assert.equal(unkAuditRow?.ip_address, "unknown", "Audit log must record ip_address='unknown' (not 127.0.0.1) when no trusted IP header");
+  const realIpUnaffected = await req("/api/auth/register", {
+    method: "POST",
+    ip: "203.0.113.88",
+    body: { email: "aud4a.realip.ok@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(realIpUnaffected.status, 201, "Exhausting unknown IP bucket must NOT block real Cloudflare IPs");
+
+  // Case 3 (E2E): Rotating IPv6 spelling variants & IPv4-mapped IPv6 share ONE canonical bucket
+  const ipv6Variants = [
+    "2001:0DB8:0000:0000:0000:0000:0000:0042",
+    "2001:db8:0:0::42",
+    "[2001:DB8::0042]:443",
+    "2001:db8::42%eth0",
+    "2001:0db8::42",
+  ];
+  for (let i = 0; i < ipv6Variants.length; i++) {
+    const r = await rawAuthReq("/api/auth/register", {
+      ...cfTrustedOpt,
+      headers: { "CF-Connecting-IP": ipv6Variants[i] },
+      body: { email: `aud4a.v6.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201, `IPv6 variant ${i + 1}/5 should succeed`);
+  }
+  const v6Blocked = await rawAuthReq("/api/auth/register", {
+    ...cfTrustedOpt,
+    headers: { "CF-Connecting-IP": "2001:db8::42" },
+    body: { email: "aud4a.v6.6@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(v6Blocked.status, 429, "IPv6 spelling variants must map to one canonical bucket and block 6th attempt");
+  assertValidRetryAfter(v6Blocked, 900);
+
+  const mappedVariants = [
+    "::ffff:203.0.113.77",
+    "::FFFF:cb00:714d",
+    "0:0:0:0:0:ffff:203.0.113.77",
+    "203.0.113.77:54321",
+    "203.0.113.77",
+  ];
+  for (let i = 0; i < mappedVariants.length; i++) {
+    const r = await rawAuthReq("/api/auth/register", {
+      ...cfTrustedOpt,
+      headers: { "CF-Connecting-IP": mappedVariants[i] },
+      body: { email: `aud4a.v4m.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201);
+  }
+  const v4mBlocked = await rawAuthReq("/api/auth/register", {
+    ...cfTrustedOpt,
+    headers: { "CF-Connecting-IP": "::ffff:203.0.113.77" },
+    body: { email: "aud4a.v4m.6@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(v4mBlocked.status, 429, "IPv4 and IPv4-mapped IPv6 must share one canonical bucket");
+
+  // Case 4: Consecutive 201 registrations count toward limit & 6th creates 0 users/emails
+  const usersBeforeC4 = db.prepare("SELECT COUNT(*) AS c FROM users").get().c;
+  const emailsBeforeC4 = db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c;
+  for (let i = 1; i <= 5; i++) {
+    const r = await req("/api/auth/register", {
+      method: "POST",
+      ip: "198.51.100.44",
+      body: { email: `aud4a.c4.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201);
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM users").get().c, usersBeforeC4 + 5);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c, emailsBeforeC4 + 5);
+  const reg6Blocked = await req("/api/auth/register", {
+    method: "POST",
+    ip: "198.51.100.44",
+    body: { email: "aud4a.c4.6@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(reg6Blocked.status, 429, "6th consecutive registration from same IP must return 429");
+  assertValidRetryAfter(reg6Blocked, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM users").get().c, usersBeforeC4 + 5, "Blocked 6th register must create 0 users");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c, emailsBeforeC4 + 5, "Blocked 6th register must send 0 emails");
+
+  // Case 5: Duplicate 409 registrations consume quota and cannot bypass rate limit
+  for (let i = 1; i <= 3; i++) {
+    const r = await req("/api/auth/register", {
+      method: "POST",
+      ip: "198.51.100.45",
+      body: { email: `aud4a.c5.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    assert.equal(r.status, 201);
+  }
+  for (let i = 1; i <= 2; i++) {
+    const dup = await req("/api/auth/register", {
+      method: "POST",
+      ip: "198.51.100.45",
+      body: { email: "aud4a.c5.1@example.test", password: "StrongPassword123!" },
+    });
+    assert.equal(dup.status, 409);
+  }
+  const c5Blocked = await req("/api/auth/register", {
+    method: "POST",
+    ip: "198.51.100.45",
+    body: { email: "aud4a.c5.fresh@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(c5Blocked.status, 429, "3x201 + 2x409 must exhaust 5/15m quota; 6th attempt must be 429");
+  assertValidRetryAfter(c5Blocked, 900);
+
+  // Case 6: /api/auth/resend-verification enforces BOTH per-IP and per-email limits
+  // 6a. Rotating emails from 1 IP -> blocked on 6th attempt (verify_resend_ip = 5)
+  for (let i = 1; i <= 5; i++) {
+    const r = await req("/api/auth/resend-verification", {
+      method: "POST",
+      ip: "198.51.100.46",
+      body: { email: `aud4a.resend.rot.${i}@example.test` },
+    });
+    assert.equal(r.status, 200);
+  }
+  const resendIpBlocked = await req("/api/auth/resend-verification", {
+    method: "POST",
+    ip: "198.51.100.46",
+    body: { email: "aud4a.resend.rot.6@example.test" },
+  });
+  assert.equal(resendIpBlocked.status, 429, "Rotating emails from 1 IP must hit verify_resend:ip limit");
+  assertValidRetryAfter(resendIpBlocked, 900);
+
+  // 6b. Rotating IPs targeting 1 unverified email -> blocked on 4th attempt (verify_resend_email = 3)
+  const targetEmailC6 = "aud4a.c4.1@example.test";
+  const resendEmailsBefore = db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox WHERE to_email = ?").get(targetEmailC6).c;
+  for (let i = 1; i <= 3; i++) {
+    const r = await req("/api/auth/resend-verification", {
+      method: "POST",
+      ip: `198.51.100.${50 + i}`,
+      body: { email: targetEmailC6 },
+    });
+    assert.equal(r.status, 200);
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox WHERE to_email = ?").get(targetEmailC6).c, resendEmailsBefore + 3);
+  const resendEmailBlocked = await req("/api/auth/resend-verification", {
+    method: "POST",
+    ip: "198.51.100.59",
+    body: { email: targetEmailC6 },
+  });
+  assert.equal(resendEmailBlocked.status, 429, "Rotating IPs for 1 email must hit verify_resend:email limit");
+  assertValidRetryAfter(resendEmailBlocked, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox WHERE to_email = ?").get(targetEmailC6).c, resendEmailsBefore + 3, "Blocked resend must send 0 emails");
+
+  // Case 7: /api/auth/mfa-verify per-challenge limit (rotating IPs), no raw token in DB/logs, no permanent lockout
+  const mfaUserReg = await req("/api/auth/register", {
+    method: "POST",
+    ip: "198.51.100.60",
+    body: { email: "aud4a.mfa@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(mfaUserReg.status, 201);
+  const mfaSecretC7 = "JBSWY3DPEHPK3PXP";
+  db.prepare("UPDATE users SET email_verified_at = ?, status = 'active', mfa_enabled = 1, mfa_secret = ? WHERE email = ?")
+    .run(new Date().toISOString(), mfaSecretC7, "aud4a.mfa@example.test");
+
+  const mfaStep1 = await (await req("/api/auth/login", {
+    method: "POST",
+    ip: "198.51.100.60",
+    body: { email: "aud4a.mfa@example.test", password: "StrongPassword123!" },
+  })).json();
+  assert.equal(mfaStep1.mfaRequired, true);
+  const ch1 = mfaStep1.challengeToken;
+  const ch1Hash = createHash("sha256").update(ch1).digest("hex");
+
+  for (let i = 1; i <= 5; i++) {
+    const bad = await req("/api/auth/mfa-verify", {
+      method: "POST",
+      ip: `198.51.100.${60 + i}`, // Rotating IP on every single attempt!
+      body: { challengeToken: ch1, code: "000000" },
+    });
+    assert.equal(bad.status, 401, `MFA bad attempt ${i}/5 should return 401`);
+  }
+  const validTotpNow = await generateTestTotp(mfaSecretC7);
+  const mfaChBlocked = await req("/api/auth/mfa-verify", {
+    method: "POST",
+    ip: "198.51.100.66", // Yet another new IP + VALID code!
+    body: { challengeToken: ch1, code: validTotpNow },
+  });
+  assert.equal(mfaChBlocked.status, 429, "6th attempt on same MFA challenge must return 429 even with rotating IP & valid code");
+  assertValidRetryAfter(mfaChBlocked, 300);
+
+  // Verify raw challenge token NEVER appears in auth_rate_limits or auth_audit_logs; only hash is keyed
+  const chKeyRow = db.prepare("SELECT scope_key, attempts FROM auth_rate_limits WHERE scope_key = ?").get("mfa:challenge:" + ch1Hash);
+  assert.ok(chKeyRow && chKeyRow.attempts > 5, "MFA challenge bucket must be keyed by SHA-256 token hash");
+  const rawInRl = db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key LIKE ?").get(`%${ch1}%`);
+  assert.equal(rawInRl, undefined, "Raw MFA challengeToken must NEVER be stored in auth_rate_limits");
+  const rawInAudit = db.prepare("SELECT id FROM auth_audit_logs WHERE meta_json LIKE ? OR event_type LIKE ?").get(`%${ch1}%`, `%${ch1}%`);
+  assert.equal(rawInAudit, undefined, "Raw MFA challengeToken must NEVER be stored in auth_audit_logs");
+
+  // Verify legitimate user is NOT permanently locked: fresh login issues new challenge that succeeds
+  const mfaStep1Fresh = await (await req("/api/auth/login", {
+    method: "POST",
+    ip: "198.51.100.69",
+    body: { email: "aud4a.mfa@example.test", password: "StrongPassword123!" },
+  })).json();
+  assert.equal(mfaStep1Fresh.mfaRequired, true);
+  assert.notEqual(mfaStep1Fresh.challengeToken, ch1);
+  const mfaFreshOk = await req("/api/auth/mfa-verify", {
+    method: "POST",
+    ip: "198.51.100.69",
+    body: { challengeToken: mfaStep1Fresh.challengeToken, code: await generateTestTotp(mfaSecretC7) },
+  });
+  assert.equal(mfaFreshOk.status, 200, "Legitimate user must succeed with fresh MFA challenge (no permanent lockout)");
+
+  // Case 8: D1 error on auth_rate_limits fails closed (503 RATE_LIMIT_UNAVAILABLE + Retry-After), 0 users/emails
+  const failingRlDb = {
+    prepare(sql) {
+      if (/auth_rate_limits/i.test(sql)) {
+        return {
+          bind() {
+            const fail = async () => { throw new Error("D1_RATE_LIMIT_FAULT_SIMULATED"); };
+            return { first: fail, all: fail, run: fail };
+          },
+        };
+      }
+      return env.DB.prepare(sql);
+    },
+  };
+  const usersBeforeC8 = db.prepare("SELECT COUNT(*) AS c FROM users").get().c;
+  const emailsBeforeC8 = db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c;
+
+  const failChecks = [
+    ["/api/auth/register", { email: "aud4a.failclosed@example.test", password: "StrongPassword123!" }],
+    ["/api/auth/resend-verification", { email: targetEmailC6 }],
+    ["/api/auth/forgot-password", { email: "aud4a.mfa@example.test" }],
+    ["/api/auth/forgot-email", { phone: "0909888777" }],
+    ["/api/auth/login", { email: "aud4a.mfa@example.test", password: "StrongPassword123!" }],
+    ["/api/auth/mfa-verify", { challengeToken: ch1, code: "123456" }],
+  ];
+  for (const [ep, payload] of failChecks) {
+    const r = await req(ep, {
+      method: "POST",
+      ip: "198.51.100.75",
+      body: payload,
+      envOverride: { DB: failingRlDb },
+    });
+    assert.equal(r.status, 503, `${ep} must fail-closed with 503 when auth_rate_limits D1 fails`);
+    const j = await r.json();
+    assert.equal(j.code, "RATE_LIMIT_UNAVAILABLE", `${ep} must return RATE_LIMIT_UNAVAILABLE`);
+    assertValidRetryAfter(r, 120);
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM users").get().c, usersBeforeC8, "Fail-closed register must create 0 users");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c, emailsBeforeC8, "Fail-closed auth endpoints must send 0 emails");
+
+  // Case 9: Concurrent requests have ZERO lost updates (atomic D1/SQLite upsert)
+  const usersBeforeC9 = db.prepare("SELECT COUNT(*) AS c FROM users").get().c;
+  const emailsBeforeC9 = db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c;
+  const burstReg = await Promise.all(
+    Array.from({ length: 8 }, (_, idx) =>
+      req("/api/auth/register", {
+        method: "POST",
+        ip: "198.51.100.70",
+        body: { email: `aud4a.burst.${idx}@example.test`, password: "StrongPassword123!" },
+      })
+    )
+  );
+  const reg201 = burstReg.filter(r => r.status === 201);
+  const reg429 = burstReg.filter(r => r.status === 429);
+  assert.equal(reg201.length, 5, `Concurrent burst register must allow exactly 5, got ${reg201.length}`);
+  assert.equal(reg429.length, 3, `Concurrent burst register must reject exactly 3 with 429, got ${reg429.length}`);
+  for (const r of reg429) assertValidRetryAfter(r, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM users").get().c, usersBeforeC9 + 5, "Exactly 5 users created under concurrent burst");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM auth_email_outbox").get().c, emailsBeforeC9 + 5, "Exactly 5 outbox emails under concurrent burst");
+
+  // Concurrent burst on single MFA challenge with 8 rotating IPs -> exactly 5x401 and 3x429
+  const mfaStep1Burst = await (await req("/api/auth/login", {
+    method: "POST",
+    ip: "198.51.100.71",
+    body: { email: "aud4a.mfa@example.test", password: "StrongPassword123!" },
+  })).json();
+  const burstMfa = await Promise.all(
+    Array.from({ length: 8 }, (_, idx) =>
+      req("/api/auth/mfa-verify", {
+        method: "POST",
+        ip: `198.51.100.${80 + idx}`,
+        body: { challengeToken: mfaStep1Burst.challengeToken, code: "111111" },
+      })
+    )
+  );
+  assert.equal(burstMfa.filter(r => r.status === 401).length, 5, "Concurrent MFA burst must allow at most 5 verification attempts");
+  const burstMfa429 = burstMfa.filter(r => r.status === 429);
+  assert.equal(burstMfa429.length, 3, "Concurrent MFA burst must reject excess 3 attempts with 429");
+  for (const r of burstMfa429) assertValidRetryAfter(r, 300);
+
+  // Case 10 & 11: Retry-After on forgot-password & forgot-email + normal under-threshold flows succeed
+  for (let i = 1; i <= 3; i++) {
+    const fp = await req("/api/auth/forgot-password", {
+      method: "POST",
+      ip: `198.51.100.${90 + i}`,
+      body: { email: "aud4a.fp.normal@example.test" },
+    });
+    assert.equal(fp.status, 200);
+  }
+  const fpBlocked = await req("/api/auth/forgot-password", {
+    method: "POST",
+    ip: "198.51.100.99",
+    body: { email: "aud4a.fp.normal@example.test" },
+  });
+  assert.equal(fpBlocked.status, 429);
+  assertValidRetryAfter(fpBlocked, 900);
+
+  for (let i = 1; i <= 5; i++) {
+    const fe = await req("/api/auth/forgot-email", {
+      method: "POST",
+      ip: "198.51.100.101",
+      body: { phone: "0909111222" },
+    });
+    assert.equal(fe.status, 200);
+  }
+  const feBlocked = await req("/api/auth/forgot-email", {
+    method: "POST",
+    ip: "198.51.100.101",
+    body: { phone: "0909111222" },
+  });
+  assert.equal(feBlocked.status, 429);
+  assertValidRetryAfter(feBlocked, 900);
+
+  // Normal under-threshold login & register on clean IP succeed cleanly
+  const cleanReg = await req("/api/auth/register", {
+    method: "POST",
+    ip: "203.0.113.199",
+    body: { email: "aud4a.clean.normal@example.test", password: "StrongPassword123!" },
+  });
+  assert.equal(cleanReg.status, 201);
+  const cleanLogin = await req("/api/auth/login", {
+    method: "POST",
+    ip: "203.0.113.199",
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+  });
+  assert.equal(cleanLogin.status, 200);
+}
+
+// =========================================================================
+// 24. AUD-004A SECURITY GATE REMEDIATION (RISK-01 & RISK-02: Groups A, B, C)
+// =========================================================================
+{
+  async function rawGateReq(path, { method = "POST", headers = {}, body = null, envOverride = null, cfEdge = null } = {}) {
+    const h = {
+      Origin: ORIGIN,
+      "User-Agent": "AUD004A-Gate-Test/1.0",
+      ...headers,
+    };
+    if (body !== null) h["Content-Type"] = "application/json";
+    const reqObj = new Request(ORIGIN + path, {
+      method,
+      headers: h,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    });
+    if (cfEdge) {
+      Object.defineProperty(reqObj, "cf", { value: cfEdge, enumerable: true, configurable: true });
+    }
+    return await worker.fetch(reqObj, envOverride ? { ...env, ...envOverride } : env, {});
+  }
+
+  function assertGateRetryAfter(res, maxSec = 900) {
+    const ra = res.headers.get("Retry-After");
+    assert.ok(ra && /^\d+$/.test(ra), `Expected numeric Retry-After header, got: ${ra}`);
+    const sec = Number(ra);
+    assert.ok(sec >= 1 && sec <= maxSec, `Retry-After ${sec} out of range 1..${maxSec}`);
+  }
+
+  // --- GROUP A: RISK-01 (CF-Connecting-IP Spoofing across unset / "0" / untrusted "1" / trusted CF edge) ---
+  // A1: TRUST_CF_CONNECTING_IP unset (default OFF) -> 10 requests rotating CF-Connecting-IP MUST be capped at 3 under unknown
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'register:ip:unknown'").run();
+  const r1UnsetStatuses = [];
+  for (let i = 1; i <= 10; i++) {
+    const r = await rawGateReq("/api/auth/register", {
+      headers: { "CF-Connecting-IP": `198.51.100.${110 + i}` },
+      body: { email: `risk01.unset.${i}@example.test`, password: "StrongPassword123!" },
+    });
+    r1UnsetStatuses.push(r.status);
+    if (r.status === 429) assertGateRetryAfter(r, 300);
+  }
+  assert.deepEqual(r1UnsetStatuses, [201, 201, 201, 429, 429, 429, 429, 429, 429, 429],
+    "RISK-01 A1: Unset TRUST_CF_CONNECTING_IP must ignore rotating CF-Connecting-IP and cap at 3/5m under unknown");
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS c FROM auth_rate_limits WHERE scope_key LIKE 'register:ip:198.51.100.11%' OR scope_key LIKE 'register:ip:198.51.100.120'").get().c,
+    0,
+    "RISK-01 A1: Spoofed CF-Connecting-IP headers must create 0 per-IP buckets when TRUST_CF_CONNECTING_IP is unset"
+  );
+
+  // A2: TRUST_CF_CONNECTING_IP="0" -> rotating CF-Connecting-IP ignored and capped at 3 under unknown
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'register:ip:unknown'").run();
+  const r1OffStatuses = [];
+  for (let i = 1; i <= 5; i++) {
+    const r = await rawGateReq("/api/auth/register", {
+      headers: { "CF-Connecting-IP": `198.51.100.${130 + i}` },
+      body: { email: `risk01.off.${i}@example.test`, password: "StrongPassword123!" },
+      envOverride: { TRUST_CF_CONNECTING_IP: "0" },
+    });
+    r1OffStatuses.push(r.status);
+  }
+  assert.deepEqual(r1OffStatuses, [201, 201, 201, 429, 429], "RISK-01 A2: TRUST_CF_CONNECTING_IP='0' must block rotating CF-Connecting-IP");
+
+  // A3: TRUST_CF_CONNECTING_IP="1" WITHOUT Cloudflare runtime request.cf -> STILL untrusted, capped at 3 under unknown
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'register:ip:unknown'").run();
+  const r1UntrustedOnStatuses = [];
+  for (let i = 1; i <= 5; i++) {
+    const r = await rawGateReq("/api/auth/register", {
+      headers: { "CF-Connecting-IP": `198.51.100.${140 + i}` },
+      body: { email: `risk01.untrusted1.${i}@example.test`, password: "StrongPassword123!" },
+      envOverride: { TRUST_CF_CONNECTING_IP: "1" }, // No cfEdge!
+    });
+    r1UntrustedOnStatuses.push(r.status);
+  }
+  assert.deepEqual(r1UntrustedOnStatuses, [201, 201, 201, 429, 429],
+    "RISK-01 A3: TRUST_CF_CONNECTING_IP='1' without runtime request.cf edge context must NOT trust CF-Connecting-IP");
+
+  // A4: TRUST_CF_CONNECTING_IP="1" WITH verified Cloudflare runtime request.cf.colo -> trusts canonical IPv4/IPv6
+  const cfTrustedReg = await rawGateReq("/api/auth/register", {
+    headers: { "CF-Connecting-IP": "2001:0DB8:0000::0099" },
+    body: { email: "risk01.cftrusted.1@example.test", password: "StrongPassword123!" },
+    envOverride: { TRUST_CF_CONNECTING_IP: "1" },
+    cfEdge: { colo: "SGN" },
+  });
+  assert.equal(cfTrustedReg.status, 201);
+  assert.ok(
+    db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key = 'register:ip:2001:db8::99'").get(),
+    "RISK-01 A4: Trusted Cloudflare edge request must record canonical IPv6 bucket"
+  );
+
+  // --- GROUP B: RISK-02 (Concurrent Login Bursts: 12 & 20, DB PBKDF2 & ENV-managed, same IP & rotating IPs, D1 503) ---
+  let pbkdf2Calls = 0;
+  const origDeriveBits = crypto.subtle.deriveBits.bind(crypto.subtle);
+  crypto.subtle.deriveBits = async function (...args) {
+    if (args[0]?.name === "PBKDF2") pbkdf2Calls++;
+    return await origDeriveBits(...args);
+  };
+  try {
+    // Prepare 2 active DB users with real PBKDF2 hashes
+    for (const [uIdx, uIp] of [[1, "203.0.113.151"], [2, "203.0.113.152"]]) {
+      const r = await req("/api/auth/register", {
+        method: "POST",
+        ip: uIp,
+        body: { email: `risk02.db.${uIdx}@example.test`, password: "ValidPassword123!" },
+      });
+      assert.equal(r.status, 201);
+      db.prepare("UPDATE users SET email_verified_at = ?, status = 'active' WHERE email = ?")
+        .run(new Date().toISOString(), `risk02.db.${uIdx}@example.test`);
+    }
+
+    // B1: 12 concurrent wrong-password logins (DB PBKDF2, same email, same IP) -> exactly 5x401, 7x429, PBKDF2 === 5
+    pbkdf2Calls = 0;
+    const burst12 = await Promise.all(
+      Array.from({ length: 12 }, (_, idx) =>
+        req("/api/auth/login", {
+          method: "POST",
+          ip: "203.0.113.160",
+          body: { email: "risk02.db.1@example.test", password: `WrongBurst12!${idx}` },
+        })
+      )
+    );
+    assert.equal(burst12.filter(r => r.status === 401).length, 5, "RISK-02 B1: 12-burst DB login must allow exactly 5 attempts");
+    const b12_429 = burst12.filter(r => r.status === 429);
+    assert.equal(b12_429.length, 7, "RISK-02 B1: 12-burst DB login must reject 7 attempts with 429");
+    for (const r of b12_429) assertGateRetryAfter(r, 900);
+    assert.equal(pbkdf2Calls, 5, `RISK-02 B1: Actual PBKDF2 executions must be strictly 5, got ${pbkdf2Calls}`);
+
+    // B2: 20 concurrent wrong-password logins (DB PBKDF2, same email, 20 rotating IPs) -> exactly 5x401, 15x429, PBKDF2 === 5
+    pbkdf2Calls = 0;
+    const burst20Rot = await Promise.all(
+      Array.from({ length: 20 }, (_, idx) =>
+        req("/api/auth/login", {
+          method: "POST",
+          ip: `198.51.100.${160 + idx}`,
+          body: { email: "risk02.db.2@example.test", password: `WrongBurst20!${idx}` },
+        })
+      )
+    );
+    assert.equal(burst20Rot.filter(r => r.status === 401).length, 5, "RISK-02 B2: 20-burst rotating-IP DB login must allow exactly 5 attempts");
+    const b20_429 = burst20Rot.filter(r => r.status === 429);
+    assert.equal(b20_429.length, 15, "RISK-02 B2: 20-burst rotating-IP DB login must reject 15 attempts with 429");
+    for (const r of b20_429) assertGateRetryAfter(r, 900);
+    assert.equal(pbkdf2Calls, 5, `RISK-02 B2: Actual PBKDF2 executions under 20-burst rotating IPs must be strictly 5, got ${pbkdf2Calls}`);
+
+    // B3: 20 concurrent wrong-password logins (ENV-managed account, same IP) -> exactly 5x401, 15x429
+    db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'login:email:editor.mocvi@staging.local'").run();
+    const burst20EnvSame = await Promise.all(
+      Array.from({ length: 20 }, (_, idx) =>
+        req("/api/auth/login", {
+          method: "POST",
+          ip: "203.0.113.165",
+          body: { email: "editor.mocvi@staging.local", password: `WrongEnvSame!${idx}` },
+        })
+      )
+    );
+    assert.equal(burst20EnvSame.filter(r => r.status === 401).length, 5, "RISK-02 B3: 20-burst ENV login (same IP) must allow exactly 5");
+    const b20EnvSame429 = burst20EnvSame.filter(r => r.status === 429);
+    assert.equal(b20EnvSame429.length, 15, "RISK-02 B3: 20-burst ENV login (same IP) must reject 15 with 429");
+    for (const r of b20EnvSame429) assertGateRetryAfter(r, 900);
+
+    // B4: 20 concurrent wrong-password logins (ENV-managed account, 20 rotating IPs) -> exactly 5x401, 15x429
+    db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'login:email:sale2.mocvi@staging.local'").run();
+    const burst20EnvRot = await Promise.all(
+      Array.from({ length: 20 }, (_, idx) =>
+        req("/api/auth/login", {
+          method: "POST",
+          ip: `198.51.100.${190 + idx}`,
+          body: { email: "sale2.mocvi@staging.local", password: `WrongEnvRot!${idx}` },
+        })
+      )
+    );
+    assert.equal(burst20EnvRot.filter(r => r.status === 401).length, 5, "RISK-02 B4: 20-burst ENV login (rotating IPs) must allow exactly 5");
+    const b20EnvRot429 = burst20EnvRot.filter(r => r.status === 429);
+    assert.equal(b20EnvRot429.length, 15, "RISK-02 B4: 20-burst ENV login (rotating IPs) must reject 15 with 429");
+    for (const r of b20EnvRot429) assertGateRetryAfter(r, 900);
+
+    // B5: D1 error on auth_rate_limits during concurrent 10-request login burst -> all 503 + Retry-After, 0 PBKDF2 calls
+    const failingLoginDb = {
+      prepare(sql) {
+        if (/auth_rate_limits/i.test(sql)) {
+          return {
+            bind() {
+              const fail = async () => { throw new Error("D1_LOGIN_RL_FAULT"); };
+              return { first: fail, all: fail, run: fail };
+            },
+          };
+        }
+        return env.DB.prepare(sql);
+      },
+    };
+    pbkdf2Calls = 0;
+    const burst503 = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        req("/api/auth/login", {
+          method: "POST",
+          ip: "203.0.113.168",
+          body: { email: "risk02.db.1@example.test", password: "ValidPassword123!" },
+          envOverride: { DB: failingLoginDb },
+        })
+      )
+    );
+    for (const r of burst503) {
+      assert.equal(r.status, 503, "RISK-02 B5: Login must fail-closed with 503 on D1 rate-limit error");
+      assert.equal((await r.json()).code, "RATE_LIMIT_UNAVAILABLE");
+      assertGateRetryAfter(r, 120);
+    }
+    assert.equal(pbkdf2Calls, 0, "RISK-02 B5: Fail-closed 503 must execute 0 PBKDF2 calls");
+  } finally {
+    crypto.subtle.deriveBits = origDeriveBits;
+  }
+
+  // --- GROUP C: Legitimate Login, Shared NAT IP, Partial MFA Policy, No Interleaving Release Bypass ---
+  // C1: Normal valid user repeated logins succeed cleanly (completed non-MFA login clears login:email)
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'login:email:owner.aurasleep@staging.local'").run();
+  for (let i = 1; i <= 7; i++) {
+    const ok = await req("/api/auth/login", {
+      method: "POST",
+      ip: "203.0.113.175",
+      body: { email: "owner.aurasleep@staging.local", password: env.BESTSELL_OWNER_AURASLEEP_PASSWORD },
+    });
+    assert.equal(ok.status, 200, `RISK-02 C1: Legitimate completed login #${i} should succeed`);
+  }
+
+  // C2: Multiple legitimate clients sharing 1 NAT IP (10 logins on distinct accounts from 1 IP) all succeed
+  const sharedAccounts = [
+    ["owner.mocvi@staging.local", env.BESTSELL_OWNER_MOCVI_PASSWORD],
+    ["owner.aurasleep@staging.local", env.BESTSELL_OWNER_AURASLEEP_PASSWORD],
+    ["editor.mocvi@staging.local", env.BESTSELL_EDITOR_MOCVI_PASSWORD],
+    ["sale1.mocvi@staging.local", env.BESTSELL_SALE1_MOCVI_PASSWORD],
+    ["admin@bestsell.local", env.BESTSELL_PLATFORM_ADMIN_PASSWORD],
+  ];
+  for (const [em] of sharedAccounts) {
+    db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = ?").run("login:email:" + em);
+  }
+  const sharedBatch1 = await Promise.all(
+    sharedAccounts.map(([email, password]) =>
+      req("/api/auth/login", { method: "POST", ip: "203.0.113.180", body: { email, password } })
+    )
+  );
+  const sharedBatch2 = await Promise.all(
+    sharedAccounts.map(([email, password]) =>
+      req("/api/auth/login", { method: "POST", ip: "203.0.113.180", body: { email, password } })
+    )
+  );
+  for (const r of [...sharedBatch1, ...sharedBatch2]) {
+    assert.equal(r.status, 200, "RISK-02 C2: Legitimate users sharing one office/NAT IP must succeed");
+  }
+
+  // C3: Partial MFA login (valid password, MFA NOT completed) must NOT clear login:email; completing MFA DOES clear it
+  const mfaPartialReg = await req("/api/auth/register", {
+    method: "POST",
+    ip: "203.0.113.181",
+    body: { email: "risk02.mfa.partial@example.test", password: "ValidPassword123!" },
+  });
+  assert.equal(mfaPartialReg.status, 201);
+  const mfaPartialSecret = "JBSWY3DPEHPK3PXP";
+  db.prepare("UPDATE users SET email_verified_at = ?, status = 'active', mfa_enabled = 1, mfa_secret = ? WHERE email = ?")
+    .run(new Date().toISOString(), mfaPartialSecret, "risk02.mfa.partial@example.test");
+
+  let lastChallenge = null;
+  for (let i = 1; i <= 5; i++) {
+    const s1 = await req("/api/auth/login", {
+      method: "POST",
+      ip: "203.0.113.182",
+      body: { email: "risk02.mfa.partial@example.test", password: "ValidPassword123!" },
+    });
+    assert.equal(s1.status, 200);
+    const j = await s1.json();
+    assert.equal(j.mfaRequired, true);
+    lastChallenge = j.challengeToken;
+  }
+  const s1Blocked = await req("/api/auth/login", {
+    method: "POST",
+    ip: "203.0.113.182",
+    body: { email: "risk02.mfa.partial@example.test", password: "ValidPassword123!" },
+  });
+  assert.equal(s1Blocked.status, 429, "RISK-02 C3: Uncompleted MFA step-1 logins must NOT clear login:email; 6th must hit 429");
+  assertGateRetryAfter(s1Blocked, 900);
+
+  // Completing MFA with valid TOTP on the issued challenge clears login:email so legitimate user is not permanently locked
+  const mfaCompleteOk = await req("/api/auth/mfa-verify", {
+    method: "POST",
+    ip: "203.0.113.182",
+    body: { challengeToken: lastChallenge, code: await generateTestTotp(mfaPartialSecret) },
+  });
+  assert.equal(mfaCompleteOk.status, 200, "RISK-02 C3: Completing MFA must succeed");
+  const afterMfaLogin = await req("/api/auth/login", {
+    method: "POST",
+    ip: "203.0.113.182",
+    body: { email: "risk02.mfa.partial@example.test", password: "ValidPassword123!" },
+  });
+  assert.equal(afterMfaLogin.status, 200, "RISK-02 C3: After completing MFA, login:email is cleared (no permanent lockout)");
+
+  // C4: Interleaving valid login + wrong logins on same IP CANNOT decrement or clear login:ip
+  const interleaveIp = "203.0.113.185";
+  await req("/api/auth/login", { method: "POST", ip: interleaveIp, body: { email: "nonexistent.v1@example.test", password: "WrongPassword1!" } });
+  const validInterleave = await req("/api/auth/login", {
+    method: "POST",
+    ip: interleaveIp,
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+  });
+  assert.equal(validInterleave.status, 200);
+  await req("/api/auth/login", { method: "POST", ip: interleaveIp, body: { email: "nonexistent.v2@example.test", password: "WrongPassword1!" } });
+  const ipRowAfterInterleave = db.prepare("SELECT attempts FROM auth_rate_limits WHERE scope_key = ?").get("login:ip:" + interleaveIp);
+  assert.equal(ipRowAfterInterleave?.attempts, 3, "RISK-02 C4: Valid login must NEVER decrement or clear login:ip counter");
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 + AUD-001/001B + AUD-004A + SECURITY GATE TESTS PASSED");
