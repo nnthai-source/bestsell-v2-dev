@@ -220,8 +220,8 @@
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch Demo Kiến trúc Kỹ thuật</h1>
                 <p style="color:var(--slate);margin-bottom:16px;">Kết nối trực tiếp với kỹ sư giải pháp để đánh giá tích hợp API/SSO.</p>
                 <form onsubmit="event.preventDefault();submitTechDemo();" style="display:flex;flex-direction:column;gap:12px;">
-                    <input type="text" id="techName" required placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
-                    <input type="email" id="techEmail" required placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <input type="text" id="techName" required pattern=".*\S.*" title="Vui lòng nhập tên kỹ sư hoặc quản lý kỹ thuật." placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <input type="email" id="techEmail" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}" title="Vui lòng nhập email công việc hợp lệ (vd: engineer@company.vn)." placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <select id="techStack" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                         <option>Tích hợp REST API &amp; Webhooks</option>
                         <option>Triển khai Hybrid / Private VPC</option>
@@ -336,11 +336,27 @@
             `).join('');
         }
 
+        function isValidWorkEmail(raw) {
+            const val = String(raw || '').trim();
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
+        }
+
         function submitTechDemo() {
-            const n = document.getElementById('techName').value.trim();
-            const e = document.getElementById('techEmail').value.trim();
-            if (!n || !e) return alert('Vui lòng nhập tên và email.');
+            const nameEl = document.getElementById('techName');
+            const emailEl = document.getElementById('techEmail');
             const out = document.getElementById('techDemoOut');
+            const n = nameEl.value.trim();
+            const e = emailEl.value.trim();
+            if (!n) {
+                out.style.display = 'none';
+                nameEl.reportValidity();
+                return;
+            }
+            if (!isValidWorkEmail(e)) {
+                out.style.display = 'none';
+                emailEl.reportValidity();
+                return;
+            }
             out.style.display = 'block';
             out.textContent = `Đã đặt lịch Demo kỹ thuật mô phỏng cho ${n} (${document.getElementById('techStack').value}).`;
         }

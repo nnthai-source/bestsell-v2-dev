@@ -787,19 +787,35 @@
             html, body { overflow-x: hidden; max-width: 100%; }
             body { padding-bottom: 68px; }
             .container { padding: 0 14px; }
+            .site-header { position: static; }
             .header-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+            .brand-mark { flex: 1 1 140px; min-width: 0; }
             .nav-links {
                 order: 3;
                 width: 100%;
-                overflow-x: auto;
-                flex-wrap: nowrap;
+                display: flex;
+                flex-wrap: wrap;
+                overflow-x: visible;
+                gap: 6px;
+                padding-top: 8px;
                 padding-bottom: 2px;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.14);
             }
-            .nav-links::-webkit-scrollbar { display: none; }
-            .nav-links a { min-height: 40px; display: inline-flex; align-items: center; }
+            .nav-links a {
+                min-height: 40px;
+                padding: 6px 10px;
+                font-size: 0.8rem;
+                display: inline-flex;
+                align-items: center;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 8px;
+            }
+            .nav-links a:focus-visible {
+                outline: 2px solid var(--re-accent-light);
+                outline-offset: 2px;
+                background: rgba(255, 255, 255, 0.18);
+            }
             .header-cta .hide-sm { display: none; }
             .hero { padding: 34px 0; min-height: auto; }
             .section { padding: 40px 0; }
