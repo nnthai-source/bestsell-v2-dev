@@ -3,30 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thư viện Mẫu Website &amp; 5 Demo Ngành Nghề – BestSell</title>
+    <title>Thư viện Mẫu Website &amp; 6 Demo Ngành Nghề – BestSell</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/app.css">
+    <style>
+        .tpl-search-row { display: flex; gap: 10px; flex-wrap: wrap; max-width: 860px; }
+        .tpl-search-row .input { flex: 1 1 240px; min-width: 0; }
+        .tpl-search-row .select { width: 190px; }
+        .tpl-card-actions { padding: 0 16px 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .tpl-card-actions .btn { flex: 1 1 145px; min-width: 0; justify-content: center; text-align: center; white-space: normal; }
+        @media (max-width: 768px) {
+            #catFilterBar .btn,
+            .tpl-card-actions .btn { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+            .tpl-search-row .input,
+            .tpl-search-row .select { min-height: 42px; }
+        }
+        @media (max-width: 520px) {
+            .tpl-search-row .input,
+            .tpl-search-row .select { flex: 1 1 100%; width: 100%; }
+        }
+    </style>
 </head>
 <body>
     <div id="publicHeaderHost"></div>
 
     <section class="page-header-band">
         <div class="container">
-            <span class="eyebrow"><i class="fa-solid fa-shapes"></i> Thư viện mẫu website &amp; 5 trải nghiệm độc lập</span>
+            <span class="eyebrow"><i class="fa-solid fa-shapes"></i> Thư viện mẫu website &amp; 6 trải nghiệm độc lập</span>
             <h1 class="h1-page" style="margin-bottom:10px;">Thư viện mẫu website theo ngành nghề</h1>
-            <p class="lead-text" style="max-width:760px;margin-bottom:20px;">5 trải nghiệm website ngành nghề độc lập có giao diện, điều hướng nhiều trang và chức năng riêng biệt — cùng thư viện mẫu kế thừa từ hệ thống BestSell V1/V2.</p>
+            <p class="lead-text" style="max-width:760px;margin-bottom:20px;">6 trải nghiệm website ngành nghề độc lập có giao diện, điều hướng nhiều trang và chức năng riêng biệt — cùng thư viện mẫu kế thừa từ hệ thống BestSell V1/V2.</p>
 
-            <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:860px;">
-                <input type="text" id="tplSearchInput" class="input" style="flex:1;min-width:240px;" placeholder="Tìm kiếm bằng AI hoặc từ khóa: thương mại điện tử, bất động sản, doanh nghiệp, IT..." oninput="renderTemplates()">
-                <select id="tplStyleFilter" class="select" style="width:190px;" onchange="renderTemplates()">
+            <div class="tpl-search-row">
+                <input type="text" id="tplSearchInput" class="input" placeholder="Tìm kiếm bằng AI hoặc từ khóa: thương mại điện tử, bất động sản, doanh nghiệp, IT..." oninput="renderTemplates()">
+                <select id="tplStyleFilter" class="select" onchange="renderTemplates()">
                     <option value="all">Tất cả phong cách</option>
                     <option value="organic">Hữu cơ / Bán lẻ</option>
                     <option value="corporate">Doanh nghiệp B2B</option>
                     <option value="cro">Chuyển đổi CRO</option>
                     <option value="luxury">Sang trọng / BĐS</option>
                     <option value="tech">Công nghệ / Dev</option>
+                    <option value="minimal">Tối giản / Y tế</option>
                 </select>
             </div>
         </div>
@@ -80,30 +98,49 @@
 
         let activeCat = 'all';
 
+        function escHtml(v) {
+            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        }
+
+        function normalizeSearchText(v) {
+            return String(v || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[đĐ]/g, 'd')
+                .toLowerCase()
+                .trim();
+        }
+
+        function escapeRegExp(v) {
+            return String(v || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
         const FLAGSHIP_DEMOS = [
             {
                 id: 'demo-ecom',
                 cat: 'ecommerce',
                 style: 'organic',
                 industry: '1. Thương mại điện tử',
-                name: 'Mộc Vị Farm &amp; Pantry',
+                name: 'Mộc Vị Farm & Pantry',
                 palette: ['#14532d', '#f59e0b', '#fafaf7'],
                 img: 'assets/images/tpl_01_green_harvest.jpg',
                 href: 'demos/ecommerce/index.html',
                 pages: ['Trang chủ', 'Cửa hàng', 'Chi tiết SP', 'Câu chuyện', 'Liên hệ'],
-                features: 'Chọn biến thể SKU (250ml/500ml/1L), giỏ hàng trượt, đặt hàng trực tiếp về tài khoản cửa hàng.'
+                features: 'Chọn biến thể SKU (250ml/500ml/1L), giỏ hàng trượt, đặt hàng trực tiếp về tài khoản cửa hàng.',
+                keywords: ['thương mại điện tử', 'tmđt', 'tmdt', 'bán hàng', 'nông sản', 'ecommerce', 'shop', 'giỏ hàng']
             },
             {
                 id: 'demo-corp',
                 cat: 'corporate',
                 style: 'corporate',
                 industry: '2. Website doanh nghiệp',
-                name: 'Việt An Logistics &amp; Supply Chain',
+                name: 'Việt An Logistics & Supply Chain',
                 palette: ['#0f172a', '#d97706', '#f8fafc'],
                 img: 'assets/images/tpl_06_vanguard_law.jpg',
                 href: 'demos/corporate/index.html',
                 pages: ['Trang chủ', 'Về công ty', 'Giải pháp', 'Năng lực', 'Tin tức', 'Báo giá RFP'],
-                features: 'Trình bày năng lực doanh nghiệp B2B, chuyển tab giải pháp theo chuỗi cung ứng và form gửi RFP.'
+                features: 'Trình bày năng lực doanh nghiệp B2B, chuyển tab giải pháp theo chuỗi cung ứng và form gửi RFP.',
+                keywords: ['doanh nghiệp', 'b2b', 'logistics', 'vận tải', 'kho vận', 'corporate', 'công ty', 'rfp']
             },
             {
                 id: 'demo-lp',
@@ -115,7 +152,8 @@
                 img: 'assets/images/tpl_02_aurelia_spa.jpg',
                 href: 'demos/landing-sales/index.html',
                 pages: ['Hero Offer', 'So sánh chất liệu', 'Chọn Combo', 'FAQ', 'Đặt hàng nhanh'],
-                features: 'Tối ưu CRO: đồng hồ đếm ngược, chọn combo tự động tính giá, thanh CTA cố định trên mobile.'
+                features: 'Tối ưu CRO: đồng hồ đếm ngược, chọn combo tự động tính giá, thanh CTA cố định trên mobile.',
+                keywords: ['landing page', 'bán hàng', 'cro', 'chuyển đổi', 'combo', 'gối', 'đặt hàng nhanh']
             },
             {
                 id: 'demo-re',
@@ -127,19 +165,21 @@
                 img: 'assets/images/tpl_07_urban_move.jpg',
                 href: 'demos/real-estate/index.html',
                 pages: ['Tổng quan', 'Tìm kiếm BĐS', 'Mặt bằng căn hộ', 'Tính khoản vay', 'Đặt lịch xem'],
-                features: 'Bộ lọc căn hộ theo loại hình/giá/diện tích, đổi mặt bằng 2PN/3PN/Penthouse, công cụ tính lãi vay.'
+                features: 'Bộ lọc căn hộ theo loại hình/giá/diện tích, đổi mặt bằng 2PN/3PN/Penthouse, công cụ tính lãi vay.',
+                keywords: ['bất động sản', 'bds', 'căn hộ', 'chung cư', 'nhà đất', 'shophouse', 'real estate']
             },
             {
                 id: 'demo-it',
                 cat: 'tech',
                 style: 'tech',
                 industry: '5. Công nghệ thông tin',
-                name: 'NovaCloud DevOps &amp; Data Platform',
+                name: 'NovaCloud DevOps & Data Platform',
                 palette: ['#0b1120', '#0284c7', '#f1f5f9'],
                 img: 'assets/images/tpl_03_techflow_saas.jpg',
                 href: 'demos/it-tech/index.html',
-                pages: ['Nền tảng', 'Modules', 'Tài liệu API', 'Bảng giá &amp; SLA', 'Changelog', 'Đặt Demo'],
-                features: 'Trình xem code API (cURL / TypeScript / Python), bảng cam kết SLA, đặt lịch tư vấn kỹ thuật.'
+                pages: ['Nền tảng', 'Modules', 'Tài liệu API', 'Bảng giá & SLA', 'Changelog', 'Đặt Demo'],
+                features: 'Trình xem code API (cURL / TypeScript / Python), bảng cam kết SLA, đặt lịch tư vấn kỹ thuật.',
+                keywords: ['it', 'cntt', 'công nghệ thông tin', 'công nghệ', 'saas', 'devops', 'api', 'tech', 'phần mềm', 'cloud']
             },
             {
                 id: 'demo-re-master',
@@ -149,21 +189,22 @@
                 name: 'BestSell Real Estate Master Studio',
                 palette: ['#0f2440', '#c5963e', '#0b3a35'],
                 img: 'assets/images/tpl_re_6_hero.jpg',
-                href: '/the-solaris-tower',
+                href: 'demos/re-master/index.html?project=the-solaris-tower',
                 actionHref: 're-master-admin.html?action=new',
                 actionLabel: 'Dùng mẫu tạo dự án mới',
                 pages: ['Chung cư', 'Khu đô thị', 'Đất nền', 'Nghỉ dưỡng', '10 khối bật/tắt', 'Tính vay & CRM'],
-                features: '1 mẫu Shop BĐS chuẩn cho 100+ dự án: 4 loại hình dựng sẵn, 6 bảng màu, bật/tắt 10 khối, bảng giá lọc nhanh, máy tính vay & hộp Lead CRM.'
+                features: '1 mẫu Shop BĐS chuẩn cho 100+ dự án: 4 loại hình dựng sẵn, 6 bảng màu, bật/tắt 10 khối, bảng giá lọc nhanh, máy tính vay & hộp Lead CRM.',
+                keywords: ['bất động sản', 'bds', 'shop bds', 'đa dự án', 'chung cư', 'khu đô thị', 'đất nền', 'nghỉ dưỡng', 'real estate', 'solaris']
             }
         ];
 
         const EXTRA_CATALOG = [
-            { cat: 'services', style: 'luxury', code: 'TPL-02', name: 'Aurelia Beauty &amp; Spa', img: 'assets/images/tpl_02_aurelia_spa.jpg', desc: 'Thẩm mỹ viện cao cấp, bảng liệu trình và đặt lịch hẹn theo khung giờ.' },
-            { cat: 'services', style: 'minimal', code: 'TPL-04', name: 'Luxe Dental Clinic', img: 'assets/images/tpl_04_luxe_dental.jpg', desc: 'Phòng khám nha khoa, hồ sơ bác sĩ và bảng giá dịch vụ minh bạch.' },
-            { cat: 'ecommerce', style: 'luxury', code: 'TPL-05', name: 'Artisan Wood Craft', img: 'assets/images/tpl_05_artisan_wood.jpg', desc: 'Nội thất gỗ tự nhiên, bộ sưu tập dự án và tư vấn thiết kế không gian.' },
-            { cat: 'ecommerce', style: 'cro', code: 'TPL-11', name: 'Moda Chic Fashion Store', img: 'assets/images/tpl_11_moda_chic.jpg', desc: 'Thời trang thiết kế với bộ lọc size/màu sắc và lookbook theo mùa.' },
-            { cat: 'corporate', style: 'tech', code: 'TPL-12', name: 'EcoClean Solar Energy', img: 'assets/images/tpl_12_ecoclean_solar.jpg', desc: 'Doanh nghiệp điện mặt trời công nghiệp và khảo sát công suất lắp đặt.' },
-            { cat: 'services', style: 'organic', code: 'TPL-09', name: 'Solace Cafe &amp; Roastery', img: 'assets/images/tpl_09_solace_cafe.jpg', desc: 'Quán cà phê đặc sản, thực đơn đồ uống và bán hạt rang mộc đóng gói.' }
+            { cat: 'services', style: 'luxury', code: 'TPL-02', name: 'Aurelia Beauty & Spa', img: 'assets/images/tpl_02_aurelia_spa.jpg', desc: 'Thẩm mỹ viện cao cấp, bảng liệu trình và đặt lịch hẹn theo khung giờ.', keywords: ['spa', 'thẩm mỹ viện', 'làm đẹp', 'dịch vụ', 'beauty'] },
+            { cat: 'services', style: 'minimal', code: 'TPL-04', name: 'Luxe Dental Clinic', img: 'assets/images/tpl_04_luxe_dental.jpg', desc: 'Phòng khám nha khoa, hồ sơ bác sĩ và bảng giá dịch vụ minh bạch.', keywords: ['nha khoa', 'phòng khám', 'y tế', 'bác sĩ', 'dental', 'minimal', 'tối giản'] },
+            { cat: 'ecommerce', style: 'luxury', code: 'TPL-05', name: 'Artisan Wood Craft', img: 'assets/images/tpl_05_artisan_wood.jpg', desc: 'Nội thất gỗ tự nhiên, bộ sưu tập dự án và tư vấn thiết kế không gian.', keywords: ['nội thất', 'gỗ', 'thương mại điện tử', 'decor', 'wood'] },
+            { cat: 'ecommerce', style: 'cro', code: 'TPL-11', name: 'Moda Chic Fashion Store', img: 'assets/images/tpl_11_moda_chic.jpg', desc: 'Thời trang thiết kế với bộ lọc size/màu sắc và lookbook theo mùa.', keywords: ['thời trang', 'fashion', 'quần áo', 'thương mại điện tử', 'shop'] },
+            { cat: 'corporate', style: 'tech', code: 'TPL-12', name: 'EcoClean Solar Energy', img: 'assets/images/tpl_12_ecoclean_solar.jpg', desc: 'Doanh nghiệp điện mặt trời công nghiệp và khảo sát công suất lắp đặt.', keywords: ['điện mặt trời', 'năng lượng', 'doanh nghiệp', 'solar', 'công nghiệp'] },
+            { cat: 'services', style: 'organic', code: 'TPL-09', name: 'Solace Cafe & Roastery', img: 'assets/images/tpl_09_solace_cafe.jpg', desc: 'Quán cà phê đặc sản, thực đơn đồ uống và bán hạt rang mộc đóng gói.', keywords: ['cà phê', 'cafe', 'coffee', 'đồ uống', 'fnb', 'dịch vụ'] }
         ];
 
         function setCat(cat, btn) {
@@ -175,15 +216,35 @@
         }
 
         function renderTemplates() {
-            const q = (document.getElementById('tplSearchInput').value || '').toLowerCase();
+            const normQ = normalizeSearchText(document.getElementById('tplSearchInput').value || '');
+            const tokens = normQ ? normQ.split(/\s+/).filter(Boolean) : [];
             const style = document.getElementById('tplStyleFilter').value;
 
             const matchFilter = (item) => {
                 const catOk = activeCat === 'all' || item.cat === activeCat;
                 const styleOk = style === 'all' || item.style === style;
-                const text = (item.name + ' ' + (item.industry || '') + ' ' + (item.features || item.desc || '')).toLowerCase();
-                const qOk = !q || text.includes(q);
-                return catOk && styleOk && qOk;
+                if (!catOk || !styleOk) return false;
+                if (!tokens.length) return true;
+
+                const rawParts = [
+                    item.code || '',
+                    item.name || '',
+                    item.industry || '',
+                    item.features || item.desc || '',
+                    (item.pages || []).join(' '),
+                    (item.keywords || []).join(' ')
+                ];
+                const normText = normalizeSearchText(rawParts.join(' '));
+                const compactCode = item.code ? normalizeSearchText(item.code).replace(/-/g, '') : '';
+
+                return tokens.every(tok => {
+                    if (tok.length <= 2) {
+                        return new RegExp('(^|[^a-z0-9])' + escapeRegExp(tok) + '([^a-z0-9]|$)').test(normText);
+                    }
+                    if (normText.includes(tok)) return true;
+                    if (compactCode && tok.replace(/-/g, '') === compactCode) return true;
+                    return false;
+                });
             };
 
             const flagshipFiltered = FLAGSHIP_DEMOS.filter(matchFilter);
@@ -191,23 +252,23 @@
                 <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
                     <div>
                         <div style="position:relative;">
-                            <img src="${d.img}" alt="${d.name}" style="width:100%;height:175px;object-fit:cover;">
-                            <span class="pill pill-proto" style="position:absolute;top:10px;left:10px;background:rgba(255,255,255,0.95);">${d.industry}</span>
+                            <img src="${escHtml(d.img)}" alt="${escHtml(d.name)}" style="width:100%;height:175px;object-fit:cover;">
+                            <span class="pill pill-proto" style="position:absolute;top:10px;left:10px;background:rgba(255,255,255,0.95);">${escHtml(d.industry)}</span>
                             <div style="position:absolute;bottom:10px;right:10px;display:flex;gap:4px;background:rgba(255,255,255,0.95);padding:4px 6px;border-radius:999px;">
-                                ${d.palette.map(c => `<span style="width:12px;height:12px;border-radius:50%;background:${c};border:1px solid #cbd5e1;"></span>`).join('')}
+                                ${d.palette.map(c => `<span style="width:12px;height:12px;border-radius:50%;background:${escHtml(c)};border:1px solid #cbd5e1;"></span>`).join('')}
                             </div>
                         </div>
                         <div style="padding:16px;">
-                            <h3 class="h3-card" style="margin-bottom:6px;">${d.name}</h3>
-                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">${d.features}</p>
+                            <h3 class="h3-card" style="margin-bottom:6px;">${escHtml(d.name)}</h3>
+                            <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">${escHtml(d.features)}</p>
                             <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                                ${d.pages.map(p => `<span class="pill pill-neutral">${p}</span>`).join('')}
+                                ${d.pages.map(p => `<span class="pill pill-neutral">${escHtml(p)}</span>`).join('')}
                             </div>
                         </div>
                     </div>
-                    <div style="padding:0 16px 16px;display:flex;gap:8px;">
-                        <a href="${d.href}" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở website demo</a>
-                        <a href="${d.actionHref || ('builder.html?prompt=' + encodeURIComponent(d.industry + ': ' + d.name))}" class="btn btn-secondary btn-sm">${d.actionLabel || 'Dùng trong AI Builder'}</a>
+                    <div class="tpl-card-actions">
+                        <a href="${escHtml(d.href)}" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở website demo</a>
+                        <a href="${escHtml(d.actionHref || ('builder.html?prompt=' + encodeURIComponent(d.industry + ': ' + d.name)))}" class="btn btn-secondary btn-sm">${escHtml(d.actionLabel || 'Dùng trong AI Builder')}</a>
                     </div>
                 </div>
             `).join('') : '<div class="card-subtle">Không có demo nào khớp bộ lọc hiện tại.</div>';
@@ -216,17 +277,17 @@
             document.getElementById('catalogGrid').innerHTML = extraFiltered.length ? extraFiltered.map(item => `
                 <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
                     <div>
-                        <img src="${item.img}" alt="${item.name}" style="width:100%;height:160px;object-fit:cover;">
+                        <img src="${escHtml(item.img)}" alt="${escHtml(item.name)}" style="width:100%;height:160px;object-fit:cover;">
                         <div style="padding:16px;">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                                <h3 class="h3-card">${item.name}</h3>
-                                <span class="pill pill-neutral mono">${item.code}</span>
+                                <h3 class="h3-card">${escHtml(item.name)}</h3>
+                                <span class="pill pill-neutral mono">${escHtml(item.code)}</span>
                             </div>
-                            <p class="muted-text" style="font-size:0.82rem;">${item.desc}</p>
+                            <p class="muted-text" style="font-size:0.82rem;">${escHtml(item.desc)}</p>
                         </div>
                     </div>
-                    <div style="padding:0 16px 16px;display:flex;gap:8px;">
-                        <a href="builder.html?prompt=${encodeURIComponent(item.name)}" class="btn btn-secondary btn-sm" style="flex:1;">Mở trong AI Studio</a>
+                    <div class="tpl-card-actions">
+                        <a href="${escHtml('builder.html?prompt=' + encodeURIComponent(item.name))}" class="btn btn-secondary btn-sm">Mở trong AI Studio</a>
                     </div>
                 </div>
             `).join('') : '<div class="card-subtle">Không tìm thấy mẫu mở rộng phù hợp.</div>';

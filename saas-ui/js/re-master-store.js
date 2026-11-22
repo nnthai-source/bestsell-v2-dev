@@ -462,7 +462,7 @@
                     eyebrow: 'Mở bán đợt 1 • Thanh toán chỉ 20% đến khi nhận nhà',
                     title: 'THE SOLARIS RESIDENCES – Biểu tượng sống cao tầng ven công viên trung tâm',
                     subtitle: 'Tổ hợp 2 tháp căn hộ 38 tầng chuẩn hạng A với hồ bơi tràn bờ tầng không, công viên nội khu 2,5 ha và hỗ trợ lãi suất 0% trong 24 tháng.',
-                    coverImage: 'assets/images/tpl_re_6_hero.jpg',
+                    coverImage: 'assets/images/re_en_emerald_marina_hero.jpg',
                     ctaPrimary: 'Nhận bảng giá & giỏ căn đẹp',
                     ctaSecondary: 'Chat Zalo nhận mặt bằng PDF'
                 },
@@ -478,7 +478,7 @@
                     heading: 'Tâm điểm kết nối Metro & đại lộ Đông – Tây',
                     desc: 'Tọa lạc ngay trục giao thương chiến lược, cư dân The Solaris chỉ mất vài phút tiếp cận tuyến Metro, khu công nghệ cao, hệ thống trường quốc tế và trung tâm tài chính.',
                     address: 'Đại lộ Mai Chí Thọ, TP. Thủ Đức, TP. Hồ Chí Minh',
-                    mapImage: 'assets/images/tpl_07_urban_move.jpg',
+                    mapImage: 'assets/images/re_mega_condo_location_skyline.jpg',
                     connections: [
                         { time: '03 phút', place: 'Ga Metro, công viên trung tâm & chuỗi trường quốc tế' },
                         { time: '08 phút', place: 'Trung tâm tài chính Thủ Thiêm & bệnh viện quốc tế' },
@@ -493,7 +493,7 @@
                         title: 'Layout 1PN+ đa năng – tối ưu gia đình trẻ & cho thuê',
                         specs: 'Diện tích tim tường: 52,4 m² • Thông thủy: 48,1 m² • Ban công kính tràn viền',
                         desc: 'Thiết kế không góc chết với không gian "+1" dễ dàng bố trí phòng làm việc hoặc phòng ngủ phụ, bếp mở kết nối logia thoáng khí tự nhiên.',
-                        image: 'assets/images/tpl_05_artisan_wood.jpg'
+                        image: 'assets/images/re_mega_studio_layout_3d.jpg'
                     },
                     {
                         key: '2pn',
@@ -501,7 +501,7 @@
                         title: 'Layout 2PN căn góc – 2 mặt thoáng đón gió sông',
                         specs: 'Diện tích tim tường: 74,2 m² • Thông thủy: 68,5 m² • 2 phòng ngủ tách biệt',
                         desc: 'Dòng sản phẩm bán chạy nhất dự án: phòng khách rộng nối liền ban công ngắm công viên, phòng ngủ Master có bồn tắm đứng và tủ âm tường chuẩn châu Âu.',
-                        image: 'assets/images/tpl_re_6_hero.jpg'
+                        image: 'assets/images/re_ext_2br_isometric_layout.jpg'
                     },
                     {
                         key: '3pn',
@@ -509,7 +509,7 @@
                         title: 'Layout 3PN hạng sang – tầm nhìn panorama 270 độ',
                         specs: 'Diện tích tim tường: 108,6 m² • Thông thủy: 99,8 m² • Thang máy riêng bán phần',
                         desc: 'Không gian dành cho gia đình đa thế hệ với sảnh đệm riêng tư, bếp ướt/bếp khô tách biệt và tầm nhìn trực diện sông không bị chắn.',
-                        image: 'assets/images/tpl_re_7_hero.jpg'
+                        image: 'assets/images/re_pro_3br_isometric_layout.jpg'
                     }
                 ],
                 utilityGroups: [
@@ -552,21 +552,21 @@
                     {
                         title: 'Chính thức khai trương nhà mẫu The Solaris chuẩn bàn giao châu Âu',
                         date: '15/11/2026',
-                        image: 'assets/images/tpl_02_aurelia_spa.jpg',
+                        image: 'assets/images/re_pro_sales_gallery.jpg',
                         summary: 'Khách hàng tham quan trực tiếp căn hộ mẫu 1PN+, 2PN và nhận quà ưu đãi booking đợt 1.',
                         content: 'Khu nhà mẫu The Solaris Residences chính thức mở cửa đón khách tham quan tất cả các ngày trong tuần. Toàn bộ danh mục vật liệu bàn giao gồm khóa từ thông minh 4 chức năng, thiết bị bếp nhập khẩu châu Âu, kính Low-E 2 lớp chống ồn và hệ điều hòa âm trần được trưng bày nguyên bản để khách hàng kiểm chứng chất lượng thực tế trước khi quyết định.'
                     },
                     {
                         title: 'Phân tích bài toán dòng tiền mua căn hộ 2PN với vốn tự có từ 950 triệu',
                         date: '08/11/2026',
-                        image: 'assets/images/tpl_06_vanguard_law.jpg',
+                        image: 'assets/images/re_mega_condo_balcony_view.jpg',
                         summary: 'Lộ trình thanh toán giãn và gói ân hạn nợ gốc 24 tháng giúp giảm áp lực tài chính tối đa.',
                         content: 'Nhờ chính sách hỗ trợ vay 70% và miễn lãi 24 tháng, khách hàng mua căn hộ 2PN trị giá 4,8 tỷ chỉ cần chuẩn bị khoảng 20% – 30% vốn tự có ban đầu. Trong suốt giai đoạn xây dựng cho đến khi nhận nhà, người mua không phát sinh chi phí trả lãi ngân hàng, tối ưu an toàn cho cả nhu cầu ở thực lẫn đầu tư cho thuê.'
                     },
                     {
                         title: 'Hạ tầng Khu Đông bứt tốc: Động lực tăng giá bền vững cho căn hộ gần Metro',
                         date: '01/11/2026',
-                        image: 'assets/images/tpl_12_ecoclean_solar.jpg',
+                        image: 'assets/images/re_ext_milestone_toppingout_news.jpg',
                         summary: 'Loạt trục giao thông trọng điểm và nút giao thông minh rút ngắn thời gian về trung tâm.',
                         content: 'Thống kê thị trường cho thấy các dự án căn hộ nằm trong bán kính 5–10 phút kết nối ga Metro và các trục vành đai luôn duy trì thanh khoản và hiệu suất cho thuê vượt trội 15–20% so với mặt bằng chung khu vực.'
                     }
