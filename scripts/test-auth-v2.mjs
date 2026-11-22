@@ -1167,4 +1167,149 @@ assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API 
   }
 }
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B LIVE AUTHZ TESTS PASSED");
+// 21. AUD-003 CSRF / ORIGIN SECURITY HARDENING SUITE
+{
+  const rawReq = (path, { method = "POST", cookie = null, headers = {}, body = undefined } = {}) => {
+    const h = { "User-Agent": "CsrfSuite/1.0", "CF-Connecting-IP": "203.0.113.250", ...headers };
+    if (cookie) h.Cookie = cookie;
+    if (body !== undefined && !Object.keys(h).some(k => k.toLowerCase() === "content-type")) {
+      h["Content-Type"] = "application/json";
+    }
+    return worker.fetch(
+      new Request(ORIGIN + path, {
+        method,
+        headers: h,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      }),
+      env,
+      {}
+    );
+  };
+
+  // Fresh active owner & platform admin sessions
+  const loginRes = await rawReq("/api/auth/login", {
+    method: "POST",
+    headers: { Origin: ORIGIN, "Sec-Fetch-Site": "same-origin" },
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+  });
+  assert.equal(loginRes.status, 200, "AUD-003 21A: Same-origin login with Sec-Fetch-Site: same-origin must succeed");
+  const ownerCk = loginRes.headers.get("Set-Cookie").split(";")[0];
+
+  // 21A. Valid same-origin mutation succeeds (PATCH /api/account/profile)
+  const okPatch = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Origin: ORIGIN, "Sec-Fetch-Site": "same-origin" },
+    body: { alias: "Owner AUD-003 OK" },
+  });
+  assert.equal(okPatch.status, 200, "AUD-003 21A: Valid same-origin PATCH must succeed");
+
+  // 21B. Cross-origin cookie request -> 403 INVALID_ORIGIN
+  const crossOrigin = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Origin: "https://evil.attacker.example" },
+    body: { alias: "Hacked" },
+  });
+  assert.equal(crossOrigin.status, 403);
+  assert.equal((await crossOrigin.json()).code, "INVALID_ORIGIN");
+
+  // 21C. Missing Origin AND missing Referer -> 403 MISSING_ORIGIN across cookie-auth mutations
+  for (const [m, p, b] of [
+    ["PATCH", "/api/account/profile", { alias: "NoOrigin" }],
+    ["POST", "/api/auth/switch-store", { storeId: "mocvi-farm" }],
+    ["POST", "/api/auth/logout", undefined],
+    ["POST", "/api/account/sessions/revoke-others", undefined],
+    ["POST", "/api/auth/login", { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD }],
+  ]) {
+    const r = await rawReq(p, { method: m, cookie: ownerCk, body: b });
+    assert.equal(r.status, 403, `AUD-003 21C: ${m} ${p} without Origin/Referer must be blocked (403)`);
+    assert.equal((await r.json()).code, "MISSING_ORIGIN");
+  }
+
+  // 21D. Origin: null -> 403 INVALID_ORIGIN (even if Referer is same-origin!)
+  const nullOrigin = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Origin: "null", Referer: ORIGIN + "/saas-ui/account.html" },
+    body: { alias: "NullOrigin" },
+  });
+  assert.equal(nullOrigin.status, 403, "AUD-003 21D: Origin: null must be rejected");
+  assert.equal((await nullOrigin.json()).code, "INVALID_ORIGIN");
+
+  // 21E. Sec-Fetch-Site: cross-site and same-site -> 403
+  const crossSite = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { "Sec-Fetch-Site": "cross-site" },
+    body: { alias: "CrossSite" },
+  });
+  assert.equal(crossSite.status, 403);
+  assert.equal((await crossSite.json()).code, "CROSS_SITE_FORBIDDEN");
+
+  const sameSiteSub = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Origin: ORIGIN, "Sec-Fetch-Site": "same-site" },
+    body: { alias: "Subdomain" },
+  });
+  assert.equal(sameSiteSub.status, 403, "AUD-003 21E: Sec-Fetch-Site: same-site (sibling subdomain) must be rejected");
+  assert.equal((await sameSiteSub.json()).code, "INVALID_FETCH_SITE");
+
+  // 21F. Conflicting headers (Origin same-origin BUT Sec-Fetch-Site: cross-site) -> 403 CROSS_SITE_FORBIDDEN (incl. Studio PUT!)
+  const conflictAcc = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Origin: ORIGIN, "Sec-Fetch-Site": "cross-site" },
+    body: { alias: "Conflict" },
+  });
+  assert.equal(conflictAcc.status, 403);
+  assert.equal((await conflictAcc.json()).code, "CROSS_SITE_FORBIDDEN");
+
+  const conflictStudio = await rawReq("/api/studio/draft/home", {
+    method: "PUT",
+    cookie: ownerCk,
+    headers: { Origin: ORIGIN, "Sec-Fetch-Site": "cross-site" },
+    body: { blocks: [{ id: "b1", type: "hero", name: "H", heading: "X", subtitle: "", cta: "", bg: "#ffffff", pad: "24px" }] },
+  });
+  assert.equal(conflictStudio.status, 403, "AUD-003 21F: Studio PUT with conflicting Sec-Fetch-Site: cross-site must be rejected");
+  assert.equal((await conflictStudio.json()).code, "CROSS_SITE_FORBIDDEN");
+
+  // 21G. DELETE with cookie ONLY (no Origin, no Referer, no Content-Type) -> 403 MISSING_ORIGIN
+  for (const delPath of [
+    "/api/media/0123456789abcdef0123456789abcdef",
+    "/api/account/sessions/11111111-1111-1111-1111-111111111111",
+    "/api/account/store-members/usr-mocvi-editor",
+  ]) {
+    const rDel = await worker.fetch(new Request(ORIGIN + delPath, { method: "DELETE", headers: { Cookie: ownerCk } }), env, {});
+    assert.equal(rDel.status, 403, `AUD-003 21G: DELETE ${delPath} with cookie-only must be rejected`);
+    assert.equal((await rDel.json()).code, "MISSING_ORIGIN");
+  }
+
+  // 21H. Controlled fallback: missing Origin + exact same-origin Referer -> ALLOWED; spoofed Referer -> 403 INVALID_REFERER
+  const validRef = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Referer: ORIGIN + "/saas-ui/account.html", "Sec-Fetch-Site": "same-origin" },
+    body: { alias: "SameOrigin Referer Fallback" },
+  });
+  assert.equal(validRef.status, 200, "AUD-003 21H: Missing Origin with exact same-origin Referer must succeed");
+
+  const spoofRef = await rawReq("/api/account/profile", {
+    method: "PATCH",
+    cookie: ownerCk,
+    headers: { Referer: "https://evil.example/" + ORIGIN },
+    body: { alias: "Spoofed Referer" },
+  });
+  assert.equal(spoofRef.status, 403, "AUD-003 21H: Cross-origin Referer containing target origin in path must be rejected");
+  assert.equal((await spoofRef.json()).code, "INVALID_REFERER");
+
+  // 21I. Public unauthenticated checkout (no cookie, no Origin) remains compatible -> 201
+  const pubOrder = await rawReq("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "pickup", pickupPointId: "mocvi-q1", customerName: "Guest Checkout" },
+  });
+  assert.equal(pubOrder.status, 201, "AUD-003 21I: Public unauthenticated guest checkout without Origin must stay compatible");
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 CSRF TESTS PASSED");

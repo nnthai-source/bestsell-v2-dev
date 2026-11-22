@@ -230,7 +230,7 @@ assert.equal(legacyClientOrd.totalVnd, 95000);
 const rLoginMv = await worker.fetch(
   new Request(`${base}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD }),
   }),
   env,
@@ -259,7 +259,7 @@ assert.equal(legacyDbRow.fulfillmentMethod, "pickup");
 const rLoginAs = await worker.fetch(
   new Request(`${base}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ email: "owner.aurasleep@staging.local", password: env.BESTSELL_OWNER_AURASLEEP_PASSWORD }),
   }),
   env,
@@ -290,7 +290,7 @@ assert.equal(rPatchUnauth.status, 401);
 const rLoginEd = await worker.fetch(
   new Request(`${base}/api/auth/login`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Origin: base },
     body: JSON.stringify({ email: "editor.mocvi@staging.local", password: env.BESTSELL_EDITOR_MOCVI_PASSWORD }),
   }),
   env,

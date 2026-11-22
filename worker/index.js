@@ -1253,7 +1253,11 @@ async function handleCreateOrder(request, env, storeId) {
   });
 }
 
-async function handleLogin(request, env) {
+async function handleLogin(request, env, url = null) {
+  if (url) {
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+  }
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
   }
@@ -2994,16 +2998,62 @@ async function handlePlatformAdminRoutes(request, env, url) {
   return errorResponse(404, "NOT_FOUND", "Endpoint Platform Admin không tồn tại.");
 }
 
-function requireSameOrigin(request, url) {
+function parseValidOrigin(raw) {
+  const clean = typeof raw === "string" ? raw.trim() : "";
+  if (!clean || clean.toLowerCase() === "null") return null;
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function requirePublicFormOrigin(request, url) {
+  // Public unauthenticated intake endpoints (no session cookie used):
+  // block explicit cross-site / mismatched-Origin browser abuse while allowing non-browser/missing-Origin submissions.
   const secFetchSite = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
   if (secFetchSite === "cross-site") {
     return errorResponse(403, "CROSS_SITE_FORBIDDEN", "Yêu cầu cross-site không được phép.");
   }
-  const origin = (request.headers.get("Origin") || "").trim();
-  if (origin && origin !== url.origin) {
-    return errorResponse(403, "INVALID_ORIGIN", "Origin không khớp với máy chủ staging.");
+  const rawOrigin = request.headers.get("Origin");
+  if (rawOrigin !== null && rawOrigin.trim() !== "") {
+    const parsedOrigin = parseValidOrigin(rawOrigin);
+    if (!parsedOrigin || parsedOrigin !== url.origin) {
+      return errorResponse(403, "INVALID_ORIGIN", "Origin không khớp với máy chủ.");
+    }
   }
   return null;
+}
+
+function requireSameOrigin(request, url) {
+  const secFetchSite = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin") {
+    return errorResponse(
+      403,
+      secFetchSite === "cross-site" ? "CROSS_SITE_FORBIDDEN" : "INVALID_FETCH_SITE",
+      "Yêu cầu không xuất phát từ cùng origin (Sec-Fetch-Site bị từ chối)."
+    );
+  }
+  const rawOrigin = request.headers.get("Origin");
+  if (rawOrigin !== null && rawOrigin.trim() !== "") {
+    const parsedOrigin = parseValidOrigin(rawOrigin);
+    if (!parsedOrigin || parsedOrigin !== url.origin) {
+      return errorResponse(403, "INVALID_ORIGIN", "Origin không khớp với máy chủ.");
+    }
+    return null;
+  }
+  // Controlled fallback when Origin is absent: require exact same-origin Referer proof (Referrer-Policy: same-origin)
+  const rawReferer = request.headers.get("Referer");
+  if (rawReferer !== null && rawReferer.trim() !== "") {
+    const refererOrigin = parseValidOrigin(rawReferer);
+    if (refererOrigin && refererOrigin === url.origin) {
+      return null;
+    }
+    return errorResponse(403, "INVALID_REFERER", "Referer không khớp với máy chủ.");
+  }
+  return errorResponse(403, "MISSING_ORIGIN", "Thiếu header Origin hoặc bằng chứng same-origin hợp lệ cho thao tác ghi.");
 }
 
 async function handleUpdateOrderStatus(request, env, url, orderCode, requestedStoreId = null) {
@@ -3095,7 +3145,7 @@ async function handleApi(request, env, url) {
 
   if (path === "/api/auth/login") {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
-    return handleLogin(request, env);
+    return handleLogin(request, env, url);
   }
 
   if (path === "/api/auth/logout") {
@@ -3441,9 +3491,10 @@ async function handleStudioApi(request, env, url) {
   }
 
   if (request.method !== "PUT") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
-  if (request.headers.get("Origin") !== url.origin ||
-      request.headers.get("Content-Type")?.split(";")[0] !== "application/json") {
-    return errorResponse(403, "INVALID_ORIGIN", "Yêu cầu phải đến từ Website Builder staging.");
+  const csrfErr = requireSameOrigin(request, url);
+  if (csrfErr) return csrfErr;
+  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Yêu cầu phải gửi Content-Type: application/json.");
   }
   if (!request.body) return errorResponse(400, "INVALID_JSON", "Thiếu nội dung trang.");
   const reader = request.body.getReader();
@@ -3916,7 +3967,12 @@ async function handleRealEstateApi(request, env, url) {
       });
     }
 
-    const { body, error } = await readRealEstateBody(request, url);
+    const pubOriginErr = requirePublicFormOrigin(request, url);
+    if (pubOriginErr) return pubOriginErr;
+    if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+      return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Cần gửi dữ liệu JSON.");
+    }
+    const { body, error } = await readJsonBody(request);
     if (error) return error;
     const name = trimMax(body.name, 120);
     const phone = trimMax(body.phone, 30);
@@ -5489,11 +5545,15 @@ async function appendGlpVersion(db, { pageId, storeId, actionType, locale, snaps
 
 function requireStrictGlpOrigin(request, url) {
   const secFetchSite = (request.headers.get("Sec-Fetch-Site") || "").trim().toLowerCase();
-  if (secFetchSite === "cross-site") {
-    return errorResponse(403, "CROSS_SITE_FORBIDDEN", "Yêu cầu cross-site không được phép.");
+  if (secFetchSite && secFetchSite !== "same-origin") {
+    return errorResponse(
+      403,
+      secFetchSite === "cross-site" ? "CROSS_SITE_FORBIDDEN" : "INVALID_FETCH_SITE",
+      "Yêu cầu không xuất phát từ cùng origin (Sec-Fetch-Site bị từ chối)."
+    );
   }
-  const origin = (request.headers.get("Origin") || "").trim();
-  if (!origin || origin !== url.origin) {
+  const parsedOrigin = parseValidOrigin(request.headers.get("Origin"));
+  if (!parsedOrigin || parsedOrigin !== url.origin) {
     return errorResponse(403, "INVALID_ORIGIN", "Thiếu hoặc sai Origin cho thao tác ghi GLP.");
   }
   return null;
