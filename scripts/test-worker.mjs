@@ -36,6 +36,7 @@ function createMockD1() {
     },
   ];
   const sessions = new Map();
+  const rateLimits = new Map();
   let nextId = 2;
 
   return {
@@ -47,6 +48,35 @@ function createMockD1() {
         async first() {
           if (normalized.startsWith("SELECT name FROM sqlite_master")) {
             return null;
+          }
+          if (normalized.startsWith("INSERT INTO auth_rate_limits")) {
+            const scopeKey = String(params[0]);
+            const nowIso = String(params[1]);
+            const maxAttempts = Number(params[3]);
+            const windowCutoffIso = String(params[6]);
+            const blockUntilIso = String(params[15]);
+            const cur = rateLimits.get(scopeKey);
+            let next;
+            if (!cur) {
+              next = { attempts: 1, window_started_at: nowIso, blocked_until: null };
+            } else if (cur.blocked_until && cur.blocked_until > nowIso) {
+              next = {
+                attempts: cur.attempts > maxAttempts ? cur.attempts : maxAttempts + 1,
+                window_started_at: cur.window_started_at,
+                blocked_until: cur.blocked_until,
+              };
+            } else if ((cur.blocked_until && cur.blocked_until <= nowIso) || cur.window_started_at < windowCutoffIso) {
+              next = { attempts: 1, window_started_at: nowIso, blocked_until: null };
+            } else {
+              const inc = cur.attempts + 1;
+              next = {
+                attempts: inc,
+                window_started_at: cur.window_started_at,
+                blocked_until: inc > maxAttempts ? blockUntilIso : null,
+              };
+            }
+            rateLimits.set(scopeKey, next);
+            return { ...next };
           }
           if (normalized.startsWith("SELECT order_code FROM staging_orders WHERE order_code LIKE ?")) {
             const prefix = String(params[0]).replace(/%$/, "");

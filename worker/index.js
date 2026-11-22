@@ -418,6 +418,17 @@ const RATE_LIMIT_POLICIES = Object.freeze({
   mfa_challenge: Object.freeze({ maxAttempts: 5, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
 
   email_change_user: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+
+  // AUD-004B: Public API tiered rate-limit policies (initial pre-production calibration)
+  pub_order_ip: Object.freeze({ maxAttempts: 20, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  pub_order_ip_unknown: Object.freeze({ maxAttempts: 10, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+  pub_order_phone: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  pub_order_store: Object.freeze({ maxAttempts: 200, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+
+  pub_re_ip: Object.freeze({ maxAttempts: 15, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  pub_re_ip_unknown: Object.freeze({ maxAttempts: 10, windowMs: 5 * 60 * 1000, blockMs: 5 * 60 * 1000 }),
+  pub_re_phone: Object.freeze({ maxAttempts: 5, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
+  pub_re_store: Object.freeze({ maxAttempts: 150, windowMs: 15 * 60 * 1000, blockMs: 15 * 60 * 1000 }),
 });
 
 function ipRateLimitPolicy(baseKey, ip) {
@@ -575,6 +586,46 @@ async function clearRateLimit(db, scopeKey) {
   try {
     await db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = ?").bind(scopeKey).run();
   } catch {}
+}
+
+function normalizePhoneForRateLimit(raw) {
+  if (typeof raw !== "string") return null;
+  let digits = raw.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 15) return null;
+  if (digits.startsWith("84") && digits.length === 11) {
+    digits = "0" + digits.slice(2);
+  }
+  return digits;
+}
+
+async function hashPhoneForScope(domainPrefix, tenantId, normalizedPhone) {
+  return (await sha256Hex(`${domainPrefix}:${tenantId}:${normalizedPhone}`)).slice(0, 32);
+}
+
+async function consumeMultiTierRateLimits(db, checks) {
+  for (const { scopeKey, policy, tier } of checks) {
+    const rl = await consumeRateLimit(db, scopeKey, policy);
+    if (!rl.allowed) {
+      return { ...rl, tier, scopeKey };
+    }
+  }
+  return { allowed: true };
+}
+
+async function recordPublicUnknownIpWarning(db, { endpoint, storeId, ip, ua, retryAfterSec }) {
+  console.warn("[rate-limit] PUBLIC_UNKNOWN_IP_RATE_LIMITED", {
+    endpoint,
+    storeId,
+    retryAfterSec,
+    hint: "Verify TRUST_CF_CONNECTING_IP and Cloudflare Edge proxy configuration",
+  });
+  await logAuthEvent(db, {
+    storeId,
+    eventType: "PUBLIC_UNKNOWN_IP_RATE_LIMITED",
+    ip,
+    ua,
+    meta: { endpoint, retryAfterSec },
+  });
 }
 
 // Provider-agnostic Transactional Email Layer (zero paid APIs / real credentials; pluggable adapter)
@@ -1153,6 +1204,22 @@ async function handleCreateOrder(request, env, storeId) {
     return errorResponse(404, "STORE_NOT_FOUND", "Cửa hàng không tồn tại trên staging.");
   }
 
+  const ip = requestClientIp(request, env);
+  const ua = requestUserAgent(request);
+  const ipRl = await consumeRateLimit(env.DB, `pub_order:ip:${storeId}:${ip}`, ipRateLimitPolicy("pub_order_ip", ip));
+  if (!ipRl.allowed) {
+    if (!ipRl.unavailable && ip === UNKNOWN_CLIENT_IP) {
+      await recordPublicUnknownIpWarning(env.DB, {
+        endpoint: "/api/public/stores/:storeId/orders",
+        storeId,
+        ip,
+        ua,
+        retryAfterSec: ipRl.retryAfterSec,
+      });
+    }
+    return rateLimitResponse(ipRl, "Bạn gửi quá nhiều yêu cầu đặt hàng. Vui lòng thử lại sau ít phút.");
+  }
+
   const { body, error } = await readJsonBody(request);
   if (error) return error;
 
@@ -1238,6 +1305,27 @@ async function handleCreateOrder(request, env, storeId) {
   const customerPhone = trimMax(body.customerPhone, 30) || "0900 111 222";
   const customerNote = trimMax(body.customerNote, 240);
   const paymentMethod = trimMax(body.paymentMethod, 40) || "COD_MOCK";
+
+  // Remaining public order rate-limit tiers (per normalized phone hash + per storeId) BEFORE order insertion
+  const normalizedPhone = normalizePhoneForRateLimit(typeof body.customerPhone === "string" ? body.customerPhone : "");
+  const orderChecks = [];
+  if (normalizedPhone) {
+    const phoneHash = await hashPhoneForScope("pub_order_phone", storeId, normalizedPhone);
+    orderChecks.push({
+      tier: "phone",
+      scopeKey: `pub_order:phone:${storeId}:${phoneHash}`,
+      policy: RATE_LIMIT_POLICIES.pub_order_phone,
+    });
+  }
+  orderChecks.push({
+    tier: "store",
+    scopeKey: `pub_order:store:${storeId}`,
+    policy: RATE_LIMIT_POLICIES.pub_order_store,
+  });
+  const tierRl = await consumeMultiTierRateLimits(env.DB, orderChecks);
+  if (!tierRl.allowed) {
+    return rateLimitResponse(tierRl, "Bạn gửi quá nhiều yêu cầu đặt hàng. Vui lòng thử lại sau ít phút.");
+  }
 
   const now = new Date();
   const createdAt = now.toISOString();
@@ -4194,7 +4282,7 @@ async function handleRealEstateApi(request, env, url) {
       return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     }
     const published = await env.DB.prepare(
-      "SELECT project_id, published_json, published_at FROM re_projects WHERE store_id = ? AND " +
+      "SELECT project_id, slug, published_json, published_at FROM re_projects WHERE store_id = ? AND " +
       (RE_ID.test(slug) ? "project_id" : "slug") + " = ? AND published_json IS NOT NULL"
     ).bind(store, slug).first();
     if (!published) return errorResponse(404, "PROJECT_NOT_FOUND", "Dự án chưa xuất bản.");
@@ -4213,6 +4301,33 @@ async function handleRealEstateApi(request, env, url) {
     if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
       return errorResponse(415, "UNSUPPORTED_MEDIA_TYPE", "Cần gửi dữ liệu JSON.");
     }
+
+    const projectKey = published.slug || slug;
+    const ip = requestClientIp(request, env);
+    const ua = requestUserAgent(request);
+    const reIpRl = await consumeRateLimit(
+      env.DB,
+      `pub_re:ip:${store}:${projectKey}:${ip}`,
+      ipRateLimitPolicy("pub_re_ip", ip)
+    );
+    if (!reIpRl.allowed) {
+      if (!reIpRl.unavailable && ip === UNKNOWN_CLIENT_IP) {
+        await recordPublicUnknownIpWarning(env.DB, {
+          endpoint: `/api/public/re-projects/:store/:slug${subPath}`,
+          storeId: store,
+          ip,
+          ua,
+          retryAfterSec: reIpRl.retryAfterSec,
+        });
+      }
+      return rateLimitResponse(
+        reIpRl,
+        subPath === "/bookings"
+          ? "Bạn gửi quá nhiều yêu cầu đặt lịch xem nhà mẫu. Vui lòng thử lại sau ít phút."
+          : "Bạn gửi quá nhiều yêu cầu tư vấn. Vui lòng thử lại sau ít phút."
+      );
+    }
+
     const { body, error } = await readJsonBody(request);
     if (error) return error;
     const name = trimMax(body.name, 120);
@@ -4223,15 +4338,45 @@ async function handleRealEstateApi(request, env, url) {
         (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       return errorResponse(400, "INVALID_LEAD", "Vui lòng nhập họ tên và thông tin liên hệ hợp lệ.");
     }
-    const now = new Date().toISOString();
-    const matchedRef = body.ref ? await resolveProjectReferralAgent(env.DB, store, body.ref) : null;
+
+    let scheduled = null;
     if (subPath === "/bookings") {
       const start = body.scheduled_at;
       const time = typeof start === "string" && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(start) ? Date.parse(start) : NaN;
       if (!Number.isFinite(time)) {
         return errorResponse(400, "INVALID_BOOKING", "Vui lòng chọn thời gian xem nhà mẫu hợp lệ (có múi giờ).");
       }
-      const scheduled = new Date(time).toISOString();
+      scheduled = new Date(time).toISOString();
+    }
+
+    // Remaining public leads/bookings rate-limit tiers (per normalized phone hash + per store)
+    // BEFORE creating leads, deals, bookings, or advancing Round-Robin SLA pointers
+    const normalizedRePhone = normalizePhoneForRateLimit(phone) || digits;
+    const rePhoneHash = await hashPhoneForScope("pub_re_phone", `${store}:${projectKey}`, normalizedRePhone);
+    const reTierRl = await consumeMultiTierRateLimits(env.DB, [
+      {
+        tier: "phone",
+        scopeKey: `pub_re:phone:${store}:${projectKey}:${rePhoneHash}`,
+        policy: RATE_LIMIT_POLICIES.pub_re_phone,
+      },
+      {
+        tier: "store",
+        scopeKey: `pub_re:store:${store}`,
+        policy: RATE_LIMIT_POLICIES.pub_re_store,
+      },
+    ]);
+    if (!reTierRl.allowed) {
+      return rateLimitResponse(
+        reTierRl,
+        subPath === "/bookings"
+          ? "Bạn gửi quá nhiều yêu cầu đặt lịch xem nhà mẫu. Vui lòng thử lại sau ít phút."
+          : "Bạn gửi quá nhiều yêu cầu tư vấn. Vui lòng thử lại sau ít phút."
+      );
+    }
+
+    const now = new Date().toISOString();
+    const matchedRef = body.ref ? await resolveProjectReferralAgent(env.DB, store, body.ref) : null;
+    if (subPath === "/bookings") {
       let pubObj = {};
       try { pubObj = JSON.parse(published.published_json || "{}"); } catch { pubObj = {}; }
       const location = trimMax(body.location, 300) || trimMax(pubObj.contact?.salesOffice, 300) || "Nhà mẫu dự án";

@@ -2360,4 +2360,458 @@ assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API 
   assert.equal(ipRowAfterInterleave?.attempts, 3, "RISK-02 C4: Valid login must NEVER decrement or clear login:ip counter");
 }
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 + AUD-001/001B + AUD-004A + SECURITY GATE TESTS PASSED");
+// =========================================================================
+// 25. AUD-004B SECURITY SUITE: Public API Tiered Rate Limiting
+//     (Orders, Real Estate Leads & Bookings — 13 Mandatory Cases)
+// =========================================================================
+{
+  function assertPubRetryAfter(res, maxSec = 900) {
+    const ra = res.headers.get("Retry-After");
+    assert.ok(ra && /^\d+$/.test(ra), `Expected positive integer Retry-After header, got: ${ra}`);
+    const sec = Number(ra);
+    assert.ok(sec >= 1 && sec <= maxSec, `Retry-After ${sec} out of expected range 1..${maxSec}`);
+  }
+
+  async function rawPubReq(path, { headers = {}, body = null, envOverride = null } = {}) {
+    const h = {
+      Origin: ORIGIN,
+      "Content-Type": "application/json",
+      "User-Agent": "AUD004B-Public-Test/1.0",
+      ...headers,
+    };
+    return await worker.fetch(
+      new Request(ORIGIN + path, {
+        method: "POST",
+        headers: h,
+        body: JSON.stringify(body),
+      }),
+      envOverride ? { ...env, ...envOverride } : env,
+      {}
+    );
+  }
+
+  // Prepare published RE projects on Tenant A (mocvi-farm) & Tenant B (aurasleep-demo) + Round-Robin SLA on Tenant A
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key LIKE 'login:%' OR scope_key LIKE 'pub_%'").run();
+  const ownerALogin = await req("/api/auth/login", {
+    method: "POST",
+    ip: "203.0.113.201",
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+  });
+  assert.equal(ownerALogin.status, 200);
+  const ownerACk = ownerALogin.headers.get("Set-Cookie").split(";")[0];
+
+  const ownerBLogin = await req("/api/auth/login", {
+    method: "POST",
+    ip: "203.0.113.202",
+    body: { email: "owner.aurasleep@staging.local", password: env.BESTSELL_OWNER_AURASLEEP_PASSWORD },
+  });
+  assert.equal(ownerBLogin.status, 200);
+  const ownerBCk = ownerBLogin.headers.get("Set-Cookie").split(";")[0];
+
+  // Ensure mocvi-farm & aurasleep-demo entitlements allow creating fresh test projects + CRM routing
+  for (const tid of ["mocvi-farm", "aurasleep-demo"]) {
+    db.prepare(
+      "INSERT INTO tenant_entitlements (tenant_id, plan_tier, max_premium_projects, allow_crm_routing, updated_at) VALUES (?, 'pro_agency', 20, 1, ?) " +
+      "ON CONFLICT (tenant_id) DO UPDATE SET plan_tier = 'pro_agency', max_premium_projects = 20, allow_crm_routing = 1"
+    ).run(tid, new Date().toISOString());
+  }
+
+  const projARes = await req("/api/re-projects", {
+    method: "POST",
+    cookie: ownerACk,
+    ip: "203.0.113.201",
+    body: { project: { slug: "aud4b-proj-a", projectName: "AUD4B Project A" } },
+  });
+  assert.equal(projARes.status, 201);
+  const projAId = (await projARes.json()).projectId;
+  assert.equal((await req(`/api/re-projects/${projAId}/publish`, { method: "POST", cookie: ownerACk, ip: "203.0.113.201" })).status, 200);
+
+  const projBookARes = await req("/api/re-projects", {
+    method: "POST",
+    cookie: ownerACk,
+    ip: "203.0.113.201",
+    body: { project: { slug: "aud4b-book-a", projectName: "AUD4B Booking Project A" } },
+  });
+  assert.equal(projBookARes.status, 201);
+  const projBookAId = (await projBookARes.json()).projectId;
+  assert.equal((await req(`/api/re-projects/${projBookAId}/publish`, { method: "POST", cookie: ownerACk, ip: "203.0.113.201" })).status, 200);
+
+  const projBRes = await req("/api/re-projects", {
+    method: "POST",
+    cookie: ownerBCk,
+    ip: "203.0.113.202",
+    body: { project: { slug: "aud4b-proj-b", projectName: "AUD4B Project B" } },
+  });
+  assert.equal(projBRes.status, 201);
+  const projBId = (await projBRes.json()).projectId;
+  assert.equal((await req(`/api/re-projects/${projBId}/publish`, { method: "POST", cookie: ownerBCk, ip: "203.0.113.202" })).status, 200);
+
+  // Sync sale1 & sale2 on mocvi-farm and enable Round-Robin SLA so we can verify blocked requests do NOT mutate Round-Robin
+  for (const [em, pw] of [
+    ["sale1.mocvi@staging.local", env.BESTSELL_SALE1_MOCVI_PASSWORD],
+    ["sale2.mocvi@staging.local", env.BESTSELL_SALE2_MOCVI_PASSWORD],
+  ]) {
+    const lr = await req("/api/auth/login", { method: "POST", ip: "203.0.113.201", body: { email: em, password: pw } });
+    assert.equal(lr.status, 200);
+  }
+  db.prepare(
+    "INSERT INTO tenant_routing_settings (tenant_id, auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at) VALUES ('mocvi-farm', 'round_robin', 15, NULL, ?) " +
+    "ON CONFLICT (tenant_id) DO UPDATE SET auto_assign_mode = 'round_robin', sla_minutes = 15"
+  ).run(new Date().toISOString());
+
+  // --- CASE 1 & 4: Flood Public Orders (per-IP 20/15m, per-phone 5/15m with +84/0 normalization, per-store 200/15m) ---
+  const ordersBeforeIpFlood = db.prepare("SELECT COUNT(*) AS c FROM staging_orders WHERE store_id = 'mocvi-farm'").get().c;
+  for (let i = 1; i <= 20; i++) {
+    const r = await req("/api/public/stores/mocvi-farm/orders", {
+      method: "POST",
+      ip: "198.51.100.210",
+      body: {
+        items: [{ sku: "MV-GT-250", qty: 1 }],
+        fulfillmentMethod: "pickup",
+        customerName: `Buyer IP ${i}`,
+        customerPhone: `0911000${String(100 + i)}`,
+      },
+    });
+    assert.equal(r.status, 201, `AUD-004B Order IP #${i}/20 should succeed`);
+  }
+  const orderIp21 = await req("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    ip: "198.51.100.210",
+    body: {
+      items: [{ sku: "MV-GT-250", qty: 1 }],
+      fulfillmentMethod: "pickup",
+      customerName: "Buyer IP 21 Blocked",
+      customerPhone: "0911000999",
+    },
+  });
+  assert.equal(orderIp21.status, 429, "AUD-004B: 21st public order from same IP must return 429");
+  assert.equal((await orderIp21.json()).code, "RATE_LIMITED");
+  assertPubRetryAfter(orderIp21, 900);
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS c FROM staging_orders WHERE store_id = 'mocvi-farm'").get().c,
+    ordersBeforeIpFlood + 20,
+    "Blocked 21st order must NOT insert into staging_orders"
+  );
+
+  // Per-phone tier (5/15m) with rotating IPs & rotating phone formats (+84 vs 0, spaces/dashes) + NO raw PII in scope_key
+  const phoneVariants = ["0901 222 333", "+84 901 222 333", "84901222333", "0901-222-333", "0901.222.333"];
+  for (let i = 0; i < 5; i++) {
+    const r = await req("/api/public/stores/mocvi-farm/orders", {
+      method: "POST",
+      ip: `198.51.100.${211 + i}`,
+      body: {
+        items: [{ sku: "MV-GT-250", qty: 1 }],
+        fulfillmentMethod: "pickup",
+        customerName: `PhoneFmt ${i}`,
+        customerPhone: phoneVariants[i],
+      },
+    });
+    assert.equal(r.status, 201, `AUD-004B Order phone variant #${i + 1}/5 should succeed`);
+  }
+  const orderPhone6 = await req("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    ip: "198.51.100.219",
+    body: {
+      items: [{ sku: "MV-GT-250", qty: 1 }],
+      fulfillmentMethod: "pickup",
+      customerName: "PhoneFmt 6 Blocked",
+      customerPhone: "0901222333",
+    },
+  });
+  assert.equal(orderPhone6.status, 429, "AUD-004B: 6th order for same normalized phone across rotating IPs must return 429");
+  assertPubRetryAfter(orderPhone6, 900);
+  assert.equal(
+    db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key LIKE '%0901222333%' OR scope_key LIKE '%901222333%'").get(),
+    undefined,
+    "AUD-004B: Raw phone PII must NEVER appear in auth_rate_limits.scope_key"
+  );
+
+  // --- CASE 6 & 7 (Orders): Tenant isolation on IP, phone, and store ceiling (200/15m) ---
+  // Exhaust Tenant A (mocvi-farm) store ceiling at boundary 199 -> 200th 201, 201st 429
+  db.prepare("UPDATE auth_rate_limits SET attempts = 199, blocked_until = NULL WHERE scope_key = 'pub_order:store:mocvi-farm'").run();
+  const orderStore200 = await req("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    ip: "198.51.100.220",
+    body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "pickup", customerPhone: "0902000200" },
+  });
+  assert.equal(orderStore200.status, 201, "200th order for mocvi-farm should succeed");
+  const orderStore201 = await req("/api/public/stores/mocvi-farm/orders", {
+    method: "POST",
+    ip: "198.51.100.221",
+    body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "pickup", customerPhone: "0902000201" },
+  });
+  assert.equal(orderStore201.status, 429, "201st order for mocvi-farm must hit store ceiling 429");
+  assertPubRetryAfter(orderStore201, 900);
+
+  // Tenant B (aurasleep-demo) MUST remain 100% unaffected from SAME blocked IP (198.51.100.210) AND SAME blocked phone (0901222333)!
+  const tenantBOrderOk = await req("/api/public/stores/aurasleep-demo/orders", {
+    method: "POST",
+    ip: "198.51.100.210", // Blocked on mocvi-farm!
+    body: {
+      items: [{ sku: "AS-GOI-STD", qty: 1 }],
+      fulfillmentMethod: "pickup",
+      customerName: "Tenant B Buyer",
+      customerPhone: "0901222333", // Blocked on mocvi-farm!
+    },
+  });
+  assert.equal(tenantBOrderOk.status, 201, "AUD-004B Case 6/7: Tenant A IP+phone+store lockout must NEVER block Tenant B orders");
+
+  // --- CASE 2, 4, 9: Flood Public Leads (per-IP 15/15m incl. slug/projectId aliasing, per-phone 5/15m, per-store 150/15m, Round-Robin untouched) ---
+  for (let i = 1; i <= 15; i++) {
+    // Alternate slug vs projectId to verify canonical key prevents doubling quota!
+    const targetPath = i % 2 === 0
+      ? `/api/public/re-projects/mocvi-farm/${projAId}/leads`
+      : "/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads";
+    const r = await req(targetPath, {
+      method: "POST",
+      ip: "198.51.100.225",
+      body: { name: `Lead IP ${i}`, phone: `0922000${String(100 + i)}`, interest: "2PN" },
+    });
+    assert.equal(r.status, 201, `AUD-004B Lead IP #${i}/15 should succeed`);
+  }
+  const leadsCountBeforeBlock = db.prepare("SELECT COUNT(*) AS c FROM re_leads WHERE store_id = 'mocvi-farm'").get().c;
+  const dealsCountBeforeBlock = db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'mocvi-farm'").get().c;
+  const rrPtrBeforeBlock = db.prepare("SELECT last_assigned_user_id, updated_at FROM tenant_routing_settings WHERE tenant_id = 'mocvi-farm'").get();
+  assert.ok(rrPtrBeforeBlock?.last_assigned_user_id, "Round-Robin must have assigned an agent before rate-limit block");
+
+  const leadIp16 = await req("/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads", {
+    method: "POST",
+    ip: "198.51.100.225",
+    body: { name: "Lead IP 16 Blocked", phone: "0922000999", interest: "2PN" },
+  });
+  assert.equal(leadIp16.status, 429, "AUD-004B: 16th public lead from same IP (even mixing slug & projectId) must return 429");
+  assertPubRetryAfter(leadIp16, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM re_leads WHERE store_id = 'mocvi-farm'").get().c, leadsCountBeforeBlock, "Blocked lead must create 0 re_leads");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'mocvi-farm'").get().c, dealsCountBeforeBlock, "Blocked lead must create 0 deals");
+  assert.deepEqual(
+    db.prepare("SELECT last_assigned_user_id, updated_at FROM tenant_routing_settings WHERE tenant_id = 'mocvi-farm'").get(),
+    rrPtrBeforeBlock,
+    "AUD-004B Case 9: Blocked lead must NOT mutate Round-Robin SLA pointer or updated_at"
+  );
+
+  // Per-phone tier on Leads (5/15m across rotating IPs) + Tenant B isolation for same phone & IP
+  for (let i = 1; i <= 5; i++) {
+    const r = await req("/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads", {
+      method: "POST",
+      ip: `198.51.100.${230 + i}`,
+      body: { name: `Lead Phone ${i}`, phone: i % 2 === 0 ? "+84 933 444 555" : "0933 444 555" },
+    });
+    assert.equal(r.status, 201);
+  }
+  const leadPhone6 = await req("/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads", {
+    method: "POST",
+    ip: "198.51.100.239",
+    body: { name: "Lead Phone 6 Blocked", phone: "0933444555" },
+  });
+  assert.equal(leadPhone6.status, 429, "AUD-004B: 6th lead for same phone must return 429");
+  assertPubRetryAfter(leadPhone6, 900);
+  assert.equal(
+    db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key LIKE '%0933444555%' OR scope_key LIKE '%933444555%'").get(),
+    undefined,
+    "Raw lead phone PII must NEVER appear in auth_rate_limits"
+  );
+
+  // Exhaust Tenant A store ceiling (150/15m) -> 150th 201, 151st 429; Tenant B STILL succeeds with SAME IP & SAME phone!
+  db.prepare("UPDATE auth_rate_limits SET attempts = 149, blocked_until = NULL WHERE scope_key = 'pub_re:store:mocvi-farm'").run();
+  const leadStore150 = await req("/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads", {
+    method: "POST",
+    ip: "198.51.100.240",
+    body: { name: "Lead Store 150", phone: "0944000150" },
+  });
+  assert.equal(leadStore150.status, 201);
+  const leadStore151 = await req("/api/public/re-projects/mocvi-farm/aud4b-proj-a/leads", {
+    method: "POST",
+    ip: "198.51.100.241",
+    body: { name: "Lead Store 151 Blocked", phone: "0944000151" },
+  });
+  assert.equal(leadStore151.status, 429, "151st lead/booking for mocvi-farm must hit store ceiling 429");
+  assertPubRetryAfter(leadStore151, 900);
+
+  const tenantBLeadOk = await req("/api/public/re-projects/aurasleep-demo/aud4b-proj-b/leads", {
+    method: "POST",
+    ip: "198.51.100.225", // Blocked on mocvi-farm!
+    body: { name: "Tenant B Lead", phone: "0933444555" }, // Blocked on mocvi-farm!
+  });
+  assert.equal(tenantBLeadOk.status, 201, "AUD-004B Case 6/7: Tenant A lead lockout must NEVER block Tenant B leads");
+
+  // --- CASE 3 & 9: Flood Public Bookings (per-phone 5/15m, zero bookings/leads/deals/RR created on block) ---
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key = 'pub_re:store:mocvi-farm'").run();
+  for (let i = 1; i <= 5; i++) {
+    const r = await req("/api/public/re-projects/mocvi-farm/aud4b-book-a/bookings", {
+      method: "POST",
+      ip: `198.51.100.${242 + i}`,
+      body: {
+        name: `Booker ${i}`,
+        phone: "0955 666 777",
+        scheduled_at: "2026-12-01T09:30:00+07:00",
+      },
+    });
+    assert.equal(r.status, 201, `AUD-004B Booking #${i}/5 should succeed`);
+  }
+  const bookingsBeforeBlock = db.prepare("SELECT COUNT(*) AS c FROM bookings WHERE tenant_id = 'mocvi-farm'").get().c;
+  const leadsBeforeBookBlock = db.prepare("SELECT COUNT(*) AS c FROM re_leads WHERE store_id = 'mocvi-farm'").get().c;
+  const dealsBeforeBookBlock = db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'mocvi-farm'").get().c;
+  const rrBeforeBookBlock = db.prepare("SELECT last_assigned_user_id, updated_at FROM tenant_routing_settings WHERE tenant_id = 'mocvi-farm'").get();
+
+  const bookingPhone6 = await req("/api/public/re-projects/mocvi-farm/aud4b-book-a/bookings", {
+    method: "POST",
+    ip: "198.51.100.249",
+    body: {
+      name: "Booker 6 Blocked",
+      phone: "+84 955 666 777",
+      scheduled_at: "2026-12-01T10:30:00+07:00",
+    },
+  });
+  assert.equal(bookingPhone6.status, 429, "AUD-004B Case 3: 6th booking for same normalized phone must return 429");
+  assertPubRetryAfter(bookingPhone6, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM bookings WHERE tenant_id = 'mocvi-farm'").get().c, bookingsBeforeBlock, "Blocked booking must create 0 bookings");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM re_leads WHERE store_id = 'mocvi-farm'").get().c, leadsBeforeBookBlock, "Blocked booking must create 0 re_leads");
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'mocvi-farm'").get().c, dealsBeforeBookBlock, "Blocked booking must create 0 deals");
+  assert.deepEqual(
+    db.prepare("SELECT last_assigned_user_id, updated_at FROM tenant_routing_settings WHERE tenant_id = 'mocvi-farm'").get(),
+    rrBeforeBookBlock,
+    "Blocked booking must NOT mutate Round-Robin SLA pointer or updated_at"
+  );
+
+  // --- CASE 5: D1 error on auth_rate_limits -> 503 RATE_LIMIT_UNAVAILABLE + Retry-After, 0 writes across all 3 endpoints ---
+  const failingPubDb = {
+    prepare(sql) {
+      if (/auth_rate_limits/i.test(sql)) {
+        return {
+          bind() {
+            const fail = async () => { throw new Error("D1_PUBLIC_RL_FAULT"); };
+            return { first: fail, all: fail, run: fail };
+          },
+        };
+      }
+      return env.DB.prepare(sql);
+    },
+  };
+  const ordCnt503 = db.prepare("SELECT COUNT(*) AS c FROM staging_orders").get().c;
+  const leadCnt503 = db.prepare("SELECT COUNT(*) AS c FROM re_leads").get().c;
+  const dealCnt503 = db.prepare("SELECT COUNT(*) AS c FROM deals").get().c;
+  const bookCnt503 = db.prepare("SELECT COUNT(*) AS c FROM bookings").get().c;
+
+  for (const [ep, payload] of [
+    ["/api/public/stores/aurasleep-demo/orders", { items: [{ sku: "AS-GOI-STD", qty: 1 }], fulfillmentMethod: "pickup", customerPhone: "0966000111" }],
+    ["/api/public/re-projects/aurasleep-demo/aud4b-proj-b/leads", { name: "Fail503 Lead", phone: "0966000222" }],
+    ["/api/public/re-projects/aurasleep-demo/aud4b-proj-b/bookings", { name: "Fail503 Book", phone: "0966000333", scheduled_at: "2026-12-02T09:00:00+07:00" }],
+  ]) {
+    const r = await req(ep, { method: "POST", ip: "203.0.113.215", body: payload, envOverride: { DB: failingPubDb } });
+    assert.equal(r.status, 503, `AUD-004B Case 5: ${ep} must fail-closed with 503 when D1 rate-limit table errors`);
+    assert.equal((await r.json()).code, "RATE_LIMIT_UNAVAILABLE");
+    assertPubRetryAfter(r, 120);
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM staging_orders").get().c, ordCnt503);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM re_leads").get().c, leadCnt503);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM deals").get().c, dealCnt503);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM bookings").get().c, bookCnt503);
+
+  // --- CASE 8: Spoofing X-Forwarded-For & CF-Connecting-IP (untrusted) CANNOT bypass public rate limits; logs warning ---
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key LIKE 'pub_order:ip:aurasleep-demo:%'").run();
+  const spoofPubStatuses = [];
+  for (let i = 1; i <= 12; i++) {
+    const r = await rawPubReq("/api/public/stores/aurasleep-demo/orders", {
+      headers: {
+        "X-Forwarded-For": `10.50.0.${i}`,
+        "CF-Connecting-IP": `198.51.100.${10 + i}`, // TRUST_CF_CONNECTING_IP is unset -> MUST be ignored!
+      },
+      body: {
+        items: [{ sku: "AS-GOI-STD", qty: 1 }],
+        fulfillmentMethod: "pickup",
+        customerName: `Spoof ${i}`,
+        customerPhone: `0977000${String(100 + i)}`,
+      },
+    });
+    spoofPubStatuses.push(r.status);
+    if (r.status === 429) assertPubRetryAfter(r, 300);
+  }
+  assert.deepEqual(
+    spoofPubStatuses,
+    [201, 201, 201, 201, 201, 201, 201, 201, 201, 201, 429, 429],
+    "AUD-004B Case 8: Spoofing XFF & CF-Connecting-IP without trust must cap at 10/5m under unknown"
+  );
+  assert.equal(
+    db.prepare("SELECT scope_key FROM auth_rate_limits WHERE scope_key LIKE 'pub_order:ip:aurasleep-demo:127.0.0.1%' OR scope_key LIKE 'pub_order:ip:aurasleep-demo:10.50.%'").get(),
+    undefined,
+    "Spoofed IPs and 127.0.0.1 must NEVER appear in public order rate-limit keys"
+  );
+  assert.ok(
+    db.prepare("SELECT id FROM auth_audit_logs WHERE event_type = 'PUBLIC_UNKNOWN_IP_RATE_LIMITED' AND store_id = 'aurasleep-demo'").get(),
+    "AUD-004B Section III: Unknown IP public rate-limit hit must emit operational warning audit event"
+  );
+
+  // --- CASE 10: Shared NAT IP allows multiple legitimate buyers under threshold ---
+  const natOrders = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      req("/api/public/stores/aurasleep-demo/orders", {
+        method: "POST",
+        ip: "203.0.113.220", // Shared office/4G NAT IP
+        body: {
+          items: [{ sku: "AS-GOI-STD", qty: 1 }],
+          fulfillmentMethod: "pickup",
+          customerName: `NAT Buyer ${i}`,
+          customerPhone: `0981000${String(200 + i)}`,
+        },
+      })
+    )
+  );
+  assert.equal(natOrders.filter(r => r.status === 201).length, 10, "AUD-004B Case 10: 10 legitimate buyers sharing 1 NAT IP must all succeed");
+
+  const natLeads = await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      req("/api/public/re-projects/aurasleep-demo/aud4b-proj-b/leads", {
+        method: "POST",
+        ip: "203.0.113.221",
+        body: { name: `NAT Lead ${i}`, phone: `0982000${String(200 + i)}` },
+      })
+    )
+  );
+  assert.equal(natLeads.filter(r => r.status === 201).length, 8, "AUD-004B Case 10: 8 legitimate leads sharing 1 NAT IP must all succeed");
+
+  // --- CASE 11: Concurrent bursts NEVER exceed threshold (zero lost updates on Orders & Bookings) ---
+  const ordCntBurst = db.prepare("SELECT COUNT(*) AS c FROM staging_orders WHERE store_id = 'aurasleep-demo'").get().c;
+  const orderBurst = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      req("/api/public/stores/aurasleep-demo/orders", {
+        method: "POST",
+        ip: `203.0.113.${230 + i}`, // 10 distinct IPs, SAME phone!
+        body: {
+          items: [{ sku: "AS-GOI-STD", qty: 1 }],
+          fulfillmentMethod: "pickup",
+          customerName: `BurstOrd ${i}`,
+          customerPhone: "0988 111 222",
+        },
+      })
+    )
+  );
+  assert.equal(orderBurst.filter(r => r.status === 201).length, 5, "AUD-004B Case 11: Concurrent 10-order phone burst must allow exactly 5");
+  const orderBurst429 = orderBurst.filter(r => r.status === 429);
+  assert.equal(orderBurst429.length, 5, "AUD-004B Case 11: Concurrent 10-order phone burst must reject exactly 5 with 429");
+  for (const r of orderBurst429) assertPubRetryAfter(r, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM staging_orders WHERE store_id = 'aurasleep-demo'").get().c, ordCntBurst + 5);
+
+  const bookCntBurst = db.prepare("SELECT COUNT(*) AS c FROM bookings WHERE tenant_id = 'aurasleep-demo'").get().c;
+  const dealCntBurst = db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'aurasleep-demo'").get().c;
+  const bookBurst = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      req("/api/public/re-projects/aurasleep-demo/aud4b-proj-b/bookings", {
+        method: "POST",
+        ip: `203.0.113.${240 + i}`, // 10 distinct IPs, SAME phone!
+        body: {
+          name: `BurstBook ${i}`,
+          phone: "0989 333 444",
+          scheduled_at: "2026-12-03T14:00:00+07:00",
+        },
+      })
+    )
+  );
+  assert.equal(bookBurst.filter(r => r.status === 201).length, 5, "AUD-004B Case 11: Concurrent 10-booking phone burst must allow exactly 5");
+  const bookBurst429 = bookBurst.filter(r => r.status === 429);
+  assert.equal(bookBurst429.length, 5, "AUD-004B Case 11: Concurrent 10-booking phone burst must reject exactly 5 with 429");
+  for (const r of bookBurst429) assertPubRetryAfter(r, 900);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM bookings WHERE tenant_id = 'aurasleep-demo'").get().c, bookCntBurst + 5);
+  assert.equal(db.prepare("SELECT COUNT(*) AS c FROM deals WHERE tenant_id = 'aurasleep-demo'").get().c, dealCntBurst + 5);
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 + AUD-001/001B + AUD-004A + GATE + AUD-004B TESTS PASSED");
