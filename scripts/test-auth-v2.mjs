@@ -965,4 +965,206 @@ assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API 
   assert.equal(enfPreflight.checks.find(c => c.id === "csp_header_policy")?.status, "pass");
 }
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 (SESSION HASHING, ORDER-01, CSP REPORT-ONLY & PREFLIGHT) TESTS PASSED");
+// 20. AUD-002 REGRESSION SUITE: LIVE ACCOUNT STATUS & LIVE TENANT MEMBERSHIP ENFORCEMENT
+{
+  const loginFresh = async (email, password) => {
+    const r = await req("/api/auth/login", { method: "POST", body: { email, password } });
+    assert.equal(r.status, 200, `Login failed for ${email}`);
+    return r.headers.get("Set-Cookie").split(";")[0];
+  };
+
+  const liveOwnerCk = await loginFresh("owner.mocvi@staging.local", env.BESTSELL_OWNER_MOCVI_PASSWORD);
+  const liveAdminCk = await loginFresh("admin@bestsell.local", env.BESTSELL_PLATFORM_ADMIN_PASSWORD);
+
+  // 20A. Active account + active membership -> full authorized access
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 200);
+  assert.equal((await req("/api/re-projects", { cookie: liveOwnerCk })).status, 200);
+  assert.equal((await req("/api/deals", { cookie: liveOwnerCk })).status, 200);
+  assert.equal((await req("/api/glp/pages", { cookie: liveOwnerCk })).status, 200);
+  assert.equal((await req("/api/platform/overview", { cookie: liveAdminCk })).status, 200);
+
+  // 20B. Platform Admin suspended while session still valid in DB -> MUST be denied (401)
+  db.prepare("UPDATE users SET status = 'suspended' WHERE email = 'admin@bestsell.local'").run();
+  assert.equal((await req("/api/platform/overview", { cookie: liveAdminCk })).status, 401, "AUD-002: Suspended platform_admin must be blocked immediately");
+  assert.equal((await req("/api/platform/preflight", { cookie: liveAdminCk })).status, 401, "AUD-002: Suspended platform_admin must be blocked on preflight");
+  // Restore active, then demote platform_role -> 'user' while session still has role='platform_admin' -> MUST be 403!
+  db.prepare("UPDATE users SET status = 'active', platform_role = 'user' WHERE email = 'admin@bestsell.local'").run();
+  assert.equal((await req("/api/platform/overview", { cookie: liveAdminCk })).status, 403, "AUD-002: Demoted platform_admin must be blocked despite stale session role");
+  db.prepare("UPDATE users SET platform_role = 'platform_admin' WHERE email = 'admin@bestsell.local'").run();
+  assert.equal((await req("/api/platform/overview", { cookie: liveAdminCk })).status, 200);
+
+  // 20C. Membership revoked while session still valid -> MUST be blocked (403 MEMBERSHIP_INACTIVE) across ALL store APIs!
+  const ownerRow = db.prepare("SELECT id FROM users WHERE email = 'owner.mocvi@staging.local'").get();
+  db.prepare("UPDATE store_memberships SET status = 'revoked' WHERE user_id = ? AND store_id = 'mocvi-farm'").run(ownerRow.id);
+  for (const ep of ["/api/orders", "/api/re-projects", "/api/deals", "/api/media", "/api/glp/pages", "/api/account/store-members", "/api/account/entitlements"]) {
+    const r = await req(ep, { cookie: liveOwnerCk });
+    assert.equal(r.status, 403, `AUD-002: Revoked membership must be blocked with 403 on ${ep}`);
+    assert.equal((await r.json()).code, "MEMBERSHIP_INACTIVE");
+  }
+  // /api/auth/me must NOT synthesize a fake active fallback membership when revoked!
+  const meRevoked = await (await req("/api/auth/me", { cookie: liveOwnerCk })).json();
+  assert.equal(meRevoked.memberships.some(m => m.storeId === "mocvi-farm" && m.status === "active"), false);
+
+  // 20D. Membership demoted (tenant_owner -> sales_agent) while session still says tenant_owner -> live role enforced!
+  db.prepare("UPDATE store_memberships SET status = 'active', role = 'sales_agent' WHERE user_id = ? AND store_id = 'mocvi-farm'").run(ownerRow.id);
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 403, "AUD-002: Demoted owner must lose tenant_owner access to /api/orders");
+  assert.equal((await req("/api/media", { cookie: liveOwnerCk })).status, 403, "AUD-002: Demoted owner must lose manager access to /api/media");
+  assert.equal((await req("/api/glp/pages", { cookie: liveOwnerCk })).status, 403, "AUD-002: Demoted owner must lose manager access to /api/glp/pages");
+  const dealsDemoted = await (await req("/api/deals", { cookie: liveOwnerCk })).json();
+  assert.equal(dealsDemoted.viewerRole, "sales_agent", "AUD-002: /api/deals must reflect live demoted role sales_agent");
+
+  // Restore tenant_owner on mocvi-farm
+  db.prepare("UPDATE store_memberships SET role = 'tenant_owner', status = 'active' WHERE user_id = ? AND store_id = 'mocvi-farm'").run(ownerRow.id);
+
+  // 20E. Shop A accessing Shop B data -> blocked (403 CROSS_TENANT_FORBIDDEN)
+  assert.equal((await req("/api/stores/aurasleep-demo/orders", { cookie: liveOwnerCk })).status, 403);
+  assert.equal((await req("/api/glp/pages?store_id=aurasleep-demo", { cookie: liveOwnerCk })).status, 403);
+
+  // 20F. Multi-membership account: exact per-tenant role & independent revocation
+  db.prepare(
+    "INSERT OR REPLACE INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
+    "VALUES ('mem-multi-aud002', ?, 'aurasleep-demo', 'AuraSleep Demo Store', 'sales_agent', 'active', 'test', ?)"
+  ).run(ownerRow.id, new Date().toISOString());
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 200); // owner on mocvi-farm
+  assert.equal((await req("/api/auth/switch-store", { method: "POST", cookie: liveOwnerCk, body: { storeId: "aurasleep-demo" } })).status, 200);
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 403, "AUD-002: Only sales_agent on aurasleep-demo, cannot read orders");
+  assert.equal((await (await req("/api/deals", { cookie: liveOwnerCk })).json()).viewerRole, "sales_agent");
+  // Revoke aurasleep-demo membership -> immediately blocked on aurasleep-demo, still allowed to switch back to active mocvi-farm
+  db.prepare("UPDATE store_memberships SET status = 'revoked' WHERE id = 'mem-multi-aud002'").run();
+  assert.equal((await req("/api/deals", { cookie: liveOwnerCk })).status, 403);
+  assert.equal((await req("/api/auth/switch-store", { method: "POST", cookie: liveOwnerCk, body: { storeId: "mocvi-farm" } })).status, 200);
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 200);
+  assert.equal((await req("/api/auth/switch-store", { method: "POST", cookie: liveOwnerCk, body: { storeId: "aurasleep-demo" } })).status, 403);
+  db.prepare("DELETE FROM store_memberships WHERE id = 'mem-multi-aud002'").run();
+
+  // 20G. Fail-closed on DB verification failure (never silently trust stale session!)
+  const failUsersDb = {
+    prepare(sql) {
+      if (sql.includes("FROM users WHERE id = ?")) {
+        return { bind() { return { first: async () => { throw new Error("SIMULATED_DB_ERROR"); } }; } };
+      }
+      return env.DB.prepare(sql);
+    },
+  };
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk, envOverride: { DB: failUsersDb } })).status, 401, "AUD-002: Must fail-closed when users status cannot be verified");
+
+  // 20H. Expired session still rejected (401)
+  const expHash = createHash("sha256").update(liveOwnerCk.split("=")[1]).digest("hex");
+  db.prepare("UPDATE staging_sessions SET expires_at = '2020-01-01T00:00:00.000Z' WHERE token = ?").run(expHash);
+  assert.equal((await req("/api/orders", { cookie: liveOwnerCk })).status, 401);
+
+  // 20I. AUD-002B RISK-01: sqlite_master transient DB error MUST fail-closed (NEVER bypass users/memberships!)
+  const freshOwnerCk = await loginFresh("owner.mocvi@staging.local", env.BESTSELL_OWNER_MOCVI_PASSWORD);
+  db.prepare("UPDATE users SET status = 'suspended' WHERE email = 'owner.mocvi@staging.local'").run();
+  const failSqliteMasterDb = {
+    prepare(sql) {
+      if (sql.includes("sqlite_master")) {
+        return { bind() { return { first: async () => { throw new Error("SIMULATED_SQLITE_MASTER_OUTAGE"); } }; } };
+      }
+      return env.DB.prepare(sql);
+    },
+  };
+  for (const ep of ["/api/orders", "/api/re-projects", "/api/deals", "/api/media", "/api/glp/pages", "/api/auth/me"]) {
+    assert.equal(
+      (await req(ep, { cookie: freshOwnerCk, envOverride: { DB: failSqliteMasterDb } })).status,
+      401,
+      `RISK-01: Suspended user + sqlite_master DB error must fail-closed (401) on ${ep}`
+    );
+  }
+  assert.equal(
+    (await req("/api/auth/login", {
+      method: "POST",
+      body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+      envOverride: { DB: failSqliteMasterDb },
+    })).status,
+    503,
+    "RISK-01: Login must fail-closed (503) when Auth V2 schema state is unverifiable"
+  );
+
+  // 20J. AUD-002B RISK-03: Suspended ENV-managed user MUST NOT receive HTTP 200, cookie, or LOGIN_SUCCESS!
+  const beforeSuccessCnt = db.prepare("SELECT COUNT(*) AS c FROM auth_audit_logs WHERE email = 'owner.mocvi@staging.local' AND event_type = 'LOGIN_SUCCESS'").get().c;
+  const suspEnvLogin = await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+    ip: "203.0.113.240",
+  });
+  assert.equal(suspEnvLogin.status, 403, "RISK-03: Suspended ENV-managed user must be rejected with 403 on login");
+  assert.equal((await suspEnvLogin.json()).code, "ACCOUNT_SUSPENDED");
+  assert.equal(suspEnvLogin.headers.get("Set-Cookie"), null, "RISK-03: Rejected login must NOT issue Set-Cookie");
+  const afterSuccessCnt = db.prepare("SELECT COUNT(*) AS c FROM auth_audit_logs WHERE email = 'owner.mocvi@staging.local' AND event_type = 'LOGIN_SUCCESS'").get().c;
+  assert.equal(afterSuccessCnt, beforeSuccessCnt, "RISK-03: Rejected login must NOT log LOGIN_SUCCESS");
+  // Restore active & verify normal login works again
+  db.prepare("UPDATE users SET status = 'active' WHERE email = 'owner.mocvi@staging.local'").run();
+  const restoredOwnerCk = await loginFresh("owner.mocvi@staging.local", env.BESTSELL_OWNER_MOCVI_PASSWORD);
+  assert.equal((await req("/api/orders", { cookie: restoredOwnerCk })).status, 200);
+
+  // 20K. AUD-002B RISK-03 (MFA path): User suspended AFTER mfa_challenge issued MUST NOT receive session on /api/auth/mfa-verify!
+  const mfaTargetReg = await req("/api/auth/register", {
+    method: "POST",
+    body: { email: "mfa.suspended@example.test", password: "MfaSusp!Pass2026", alias: "MFA Susp", storeName: "MFA Shop" },
+    ip: "203.0.113.241",
+  });
+  assert.equal(mfaTargetReg.status, 201);
+  const mfaTargetId = (await mfaTargetReg.json()).userId;
+  db.prepare("UPDATE users SET email_verified_at = ?, status = 'active' WHERE id = ?").run(new Date().toISOString(), mfaTargetId);
+  const mfaUserCk = await loginFresh("mfa.suspended@example.test", "MfaSusp!Pass2026");
+  const mfaSetup2 = await (await req("/api/account/mfa/setup", { method: "POST", cookie: mfaUserCk, body: {} })).json();
+  const mfaCode1 = await generateTestTotp(mfaSetup2.secret);
+  assert.equal((await req("/api/account/mfa/verify-enable", { method: "POST", cookie: mfaUserCk, body: { code: mfaCode1 } })).status, 200);
+  // Step 1 login issues mfa_challenge while active
+  const mfaStep1 = await (await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "mfa.suspended@example.test", password: "MfaSusp!Pass2026" },
+    ip: "203.0.113.242",
+  })).json();
+  assert.equal(mfaStep1.mfaRequired, true);
+  // Admin suspends user BEFORE user submits TOTP code
+  db.prepare("UPDATE users SET status = 'suspended' WHERE id = ?").run(mfaTargetId);
+  const mfaCode2 = await generateTestTotp(mfaSetup2.secret);
+  const mfaVerifySusp = await req("/api/auth/mfa-verify", {
+    method: "POST",
+    body: { challengeToken: mfaStep1.challengeToken, code: mfaCode2 },
+    ip: "203.0.113.242",
+  });
+  assert.equal(mfaVerifySusp.status, 403, "RISK-03: /api/auth/mfa-verify must reject suspended user with 403");
+  assert.equal((await mfaVerifySusp.json()).code, "ACCOUNT_SUSPENDED");
+  assert.equal(mfaVerifySusp.headers.get("Set-Cookie"), null, "RISK-03: Suspended MFA verify must NOT issue session cookie");
+
+  // 20L. AUD-002B RISK-02: DB with Auth V2 tables where ALL users are deleted MUST NOT reactivate legacy fallback!
+  {
+    const isoDb = new DatabaseSync(":memory:");
+    for (const { tag } of journal.entries) {
+      isoDb.exec(readFileSync(join(drizzleDir, tag + ".sql"), "utf8"));
+    }
+    const isoD1 = {
+      prepare(sql) {
+        return {
+          bind(...args) {
+            const stmt = isoDb.prepare(sql);
+            return {
+              first: async () => stmt.get(...args) ?? null,
+              all: async () => ({ results: stmt.all(...args) }),
+              run: async () => stmt.run(...args),
+            };
+          },
+        };
+      },
+    };
+    const rawOld = "c".repeat(64);
+    const hashOld = createHash("sha256").update(rawOld).digest("hex");
+    isoDb.prepare(
+      "INSERT INTO staging_sessions (token, user_id, email, name, role, store_id, store_name, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?,?)"
+    ).run(hashOld, "usr-deleted-owner", "deleted@staging.local", "Old Owner", "tenant_owner", "mocvi-farm", "Moc Vi", "2026-11-20", "2099-01-01");
+    // Ensure 0 rows in users (simulating empty or all-users-deleted Auth V2 DB)
+    assert.equal(isoDb.prepare("SELECT COUNT(*) AS c FROM users").get().c, 0);
+    for (const ep of ["/api/orders", "/api/re-projects", "/api/deals", "/api/media", "/api/glp/pages", "/api/platform/overview"]) {
+      assert.equal(
+        (await req(ep, { cookie: `bs_staging_sid=${rawOld}`, envOverride: { DB: isoD1 } })).status,
+        401,
+        `RISK-02: Auth V2 DB with 0 users must fail-closed (401) on ${ep}, NEVER reactivate legacy fallback`
+      );
+    }
+  }
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B LIVE AUTHZ TESTS PASSED");

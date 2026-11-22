@@ -45,6 +45,9 @@ function createMockD1() {
       const stmt = {
         bind(...args) { params = args; return stmt; },
         async first() {
+          if (normalized.startsWith("SELECT name FROM sqlite_master")) {
+            return null;
+          }
           if (normalized.startsWith("SELECT order_code FROM staging_orders WHERE order_code LIKE ?")) {
             const prefix = String(params[0]).replace(/%$/, "");
             const matched = orders.filter((o) => o.order_code.startsWith(prefix)).sort((a, b) => b.order_code.localeCompare(a.order_code));

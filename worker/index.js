@@ -411,13 +411,19 @@ function validateStrongPassword(raw) {
   return { ok: true, value: pwd };
 }
 
-async function hasAuthV2Tables(db) {
-  if (!db) return false;
+const AUTH_V2_STATE = Object.freeze({
+  PRESENT: "AUTH_V2_PRESENT",
+  ABSENT: "AUTH_V2_ABSENT",
+  UNVERIFIABLE: "AUTH_V2_UNVERIFIABLE",
+});
+
+async function detectAuthV2State(db) {
+  if (!db) return AUTH_V2_STATE.UNVERIFIABLE;
   try {
     const row = await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'").bind().first();
-    return Boolean(row?.name === "users");
+    return row?.name === "users" ? AUTH_V2_STATE.PRESENT : AUTH_V2_STATE.ABSENT;
   } catch {
-    return false;
+    return AUTH_V2_STATE.UNVERIFIABLE;
   }
 }
 
@@ -639,27 +645,29 @@ async function ensureEnvAccountSyncedToDb(db, account) {
   try {
     const now = new Date().toISOString();
     const existing = await db.prepare("SELECT * FROM users WHERE id = ? OR email = ?").bind(account.id, account.email.toLowerCase()).first();
-    if (!existing) {
-      await db.prepare(
-        "INSERT OR IGNORE INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
-        "VALUES (?, ?, ?, '', ?, 'env_managed', ?, ?, 0, 'active', ?, ?)"
-      ).bind(
-        account.id,
-        account.email.toLowerCase(),
-        account.name,
-        account.storeName,
-        account.role === "platform_admin" ? "platform_admin" : "user",
-        now,
-        now,
-        now
-      ).run();
+    if (existing) {
+      // Do not re-seed memberships or mutate state for already-synced accounts (preserves suspension, demotion & membership revocation/removal)
+      return existing;
     }
+    await db.prepare(
+      "INSERT OR IGNORE INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
+      "VALUES (?, ?, ?, '', ?, 'env_managed', ?, ?, 0, 'active', ?, ?)"
+    ).bind(
+      account.id,
+      account.email.toLowerCase(),
+      account.name,
+      account.storeName,
+      account.role === "platform_admin" ? "platform_admin" : "user",
+      now,
+      now,
+      now
+    ).run();
     await db.prepare(
       "INSERT OR IGNORE INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
       "VALUES (?, ?, ?, ?, ?, 'active', 'system_seed', ?)"
     ).bind(
       "mem-" + account.id + "-" + account.storeId,
-      existing ? existing.id : account.id,
+      account.id,
       account.storeId,
       account.storeName,
       account.role,
@@ -679,7 +687,7 @@ async function getUserMemberships(db, userId, fallbackSession = null) {
     ).bind(userId).all();
     if (results.length) return results;
   } catch {}
-  if (fallbackSession?.store_id) {
+  if (fallbackSession?.store_id && fallbackSession._membershipActive !== false && fallbackSession.role) {
     return [{
       id: "fallback",
       storeId: fallbackSession.store_id,
@@ -979,7 +987,72 @@ async function getAuthenticatedSession(request, env) {
     return null;
   }
 
-  return row;
+  // Live Auth V2 enforcement: verify account status & store membership status/role on every request
+  const authV2State = await detectAuthV2State(env.DB);
+  if (authV2State === AUTH_V2_STATE.UNVERIFIABLE) {
+    // Fail-closed: DB error checking Auth V2 presence must NEVER fall back to legacy session trust
+    return null;
+  }
+  if (authV2State === AUTH_V2_STATE.ABSENT) {
+    return { ...row, _authV2: false, _membershipActive: true };
+  }
+
+  let dbUser = null;
+  try {
+    dbUser = await env.DB.prepare(
+      "SELECT id, email, alias, platform_role, status FROM users WHERE id = ? OR LOWER(email) = ? LIMIT 1"
+    ).bind(row.user_id, String(row.email || "").toLowerCase()).first();
+  } catch {
+    // Fail-closed: never trust stale session when Auth V2 user state cannot be verified
+    return null;
+  }
+
+  // Once Auth V2 schema is present, never fall back to legacy even if users table has 0 rows
+  if (!dbUser || dbUser.status !== "active") {
+    return null;
+  }
+
+  let dbMember = null;
+  try {
+    dbMember = await env.DB.prepare(
+      "SELECT role, status, store_name FROM store_memberships WHERE user_id = ? AND LOWER(store_id) = LOWER(?) LIMIT 1"
+    ).bind(dbUser.id, row.store_id || "").first();
+  } catch {
+    // Fail-closed: cannot verify live tenant membership
+    return null;
+  }
+
+  if (dbMember && dbMember.status === "active") {
+    return {
+      ...row,
+      user_id: dbUser.id,
+      role: dbMember.role,
+      store_name: dbMember.store_name || row.store_name,
+      platform_role: dbUser.platform_role,
+      _authV2: true,
+      _userStatus: dbUser.status,
+      _membershipActive: true,
+      _membershipStatus: "active",
+    };
+  }
+
+  return {
+    ...row,
+    user_id: dbUser.id,
+    role: "",
+    platform_role: dbUser.platform_role,
+    _authV2: true,
+    _userStatus: dbUser.status,
+    _membershipActive: false,
+    _membershipStatus: dbMember ? dbMember.status : "missing",
+  };
+}
+
+function requireActiveStoreMembership(session) {
+  if (session?._membershipActive === false) {
+    return errorResponse(403, "MEMBERSHIP_INACTIVE", "Quyền thành viên cửa hàng không còn hiệu lực.");
+  }
+  return null;
 }
 
 async function requireOwnerSession(request, env) {
@@ -987,6 +1060,8 @@ async function requireOwnerSession(request, env) {
   if (!session) {
     return { error: errorResponse(401, "UNAUTHENTICATED", "Cần đăng nhập tài khoản Chủ shop để xem đơn hàng.") };
   }
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) return { error: memErr };
   if (session.role !== "tenant_owner") {
     return {
       error: errorResponse(
@@ -1182,7 +1257,11 @@ async function handleLogin(request, env) {
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
   }
-  const hasV2 = await hasAuthV2Tables(env.DB);
+  const authV2State = await detectAuthV2State(env.DB);
+  if (authV2State === AUTH_V2_STATE.UNVERIFIABLE) {
+    return errorResponse(503, "AUTH_STATE_UNVERIFIABLE", "Không thể xác minh trạng thái cơ sở dữ liệu xác thực.");
+  }
+  const hasV2 = authV2State === AUTH_V2_STATE.PRESENT;
   const envCheck = validateEnvPasswords(env);
   if (!hasV2 && !envCheck.ok) {
     return errorResponse(503, "ENV_NOT_CONFIGURED", envCheck.error);
@@ -1225,7 +1304,12 @@ async function handleLogin(request, env) {
         return errorResponse(403, "EMAIL_NOT_VERIFIED", "Email chưa được xác minh. Vui lòng kiểm tra hộp thư và bấm liên kết kích hoạt tài khoản.");
       }
       if (dbUser.status === "suspended") {
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_SUSPENDED_BLOCKED", ip, ua });
         return errorResponse(403, "ACCOUNT_SUSPENDED", "Tài khoản tạm thời bị khóa. Vui lòng liên hệ quản trị viên.");
+      }
+      if (dbUser.status !== "active") {
+        await logAuthEvent(env.DB, { userId: dbUser.id, email: rawEmail, eventType: "LOGIN_INACTIVE_BLOCKED", ip, ua, meta: { status: dbUser.status } });
+        return errorResponse(403, "ACCOUNT_INACTIVE", "Tài khoản hiện không ở trạng thái hoạt động.");
       }
       await clearRateLimit(env.DB, "login:email:" + rawEmail);
       // 2-Step MFA Challenge when TOTP MFA is enabled and secret configured
@@ -1322,36 +1406,82 @@ async function handleLogin(request, env) {
   let displayName = account.name;
   let syncedUser = null;
   let memberships = [{ id: "env", storeId: account.storeId, storeName: account.storeName, role: account.role, status: "active" }];
+  let sessionUserId = account.id;
+  let sessionRole = account.role;
+  let sessionStoreId = account.storeId;
+  let sessionStoreName = account.storeName;
   if (hasV2) {
-    await clearRateLimit(env.DB, "login:email:" + rawEmail);
     syncedUser = await ensureEnvAccountSyncedToDb(env.DB, account);
-    if (syncedUser?.alias) displayName = syncedUser.alias;
-    memberships = await getUserMemberships(env.DB, account.id, { store_id: account.storeId, store_name: account.storeName, role: account.role });
+    if (!syncedUser) {
+      return errorResponse(503, "AUTH_STATE_UNVERIFIABLE", "Không thể xác minh trạng thái tài khoản.");
+    }
+    if (syncedUser.status === "suspended") {
+      await logAuthEvent(env.DB, { userId: syncedUser.id, email: rawEmail, eventType: "LOGIN_SUSPENDED_BLOCKED", ip, ua });
+      return errorResponse(403, "ACCOUNT_SUSPENDED", "Tài khoản tạm thời bị khóa. Vui lòng liên hệ quản trị viên.");
+    }
+    if (!syncedUser.email_verified_at || syncedUser.status === "pending_verification") {
+      await logAuthEvent(env.DB, { userId: syncedUser.id, email: rawEmail, eventType: "LOGIN_UNVERIFIED_BLOCKED", ip, ua });
+      return errorResponse(403, "EMAIL_NOT_VERIFIED", "Email chưa được xác minh. Vui lòng kiểm tra hộp thư và bấm liên kết kích hoạt tài khoản.");
+    }
+    if (syncedUser.status !== "active") {
+      await logAuthEvent(env.DB, { userId: syncedUser.id, email: rawEmail, eventType: "LOGIN_INACTIVE_BLOCKED", ip, ua, meta: { status: syncedUser.status } });
+      return errorResponse(403, "ACCOUNT_INACTIVE", "Tài khoản hiện không ở trạng thái hoạt động.");
+    }
+    await clearRateLimit(env.DB, "login:email:" + rawEmail);
+    if (syncedUser.mfa_enabled && syncedUser.mfa_secret) {
+      const { rawToken: challengeToken, expiresAt } = await issueSecurityToken(env.DB, {
+        purpose: "mfa_challenge",
+        userId: syncedUser.id,
+        email: syncedUser.email,
+        payload: { ip, ua },
+        ttlMinutes: 5,
+      });
+      await logAuthEvent(env.DB, { userId: syncedUser.id, email: syncedUser.email, eventType: "MFA_CHALLENGE_ISSUED", ip, ua });
+      return jsonResponse(200, {
+        ok: true,
+        mfaRequired: true,
+        challengeToken,
+        challengeExpiresAt: expiresAt,
+        email: syncedUser.email,
+        message: "Vui lòng nhập mã xác thực 6 số từ ứng dụng Authenticator (hoặc mã dự phòng 1 lần).",
+      });
+    }
+    sessionUserId = syncedUser.id;
+    if (syncedUser.alias) displayName = syncedUser.alias;
+    memberships = await getUserMemberships(env.DB, syncedUser.id);
+    const preferredMem = memberships.find(m => String(m.storeId || "").toLowerCase() === account.storeId.toLowerCase()) || memberships[0] || null;
+    if (preferredMem) {
+      sessionStoreId = preferredMem.storeId;
+      sessionStoreName = preferredMem.storeName || account.storeName;
+      sessionRole = preferredMem.role;
+    } else {
+      sessionRole = syncedUser.platform_role === "platform_admin" ? "platform_admin" : "";
+    }
     const nowIso = new Date().toISOString();
-    if (syncedUser?.last_login_ua && (syncedUser.last_login_ua !== ua || (syncedUser.last_login_ip && syncedUser.last_login_ip !== ip))) {
+    if (syncedUser.last_login_ua && (syncedUser.last_login_ua !== ua || (syncedUser.last_login_ip && syncedUser.last_login_ip !== ip))) {
       await sendTransactionalEmail(env.DB, env, {
         templateKey: "unusual_login",
         toEmail: account.email,
         context: { alias: displayName, ua, ip, at: nowIso },
       });
-      await logAuthEvent(env.DB, { userId: account.id, email: account.email, storeId: account.storeId, eventType: "UNUSUAL_LOGIN_ALERT", ip, ua });
+      await logAuthEvent(env.DB, { userId: syncedUser.id, email: account.email, storeId: sessionStoreId, eventType: "UNUSUAL_LOGIN_ALERT", ip, ua });
     }
     try {
       await env.DB.prepare("UPDATE users SET last_login_at = ?, last_login_ua = ?, last_login_ip = ?, updated_at = ? WHERE id = ?")
-        .bind(nowIso, ua, ip, nowIso, account.id).run();
+        .bind(nowIso, ua, ip, nowIso, syncedUser.id).run();
     } catch {}
   }
 
   const { token, sessionId } = await createSessionWithMeta(env.DB, request, {
-    userId: account.id,
+    userId: sessionUserId,
     email: account.email,
     displayName,
-    role: account.role,
-    storeId: account.storeId,
-    storeName: account.storeName,
+    role: sessionRole,
+    storeId: sessionStoreId,
+    storeName: sessionStoreName,
   });
   if (hasV2) {
-    await logAuthEvent(env.DB, { userId: account.id, email: account.email, storeId: account.storeId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
+    await logAuthEvent(env.DB, { userId: sessionUserId, email: account.email, storeId: sessionStoreId, eventType: "LOGIN_SUCCESS", ip, ua, meta: { sessionId } });
   }
 
   const cookie = `${COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${SESSION_TTL_SECONDS}`;
@@ -1360,13 +1490,13 @@ async function handleLogin(request, env) {
     {
       ok: true,
       user: {
-        id: account.id,
+        id: sessionUserId,
         email: account.email,
         alias: syncedUser?.alias || account.name,
         name: displayName,
-        role: account.role,
-        storeId: account.storeId,
-        storeName: account.storeName,
+        role: sessionRole,
+        storeId: sessionStoreId,
+        storeName: sessionStoreName,
         emailVerified: true,
         mfaEnabled: Boolean(syncedUser?.mfa_enabled),
       },
@@ -1781,7 +1911,18 @@ async function handleAuthV2Routes(request, env, url) {
       return errorResponse(400, "EXPIRED_MFA_CHALLENGE", "Phiên xác thực MFA không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
     }
     const user = await db.prepare("SELECT * FROM users WHERE id = ? LIMIT 1").bind(challenge.user_id).first();
-    if (!user || !user.mfa_enabled || !user.mfa_secret) {
+    if (!user) {
+      return errorResponse(400, "MFA_NOT_ACTIVE", "Tài khoản chưa kích hoạt MFA.");
+    }
+    if (user.status !== "active") {
+      await logAuthEvent(db, { userId: user.id, email: user.email, eventType: "MFA_LOGIN_BLOCKED_INACTIVE", ip, ua, meta: { status: user.status } });
+      return errorResponse(
+        403,
+        user.status === "suspended" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_INACTIVE",
+        "Tài khoản tạm thời bị khóa hoặc không còn hoạt động."
+      );
+    }
+    if (!user.mfa_enabled || !user.mfa_secret) {
       return errorResponse(400, "MFA_NOT_ACTIVE", "Tài khoản chưa kích hoạt MFA.");
     }
 
@@ -2234,6 +2375,8 @@ async function handleAuthV2Routes(request, env, url) {
   }
 
   if (path === "/api/account/invites") {
+    const memErr = requireActiveStoreMembership(session);
+    if (memErr) return memErr;
     if (!isManagerRole(session.role) && session.role !== "platform_admin") {
       return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop, Quản lý hoặc Platform Admin được mời nhân viên.");
     }
@@ -2291,6 +2434,8 @@ async function handleAuthV2Routes(request, env, url) {
 
   if (path === "/api/account/entitlements") {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const memErr = requireActiveStoreMembership(session);
+    if (memErr) return memErr;
     const entitlements = await getTenantEntitlements(db, session.store_id);
     const cntRow = await db.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(session.store_id).first().catch(() => ({ cnt: 0 }));
     return jsonResponse(200, {
@@ -2304,6 +2449,8 @@ async function handleAuthV2Routes(request, env, url) {
 
   if (path === "/api/account/store-members") {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const memErr = requireActiveStoreMembership(session);
+    if (memErr) return memErr;
     const { results } = await db.prepare(
       "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, " +
       "u.email, u.alias, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
@@ -2331,6 +2478,8 @@ async function handleAuthV2Routes(request, env, url) {
 
   const storeMemberRoute = /^\/api\/account\/store-members\/([^/]+)$/.exec(path);
   if (storeMemberRoute) {
+    const memErr = requireActiveStoreMembership(session);
+    if (memErr) return memErr;
     if (!isManagerRole(session.role) && session.role !== "platform_admin") {
       return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ cửa hàng hoặc Quản lý mới có quyền điều chỉnh nhân sự.");
     }
@@ -2442,12 +2591,17 @@ async function handlePlatformAdminRoutes(request, env, url) {
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập tài khoản Quản trị Nền tảng (Platform Admin).");
 
-  const dbUser = await db.prepare("SELECT id, email, alias, platform_role FROM users WHERE id = ? OR email = ? LIMIT 1")
-    .bind(session.user_id, session.email.toLowerCase()).first().catch(() => null);
-  const isPlatformAdmin = session.role === "platform_admin" || dbUser?.platform_role === "platform_admin";
+  let dbUser = null;
+  try {
+    dbUser = await db.prepare("SELECT id, email, alias, platform_role, status FROM users WHERE id = ? OR LOWER(email) = ? LIMIT 1")
+      .bind(session.user_id, String(session.email || "").toLowerCase()).first();
+  } catch {
+    return errorResponse(503, "AUTH_STATE_UNVERIFIABLE", "Không thể xác minh trạng thái tài khoản Quản trị Nền tảng.");
+  }
+  const isPlatformAdmin = Boolean(dbUser && dbUser.status === "active" && dbUser.platform_role === "platform_admin");
   if (!isPlatformAdmin) {
     await logAuthEvent(db, { userId: session.user_id, email: session.email, storeId: session.store_id, eventType: "PLATFORM_ACCESS_DENIED", ip, ua, meta: { path } });
-    return errorResponse(403, "FORBIDDEN_PLATFORM_ADMIN", "Chỉ tài khoản Quản trị Nền tảng (platform_admin) được phép truy cập khu vực này.");
+    return errorResponse(403, "FORBIDDEN_PLATFORM_ADMIN", "Chỉ tài khoản Quản trị Nền tảng (platform_admin) đang hoạt động mới được phép truy cập khu vực này.");
   }
 
   if (path === "/api/platform/overview") {
@@ -2956,8 +3110,7 @@ async function handleApi(request, env, url) {
       return errorResponse(401, "UNAUTHENTICATED", "Chưa đăng nhập phiên staging.");
     }
     const baseUser = sessionUserView(session);
-    const hasV2 = await hasAuthV2Tables(env.DB);
-    if (!hasV2) {
+    if (!session._authV2) {
       return jsonResponse(200, { ok: true, authenticated: true, user: baseUser });
     }
     const dbUser = await env.DB.prepare("SELECT id, email, alias, phone, organization_name, platform_role, email_verified_at, mfa_enabled FROM users WHERE id = ? OR email = ? LIMIT 1")
@@ -3274,6 +3427,8 @@ async function handleStudioApi(request, env, url) {
   const [, kind, page] = route;
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng ở trang quản trị.");
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) return memErr;
   if (session.role !== "tenant_owner") return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ chủ cửa hàng có quyền dùng Builder staging.");
 
   if (request.method === "GET" || request.method === "HEAD") {
@@ -3840,6 +3995,8 @@ async function handleRealEstateApi(request, env, url) {
 
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng.");
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) return memErr;
   const store = session.store_id;
 
   if (path === "/api/re-team" && method === "GET") {
@@ -4422,6 +4579,8 @@ async function handleDealApi(request, env, url) {
   if (!db) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập để dùng Deal CRM.");
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) return memErr;
   if (!isDealRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Tài khoản không có quyền truy cập Deal CRM.");
   const tenant = session.store_id;
   const isSale = session.role === "sales_agent";
@@ -4909,6 +5068,8 @@ async function handleMediaApi(request, env, url) {
   if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập Chủ shop để quản lý thư viện ảnh.");
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) return memErr;
   if (!isManagerRole(session.role)) {
     return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop hoặc Quản lý được quản trị thư viện ảnh.");
   }
@@ -5302,25 +5463,15 @@ async function requireGlpManagerSession(request, env, url, body = null) {
       error: errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Truy cập bị chặn: không được phép thao tác ngoài phạm vi cửa hàng của phiên hiện tại."),
     };
   }
-  // Live server-side check against store_memberships (do NOT blindly trust stale session role)
-  let effectiveRole = session.role;
-  try {
-    const dbMember = await env.DB.prepare(
-      "SELECT role, status FROM store_memberships WHERE user_id = ? AND store_id = ? LIMIT 1"
-    ).bind(session.user_id, session.store_id).first();
-    if (dbMember) {
-      if (dbMember.status !== "active") {
-        return { session: null, error: errorResponse(403, "MEMBERSHIP_INACTIVE", "Quyền thành viên cửa hàng không còn hiệu lực.") };
-      }
-      effectiveRole = dbMember.role;
-    } else if (session.user_id && !ACCOUNT_DEFS.some(a => a.id === session.user_id)) {
-      return { session: null, error: errorResponse(403, "MEMBERSHIP_NOT_FOUND", "Không tìm thấy quyền quản trị hợp lệ tại cửa hàng này.") };
-    }
-  } catch {}
-  if (!isManagerRole(effectiveRole)) {
+  // Live server-side membership already verified in getAuthenticatedSession (no stale role trust)
+  const memErr = requireActiveStoreMembership(session);
+  if (memErr) {
+    return { session: null, error: memErr };
+  }
+  if (!isManagerRole(session.role)) {
     return { session: null, error: errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ cửa hàng hoặc Quản lý mới có quyền thao tác GLP Builder.") };
   }
-  return { session: { ...session, role: effectiveRole }, error: null };
+  return { session, error: null };
 }
 
 async function appendGlpVersion(db, { pageId, storeId, actionType, locale, snapshot, createdBy, now }) {
