@@ -2895,31 +2895,74 @@ async function handlePlatformAdminRoutes(request, env, url) {
       fixHint: outboxDisabled ? null : "Đặt biến môi trường ALLOW_STAGING_EMAIL_OUTBOX=0 trên môi trường Production.",
     });
 
-    // 3. Real transactional email provider
+    // 3. Real transactional email provider (must match sendTransactionalEmail runtime var: BESTSELL_EMAIL_RELAY_URL)
     const emailProv = (env?.BESTSELL_EMAIL_PROVIDER || "local_outbox").trim().toLowerCase();
-    const hasRealEmail = emailProv !== "local_outbox";
+    const rawRelayUrl = typeof env?.BESTSELL_EMAIL_RELAY_URL === "string" ? env.BESTSELL_EMAIL_RELAY_URL.trim() : "";
+    const relayValidation = validateEmailRelayUrl(rawRelayUrl);
+    let emailStatus = "warn";
+    let emailDetail = "Đang dùng local_outbox (ghi DB cục bộ). Cần cấu hình BESTSELL_EMAIL_PROVIDER=http_relay và BESTSELL_EMAIL_RELAY_URL (HTTPS) khi lên Production.";
+    let emailFixHint = "Cài đặt wrangler secret put BESTSELL_EMAIL_RELAY_URL và đặt BESTSELL_EMAIL_PROVIDER=http_relay.";
+    if (emailProv === "http_relay") {
+      if (relayValidation.ok) {
+        emailStatus = "pass";
+        emailDetail = "Cấu hình BESTSELL_EMAIL_PROVIDER=http_relay và BESTSELL_EMAIL_RELAY_URL (HTTPS) hợp lệ về cấu hình (configuration valid; chưa kiểm chứng gửi/nhận email thực tế — delivery not verified).";
+        emailFixHint = null;
+      } else {
+        emailStatus = "fail";
+        emailDetail = `BESTSELL_EMAIL_PROVIDER=http_relay nhưng BESTSELL_EMAIL_RELAY_URL không hợp lệ: ${relayValidation.reason}`;
+        emailFixHint = "Cấu hình BESTSELL_EMAIL_RELAY_URL bằng địa chỉ HTTPS công khai hợp lệ (không dùng http://, localhost hoặc thông tin đăng nhập nhúng trong URL).";
+      }
+    } else if (emailProv !== "local_outbox") {
+      emailStatus = "fail";
+      emailDetail = `BESTSELL_EMAIL_PROVIDER="${emailProv}" chưa được runtime hỗ trợ (sendTransactionalEmail chỉ hỗ trợ local_outbox hoặc http_relay).`;
+      emailFixHint = "Đặt BESTSELL_EMAIL_PROVIDER=http_relay cùng BESTSELL_EMAIL_RELAY_URL (HTTPS) hoặc dùng local_outbox ở môi trường local.";
+    }
     checks.push({
       id: "email_provider",
       title: "Cổng gửi Email thật (Xác minh & Quên mật khẩu)",
-      status: hasRealEmail ? "pass" : "warn",
-      detail: hasRealEmail
-        ? `Đang cấu hình nhà cung cấp: ${emailProv}.`
-        : "Đang dùng local_outbox (ghi DB cục bộ). Cần cấu hình http_relay + BESTSELL_EMAIL_WEBHOOK_URL khi lên Production.",
-      fixHint: hasRealEmail ? null : "Cài đặt wrangler secret put BESTSELL_EMAIL_WEBHOOK_URL và BESTSELL_EMAIL_PROVIDER=http_relay.",
+      status: emailStatus,
+      configurationValid: emailProv === "http_relay" && relayValidation.ok,
+      deliveryVerified: false,
+      detail: emailDetail,
+      fixHint: emailFixHint,
     });
 
-    // 4. Local mock switches disabled
-    const mockDnsOn = String(env?.ALLOW_LOCAL_MOCK_DNS || "") === "1";
-    const mockHostOn = String(env?.ALLOW_LOCAL_HOST_OVERRIDE || "") === "1";
-    const mocksClean = !mockDnsOn && !mockHostOn;
+    // 4. Local mock switches disabled (must match real runtime vars: ALLOW_LOCAL_MOCK_DOMAIN_VERIFY & ALLOW_LOCAL_TRUSTED_HOST_HEADER)
+    const mockDomainVerifyOn = String(env?.ALLOW_LOCAL_MOCK_DOMAIN_VERIFY || "").trim() === "1";
+    const mockTrustedHostOn = String(env?.ALLOW_LOCAL_TRUSTED_HOST_HEADER || "").trim() === "1";
+    const hasLocalHarnessCapability = Boolean(
+      getLocalHarnessDomainVerifier(request, env) || getLocalHarnessHostResolver(request, env)
+    );
+    const mocksClean = !mockDomainVerifyOn && !mockTrustedHostOn;
+    const activeMockFlags = [
+      mockDomainVerifyOn ? "ALLOW_LOCAL_MOCK_DOMAIN_VERIFY=1" : "",
+      mockTrustedHostOn ? "ALLOW_LOCAL_TRUSTED_HOST_HEADER=1" : "",
+    ].filter(Boolean);
+    const mockStatus = mocksClean ? "pass" : (hasLocalHarnessCapability ? "warn" : "fail");
     checks.push({
       id: "mock_switches_off",
-      title: "Tắt công tắc giả lập DNS / Host cục bộ",
-      status: mocksClean ? "pass" : "warn",
+      title: "Tắt công tắc giả lập xác minh tên miền / Host cục bộ",
+      status: mockStatus,
+      mockSwitchesDisabled: mocksClean,
       detail: mocksClean
-        ? "ALLOW_LOCAL_MOCK_DNS và ALLOW_LOCAL_HOST_OVERRIDE đều đang tắt an toàn."
-        : `Đang bật giả lập cục bộ (${[mockDnsOn ? "ALLOW_LOCAL_MOCK_DNS=1" : "", mockHostOn ? "ALLOW_LOCAL_HOST_OVERRIDE=1" : ""].filter(Boolean).join(", ")}).`,
-      fixHint: mocksClean ? null : "Xóa hoặc đặt bằng 0 cả hai biến ALLOW_LOCAL_MOCK_DNS và ALLOW_LOCAL_HOST_OVERRIDE trên Production.",
+        ? "ALLOW_LOCAL_MOCK_DOMAIN_VERIFY và ALLOW_LOCAL_TRUSTED_HOST_HEADER đều đang tắt (fail-closed)."
+        : (hasLocalHarnessCapability
+          ? `Đang bật công tắc giả lập trong test/local harness cô lập (${activeMockFlags.join(", ")}). PHẢI tắt trước khi triển khai Staging/Production.`
+          : `NGUY HIỂM: Công tắc giả lập (${activeMockFlags.join(", ")}) đang bật trong cấu hình môi trường mà không có local harness. Runtime vẫn chặn mock fail-closed, cần xóa ngay khỏi cấu hình.`),
+      fixHint: mocksClean ? null : "Xóa hoặc đặt bằng 0 cả hai biến ALLOW_LOCAL_MOCK_DOMAIN_VERIFY và ALLOW_LOCAL_TRUSTED_HOST_HEADER trên Staging/Production.",
+    });
+
+    // 5. Real Custom Domain DNS TXT / SSL Verification readiness (explicitly separate from mock switches!)
+    const realDomainVerificationSupported = false;
+    const customDomainReadyForProduction = mocksClean && realDomainVerificationSupported;
+    checks.push({
+      id: "custom_domain_verification",
+      title: "Xác minh tên miền riêng thật (DNS TXT & SSL Production)",
+      status: customDomainReadyForProduction ? "pass" : "warn",
+      realDomainVerificationSupported,
+      customDomainReadyForProduction,
+      detail: "Hệ thống chưa tích hợp dịch vụ xác minh DNS TXT và cấp phát SSL thật (Cloudflare Custom Hostnames / DoH). Endpoint /verify trả 501 khi mock tắt; phạm vi Custom Domain chưa sẵn sàng Go-Live Production.",
+      fixHint: "Hoàn tất thiết kế và tích hợp dịch vụ xác minh DNS TXT/SSL thật trước khi Go-Live tính năng Custom Domain.",
     });
 
     // 5. Platform Super Admin TOTP MFA enabled (canonical columns: mfa_enabled + mfa_secret)
@@ -2981,6 +3024,10 @@ async function handlePlatformAdminRoutes(request, env, url) {
     const pass = checks.filter(c => c.status === "pass").length;
     const warn = checks.filter(c => c.status === "warn").length;
     const fail = checks.filter(c => c.status === "fail").length;
+    const coreConfigReady = checks
+      .filter(c => c.id !== "custom_domain_verification")
+      .every(c => c.status === "pass");
+    const readyForGoLive = fail === 0 && warn === 0 && customDomainReadyForProduction;
     return jsonResponse(200, {
       ok: true,
       summary: {
@@ -2988,7 +3035,16 @@ async function handlePlatformAdminRoutes(request, env, url) {
         pass,
         warn,
         fail,
-        readyForGoLive: fail === 0 && warn === 0,
+        readyForGoLive,
+        readiness: {
+          mockSwitchesDisabled: mocksClean,
+          realDomainVerificationSupported,
+          customDomainReadyForProduction,
+          coreConfigReady,
+          emailConfigurationValid: emailProv === "http_relay" && relayValidation.ok,
+          emailDeliveryVerified: false,
+          overallDeploymentReady: readyForGoLive,
+        },
       },
       checks,
       checkedAt: new Date().toISOString(),
@@ -3665,10 +3721,64 @@ function normalizeCustomDomain(raw) {
   return host;
 }
 
+function validateEmailRelayUrl(rawUrl) {
+  const clean = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  if (!clean) return { ok: false, reason: "chưa thiết lập BESTSELL_EMAIL_RELAY_URL." };
+  let parsed;
+  try {
+    parsed = new URL(clean);
+  } catch {
+    return { ok: false, reason: "URL không đúng định dạng." };
+  }
+  if (parsed.protocol !== "https:") {
+    return { ok: false, reason: "bắt buộc sử dụng giao thức https://." };
+  }
+  if (parsed.username || parsed.password) {
+    return { ok: false, reason: "không được nhúng username/password trực tiếp trong URL." };
+  }
+  const host = (parsed.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !host ||
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    /^10\./.test(host) ||
+    /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^169\.254\./.test(host) ||
+    /^0\./.test(host)
+  ) {
+    return { ok: false, reason: "host không được là localhost, mạng nội bộ hoặc địa chỉ loopback." };
+  }
+  return { ok: true, origin: parsed.origin };
+}
+
+function getLocalHarnessDomainVerifier(request, env) {
+  // Strictly isolated to programmatic local/test harnesses (non-serializable JS function capability).
+  // Cloudflare Workers env vars/secrets, hostnames (*.test/*.local/*.example/127.0.0.1), or missing CF headers
+  // can NEVER activate mock verification on a deployed public Worker.
+  if (String(env?.ALLOW_LOCAL_MOCK_DOMAIN_VERIFY || "").trim() !== "1") return null;
+  if (request && typeof request.cf === "object" && request.cf !== null) return null;
+  if (typeof env?.__LOCAL_TEST_DOMAIN_VERIFIER !== "function") return null;
+  return env.__LOCAL_TEST_DOMAIN_VERIFIER;
+}
+
+function getLocalHarnessHostResolver(request, env) {
+  // Strictly isolated to programmatic local/test harnesses (non-serializable JS function capability).
+  if (String(env?.ALLOW_LOCAL_TRUSTED_HOST_HEADER || "").trim() !== "1") return null;
+  if (request && typeof request.cf === "object" && request.cf !== null) return null;
+  if (typeof env?.__LOCAL_TEST_TRUSTED_HOST_RESOLVER !== "function") return null;
+  return env.__LOCAL_TEST_TRUSTED_HOST_RESOLVER;
+}
+
 function resolveTrustedHost(request, env, url) {
   let candidate = (url.hostname || "").trim().toLowerCase();
-  if (env?.ALLOW_LOCAL_TRUSTED_HOST_HEADER === "1") {
-    const headerHost = (request.headers.get("X-BestSell-Trusted-Host") || "").trim().toLowerCase();
+  const localHostResolver = getLocalHarnessHostResolver(request, env);
+  if (localHostResolver) {
+    const resolved = localHostResolver(request, url);
+    const headerHost = typeof resolved === "string" ? resolved.trim().toLowerCase() : "";
     if (headerHost) {
       candidate = headerHost.replace(/:\d+$/, "").replace(/\.+$/, "");
     }
@@ -3811,9 +3921,30 @@ async function handleSiteDomainsApi(request, env, url, session, projectId, rawDo
       return errorResponse(410, "DOMAIN_VERIFICATION_EXPIRED", "Mã xác minh tên miền đã hết hạn 72 giờ. Vui lòng tạo yêu cầu xác minh lại.");
     }
 
-    const allowMock = env?.ALLOW_LOCAL_MOCK_DOMAIN_VERIFY !== "0";
-    const txtOk = Object.hasOwn(body, "mockTxtMatched") ? body.mockTxtMatched === true : allowMock;
-    const sslOk = Object.hasOwn(body, "mockSslReady") ? body.mockSslReady === true : allowMock;
+    const localVerifier = getLocalHarnessDomainVerifier(request, env);
+    const hasMockFields = Object.hasOwn(body, "mockTxtMatched") || Object.hasOwn(body, "mockSslReady");
+
+    if (!localVerifier) {
+      if (hasMockFields) {
+        return errorResponse(
+          403,
+          "MOCK_VERIFICATION_DISABLED",
+          "Chế độ mô phỏng xác minh tên miền đang tắt. Không chấp nhận trường mockTxtMatched/mockSslReady từ client."
+        );
+      }
+      return jsonResponse(501, {
+        ok: false,
+        verified: false,
+        code: "DOMAIN_VERIFICATION_NOT_IMPLEMENTED",
+        error: "Hệ thống chưa tích hợp dịch vụ xác minh DNS TXT/SSL thực tế. Tên miền vẫn ở trạng thái chưa xác minh.",
+        domain: formatSiteDomainRow(row),
+      });
+    }
+
+    // Isolated local/test harness callback only: require explicit boolean true (never auto-verify when fields omitted)
+    const mockOutcome = await localVerifier({ domain, row, body });
+    const txtOk = mockOutcome?.txtMatched === true;
+    const sslOk = mockOutcome?.sslReady === true;
 
     if (!txtOk) {
       const failed = await db.prepare(

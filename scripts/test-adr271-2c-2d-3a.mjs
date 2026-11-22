@@ -444,17 +444,28 @@ assert.equal((await req(`/api/re-projects/${projectId}/domains`, {
   body: { domain: 'abandoned-claim.vn' },
 })).status, 201);
 
+const mockVerifyEnv = {
+  ...baseEnv,
+  ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: '1',
+  __LOCAL_TEST_DOMAIN_VERIFIER: ({ body }) => ({
+    txtMatched: body?.mockTxtMatched === true,
+    sslReady: body?.mockSslReady === true,
+  }),
+};
+
 // Negative mock verify checks: TXT fail -> 422, SSL fail -> 422 & still not routing
 assert.equal((await req(`/api/re-projects/${projectId}/domains/thesolaris-rieng.vn/verify`, {
   method: 'POST',
   cookie: mocviOwner,
   body: { mockTxtMatched: false, mockSslReady: true },
+  env: mockVerifyEnv,
 })).status, 422);
 
 const sslFailRes = await req(`/api/re-projects/${projectId}/domains/thesolaris-rieng.vn/verify`, {
   method: 'POST',
   cookie: mocviOwner,
   body: { mockTxtMatched: true, mockSslReady: false },
+  env: mockVerifyEnv,
 });
 assert.equal(sslFailRes.status, 422);
 const sslFailData = await sslFailRes.json();
@@ -467,6 +478,7 @@ const verifyOkRes = await req(`/api/re-projects/${projectId}/domains/thesolaris-
   method: 'POST',
   cookie: mocviOwner,
   body: { mockTxtMatched: true, mockSslReady: true },
+  env: mockVerifyEnv,
 });
 assert.equal(verifyOkRes.status, 200);
 const verifyOkData = await verifyOkRes.json();
@@ -497,7 +509,11 @@ assert.equal(untrustedLocalHeader.status, 302, 'X-BestSell-Trusted-Host must be 
 const trustedLocalHeader = await req('/', {
   hostUrl: 'http://127.0.0.1:8103',
   extraHeaders: { 'X-BestSell-Trusted-Host': 'thesolaris-rieng.vn' },
-  env: { ...baseEnv, ALLOW_LOCAL_TRUSTED_HOST_HEADER: '1' },
+  env: {
+    ...baseEnv,
+    ALLOW_LOCAL_TRUSTED_HOST_HEADER: '1',
+    __LOCAL_TEST_TRUSTED_HOST_RESOLVER: (request) => request.headers.get('X-BestSell-Trusted-Host') || '',
+  },
 });
 assert.equal(trustedLocalHeader.status, 200, 'X-BestSell-Trusted-Host works in local mock mode when explicitly enabled');
 

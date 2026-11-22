@@ -128,6 +128,13 @@ const env = {
   BESTSELL_PLATFORM_ADMIN_PASSWORD: process.env.BESTSELL_PLATFORM_ADMIN_PASSWORD || 'PlatformAdmin!Local8103',
   ALLOW_LOCAL_TRUSTED_HOST_HEADER: '1',
   ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: '1',
+  ...(HOST === '127.0.0.1' ? {
+    __LOCAL_TEST_DOMAIN_VERIFIER: ({ body }) => ({
+      txtMatched: body?.mockTxtMatched === true,
+      sslReady: body?.mockSslReady === true,
+    }),
+    __LOCAL_TEST_TRUSTED_HOST_RESOLVER: (request) => request.headers.get('X-BestSell-Trusted-Host') || '',
+  } : {}),
   CSP_MODE: process.env.CSP_MODE || 'report-only',
 };
 

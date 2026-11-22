@@ -793,7 +793,7 @@ const preflightRes = await req("/api/platform/preflight", { cookie: platCookie }
 assert.equal(preflightRes.status, 200);
 const preflightData = await preflightRes.json();
 assert.equal(preflightData.ok, true);
-assert.equal(preflightData.checks.length, 7);
+assert.equal(preflightData.checks.length, 8);
 assert.equal(preflightData.checks.find(c => c.id === "db_migrations")?.status, "pass");
 assert.equal(preflightData.checks.find(c => c.id === "csp_header_policy")?.status, "warn", "CSP preflight check must warn when CSP_MODE is off");
 // Case 1: Admin chưa bật MFA -> warn
@@ -1312,4 +1312,277 @@ assert.equal(apiRespProd.headers.get("X-Robots-Tag"), "noindex, nofollow", "API 
   assert.equal(pubOrder.status, 201, "AUD-003 21I: Public unauthenticated guest checkout without Origin must stay compatible");
 }
 
-console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 CSRF TESTS PASSED");
+// 22. AUD-001 CUSTOM DOMAIN VERIFICATION HARDENING & PREFLIGHT ALIGNMENT SUITE
+{
+  // Ensure mocvi-farm & aurasleep-demo have Pro entitlements (customDomain=true) for AUD-001 domain security tests
+  const platCkAud1 = (await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "admin@bestsell.local", password: env.BESTSELL_PLATFORM_ADMIN_PASSWORD },
+  })).headers.get("Set-Cookie").split(";")[0];
+  const ownerCkAud1 = (await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "owner.mocvi@staging.local", password: env.BESTSELL_OWNER_MOCVI_PASSWORD },
+  })).headers.get("Set-Cookie").split(";")[0];
+  const auraCkAud1 = (await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "owner.aurasleep@staging.local", password: env.BESTSELL_OWNER_AURASLEEP_PASSWORD },
+  })).headers.get("Set-Cookie").split(";")[0];
+  const saleCkAud1 = (await req("/api/auth/login", {
+    method: "POST",
+    body: { email: "sale1.mocvi@staging.local", password: env.BESTSELL_SALE1_MOCVI_PASSWORD },
+  })).headers.get("Set-Cookie").split(";")[0];
+
+  assert.equal((await req("/api/platform/tenants/mocvi-farm/entitlements", { method: "PATCH", cookie: platCkAud1, body: { planTier: "pro_agency" } })).status, 200);
+  assert.equal((await req("/api/platform/tenants/aurasleep-demo/entitlements", { method: "PATCH", cookie: platCkAud1, body: { planTier: "pro_agency" } })).status, 200);
+
+  const pMv = await (await req("/api/re-projects", {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: { project: { slug: "aud001-mv-site", projectName: "AUD-001 MV Site" } },
+  })).json();
+  const pAs = await (await req("/api/re-projects", {
+    method: "POST",
+    cookie: auraCkAud1,
+    body: { project: { slug: "aud001-as-site", projectName: "AUD-001 AS Site" } },
+  })).json();
+
+  // Group B (9, 10, 11): New domain MUST start pending & ignore client-injected verified/active/primary fields
+  const addDomRes = await req(`/api/re-projects/${pMv.projectId}/domains`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: { domain: "aud001-secure.vn", dnsStatus: "verified", sslStatus: "active", isPrimary: true, isActive: true },
+  });
+  assert.equal(addDomRes.status, 201);
+  const domObj = (await addDomRes.json()).domain;
+  assert.equal(domObj.dnsStatus, "pending", "AUD-001 B9: New domain must start dnsStatus=pending");
+  assert.equal(domObj.sslStatus, "pending", "AUD-001 B9: New domain must start sslStatus=pending");
+  assert.equal(domObj.isPrimary, false, "AUD-001 B10: Client cannot force isPrimary=true");
+  assert.equal(domObj.isActive, false, "AUD-001 B11: Client cannot force isActive=true");
+
+  // Group B (12): Cross-tenant domain ownership conflict -> 409 DOMAIN_IN_USE
+  const conflictDom = await req(`/api/re-projects/${pAs.projectId}/domains`, {
+    method: "POST",
+    cookie: auraCkAud1,
+    body: { domain: "aud001-secure.vn" },
+  });
+  assert.equal(conflictDom.status, 409, "AUD-001 B12: Other tenant cannot hijack claimed domain");
+
+  // Group A (1): Mock flag UNSET + client sends mockTxtMatched=true, mockSslReady=true -> 403 MOCK_VERIFICATION_DISABLED
+  const vUnset = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: { mockTxtMatched: true, mockSslReady: true },
+  });
+  assert.equal(vUnset.status, 403, "AUD-001 A1: Unset mock flag MUST reject client mock fields");
+  assert.equal((await vUnset.json()).code, "MOCK_VERIFICATION_DISABLED");
+  const rowAfterA1 = db.prepare("SELECT dns_status, ssl_status FROM site_domains WHERE domain = 'aud001-secure.vn'").get();
+  assert.equal(rowAfterA1.dns_status, "pending");
+  assert.equal(rowAfterA1.ssl_status, "pending");
+
+  // Group A (2): Mock flag "0" + client sends mock=true -> 403 MOCK_VERIFICATION_DISABLED
+  const vZero = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: { mockTxtMatched: true, mockSslReady: true },
+    envOverride: { ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: "0", BESTSELL_RUNTIME_ENV: "test" },
+  });
+  assert.equal(vZero.status, 403, "AUD-001 A2: ALLOW_LOCAL_MOCK_DOMAIN_VERIFY=0 MUST reject mock fields");
+  assert.equal((await vZero.json()).code, "MOCK_VERIFICATION_DISABLED");
+
+  // Group A (3a): Misconfigured string env vars alone (even BESTSELL_RUNTIME_ENV=local/test + loopback/*.test/*.example/*.local + NO CF-Ray/request.cf + string-spoofed verifier) MUST ALL FAIL CLOSED (403)!
+  for (const spoofOrigin of [
+    "http://127.0.0.1:8103",
+    "https://staging.bestsell.test",
+    "https://staging.example",
+    "https://dev.bestsell.local",
+    "https://app.bestsell.vn",
+  ]) {
+    const misconfReq = await worker.fetch(
+      new Request(`${spoofOrigin}/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+        method: "POST",
+        headers: { Cookie: ownerCkAud1, Origin: spoofOrigin, "Content-Type": "application/json" },
+        body: JSON.stringify({ mockTxtMatched: true, mockSslReady: true }),
+      }),
+      {
+        ...env,
+        ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: "1",
+        BESTSELL_RUNTIME_ENV: "local",
+        __LOCAL_TEST_DOMAIN_VERIFIER: "function(){ return { txtMatched: true, sslReady: true }; }",
+      }
+    );
+    assert.equal(misconfReq.status, 403, `AUD-001B RISK-01: String env vars + ${spoofOrigin} without programmatic harness callback MUST fail closed (403)`);
+    assert.equal((await misconfReq.json()).code, "MOCK_VERIFICATION_DISABLED");
+  }
+
+  // Group A (3b): Even WITH programmatic harness callback, presence of Cloudflare request.cf MUST reject mock (403)!
+  const harnessVerifier = ({ body }) => ({
+    txtMatched: body?.mockTxtMatched === true,
+    sslReady: body?.mockSslReady === true,
+  });
+  const cfEdgeReq = new Request(`${ORIGIN}/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    headers: { Cookie: ownerCkAud1, Origin: ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ mockTxtMatched: true, mockSslReady: true }),
+  });
+  Object.defineProperty(cfEdgeReq, "cf", { value: { colo: "SGN", country: "VN" } });
+  const cfBlocked = await worker.fetch(cfEdgeReq, {
+    ...env,
+    ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: "1",
+    __LOCAL_TEST_DOMAIN_VERIFIER: harnessVerifier,
+  });
+  assert.equal(cfBlocked.status, 403, "AUD-001B RISK-01: Cloudflare Edge request.cf must block mock even if callback exists");
+
+  // Group A (3c): ALLOW_LOCAL_TRUSTED_HOST_HEADER="1" + BESTSELL_RUNTIME_ENV="local" on 127.0.0.1 WITHOUT programmatic resolver MUST ignore X-BestSell-Trusted-Host!
+  const spoofHostNoHarness = await worker.fetch(
+    new Request("http://127.0.0.1:8103/", {
+      headers: { "X-BestSell-Trusted-Host": "aud001-secure.vn" },
+    }),
+    { ...env, ALLOW_LOCAL_TRUSTED_HOST_HEADER: "1", BESTSELL_RUNTIME_ENV: "local" }
+  );
+  assert.equal(spoofHostNoHarness.status, 302, "AUD-001B RISK-01: X-BestSell-Trusted-Host must remain ignored without programmatic local harness resolver");
+
+  // Group A (6a): Request WITHOUT mock fields when mock is OFF -> 501 DOMAIN_VERIFICATION_NOT_IMPLEMENTED (stays pending!)
+  const vNoFieldsOff = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: {},
+  });
+  assert.equal(vNoFieldsOff.status, 501, "AUD-001 A6a: Verify without mock fields when mock disabled must return 501 not implemented");
+  assert.equal((await vNoFieldsOff.json()).code, "DOMAIN_VERIFICATION_NOT_IMPLEMENTED");
+
+  // Group A (6b): Request WITHOUT mock fields EVEN in isolated programmatic test harness -> 422 (NEVER auto-verifies!)
+  const trustedTestEnv = {
+    ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: "1",
+    __LOCAL_TEST_DOMAIN_VERIFIER: harnessVerifier,
+  };
+  const vNoFieldsOn = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: {},
+    envOverride: trustedTestEnv,
+  });
+  assert.equal(vNoFieldsOn.status, 422, "AUD-001 A6b: Empty body must NEVER auto-verify even in isolated test harness");
+
+  // Group A (5): One true, one false -> exact intermediate state, NEVER promoted to active!
+  const vPartial = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST",
+    cookie: ownerCkAud1,
+    body: { mockTxtMatched: true, mockSslReady: false },
+    envOverride: trustedTestEnv,
+  });
+  assert.equal(vPartial.status, 422);
+  const partialJson = await vPartial.json();
+  assert.equal(partialJson.domain.dnsStatus, "verified");
+  assert.equal(partialJson.domain.sslStatus, "error");
+  assert.equal(partialJson.domain.isActive, false);
+
+  // Group A (7): Unauthorized role (sales_agent) & revoked membership -> blocked (403)
+  assert.equal((await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST", cookie: saleCkAud1, body: { mockTxtMatched: true, mockSslReady: true }, envOverride: trustedTestEnv,
+  })).status, 403, "AUD-001 A7a: sales_agent cannot verify domain");
+  const mvUserId = db.prepare("SELECT id FROM users WHERE email = 'owner.mocvi@staging.local'").get().id;
+  db.prepare("UPDATE store_memberships SET status = 'revoked' WHERE user_id = ? AND store_id = 'mocvi-farm'").run(mvUserId);
+  assert.equal((await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST", cookie: ownerCkAud1, body: { mockTxtMatched: true, mockSslReady: true }, envOverride: trustedTestEnv,
+  })).status, 403, "AUD-001 A7b: Revoked membership cannot verify domain");
+  db.prepare("UPDATE store_memberships SET status = 'active' WHERE user_id = ? AND store_id = 'mocvi-farm'").run(mvUserId);
+
+  // Group A (8): Cross-tenant domain verify -> 403 FORBIDDEN_PROJECT / 404 DOMAIN_NOT_FOUND
+  assert.equal((await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST", cookie: auraCkAud1, body: { mockTxtMatched: true, mockSslReady: true }, envOverride: trustedTestEnv,
+  })).status, 403, "AUD-001 A8a: Other tenant cannot verify another tenant's project domain");
+  assert.equal((await req(`/api/re-projects/${pAs.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST", cookie: auraCkAud1, body: { mockTxtMatched: true, mockSslReady: true }, envOverride: trustedTestEnv,
+  })).status, 404, "AUD-001 A8b: Other tenant cannot verify domain owned by another tenant");
+
+  // Group A (4): Valid isolated test harness + explicit both true -> 200 verified & active
+  const vLocalOk = await req(`/api/re-projects/${pMv.projectId}/domains/aud001-secure.vn/verify`, {
+    method: "POST", cookie: ownerCkAud1, body: { mockTxtMatched: true, mockSslReady: true }, envOverride: trustedTestEnv,
+  });
+  assert.equal(vLocalOk.status, 200);
+  const vLocalJson = await vLocalOk.json();
+  assert.equal(vLocalJson.domain.dnsStatus, "verified");
+  assert.equal(vLocalJson.domain.sslStatus, "active");
+  assert.equal(vLocalJson.domain.isActive, true);
+  assert.equal(vLocalJson.mockMode, true);
+
+  // Group C (13-17 + AUD-001B RISK-02): Preflight accuracy & Go-Live readiness separation
+  // C13: Mock switches OFF -> mock_switches_off=pass, custom_domain_verification=warn, readyForGoLive=false
+  const pfOff = await (await req("/api/platform/preflight", { cookie: platCkAud1 })).json();
+  assert.equal(pfOff.checks.length, 8);
+  const chkMockOff = pfOff.checks.find(c => c.id === "mock_switches_off");
+  assert.equal(chkMockOff.status, "pass");
+  assert.equal(chkMockOff.mockSwitchesDisabled, true);
+  assert.ok(chkMockOff.detail.includes("ALLOW_LOCAL_MOCK_DOMAIN_VERIFY") && chkMockOff.detail.includes("ALLOW_LOCAL_TRUSTED_HOST_HEADER"));
+  const chkDomReal = pfOff.checks.find(c => c.id === "custom_domain_verification");
+  assert.equal(chkDomReal.status, "warn");
+  assert.equal(chkDomReal.realDomainVerificationSupported, false);
+  assert.equal(chkDomReal.customDomainReadyForProduction, false);
+
+  // C14a: Real mock switch ON without programmatic harness (even with BESTSELL_RUNTIME_ENV=local!) -> FAIL & readyForGoLive=false!
+  const pfMockFail = await (await req("/api/platform/preflight", {
+    cookie: platCkAud1,
+    envOverride: { ALLOW_LOCAL_MOCK_DOMAIN_VERIFY: "1", BESTSELL_RUNTIME_ENV: "local", ALLOW_LOCAL_MOCK_DNS: "0", ALLOW_LOCAL_HOST_OVERRIDE: "0" },
+  })).json();
+  assert.equal(pfMockFail.checks.find(c => c.id === "mock_switches_off").status, "fail", "AUD-001B: Mock env flag ON without local harness MUST report fail");
+  assert.equal(pfMockFail.summary.readyForGoLive, false);
+  assert.equal(pfMockFail.summary.readiness.mockSwitchesDisabled, false);
+
+  // C14b: Real mock switch ON with programmatic local harness -> WARN
+  const pfMockLocal = await (await req("/api/platform/preflight", {
+    cookie: platCkAud1,
+    envOverride: trustedTestEnv,
+  })).json();
+  assert.equal(pfMockLocal.checks.find(c => c.id === "mock_switches_off").status, "warn");
+
+  // C15/C16: Email provider http_relay with missing / http:// / localhost / old-var-name-only URL -> FAIL
+  for (const badEnv of [
+    { BESTSELL_EMAIL_PROVIDER: "http_relay", BESTSELL_EMAIL_WEBHOOK_URL: "https://relay.example.com/send" },
+    { BESTSELL_EMAIL_PROVIDER: "http_relay", BESTSELL_EMAIL_RELAY_URL: "http://relay.example.com/send" },
+    { BESTSELL_EMAIL_PROVIDER: "http_relay", BESTSELL_EMAIL_RELAY_URL: "https://localhost:8443/send" },
+    { BESTSELL_EMAIL_PROVIDER: "http_relay", BESTSELL_EMAIL_RELAY_URL: "https://user:pass@relay.example.com/send" },
+    { BESTSELL_EMAIL_PROVIDER: "unknown_smtp", BESTSELL_EMAIL_RELAY_URL: "https://relay.example.com/send" },
+  ]) {
+    const pfBadEmail = await (await req("/api/platform/preflight", { cookie: platCkAud1, envOverride: badEnv })).json();
+    const emChk = pfBadEmail.checks.find(c => c.id === "email_provider");
+    assert.equal(emChk.status, "fail", `AUD-001 C16: Invalid email config must FAIL: ${JSON.stringify(badEnv)}`);
+    assert.equal(emChk.configurationValid, false);
+    assert.equal(emChk.deliveryVerified, false);
+  }
+
+  // C17 + RISK-02: Even when ALL 7 other checks are PASS (admin MFA enabled + outbox=0 + valid HTTPS email relay + mock switches OFF + SEO=1 + CSP=enforce),
+  // Preflight MUST STILL report readyForGoLive === false because real DNS/SSL verification is NOT yet implemented!
+  db.prepare("UPDATE users SET mfa_enabled = 1, mfa_secret = 'JBSWY3DPEHPK3PXP' WHERE email = 'admin@bestsell.local'").run();
+  const pfAllConfigGreen = await (await req("/api/platform/preflight", {
+    cookie: platCkAud1,
+    envOverride: {
+      ALLOW_STAGING_EMAIL_OUTBOX: "0",
+      BESTSELL_EMAIL_PROVIDER: "http_relay",
+      BESTSELL_EMAIL_RELAY_URL: "https://mail-relay.example.com/v1/send",
+      ALLOW_PUBLIC_SEO_INDEX: "1",
+      CSP_MODE: "enforce",
+    },
+  })).json();
+  db.prepare("UPDATE users SET mfa_enabled = 0, mfa_secret = NULL WHERE email = 'admin@bestsell.local'").run();
+
+  const goodEmChk = pfAllConfigGreen.checks.find(c => c.id === "email_provider");
+  assert.equal(goodEmChk.status, "pass");
+  assert.equal(goodEmChk.configurationValid, true);
+  assert.equal(goodEmChk.deliveryVerified, false, "AUD-001 C17: Preflight must distinguish configuration valid from delivery verified");
+  assert.ok(goodEmChk.detail.includes("BESTSELL_EMAIL_RELAY_URL"));
+
+  assert.equal(pfAllConfigGreen.summary.total, 8);
+  assert.equal(pfAllConfigGreen.summary.pass, 7);
+  assert.equal(pfAllConfigGreen.summary.warn, 1);
+  assert.equal(pfAllConfigGreen.summary.fail, 0);
+  assert.equal(pfAllConfigGreen.summary.readyForGoLive, false, "AUD-001B RISK-02: readyForGoLive MUST be false when real DNS/SSL verification is not implemented");
+  assert.equal(pfAllConfigGreen.summary.readiness.mockSwitchesDisabled, true);
+  assert.equal(pfAllConfigGreen.summary.readiness.realDomainVerificationSupported, false);
+  assert.equal(pfAllConfigGreen.summary.readiness.customDomainReadyForProduction, false);
+  assert.equal(pfAllConfigGreen.summary.readiness.coreConfigReady, true);
+  assert.equal(pfAllConfigGreen.summary.readiness.emailConfigurationValid, true);
+  assert.equal(pfAllConfigGreen.summary.readiness.emailDeliveryVerified, false);
+  assert.equal(pfAllConfigGreen.summary.readiness.overallDeploymentReady, false);
+}
+
+console.log("PASS: ALL BESTSELL V2 P0 + P0.2 + P1 + P2 + GROWTH PACK + AUDIT V1 + AUD-002/002B + AUD-003 + AUD-001/001B TESTS PASSED");
