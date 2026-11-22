@@ -1,8 +1,41 @@
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
 
+import {
+  isManagerRole,
+  isDealRole,
+  toHex,
+  constantTimeEqualBytes,
+  fromHex,
+  trimMax,
+  formatDateYmd,
+  escapeHtml,
+  sanitizeLocale,
+} from "./shared/utils.js";
+import {
+  generateTokenHex,
+  sha256Bytes,
+  sha256Hex,
+  constantTimeEqualText,
+} from "./shared/crypto.js";
+import {
+  MAX_BODY_BYTES,
+  requestClientIp,
+  requestUserAgent,
+  readJsonBody,
+} from "./shared/http.js";
+import {
+  baseSecurityHeaders,
+  publicPageSecurityHeaders,
+  ADMIN_HTML_PATHS,
+  buildCspPolicy,
+  resolveStaticCspProfile,
+  applyCspHeader,
+  jsonResponse,
+  errorResponse,
+} from "./security/headers.js";
+
 const COOKIE_NAME = "bs_staging_sid";
-const MAX_BODY_BYTES = 65536;
 const SESSION_TTL_SECONDS = 43200; // 12 hours
 const DELIVERY_FEE_VND = 30000;
 const ALLOWED_ORDER_STATUSES = new Set([
@@ -308,145 +341,10 @@ function checkProjectPayloadEntitlements(project, entitlements) {
   return null;
 }
 
-function isManagerRole(role) {
-  return role === "tenant_owner" || role === "store_manager";
-}
-
-function isDealRole(role) {
-  return isManagerRole(role) || role === "sales_agent";
-}
-
 function accountNameById(userId) {
   if (!userId) return null;
   const found = ACCOUNT_DEFS.find((a) => a.id === userId);
   return found ? found.name : null;
-}
-
-function baseSecurityHeaders() {
-  return {
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "SAMEORIGIN",
-    "Referrer-Policy": "same-origin",
-    "X-Robots-Tag": "noindex, nofollow",
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  };
-}
-
-function publicPageSecurityHeaders(env) {
-  const headers = baseSecurityHeaders();
-  if (String(env?.ALLOW_PUBLIC_SEO_INDEX || "").trim() === "1") {
-    delete headers["X-Robots-Tag"];
-  }
-  return headers;
-}
-
-const ADMIN_HTML_PATHS = new Set([
-  "/saas-ui/auth.html",
-  "/saas-ui/account.html",
-  "/saas-ui/platform-admin.html",
-  "/saas-ui/tenant-admin.html",
-  "/saas-ui/builder.html",
-  "/saas-ui/media.html",
-  "/saas-ui/re-master-admin.html",
-  "/saas-ui/izumi-shop-admin.html",
-  "/saas-ui/billing.html",
-  "/saas-ui/commerce.html",
-  "/saas-ui/platform.html",
-  "/saas-ui/support.html",
-]);
-
-function buildCspPolicy(profile) {
-  if (profile === "api") {
-    return "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-  }
-  if (profile === "glp") {
-    return "default-src 'self'; script-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
-  }
-  if (profile === "admin") {
-    return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
-  }
-  return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
-}
-
-function resolveStaticCspProfile(pathname) {
-  const p = String(pathname || "").toLowerCase();
-  if (p.includes("/demos/glp/")) return "glp";
-  if (ADMIN_HTML_PATHS.has(p) || p.startsWith("/auth") || p.startsWith("/account") || p.startsWith("/platform-admin")) {
-    return "admin";
-  }
-  return "public";
-}
-
-function applyCspHeader(headersObjOrMap, env, profile) {
-  const mode = String(env?.CSP_MODE || "off").trim().toLowerCase();
-  if (mode !== "report-only" && mode !== "enforce") return headersObjOrMap;
-  const headerName = mode === "enforce" ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
-  const value = buildCspPolicy(profile);
-  if (headersObjOrMap instanceof Headers) {
-    headersObjOrMap.set(headerName, value);
-  } else {
-    headersObjOrMap[headerName] = value;
-  }
-  return headersObjOrMap;
-}
-
-function jsonResponse(status, payload, extraHeaders = {}) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      ...baseSecurityHeaders(),
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store, no-cache, must-revalidate",
-      ...extraHeaders,
-    },
-  });
-}
-
-function errorResponse(status, code, message) {
-  return jsonResponse(status, { ok: false, code, error: message });
-}
-
-function toHex(bytes) {
-  let out = "";
-  for (let i = 0; i < bytes.length; i++) {
-    out += bytes[i].toString(16).padStart(2, "0");
-  }
-  return out;
-}
-
-function generateTokenHex(byteLen = 32) {
-  const buf = new Uint8Array(byteLen);
-  crypto.getRandomValues(buf);
-  return toHex(buf);
-}
-
-async function sha256Bytes(text) {
-  const data = new TextEncoder().encode(text);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return new Uint8Array(digest);
-}
-
-function constantTimeEqualBytes(a, b) {
-  if (!a || !b || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) {
-    diff |= a[i] ^ b[i];
-  }
-  return diff === 0;
-}
-
-async function sha256Hex(text) {
-  return toHex(await sha256Bytes(String(text ?? "")));
-}
-
-function fromHex(hex) {
-  const clean = String(hex || "").trim();
-  if (!clean || clean.length % 2 !== 0 || !/^[a-f0-9]+$/i.test(clean)) return null;
-  const out = new Uint8Array(clean.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
 }
 
 const PBKDF2_ITERATIONS = 100000;
@@ -511,18 +409,6 @@ function validateStrongPassword(raw) {
     return { ok: false, error: "Mật khẩu phải có ít nhất 1 chữ cái và 1 chữ số." };
   }
   return { ok: true, value: pwd };
-}
-
-function requestClientIp(request) {
-  const cfIp = request.headers.get("CF-Connecting-IP");
-  if (cfIp) return trimMax(cfIp, 64);
-  const xff = request.headers.get("X-Forwarded-For");
-  if (xff) return trimMax(xff.split(",")[0], 64);
-  return "127.0.0.1";
-}
-
-function requestUserAgent(request) {
-  return trimMax(request.headers.get("User-Agent") || "Unknown-Client", 200);
 }
 
 async function hasAuthV2Tables(db) {
@@ -837,11 +723,6 @@ async function revokeAllUserSessions(db, userId, keepToken = null) {
   }
 }
 
-async function constantTimeEqualText(a, b) {
-  const [ha, hb] = await Promise.all([sha256Bytes(String(a ?? "")), sha256Bytes(String(b ?? ""))]);
-  return constantTimeEqualBytes(ha, hb);
-}
-
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 function base32Encode(bytes) {
@@ -1023,46 +904,6 @@ function extractSessionToken(request) {
     }
   }
   return null;
-}
-
-async function readJsonBody(request, maxBytes = MAX_BODY_BYTES) {
-  const contentLength = Number(request.headers.get("Content-Length") || "0");
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    return { error: errorResponse(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá giới hạn cho phép.") };
-  }
-  let raw = "";
-  try {
-    raw = await request.text();
-  } catch {
-    return { error: errorResponse(400, "INVALID_JSON", "Không thể đọc dữ liệu JSON.") };
-  }
-  if (new TextEncoder().encode(raw).length > maxBytes) {
-    return { error: errorResponse(413, "PAYLOAD_TOO_LARGE", "Dữ liệu gửi lên vượt quá giới hạn cho phép.") };
-  }
-  if (!raw.trim()) {
-    return { error: errorResponse(400, "EMPTY_BODY", "Thiếu dữ liệu JSON.") };
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return { error: errorResponse(400, "INVALID_JSON", "Dữ liệu JSON phải là đối tượng hợp lệ.") };
-    }
-    return { body: parsed };
-  } catch {
-    return { error: errorResponse(400, "INVALID_JSON", "Dữ liệu JSON không hợp lệ.") };
-  }
-}
-
-function trimMax(val, maxLen) {
-  const s = typeof val === "string" ? val.trim() : "";
-  return s.length <= maxLen ? s : s.slice(0, maxLen);
-}
-
-function formatDateYmd(date) {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(date.getUTCDate()).padStart(2, "0");
-  return `${y}${m}${d}`;
 }
 
 function rowToOrder(row) {
@@ -3349,11 +3190,6 @@ const pageLabels = new Map([
     ['home', 'Trang chủ'], ['products', 'Sản phẩm'], ['about', 'Giới thiệu'],
     ['landing', 'Ưu đãi'], ['contact', 'Liên hệ']
 ]);
-function escapeHtml(value) {
-    return value.replace(/[&<>"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[character]);
-}
 
 function isSafeStudioImageUrl(val) {
     if (val === undefined || val === null || val === '') return true;
@@ -3548,10 +3384,6 @@ function sanitizeVirtualTourUrl(raw) {
     };
   }
   return { ok: true, value: parsed.toString() };
-}
-
-function sanitizeLocale(raw) {
-  return String(raw || "").trim().toLowerCase() === "en" ? "en" : "vi";
 }
 
 function formatAttributionSource(baseSource, body, matchedRefCode = "") {

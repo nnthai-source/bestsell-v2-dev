@@ -11,7 +11,22 @@ New-Item -ItemType Directory -Force -Path (Join-Path $distRoot "server") | Out-N
 New-Item -ItemType Directory -Force -Path (Join-Path $distRoot ".openai") | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $distRoot "client\saas-ui") | Out-Null
 
-Copy-Item -Path (Join-Path $projectRoot "worker\index.js") -Destination (Join-Path $distRoot "server\index.js") -Force
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+if ($nodeCmd) {
+    $nodeBin = $nodeCmd.Source
+} else {
+    $pkg = Get-AppxPackage "OpenAI.CodexPrimaryRuntime*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($pkg) {
+        $nodeBin = Join-Path $pkg.InstallLocation "dependencies\node\bin\node.exe"
+    }
+}
+if (-not $nodeBin -or -not (Test-Path $nodeBin)) {
+    throw "Node.js executable not found for scripts/bundle-worker.mjs"
+}
+& $nodeBin (Join-Path $projectRoot "scripts\bundle-worker.mjs") (Join-Path $projectRoot "worker\index.js") (Join-Path $distRoot "server\index.js")
+if ($LASTEXITCODE -ne 0) {
+    throw "scripts/bundle-worker.mjs failed with exit code $LASTEXITCODE"
+}
 Copy-Item -Path (Join-Path $projectRoot ".openai\hosting.json") -Destination (Join-Path $distRoot ".openai\hosting.json") -Force
 
 $drizzleSrc = Join-Path $projectRoot "drizzle"
