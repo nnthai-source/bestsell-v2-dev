@@ -11,8 +11,10 @@
  *  - Named exports (deps):    export function fn(...) / export async function fn(...) / export const NAME = ...
  *  - Default export (entry):  export default { ... };
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PROJECT_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -24,10 +26,14 @@ const IDENT_CHAR = /[A-Za-z0-9_$]/;
 const REGEX_PREV_KEYWORDS = new Set([
   "return", "case", "throw", "in", "of", "typeof", "void", "delete", "new", "yield", "await", "else", "do",
 ]);
+const CONTROL_PAREN_KEYWORDS = new Set(["if", "while", "for", "with"]);
 
 /**
  * Lexically scan JavaScript source to locate top-level `import` and `export` keywords
  * ONLY in real code at braceDepth === 0 (never inside strings, templates, comments, or regexes).
+ * Tracks control-statement `(...)` headers so regex literals immediately after `if (...)` /
+ * `while (...)` / `for (...)` / `with (...)` are parsed accurately while expression `(a+b) / c`
+ * remains division. Fails closed on unterminated literals or unbalanced delimiters.
  */
 function scanTopLevelModuleDirectives(source, fileLabel) {
   const n = source.length;
@@ -35,13 +41,14 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
   let braceDepth = 0;
   let parenDepth = 0;
   let bracketDepth = 0;
+  const parenKindStack = [];
   const templateBraceStack = [];
-  let prevTokenKind = "punct"; // "ident" | "number" | "punct" | "close"
+  let prevTokenKind = "punct"; // "ident" | "number" | "punct" | "close" | "control_close"
   let prevIdent = "";
   const directives = [];
 
   const canStartRegex = () => {
-    if (prevTokenKind === "punct") return true;
+    if (prevTokenKind === "punct" || prevTokenKind === "control_close") return true;
     if (prevTokenKind === "ident" && REGEX_PREV_KEYWORDS.has(prevIdent)) return true;
     return false;
   };
@@ -66,8 +73,18 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     // Block comment
     if (ch === "/" && next === "*") {
       i += 2;
-      while (i + 1 < n && !(source[i] === "*" && source[i + 1] === "/")) i++;
-      i += 2;
+      let closed = false;
+      while (i + 1 < n) {
+        if (source[i] === "*" && source[i + 1] === "/") {
+          i += 2;
+          closed = true;
+          break;
+        }
+        i++;
+      }
+      if (!closed) {
+        throw new Error(`[bundle-worker] LEXER_UNTERMINATED_COMMENT in ${fileLabel}`);
+      }
       continue;
     }
 
@@ -75,10 +92,15 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     if (ch === "'" || ch === '"') {
       const quote = ch;
       i++;
+      let closed = false;
       while (i < n) {
         if (source[i] === "\\") { i += 2; continue; }
-        if (source[i] === quote) { i++; break; }
+        if (source[i] === quote) { i++; closed = true; break; }
+        if (source[i] === "\n") break;
         i++;
+      }
+      if (!closed) {
+        throw new Error(`[bundle-worker] LEXER_UNTERMINATED_STRING in ${fileLabel}`);
       }
       prevTokenKind = "close";
       prevIdent = "";
@@ -88,18 +110,23 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     // Template literal
     if (ch === "`") {
       i++;
+      let closedOrExpr = false;
       while (i < n) {
         if (source[i] === "\\") { i += 2; continue; }
-        if (source[i] === "`") { i++; break; }
+        if (source[i] === "`") { i++; closedOrExpr = true; break; }
         if (source[i] === "$" && source[i + 1] === "{") {
           templateBraceStack.push(braceDepth);
           braceDepth++;
           i += 2;
           prevTokenKind = "punct";
           prevIdent = "";
+          closedOrExpr = true;
           break;
         }
         i++;
+      }
+      if (!closedOrExpr) {
+        throw new Error(`[bundle-worker] LEXER_UNTERMINATED_TEMPLATE in ${fileLabel}`);
       }
       if (templateBraceStack.length === 0 || source[i - 1] === "`") {
         prevTokenKind = "close";
@@ -112,6 +139,7 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     if (ch === "/" && canStartRegex()) {
       i++;
       let inClass = false;
+      let closed = false;
       while (i < n) {
         if (source[i] === "\\") { i += 2; continue; }
         if (source[i] === "[") { inClass = true; i++; continue; }
@@ -119,10 +147,14 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
         if (source[i] === "/" && !inClass) {
           i++;
           while (i < n && /[a-z]/i.test(source[i])) i++;
+          closed = true;
           break;
         }
         if (source[i] === "\n") break;
         i++;
+      }
+      if (!closed) {
+        throw new Error(`[bundle-worker] LEXER_UNTERMINATED_REGEX in ${fileLabel}`);
       }
       prevTokenKind = "close";
       prevIdent = "";
@@ -133,22 +165,29 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     if (ch === "{") { braceDepth++; i++; prevTokenKind = "punct"; prevIdent = ""; continue; }
     if (ch === "}") {
       braceDepth--;
+      if (braceDepth < 0) {
+        throw new Error(`[bundle-worker] LEXER_UNBALANCED_SYNTAX in ${fileLabel}: unexpected '}'`);
+      }
       i++;
       if (templateBraceStack.length > 0 && templateBraceStack[templateBraceStack.length - 1] === braceDepth) {
         templateBraceStack.pop();
-        // Resume scanning template literal body
+        let closedOrExpr = false;
         while (i < n) {
           if (source[i] === "\\") { i += 2; continue; }
-          if (source[i] === "`") { i++; break; }
+          if (source[i] === "`") { i++; closedOrExpr = true; break; }
           if (source[i] === "$" && source[i + 1] === "{") {
             templateBraceStack.push(braceDepth);
             braceDepth++;
             i += 2;
             prevTokenKind = "punct";
             prevIdent = "";
+            closedOrExpr = true;
             break;
           }
           i++;
+        }
+        if (!closedOrExpr) {
+          throw new Error(`[bundle-worker] LEXER_UNTERMINATED_TEMPLATE in ${fileLabel}`);
         }
         prevTokenKind = "close";
         prevIdent = "";
@@ -158,10 +197,37 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
       prevIdent = "";
       continue;
     }
-    if (ch === "(") { parenDepth++; i++; prevTokenKind = "punct"; prevIdent = ""; continue; }
-    if (ch === ")") { parenDepth--; i++; prevTokenKind = "close"; prevIdent = ""; continue; }
+    if (ch === "(") {
+      const isControlHeader = prevTokenKind === "ident" && CONTROL_PAREN_KEYWORDS.has(prevIdent);
+      parenKindStack.push(isControlHeader ? "control_header" : "expr");
+      parenDepth++;
+      i++;
+      prevTokenKind = "punct";
+      prevIdent = "";
+      continue;
+    }
+    if (ch === ")") {
+      parenDepth--;
+      if (parenDepth < 0) {
+        throw new Error(`[bundle-worker] LEXER_UNBALANCED_SYNTAX in ${fileLabel}: unexpected ')'`);
+      }
+      const kind = parenKindStack.pop();
+      i++;
+      prevTokenKind = kind === "control_header" ? "control_close" : "close";
+      prevIdent = "";
+      continue;
+    }
     if (ch === "[") { bracketDepth++; i++; prevTokenKind = "punct"; prevIdent = ""; continue; }
-    if (ch === "]") { bracketDepth--; i++; prevTokenKind = "close"; prevIdent = ""; continue; }
+    if (ch === "]") {
+      bracketDepth--;
+      if (bracketDepth < 0) {
+        throw new Error(`[bundle-worker] LEXER_UNBALANCED_SYNTAX in ${fileLabel}: unexpected ']'`);
+      }
+      i++;
+      prevTokenKind = "close";
+      prevIdent = "";
+      continue;
+    }
 
     // Identifiers / keywords
     if (IDENT_START.test(ch)) {
@@ -200,6 +266,12 @@ function scanTopLevelModuleDirectives(source, fileLabel) {
     i++;
     prevTokenKind = "punct";
     prevIdent = "";
+  }
+
+  if (braceDepth !== 0 || parenDepth !== 0 || bracketDepth !== 0 || templateBraceStack.length !== 0) {
+    throw new Error(
+      `[bundle-worker] LEXER_UNBALANCED_SYNTAX in ${fileLabel}: braceDepth=${braceDepth}, parenDepth=${parenDepth}, bracketDepth=${bracketDepth}, openTemplates=${templateBraceStack.length}`
+    );
   }
 
   return directives;
@@ -332,15 +404,27 @@ export async function bundleWorker(entryPath = ENTRY_PATH, outPath = OUT_PATH) {
   const chunks = order.map(m => `// === MODULE: ${m.fileLabel} ===\n${m.body}`);
   const bundled = header + chunks.join("\n\n") + "\n";
 
-  // Verify standalone ESM validity BEFORE writing output artifact!
+  // Verify standalone ESM syntax BEFORE writing output artifact — WITHOUT executing top-level code (WARNING-C2)!
   const verifyDirectives = scanTopLevelModuleDirectives(bundled, "dist/server/index.js");
   if (verifyDirectives.some(d => d.kind === "import")) {
     throw new Error("[bundle-worker] BUNDLE_CONTAINS_RESIDUAL_IMPORT: output must be self-contained with zero top-level imports.");
   }
-  const dataUrl = `data:text/javascript;base64,${Buffer.from(bundled, "utf8").toString("base64")}`;
-  const modCheck = await import(dataUrl);
-  if (typeof modCheck?.default?.fetch !== "function") {
-    throw new Error("[bundle-worker] BUNDLE_INVALID_EXPORT: bundled artifact does not export default.fetch.");
+  const topExports = verifyDirectives.filter(d => d.kind === "export");
+  if (topExports.length !== 1 || !/^export\s+default\b/.test(bundled.slice(topExports[0].start))) {
+    throw new Error("[bundle-worker] BUNDLE_INVALID_EXPORT: bundled artifact must contain exactly one top-level `export default`.");
+  }
+
+  const checkDir = mkdtempSync(join(tmpdir(), "bestsell-bundle-check-"));
+  try {
+    const tmpVerifyPath = join(checkDir, "verify-bundle.mjs");
+    writeFileSync(tmpVerifyPath, bundled, "utf8");
+    execFileSync(process.execPath, ["--check", tmpVerifyPath], { stdio: "pipe" });
+  } catch (err) {
+    const stderr = err?.stderr ? String(err.stderr).trim() : (err instanceof Error ? err.message : "unknown");
+    const firstErrLine = stderr.split(/\r?\n/).find(l => /SyntaxError|Error/i.test(l)) || stderr.slice(0, 200);
+    throw new Error(`[bundle-worker] BUNDLE_SYNTAX_CHECK_FAILED: ${firstErrLine}`);
+  } finally {
+    rmSync(checkDir, { recursive: true, force: true });
   }
 
   mkdirSync(dirname(outPath), { recursive: true });
