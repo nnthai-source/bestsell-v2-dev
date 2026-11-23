@@ -1155,6 +1155,7 @@
         </div>
     </footer>
 
+    <script src="../../js/public-write.js"></script>
     <script>
         const PRODUCTS = [
             {
@@ -1372,6 +1373,7 @@
         }
 
         function setFulfillmentMethod(method) {
+            if (document.getElementById("btnSubmitOrder")?.disabled) return;
             fulfillmentMethod = method === 'pickup' ? 'pickup' : 'delivery';
             document.getElementById('optDelivery').classList.toggle('active', fulfillmentMethod === 'delivery');
             document.getElementById('optDelivery').setAttribute('aria-pressed', fulfillmentMethod === 'delivery' ? 'true' : 'false');
@@ -1504,6 +1506,7 @@
         }
 
         async function submitOrder() {
+            if (document.getElementById("btnSubmitOrder").disabled) return;
             clearCheckoutError();
             if (!cart.length) {
                 showCheckoutError('Giỏ hàng đang trống. Vui lòng chọn sản phẩm trước khi đặt hàng.');
@@ -1561,11 +1564,7 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo đơn hàng...';
 
             try {
-                const resp = await fetch('/api/public/stores/mocvi-farm/orders', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                const resp = await window.BestSellPublicWrite.post('/api/public/stores/mocvi-farm/orders', payload, 'checkout');
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok || !data.ok || !data.order) {
                     throw new Error(data.error || ('Lỗi máy chủ (HTTP ' + resp.status + ')'));

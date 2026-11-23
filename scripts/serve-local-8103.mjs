@@ -49,6 +49,7 @@ for (const { tag } of journal.entries) {
     const inHist = existingTables.has('schema_migrations') && Boolean(db.prepare("SELECT 1 FROM schema_migrations WHERE tag = ?").get(tag));
     if (inHist || (existingTables.has('glp_pages') && existingTables.has('glp_page_locales') && existingTables.has('glp_page_versions'))) continue;
   }
+  if (tag === '0014_add_idempotency_keys' && existingTables.has('idempotency_keys')) continue;
   db.exec(readFileSync(join(drizzleDir, tag + '.sql'), 'utf8'));
   if (tag === '0013_add_glp_pages_and_versions') {
     db.prepare("INSERT OR IGNORE INTO schema_migrations (tag, applied_at) VALUES (?, ?)").run(tag, new Date().toISOString());

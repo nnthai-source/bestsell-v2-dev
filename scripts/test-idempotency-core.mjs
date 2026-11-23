@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {createSqliteD1Adapter} from './sqlite-d1-adapter.mjs';
+import {prepareIdempotency, lookupIdempotency, commitIdempotency, canonicalJsonStringify} from '../worker/shared/idempotency.js';
+
+const db = new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('../drizzle/0014_add_idempotency_keys.sql', import.meta.url), 'utf8'));
+db.exec('CREATE TABLE test_business (id TEXT PRIMARY KEY)');
+const adapter = createSqliteD1Adapter(db);
+const request = key => new Request('https://local.test', {headers: key === null ? {} : {'Idempotency-Key': key}});
+const prepare = (tenant = 'one', payload = {a:1,b:2}, key = 'safe-key-123', now) =>
+  prepareIdempotency(request(key), {}, tenant, 'public:orders', 'store', payload, now);
+const {context} = await prepare();
+assert.equal((await prepare('one', {}, 'bad')).error, 'INVALID_IDEMPOTENCY_KEY');
+assert.equal((await prepare('one', {}, null)).context, null);
+assert.equal((await prepareIdempotency(request(null), {REQUIRE_PUBLIC_IDEMPOTENCY_KEY:'1'}, 'one', 'public:orders', 'store', {})).error, 'MISSING_IDEMPOTENCY_KEY');
+assert.equal((await prepare('one', {b:2,a:1})).context.requestHash, context.requestHash);
+assert.notEqual((await prepare('two')).context.scopeKey, context.scopeKey);
+assert.throws(() => canonicalJsonStringify({a:NaN}), TypeError);
+const insert = id => adapter.prepare('INSERT INTO test_business VALUES (?)').bind(id);
+await commitIdempotency(adapter, context, {type:'order',id:'original'}, [insert('original')]);
+assert.equal((await lookupIdempotency(adapter, context)).record.resource_id, 'original');
+assert.equal(await lookupIdempotency(adapter, (await prepare('two')).context), null);
+assert.equal((await lookupIdempotency(adapter, (await prepare('one', {a:3})).context)).error, 'IDEMPOTENCY_KEY_CONFLICT');
+const duplicate = await commitIdempotency(adapter, context, {type:'order',id:'duplicate'}, [insert('duplicate')]);
+assert.equal(duplicate.record.resource_id, 'original');
+assert.equal(await adapter.prepare("SELECT id FROM test_business WHERE id = 'duplicate'").first(), null);
+const future = (await prepare('one', {a:1,b:2}, 'safe-key-123', new Date(Date.now() + 90000000))).context;
+assert.equal(await lookupIdempotency(adapter, future), null);
+await commitIdempotency(adapter, future, {type:'order',id:'after-ttl'}, [insert('after-ttl')]);
+assert.equal((await lookupIdempotency(adapter, future)).record.resource_id, 'after-ttl');
+const failure = (await prepare('one', {}, 'failure-key')).context;
+await assert.rejects(commitIdempotency(adapter, failure, {type:'order',id:'broken'}, [insert('original')]));
+assert.equal(await lookupIdempotency(adapter, failure), null);
+const locked = {...adapter, batch:async () => { throw new Error('D1_ERROR: SQLITE_BUSY: database is locked'); }};
+assert.deepEqual(await commitIdempotency(locked, failure, {type:'order',id:'locked'}, []),
+  {error:'IDEMPOTENCY_IN_PROGRESS',status:409});
+const serialized = JSON.stringify((await adapter.prepare('SELECT * FROM idempotency_keys').all()).results);
+assert.ok(!serialized.includes('safe-key-123'));
+console.log('PASS: scope isolation, canonical payload, optional/strict keys, replay, conflict, TTL takeover, atomic rollback and hashed ledger');
+db.close();

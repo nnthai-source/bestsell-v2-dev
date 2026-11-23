@@ -18,6 +18,7 @@ import {
   sha256Hex,
   constantTimeEqualText,
 } from "./shared/crypto.js";
+import {prepareIdempotency, lookupIdempotency, commitIdempotency} from "./shared/idempotency.js";
 import {
   MAX_BODY_BYTES,
   UNKNOWN_CLIENT_IP,
@@ -1194,6 +1195,37 @@ async function requireOwnerSession(request, env) {
   return { session };
 }
 
+async function replayPublicWrite(db, result) {
+  if (result.error) return jsonResponse(result.status,
+    {ok: false, code: result.error, error: "Yêu cầu gửi lại xung đột hoặc đang được xử lý."},
+    result.error === "IDEMPOTENCY_IN_PROGRESS" ? {"Retry-After": "2"} : {});
+  const row = result.record;
+  const headers = {"Idempotent-Replayed": "true"};
+  if (row.resource_type === "order") {
+    const order = await db.prepare("SELECT * FROM staging_orders WHERE order_code = ? AND store_id = ?")
+      .bind(row.resource_id, row.tenant_id).first();
+    if (!order) return errorResponse(409, "IDEMPOTENCY_RESOURCE_MISSING", "Bản ghi gốc không còn.");
+    return jsonResponse(201, {ok: true, message: "Đã tạo đơn thử thành công và lưu trên D1 staging.", order: rowToOrder(order)}, headers);
+  }
+  const lead = await db.prepare("SELECT id FROM re_leads WHERE id = ? AND store_id = ?")
+    .bind(row.deal_id, row.tenant_id).first();
+  if (!lead) return errorResponse(409, "IDEMPOTENCY_RESOURCE_MISSING", "Bản ghi gốc không còn.");
+  const storedMeta = JSON.parse(row.response_meta_json);
+  const meta = {
+    assignedUserId: storedMeta.assignedUserId ?? null,
+    referralAgent: storedMeta.referralAgentId
+      ? await resolveProjectReferralAgent(db, row.tenant_id, storedMeta.referralAgentId) : null
+  };
+  if (row.resource_type === "booking") {
+    const booking = await db.prepare("SELECT * FROM bookings WHERE id = ? AND tenant_id = ? AND deal_id = ?")
+      .bind(row.resource_id, row.tenant_id, row.deal_id).first();
+    if (!booking) return errorResponse(409, "IDEMPOTENCY_RESOURCE_MISSING", "Lịch hẹn gốc không còn.");
+    return jsonResponse(201, {ok: true, dealId: lead.id, bookingId: booking.id,
+      scheduledAt: booking.scheduled_at, location: booking.location, status: booking.status, ...meta}, headers);
+  }
+  return jsonResponse(201, {id: lead.id, ...meta}, headers);
+}
+
 async function handleCreateOrder(request, env, storeId) {
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
@@ -1306,6 +1338,14 @@ async function handleCreateOrder(request, env, storeId) {
   const customerNote = trimMax(body.customerNote, 240);
   const paymentMethod = trimMax(body.paymentMethod, 40) || "COD_MOCK";
 
+  const idempotency = await prepareIdempotency(request, env, storeId, "public:orders", storeId, {
+    storeId, items: normalizedItems.map(item => ({sku: item.sku, qty: item.qty})),
+    fulfillmentMethod, pickupPointId, deliveryAddress, customerName, customerPhone, customerNote, paymentMethod
+  });
+  if (idempotency.error) return errorResponse(idempotency.status, idempotency.error, "Khóa gửi lại không hợp lệ.");
+  const replay = await lookupIdempotency(env.DB, idempotency.context);
+  if (replay) return replayPublicWrite(env.DB, replay);
+
   // Remaining public order rate-limit tiers (per normalized phone hash + per storeId) BEFORE order insertion
   const normalizedPhone = normalizePhoneForRateLimit(typeof body.customerPhone === "string" ? body.customerPhone : "");
   const orderChecks = [];
@@ -1339,7 +1379,7 @@ async function handleCreateOrder(request, env, storeId) {
     const candidate = `${codePrefix}${generateTokenHex(4).toUpperCase()}`;
 
     try {
-      await env.DB
+      const orderStatement = env.DB
         .prepare(
           "INSERT INTO staging_orders (order_code, store_id, store_name, status, payment_method, subtotal_vnd, shipping_fee_vnd, total_vnd, total_qty, fulfillment_method, pickup_point_id, pickup_point_label, delivery_address, items_json, customer_name, customer_phone, customer_note, created_at, is_test_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)"
         )
@@ -1362,8 +1402,13 @@ async function handleCreateOrder(request, env, storeId) {
           customerPhone,
           customerNote,
           createdAt
-        )
-        .run();
+        );
+      if (idempotency.context) {
+        const saved = await commitIdempotency(env.DB, idempotency.context, {type: "order", id: candidate}, [orderStatement]);
+        if (!saved.created) return replayPublicWrite(env.DB, saved);
+      } else {
+        await orderStatement.run();
+      }
       orderCode = candidate;
       break;
     } catch (err) {
@@ -4295,6 +4340,9 @@ async function handleRealEstateApi(request, env, url) {
         referralAgent,
       });
     }
+    if (!published.project_id) {
+      return errorResponse(503, "PROJECT_IDENTITY_UNAVAILABLE", "Dự án cần cập nhật mã định danh trước khi nhận yêu cầu.");
+    }
 
     const pubOriginErr = requirePublicFormOrigin(request, url);
     if (pubOriginErr) return pubOriginErr;
@@ -4349,6 +4397,24 @@ async function handleRealEstateApi(request, env, url) {
       scheduled = new Date(time).toISOString();
     }
 
+
+    const matchedRef = body.ref ? await resolveProjectReferralAgent(env.DB, store, body.ref) : null;
+    const isBooking = subPath === "/bookings";
+    let pubObj = {};
+    if (isBooking) {
+      try { pubObj = JSON.parse(published.published_json); } catch {}
+    }
+    const location = isBooking ? trimMax(body.location, 300) || trimMax(pubObj.contact?.salesOffice, 300) || "Nhà mẫu dự án" : "";
+    const interest = trimMax(body.interest, 180) || (isBooking ? "Đặt lịch xem nhà mẫu" : "");
+    const note = trimMax(body.note, 600);
+    const source = formatAttributionSource(body.source || (isBooking ? "Đặt lịch nhà mẫu Public" : ""), body, matchedRef?.refCode || "");
+    const idem = await prepareIdempotency(request, env, store, isBooking ? "public:re_bookings" : "public:re_leads", published.project_id, {
+      store, projectId: published.project_id, name, phone, email, interest, source, note,
+      ref: matchedRef?.id || "", ...(isBooking ? {scheduledAt: scheduled, location} : {})
+    });
+    if (idem.error) return errorResponse(idem.status, idem.error, "Khóa gửi lại không hợp lệ.");
+    const previous = await lookupIdempotency(env.DB, idem.context);
+    if (previous) return replayPublicWrite(env.DB, previous);
     // Remaining public leads/bookings rate-limit tiers (per normalized phone hash + per store)
     // BEFORE creating leads, deals, bookings, or advancing Round-Robin SLA pointers
     const normalizedRePhone = normalizePhoneForRateLimit(phone) || digits;
@@ -4374,67 +4440,32 @@ async function handleRealEstateApi(request, env, url) {
       );
     }
 
+
     const now = new Date().toISOString();
-    const matchedRef = body.ref ? await resolveProjectReferralAgent(env.DB, store, body.ref) : null;
-    if (subPath === "/bookings") {
-      let pubObj = {};
-      try { pubObj = JSON.parse(published.published_json || "{}"); } catch { pubObj = {}; }
-      const location = trimMax(body.location, 300) || trimMax(pubObj.contact?.salesOffice, 300) || "Nhà mẫu dự án";
-      const note = trimMax(body.note, 600);
-      const leadId = crypto.randomUUID();
-      await env.DB.prepare(
-        "INSERT INTO re_leads (id, store_id, slug, name, phone, email, interest, source, note, created_at) " +
-        "SELECT ?, store_id, slug, ?, ?, ?, ?, ?, ?, ? FROM re_projects WHERE project_id = ? RETURNING id"
-      ).bind(
-        leadId, name, phone, email,
-        trimMax(body.interest, 180) || "Đặt lịch xem nhà mẫu",
-        formatAttributionSource(body.source || "Đặt lịch nhà mẫu Public", body, matchedRef?.refCode || ""),
-        note, now, published.project_id
-      ).first();
-      const bookingId = crypto.randomUUID();
-      await env.DB.prepare(
+    const leadId = crypto.randomUUID();
+    const bookingId = isBooking ? crypto.randomUUID() : null;
+    const statements = [env.DB.prepare(
+      "INSERT INTO re_leads (id, store_id, slug, name, phone, email, interest, source, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(leadId, store, published.slug, name, phone, email, interest, source, note, now)];
+    if (isBooking) {
+      statements.push(env.DB.prepare(
         "INSERT INTO bookings (id, deal_id, tenant_id, project_id, scheduled_at, location, status, note, created_at, updated_at) " +
         "VALUES (?, ?, ?, ?, ?, ?, 'BOOKED', ?, ?, ?)"
-      ).bind(bookingId, leadId, store, published.project_id, scheduled, location, note, now, now).run();
-      let assignedTo = null;
-      if (matchedRef) {
-        await env.DB.prepare(
-          "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?"
-        ).bind(matchedRef.id, now, leadId, store).run();
-        assignedTo = matchedRef.id;
-      } else {
-        assignedTo = await maybeAutoAssignDeal(env.DB, store, leadId, now);
-      }
-      return jsonResponse(201, {
-        ok: true,
-        dealId: leadId,
-        bookingId,
-        scheduledAt: scheduled,
-        location,
-        status: "BOOKED",
-        assignedUserId: assignedTo,
-        referralAgent: matchedRef,
-      });
+      ).bind(bookingId, leadId, store, published.project_id, scheduled, location, note, now, now));
     }
+    const assignment = await preparePublicDealAssignment(env.DB, store, leadId, now, matchedRef);
+    statements.push(...assignment.statements);
+    const responseMeta = {assignedUserId: assignment.assignedTo, referralAgent: matchedRef};
+    const committed = await commitIdempotency(env.DB, idem.context, {
+      type: isBooking ? "booking" : "lead", id: bookingId || leadId, dealId: leadId,
+      meta: {assignedUserId: assignment.assignedTo, referralAgentId: matchedRef?.id ?? null}
+    }, statements);
+    if (!committed.created) return replayPublicWrite(env.DB, committed);
+    return jsonResponse(201, isBooking ? {
+      ok: true, dealId: leadId, bookingId, scheduledAt: scheduled, location, status: "BOOKED", ...responseMeta
+    } : {id: leadId, ...responseMeta});
 
-    const id = crypto.randomUUID();
-    await env.DB.prepare(
-      "INSERT INTO re_leads (id, store_id, slug, name, phone, email, interest, source, note, created_at) " +
-      "SELECT ?, store_id, slug, ?, ?, ?, ?, ?, ?, ? FROM re_projects WHERE project_id = ? RETURNING id"
-    ).bind(id, name, phone, email, trimMax(body.interest, 180), formatAttributionSource(body.source, body, matchedRef?.refCode || ""),
-      trimMax(body.note, 600), now, published.project_id).first();
-    let assignedTo = null;
-    if (matchedRef) {
-      await env.DB.prepare(
-        "UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?"
-      ).bind(matchedRef.id, now, id, store).run();
-      assignedTo = matchedRef.id;
-    } else {
-      assignedTo = await maybeAutoAssignDeal(env.DB, store, id, now);
-    }
-    return jsonResponse(201, { id, assignedUserId: assignedTo, referralAgent: matchedRef });
   }
-
   const session = await getAuthenticatedSession(request, env);
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng.");
   const memErr = requireActiveStoreMembership(session);
@@ -4799,6 +4830,31 @@ async function getTenantRoutingSettings(db, tenant) {
     // Graceful fallback if an isolated test DB has not applied 0009 yet
   }
   return { mode: "manual", slaMinutes: 15, lastAssignedUserId: null, updatedAt: null };
+}
+
+async function preparePublicDealAssignment(db, tenant, dealId, now, referral) {
+  let assignedTo = referral?.id ?? null;
+  let settings = null;
+  if (!assignedTo) {
+    settings = await getTenantRoutingSettings(db, tenant);
+    if (settings.mode === "round_robin") {
+      const agents = await getEligibleSalesAgents(db, tenant);
+      assignedTo = pickNextRoundRobinAgent(agents, settings.lastAssignedUserId)?.id ?? null;
+    }
+  }
+  const statements = [];
+  if (assignedTo) {
+    statements.push(db.prepare("UPDATE deals SET assigned_user_id = ?, updated_at = ? WHERE id = ? AND tenant_id = ?")
+      .bind(assignedTo, now, dealId, tenant));
+    if (!referral) {
+      statements.push(db.prepare(
+        "INSERT INTO tenant_routing_settings (tenant_id, auto_assign_mode, sla_minutes, last_assigned_user_id, updated_at) " +
+        "VALUES (?, 'round_robin', ?, ?, ?) ON CONFLICT (tenant_id) DO UPDATE " +
+        "SET last_assigned_user_id = excluded.last_assigned_user_id, updated_at = excluded.updated_at"
+      ).bind(tenant, settings.slaMinutes, assignedTo, now));
+    }
+  }
+  return {assignedTo, statements};
 }
 
 async function maybeAutoAssignDeal(db, tenant, dealId, now) {

@@ -1,3 +1,4 @@
+import {createSqliteD1Adapter} from './sqlite-d1-adapter.mjs';
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
@@ -18,20 +19,7 @@ for (const { tag } of journal.entries) {
 }
 
 const env = {
-  DB: {
-    prepare(sql) {
-      return {
-        bind(...args) {
-          const stmt = db.prepare(sql);
-          return {
-            first: async () => stmt.get(...args) ?? null,
-            all: async () => ({ results: stmt.all(...args) }),
-            run: async () => stmt.run(...args),
-          };
-        },
-      };
-    },
-  },
+  DB: createSqliteD1Adapter(db),
   BESTSELL_OWNER_MOCVI_PASSWORD: "OwnerMocVi!AuthTest2026",
   BESTSELL_OWNER_AURASLEEP_PASSWORD: "OwnerAura!AuthTest2026",
   BESTSELL_EDITOR_MOCVI_PASSWORD: "EditorMocVi!AuthTest2026",

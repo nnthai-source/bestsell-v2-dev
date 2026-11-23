@@ -63,7 +63,7 @@ assert.ok(manifest?.project_id, "hosting.json must preserve project_id");
 
 const journal = JSON.parse(journalRaw);
 assert.equal(journal?.dialect, "sqlite");
-assert.ok(Array.isArray(journal?.entries) && journal.entries.length >= 14, "drizzle journal must list all 0000..0013 migrations");
+assert.ok(Array.isArray(journal?.entries) && journal.entries.length >= 15, "drizzle journal must list all 0000..0014 migrations");
 assert.match(migration0Sql, /CREATE TABLE IF NOT EXISTS staging_orders/i);
 assert.match(migration0Sql, /CREATE TABLE IF NOT EXISTS staging_sessions/i);
 assert.match(migration1Sql, /ALTER TABLE staging_orders ADD COLUMN fulfillment_method/i);
@@ -96,6 +96,9 @@ assert.match(migration13Sql, /CREATE TABLE IF NOT EXISTS glp_page_locales/i);
 assert.match(migration13Sql, /CREATE TABLE IF NOT EXISTS glp_page_versions/i);
 assert.match(migration13Sql, /CREATE TABLE IF NOT EXISTS media_asset_rights/i);
 
+assert.ok(journal.entries.some(entry => entry.tag === "0014_add_idempotency_keys"));
+const idempotencySql = await readFile(resolve(projectRoot, "dist/.openai/drizzle/0014_add_idempotency_keys.sql"), "utf8");
+assert.match(idempotencySql, /CREATE TABLE IF NOT EXISTS idempotency_keys/i);
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const workerModule = await import(moduleUrl);
 assert.equal(
@@ -104,4 +107,4 @@ assert.equal(
   `${pathToFileURL(workerPath)} must export default.fetch`,
 );
 
-console.log("Artifact is valid ESM, exports default.fetch, includes all 14 D1 migrations (0000..0013) & dist/client/saas-ui assets (Auth V2 + Premium Vertical Entitlements + GLP P1.1)");
+console.log("Artifact is valid ESM, exports default.fetch, includes all 15 D1 migrations (0000..0014) & dist/client/saas-ui assets (Auth V2 + Premium Vertical Entitlements + GLP P1.1)");

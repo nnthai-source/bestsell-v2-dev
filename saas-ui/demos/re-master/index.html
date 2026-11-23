@@ -1285,6 +1285,7 @@
     </div>
 
     <script src="../../js/re-master-store.js"></script>
+    <script src="../../js/public-write.js"></script>
     <script>
         const params = new URLSearchParams(window.location.search);
         const contextNode = document.getElementById('bestsell-site-context');
@@ -2089,6 +2090,7 @@
 
         async function submitLeadForm(ev, origin) {
             ev.preventDefault();
+            if (ev.target.dataset.submitting === 'true') return;
             const isHero = origin === 'hero';
             const name = document.getElementById(isHero ? 'heroName' : 'leadName').value.trim();
             const phone = document.getElementById(isHero ? 'heroPhone' : 'leadPhone').value.trim();
@@ -2113,6 +2115,7 @@
             };
             const payload = { name, phone, email, interest, note, source: isHero ? 'Form Hero' : 'Form cuối trang', ...utmPayload };
             if (serverProjectPath) {
+                ev.target.dataset.submitting = "true";
                 const submit = ev.submitter;
                 if (submit) submit.disabled = true;
                 try {
@@ -2121,10 +2124,8 @@
                     const reqBody = isBooking
                         ? { ...payload, scheduled_at: new Date(visitAtRaw).toISOString(), source: 'Đặt lịch nhà mẫu Public' }
                         : payload;
-                    const response = await fetch(endpoint, {
-                        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reqBody)
-                    });
-                    const data = await response.json();
+                    const response = await window.BestSellPublicWrite.post(endpoint, reqBody, 'lead-' + origin);
+                    const data = await response.json().catch(() => ({}));
                     if (!response.ok) throw new Error(data.error || 'Chưa gửi được yêu cầu.');
                     const zaloDigits = String(PROJECT.contact.zalo || PROJECT.contact.hotline || '0819005040').replace(/\D/g, '');
                     const zaloHref = 'https://zalo.me/' + zaloDigits;
@@ -2148,6 +2149,7 @@
                     alertEl.className = 'form-alert err';
                     alertEl.textContent = error.message;
                 } finally {
+                    ev.target.dataset.submitting = "false";
                     if (submit) submit.disabled = false;
                 }
                 alertEl.style.display = 'block';

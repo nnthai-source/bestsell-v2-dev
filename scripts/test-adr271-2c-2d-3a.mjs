@@ -1,3 +1,4 @@
+import {createSqliteD1Adapter} from './sqlite-d1-adapter.mjs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
@@ -14,20 +15,7 @@ for (const { tag } of journal.entries) {
   db.exec(readFileSync(join(drizzleRoot, tag + '.sql'), 'utf8'));
 }
 
-const d1 = {
-  prepare(sql) {
-    return {
-      bind(...args) {
-        const stmt = db.prepare(sql);
-        return {
-          first: async () => stmt.get(...args) ?? null,
-          all: async () => ({ results: stmt.all(...args) }),
-          run: async () => stmt.run(...args),
-        };
-      },
-    };
-  },
-};
+const d1 = createSqliteD1Adapter(db);
 
 const baseEnv = {
   DB: d1,
