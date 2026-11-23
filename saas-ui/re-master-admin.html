@@ -830,6 +830,11 @@
                 <select id="newProjTheme" class="select"></select>
             </div>
 
+            <div id="createModalAuthNotice" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:0.82rem;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <span><i class="fa-solid fa-lock"></i> <strong>Chế độ xem trước (chưa đăng nhập):</strong> Vui lòng đăng nhập chủ sàn để mở khóa tạo bản nháp dự án trên máy chủ.</span>
+                <button type="button" class="btn btn-primary btn-xs" onclick="focusInlineStudioLoginFromModal()"><i class="fa-solid fa-unlock-keyhole"></i> Đi tới đăng nhập</button>
+            </div>
+
             <div style="display:flex;justify-content:flex-end;gap:10px;">
                 <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Hủy</button>
                 <button type="button" class="btn btn-primary" data-server-action disabled onclick="confirmCreateProject()"><i class="fa-solid fa-wand-magic-sparkles"></i> Khởi tạo bản nháp dự án</button>
@@ -1628,8 +1633,17 @@
             document.getElementById('kpiLeadsSub').textContent = 'Xem dữ liệu thật trong Hộp khách quan tâm';
             document.getElementById('leadsTabCount').textContent = '';
             const strip = document.getElementById('publishStatusStrip');
+            const stickyBar = document.getElementById('studioStickySaveBar');
             const stickyName = document.getElementById('stickyProjName');
             const stickyHint = document.getElementById('stickyAuthHint');
+            const meta = serverProjectMeta.get(workingProj.slug);
+            const demoUrl = `demos/re-master/index.html?project=${encodeURIComponent(workingProj.slug)}`;
+            const cleanUrl = (studioSignedIn && meta?.publishedAt) ? '/' + encodeURIComponent(workingProj.slug) : demoUrl;
+            const previewBtnEl = document.getElementById('btnPreviewSite');
+            if (previewBtnEl) previewBtnEl.href = cleanUrl;
+            const modalAuthNotice = document.getElementById('createModalAuthNotice');
+            if (modalAuthNotice) modalAuthNotice.style.display = studioSignedIn ? 'none' : 'flex';
+            if (stickyBar) stickyBar.style.display = studioSignedIn ? 'flex' : 'none';
             if (stickyName) stickyName.textContent = workingProj.projectName || 'Dự án BĐS';
             if (stickyHint) stickyHint.textContent = !studioSignedIn
                 ? '• Chưa đăng nhập (đăng nhập ở thanh vàng phía trên để mở khóa Lưu)'
@@ -1653,12 +1667,7 @@
                 strip.innerHTML = `<div><i class="fa-solid fa-user-shield"></i> <strong>Chế độ Chuyên viên Sale (${esc(studioUser?.name || 'Sale')})</strong> • Chỉ xem và xử lý các Deal được phân công trong <strong>Tab 6. Hộp lead CRM</strong>. Quyền chỉnh sửa dự án và tên miền thuộc Chủ shop.</div>`;
                 return;
             }
-            const meta = serverProjectMeta.get(workingProj.slug);
-
-            const demoUrl = `demos/re-master/index.html?project=${encodeURIComponent(workingProj.slug)}`;
-            const cleanUrl = meta?.publishedAt ? '/' + encodeURIComponent(workingProj.slug) : demoUrl;
             const previewUrl = `${demoUrl}&preview=1`;
-            document.getElementById('btnPreviewSite').href = cleanUrl;
             document.getElementById('publishStatusStrip').innerHTML = `
                 <div><i class="fa-solid fa-circle-check"></i> <strong>${esc(workingProj.projectName)}</strong> (${esc(workingProj.targetDomain)}) • Xuất bản gần nhất: ${esc(meta?.publishedAt || 'Chưa xuất bản trên máy chủ')} • Hotline/Zalo: <strong>${esc(workingProj.contact.hotlineDisplay)}</strong></div>
                 <div style="display:flex;gap:12px;flex-wrap:wrap;">
@@ -3326,7 +3335,19 @@
             renderModalPresets();
             document.getElementById('newProjName').value = '';
             document.getElementById('newProjSlug').value = '';
+            const authNotice = document.getElementById('createModalAuthNotice');
+            if (authNotice) authNotice.style.display = studioSignedIn ? 'none' : 'flex';
             document.getElementById('createModal').classList.add('open');
+        }
+
+        function focusInlineStudioLoginFromModal() {
+            closeCreateModal();
+            const strip = document.getElementById('publishStatusStrip');
+            if (strip) strip.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => {
+                const pwd = document.getElementById('inlineStudioPwd');
+                if (pwd) pwd.focus();
+            }, 220);
         }
 
         function closeCreateModal() {

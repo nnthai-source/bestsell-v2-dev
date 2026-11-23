@@ -230,6 +230,7 @@
                                     <li><a href="demos/landing-sales/index.html">3. Landing page bán hàng</a></li>
                                     <li><a href="demos/real-estate/index.html">4. Bất động sản</a></li>
                                     <li><a href="demos/it-tech/index.html">5. Công nghệ thông tin</a></li>
+                                    <li><a href="demos/re-master/index.html?project=the-solaris-tower">6. Shop BĐS đa dự án</a></li>
                                 </ul>
                             </div>
                             <div class="footer-col">
@@ -248,8 +249,6 @@
                                     <li><a href="showcase.html" data-i18n="nav_showcase"></a></li>
                                     <li><a href="support.html" data-i18n="nav_support"></a></li>
                                     <li><a href="auth.html">Đăng ký / Onboarding</a></li>
-                                    <li><a href="../prototype/index.html">Prototype 2.4.2 (Lưu trữ)</a></li>
-                                    <li><a href="../docs/DESIGN_APPROVAL_RECORD.md">Design Approval Record</a></li>
                                 </ul>
                             </div>
                         </div>
@@ -318,7 +317,7 @@
 
                         <div class="ws-nav-group-label" data-i18n="ws_group_public"></div>
                         <a href="templates.html" class="ws-nav-item">
-                            <span class="ws-nav-item-left"><i class="fa-solid fa-shapes"></i><span>Kho mẫu & 5 Demo</span></span>
+                            <span class="ws-nav-item-left"><i class="fa-solid fa-shapes"></i><span>Kho mẫu & 6 Demo</span></span>
                         </a>
                         <a href="index.html" class="ws-nav-item">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-arrow-left"></i><span data-i18n="ws_back_public"></span></span>

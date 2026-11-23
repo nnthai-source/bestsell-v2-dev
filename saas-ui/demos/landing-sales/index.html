@@ -28,6 +28,12 @@
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
         }
         .demo-banner a { color: #60a5fa; font-weight: 600; }
+        .cro-footer { background: var(--bg-dark); color: #cbd5e1; border-top: 1px solid #1f2937; padding: 32px 0 24px; font-size: 0.84rem; }
+        .cro-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 22px; margin-bottom: 18px; }
+        .cro-footer h4 { color: #fff; font-size: 0.9rem; margin-bottom: 8px; }
+        .cro-footer ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .cro-footer a { color: #cbd5e1; }
+        .cro-footer a:hover { color: #34d399; }
 
         .cro-bar {
             background: var(--bg-dark); color: #fff; padding: 12px 0; position: sticky; top: 0; z-index: 40;
@@ -50,7 +56,7 @@
 </head>
 <body>
     <div class="demo-banner">
-        <span><strong>Demo 3 / 5: Website Landing Page Bán Hàng (CRO)</strong> • Bố cục tập trung chuyển đổi không menu rời trang</span>
+        <span><strong>Demo 3 / 6: Website Landing Page Bán Hàng (CRO)</strong> • Bố cục tập trung chuyển đổi không menu rời trang</span>
         <div style="display:flex;gap:14px;">
             <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
             <a href="../../builder.html?prompt=Landing%20page%20b%C3%A1n%20h%C3%A0ng%20chuy%E1%BB%83n%20%C4%91%E1%BB%95i%20cao%20ch%E1%BB%8Dn%20combo">Dùng mẫu này trong AI Builder</a>
@@ -69,7 +75,7 @@
 
     <!-- Hero Offer -->
     <section style="background:linear-gradient(180deg, #111827 0%, #1f2937 100%);color:#fff;padding:48px 0;">
-        <div class="container" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;align-items:center;" class="cro-hero">
+        <div class="container cro-hero" style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;align-items:center;">
             <div>
                 <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(5,150,105,0.25);color:#6ee7b7;font-size:0.78rem;font-weight:700;margin-bottom:12px;">Thiết kế Công thái học 2 vùng nâng đỡ cổ</span>
                 <h1 style="font-size:clamp(1.8rem,3.4vw,2.6rem);font-weight:800;line-height:1.18;margin-bottom:14px;">Giấc ngủ sâu hơn với gối Memory Foam mật độ cao AuraSleep</h1>
@@ -79,7 +85,10 @@
                     <span style="font-size:0.84rem;color:#d1d5db;"><i class="fa-solid fa-truck-fast"></i> Miễn phí vận chuyển cho Combo Đôi</span>
                 </div>
             </div>
-            <img src="../../assets/images/tpl_02_aurelia_spa.jpg" alt="AuraSleep" style="border-radius:14px;width:100%;height:300px;object-fit:cover;">
+            <figure style="margin:0;">
+                <img src="../../assets/images/demo3_aurasleep_pillow_hero.jpg" alt="Gối công thái học Memory Foam AuraSleep vỏ Tencel thoáng khí — Hình ảnh minh họa AI cho website demo BESTSELL V2" style="border-radius:14px;width:100%;height:300px;object-fit:cover;object-position:center;">
+                <figcaption style="margin-top:8px;font-size:0.76rem;color:#9ca3af;text-align:right;">Hình ảnh minh họa AI cho website demo BESTSELL V2.</figcaption>
+            </figure>
         </div>
     </section>
 
@@ -129,17 +138,17 @@
                     </div>
                 </div>
 
-                <div style="background:var(--subtle);border:1px solid var(--border);border-radius:14px;padding:24px;">
+                <form onsubmit="event.preventDefault();placeCroOrder();" style="background:var(--subtle);border:1px solid var(--border);border-radius:14px;padding:24px;">
                     <h3 style="margin-bottom:12px;">Thông tin nhận hàng</h3>
                     <div style="background:#fff;border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.85rem;">
                         Đang chọn: <strong id="selectedPkgName">Gói 1: 01 Gối AuraSleep Tiêu chuẩn</strong> (<strong id="selectedPkgPrice" style="color:var(--accent);">690.000₫</strong>)
                     </div>
-                    <input type="text" id="croName" placeholder="Họ và tên người nhận *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
-                    <input type="text" id="croPhone" placeholder="Số điện thoại *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
-                    <input type="text" id="croAddr" placeholder="Địa chỉ giao hàng *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff;">
-                    <button type="button" class="btn-cro" style="width:100%;" onclick="placeCroOrder()">Hoàn tất đặt hàng (Mô phỏng)</button>
+                    <input type="text" id="croName" required pattern=".*\S.*" title="Vui lòng nhập họ và tên người nhận." placeholder="Họ và tên người nhận *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
+                    <input type="tel" id="croPhone" required pattern="\s*(?:\+?84|0)[\s.\-]*[1-9](?:[\s.\-]*\d){8,9}\s*" title="Vui lòng nhập số điện thoại Việt Nam hợp lệ (vd: 0901 234 567 hoặc +84 901 234 567)." placeholder="Số điện thoại *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;background:#fff;">
+                    <input type="text" id="croAddr" required pattern=".*\S.*" title="Vui lòng nhập địa chỉ giao hàng cụ thể." placeholder="Địa chỉ giao hàng *" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;background:#fff;">
+                    <button type="submit" class="btn-cro" style="width:100%;">Hoàn tất đặt hàng (Mô phỏng)</button>
                     <div id="croOrderResult" style="display:none;margin-top:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:12px;border-radius:8px;font-size:0.84rem;"></div>
-                </div>
+                </form>
             </div>
         </div>
     </section>
@@ -158,6 +167,37 @@
             </details>
         </div>
     </section>
+
+    <footer class="cro-footer">
+        <div class="container">
+            <div class="cro-footer-grid">
+                <div>
+                    <div style="font-weight:800;font-size:1.05rem;color:#fff;margin-bottom:8px;">AuraSleep Ergonomic Pillow</div>
+                    <p style="color:#9ca3af;line-height:1.6;">Trang bán hàng chuyển đổi cao (CRO) minh họa trên nền tảng BestSell V2. Mọi chính sách, giá combo và đơn hàng trên trang này chỉ dùng cho mục đích trình diễn.</p>
+                </div>
+                <div>
+                    <h4>Chính sách minh họa</h4>
+                    <ul>
+                        <li>Đổi mới lỗi nhà sản xuất trong 30 ngày (minh họa)</li>
+                        <li>Kiểm tra hàng trước khi thanh toán COD</li>
+                        <li>Hỗ trợ giao nhanh toàn quốc 2–4 ngày</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Điều hướng nhanh</h4>
+                    <ul>
+                        <li><a href="#order-form">Chọn gói Combo ưu đãi</a></li>
+                        <li><a href="../../templates.html">← Quay lại Kho mẫu BestSell</a></li>
+                        <li>Email demo: care.demo@aurasleep.example</li>
+                    </ul>
+                </div>
+            </div>
+            <div style="border-top:1px solid #1f2937;padding-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:0.78rem;color:#9ca3af;">
+                <span>Nội dung minh họa Landing Page bán hàng trên BestSell V2 (không thu tiền thật).</span>
+                <span>Demo 3 / 6 • CRO Landing Page</span>
+            </div>
+        </div>
+    </footer>
 
     <div class="sticky-mobile-cta">
         <div style="font-size:0.86rem;">Gói chọn: <strong id="stickyPrice" style="color:var(--accent);">690.000₫</strong></div>
@@ -192,11 +232,22 @@
             document.getElementById('specBox').innerHTML = map[k];
         }
 
+        function isValidVnPhone(raw) {
+            const digits = String(raw || '').trim().replace(/[\s.-]/g, '');
+            return /^(?:\+?84|0)[1-9]\d{8,9}$/.test(digits);
+        }
+
         function placeCroOrder() {
-            const name = document.getElementById('croName').value.trim();
-            const phone = document.getElementById('croPhone').value.trim();
-            if (!name || !phone) return alert('Vui lòng nhập họ tên và số điện thoại.');
+            const nameEl = document.getElementById('croName');
+            const phoneEl = document.getElementById('croPhone');
+            const addrEl = document.getElementById('croAddr');
             const box = document.getElementById('croOrderResult');
+            const name = nameEl.value.trim();
+            const phone = phoneEl.value.trim();
+            const addr = addrEl.value.trim();
+            if (!name) { box.style.display = 'none'; nameEl.reportValidity(); return; }
+            if (!isValidVnPhone(phone)) { box.style.display = 'none'; phoneEl.reportValidity(); return; }
+            if (!addr) { box.style.display = 'none'; addrEl.reportValidity(); return; }
             box.style.display = 'block';
             box.textContent = `Đã tiếp nhận đơn mô phỏng cho ${name} (${document.getElementById('selectedPkgName').textContent} - ${document.getElementById('selectedPkgPrice').textContent}).`;
         }
@@ -211,8 +262,20 @@
         }, 1000);
     </script>
     <style>
+        @media (min-width: 781px) {
+            body { padding-bottom: 0; }
+            .sticky-mobile-cta { display: none; }
+        }
         @media (max-width: 780px) {
-            .cro-order-grid, section > .container > div[style*="grid-template-columns:1.1fr"] { grid-template-columns: 1fr !important; }
+            body { padding-bottom: 76px; }
+            .cro-order-grid, .cro-hero, .cro-footer-grid { grid-template-columns: 1fr !important; }
+            .cro-hero img { height: 220px !important; }
+            .cro-bar .container > div:last-child { flex-wrap: wrap; gap: 8px !important; }
+        }
+        @media (max-width: 400px) {
+            .container { padding: 0 14px; }
+            .sticky-mobile-cta { padding: 10px 14px; gap: 8px; }
+            .sticky-mobile-cta .btn-cro { padding: 9px 14px; min-height: 40px; font-size: 0.82rem; white-space: nowrap; }
         }
     </style>
 </body>

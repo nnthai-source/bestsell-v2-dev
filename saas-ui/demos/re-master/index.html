@@ -787,19 +787,35 @@
             html, body { overflow-x: hidden; max-width: 100%; }
             body { padding-bottom: 68px; }
             .container { padding: 0 14px; }
+            .site-header { position: static; }
             .header-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+            .brand-mark { flex: 1 1 140px; min-width: 0; }
             .nav-links {
                 order: 3;
                 width: 100%;
-                overflow-x: auto;
-                flex-wrap: nowrap;
+                display: flex;
+                flex-wrap: wrap;
+                overflow-x: visible;
+                gap: 6px;
+                padding-top: 8px;
                 padding-bottom: 2px;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-                -ms-overflow-style: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.14);
             }
-            .nav-links::-webkit-scrollbar { display: none; }
-            .nav-links a { min-height: 40px; display: inline-flex; align-items: center; }
+            .nav-links a {
+                min-height: 40px;
+                padding: 6px 10px;
+                font-size: 0.8rem;
+                display: inline-flex;
+                align-items: center;
+                background: rgba(255, 255, 255, 0.08);
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 8px;
+            }
+            .nav-links a:focus-visible {
+                outline: 2px solid var(--re-accent-light);
+                outline-offset: 2px;
+                background: rgba(255, 255, 255, 0.18);
+            }
             .header-cta .hide-sm { display: none; }
             .hero { padding: 34px 0; min-height: auto; }
             .section { padding: 40px 0; }
@@ -812,13 +828,34 @@
             .field-input, .field-select, .field-textarea { min-height: 44px; font-size: 16px; }
             .btn { min-height: 44px; }
         }
+        @media (max-width: 360px) {
+            .container { padding: 0 10px; }
+            .header-inner { padding: 8px 10px; gap: 6px; }
+            .brand-mark { flex: 1 1 92px; gap: 6px; }
+            .brand-monogram { width: 32px; height: 32px; font-size: 0.78rem; border-radius: 8px; }
+            #brandName { font-size: 0.84rem; }
+            #brandDomain { font-size: 0.68rem; }
+            .header-cta { gap: 4px; }
+            .header-cta .btn { min-height: 40px; padding: 6px 8px; font-size: 0.74rem; gap: 4px; }
+            .lang-pill-group button { padding: 5px 7px; font-size: 0.72rem; }
+            .nav-links { gap: 4px; padding-top: 6px; }
+            .nav-links a {
+                min-height: 40px;
+                padding: 4px 6px;
+                font-size: 0.73rem;
+            }
+            .hero { padding: 22px 0; }
+            .hero h1 { font-size: 1.55rem; }
+            .preview-bar { padding: 6px 10px; gap: 6px; font-size: 0.74rem; }
+        }
     </style>
 </head>
 <body>
     <!-- Shown ONLY when opened with ?preview=1 from BestSell Studio -->
     <div class="preview-bar" id="previewBar">
-        <span>Chế độ xem trước từ BestSell Studio • Dự án: <strong id="prevSlug"></strong> (<span id="prevDomain"></span>)</span>
+        <span id="prevModeLabel">Chế độ xem trước từ BestSell Studio • Dự án: <strong id="prevSlug"></strong> (<span id="prevDomain"></span>)</span>
         <div style="display:flex;gap:14px;flex-wrap:wrap;">
+            <a id="prevTemplatesLink" href="../../templates.html"><i class="fa-solid fa-arrow-left"></i> Kho mẫu BestSell</a>
             <a id="prevBackLink" href="../../re-master-admin.html"><i class="fa-solid fa-sliders"></i> Quay lại Studio chỉnh sửa</a>
             <a id="prevCleanLink" href="#"><i class="fa-solid fa-eye"></i> Xem bản Public sạch (không thanh xem trước)</a>
         </div>
@@ -847,7 +884,7 @@
 
     <!-- 1. HERO + QUICK FORM -->
     <section class="hero" id="hero">
-        <img id="heroBg" class="hero-bg" src="../../assets/images/tpl_re_6_hero.jpg" alt="Phối cảnh dự án">
+        <img id="heroBg" class="hero-bg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" alt="Phối cảnh dự án" fetchpriority="high" decoding="async">
         <div class="hero-overlay"></div>
         <div class="container">
             <div class="hero-grid" id="heroGrid">
@@ -907,7 +944,7 @@
                     <div class="conn-list" id="locConnections"></div>
                 </div>
                 <div style="background:rgba(255,255,255,0.07);padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,0.16);">
-                    <img id="locMapImg" src="../../assets/images/tpl_07_urban_move.jpg" alt="Vị trí dự án" style="border-radius:12px;width:100%;height:340px;object-fit:cover;">
+                    <img id="locMapImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E" alt="Vị trí dự án" loading="lazy" decoding="async" style="border-radius:12px;width:100%;height:340px;object-fit:cover;background:rgba(255,255,255,0.06);">
                 </div>
             </div>
         </div>
@@ -1292,6 +1329,7 @@
         const siteContext = contextNode ? JSON.parse(contextNode.textContent) : null;
         const requestedSlug = params.get('project') || '';
         const isPreview = !siteContext && params.get('preview') === '1';
+        const isDemoMode = !siteContext && !params.get('store') && params.get('clean') !== '1' && window.location.pathname.includes('/demos/re-master/');
 
         const serverStore = params.get('store');
         const requestedRef = (params.get('ref') || '').trim();
@@ -1666,6 +1704,32 @@
             if (!rel) return '/assets/images/tpl_re_6_hero.jpg';
             if (rel.startsWith('http') || rel.startsWith('data:') || rel.startsWith('/') || rel.startsWith('..')) return rel;
             return '../../' + rel;
+        }
+
+        const BLANK_IMG_PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E%3C/svg%3E";
+        function setDeferredImage(el, rel, fallbackRel) {
+            if (!el) return;
+            const raw = String(rel || '').trim();
+            if (!raw) return;
+            const nextUrl = assetUrl(raw);
+            if (!nextUrl || el.getAttribute('src') === nextUrl) return;
+            delete el.dataset.fallbackTried;
+            el.onerror = function () {
+                if (el.dataset.fallbackTried === '1') {
+                    el.onerror = null;
+                    el.src = BLANK_IMG_PLACEHOLDER;
+                    return;
+                }
+                el.dataset.fallbackTried = '1';
+                const fb = fallbackRel ? assetUrl(fallbackRel) : '';
+                if (fb && fb !== nextUrl) {
+                    el.src = fb;
+                } else {
+                    el.onerror = null;
+                    el.src = BLANK_IMG_PLACEHOLDER;
+                }
+            };
+            el.src = nextUrl;
         }
 
         function applyTheme() {
@@ -2060,6 +2124,12 @@
         function closeGalleryLightbox() {
             document.getElementById('galleryLightbox').classList.remove('open');
         }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const gl = document.getElementById('galleryLightbox');
+                if (gl && gl.classList.contains('open')) closeGalleryLightbox();
+            }
+        });
 
         function openNewsModal(idx) {
             const item = (PROJECT.news || [])[idx];
@@ -2192,12 +2262,16 @@
                 }
             }
 
-            if (isPreview) {
+            if (isPreview || isDemoMode) {
                 document.getElementById('previewBar').classList.add('visible');
+                const modeLbl = document.getElementById('prevModeLabel');
+                if (modeLbl && !isPreview && isDemoMode) {
+                    modeLbl.innerHTML = '<strong>Demo 6 / 6: Shop BĐS đa dự án</strong> • Dự án: <strong id="prevSlug"></strong> (<span id="prevDomain"></span>)';
+                }
                 document.getElementById('prevSlug').textContent = PROJECT.slug;
                 document.getElementById('prevDomain').textContent = PROJECT.targetDomain;
                 document.getElementById('prevBackLink').href = `../../re-master-admin.html?project=${encodeURIComponent(PROJECT.slug)}`;
-                document.getElementById('prevCleanLink').href = `index.html?project=${encodeURIComponent(PROJECT.slug)}`;
+                document.getElementById('prevCleanLink').href = `index.html?project=${encodeURIComponent(PROJECT.slug)}&clean=1`;
             }
 
             const c = PROJECT.contact;
@@ -2242,7 +2316,7 @@
             document.getElementById('botOffice').textContent = c.salesOffice || PROJECT.location.address;
 
             // Hero
-            document.getElementById('heroBg').src = assetUrl(PROJECT.hero.coverImage);
+            setDeferredImage(document.getElementById('heroBg'), PROJECT.hero && PROJECT.hero.coverImage, 'assets/images/re_en_emerald_marina_hero.jpg');
             document.getElementById('heroEyebrow').innerHTML = '<i class="fa-solid fa-sparkles"></i> ' + esc(PROJECT.hero.eyebrow);
             document.getElementById('heroTitle').textContent = PROJECT.hero.title;
             document.getElementById('heroSubtitle').textContent = PROJECT.hero.subtitle;
@@ -2263,7 +2337,7 @@
             document.getElementById('locHeading').textContent = PROJECT.location.heading;
             document.getElementById('locDesc').textContent = PROJECT.location.desc;
             document.getElementById('locAddr').textContent = PROJECT.location.address;
-            document.getElementById('locMapImg').src = assetUrl(PROJECT.location.mapImage);
+            setDeferredImage(document.getElementById('locMapImg'), PROJECT.location && PROJECT.location.mapImage, 'assets/images/re_mega_condo_location_skyline.jpg');
             document.getElementById('locConnections').innerHTML = (PROJECT.location.connections || []).map(cn => `
                 <div class="conn-item">
                     <span class="conn-badge">${esc(cn.time)}</span>

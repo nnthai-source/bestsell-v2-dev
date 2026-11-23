@@ -31,15 +31,23 @@
         .demo-banner a { color: #60a5fa; font-weight: 600; }
 
         .tech-header { background: var(--obsidian); color: #fff; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 40; }
-        .header-inner { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .header-inner { min-height: 68px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .tech-nav { display: flex; gap: 4px; flex-wrap: wrap; }
         .tech-nav button {
             border: none; background: transparent; color: #94a3b8; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
         }
         .tech-nav button.active, .tech-nav button:hover { background: #1e293b; color: var(--cyan-light); }
 
-        .btn-cyan { background: var(--cyan); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+        .btn-cyan { background: var(--cyan); color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
         .btn-cyan:hover { background: #0369a1; }
+        .tab-btn-tech { background: #334155; color: #fff; border: none; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+        .tab-btn-tech.active { background: var(--cyan); color: #fff; }
+        .tech-footer { background: var(--obsidian); color: #cbd5e1; border-top: 1px solid #1e293b; padding: 36px 0 24px; margin-top: 24px; font-size: 0.84rem; }
+        .tech-footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 24px; margin-bottom: 20px; }
+        .tech-footer h4 { color: #fff; font-size: 0.9rem; margin-bottom: 10px; }
+        .tech-footer ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .tech-footer a, .tech-footer button.ft-link { color: #cbd5e1; background: none; border: none; padding: 0; font-size: 0.84rem; cursor: pointer; text-align: left; }
+        .tech-footer a:hover, .tech-footer button.ft-link:hover { color: var(--cyan-light); }
 
         .view { display: none; padding: 38px 0 60px; }
         .view.active { display: block; }
@@ -51,14 +59,38 @@
             background: var(--obsidian); color: #e2e8f0; border-radius: 10px; padding: 16px; font-size: 0.8rem; overflow-x: auto; border: 1px solid #1e293b;
         }
 
+        @media (max-width: 1024px) {
+            .header-inner { flex-wrap: wrap; row-gap: 10px; }
+            .tech-nav {
+                order: 3;
+                width: 100%;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding-bottom: 2px;
+                scrollbar-width: thin;
+            }
+            .tech-nav button {
+                white-space: nowrap;
+                flex-shrink: 0;
+                min-height: 40px;
+            }
+        }
+
         @media (max-width: 860px) {
-            .grid-3, .grid-2 { grid-template-columns: 1fr; }
+            .grid-3, .grid-2, .tech-footer-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 0 14px; }
+            .header-inner { gap: 8px; }
+            .tech-header .btn-cyan { padding: 8px 11px; font-size: 0.78rem; min-height: 38px; }
         }
     </style>
 </head>
-<body>
+<body id="top">
     <div class="demo-banner">
-        <span><strong>Demo 5 / 5: Website Công nghệ Thông tin (IT/SaaS)</strong> • Tài liệu API tương tác, tính SLA &amp; đặt Demo kỹ thuật</span>
+        <span><strong>Demo 5 / 6: Website Công nghệ Thông tin (IT/SaaS)</strong> • Tài liệu API tương tác, tính SLA &amp; đặt Demo kỹ thuật</span>
         <div style="display:flex;gap:14px;">
             <a href="../../templates.html">← Quay lại Kho mẫu BestSell</a>
             <a href="../../builder.html?prompt=Website%20c%C3%B4ng%20ngh%E1%BB%87%20th%C3%B4ng%20tin%20SaaS%20t%C3%A0i%20li%E1%BB%87u%20API">Dùng mẫu này trong AI Builder</a>
@@ -67,7 +99,7 @@
 
     <header class="tech-header">
         <div class="container header-inner">
-            <a href="#" onclick="goTech('platform');return false;" style="font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+            <a href="#top" onclick="goTech('platform');return false;" style="font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
                 <i class="fa-solid fa-terminal" style="color:var(--cyan-light);"></i> NovaCloud
             </a>
             <nav class="tech-nav">
@@ -140,12 +172,12 @@
             <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:8px;">Tài liệu tích hợp API &amp; SDK (Tương tác)</h1>
             <p style="color:var(--slate);margin-bottom:16px;">Chuyển đổi ngôn ngữ để xem cú pháp gọi API khởi tạo môi trường mẫu.</p>
 
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button class="btn-cyan" onclick="showCode('curl')">cURL</button>
-                <button class="btn-cyan" style="background:#334155;" onclick="showCode('ts')">TypeScript SDK</button>
-                <button class="btn-cyan" style="background:#334155;" onclick="showCode('py')">Python</button>
-                <button class="btn-cyan" style="background:#334155;" onclick="showCode('json')">Webhook JSON</button>
-                <button type="button" onclick="copyCode()" style="margin-left:auto;background:#fff;border:1px solid var(--border);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.82rem;">Sao chép mã</button>
+            <div id="apiCodeTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button type="button" class="tab-btn-tech active" data-lang="curl" onclick="showCode('curl')">cURL</button>
+                <button type="button" class="tab-btn-tech" data-lang="ts" onclick="showCode('ts')">TypeScript SDK</button>
+                <button type="button" class="tab-btn-tech" data-lang="py" onclick="showCode('py')">Python</button>
+                <button type="button" class="tab-btn-tech" data-lang="json" onclick="showCode('json')">Webhook JSON</button>
+                <button type="button" id="btnCopyApiCode" onclick="copyCode(this)" style="margin-left:auto;background:#fff;border:1px solid var(--border);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.82rem;">Sao chép mã</button>
             </div>
             <pre class="code-block mono" id="apiCodePre"></pre>
         </div>
@@ -187,20 +219,52 @@
             <div class="card">
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch Demo Kiến trúc Kỹ thuật</h1>
                 <p style="color:var(--slate);margin-bottom:16px;">Kết nối trực tiếp với kỹ sư giải pháp để đánh giá tích hợp API/SSO.</p>
-                <div style="display:flex;flex-direction:column;gap:12px;">
-                    <input type="text" id="techName" placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
-                    <input type="email" id="techEmail" placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                <form onsubmit="event.preventDefault();submitTechDemo();" style="display:flex;flex-direction:column;gap:12px;">
+                    <input type="text" id="techName" required pattern=".*\S.*" title="Vui lòng nhập tên kỹ sư hoặc quản lý kỹ thuật." placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
+                    <input type="email" id="techEmail" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}" title="Vui lòng nhập email công việc hợp lệ (vd: engineer@company.vn)." placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <select id="techStack" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                         <option>Tích hợp REST API &amp; Webhooks</option>
                         <option>Triển khai Hybrid / Private VPC</option>
                         <option>SSO SAML / OAuth2 doanh nghiệp</option>
                     </select>
-                    <button type="button" class="btn-cyan" onclick="submitTechDemo()">Đăng ký Demo kỹ thuật (Mô phỏng)</button>
+                    <button type="submit" class="btn-cyan">Đăng ký Demo kỹ thuật (Mô phỏng)</button>
                     <div id="techDemoOut" style="display:none;background:#ecfdf5;color:#065f46;padding:12px;border-radius:8px;font-size:0.86rem;"></div>
-                </div>
+                </form>
             </div>
         </div>
     </section>
+
+    <footer class="tech-footer">
+        <div class="container">
+            <div class="tech-footer-grid">
+                <div>
+                    <div style="font-weight:800;font-size:1.05rem;color:#fff;margin-bottom:8px;"><i class="fa-solid fa-terminal" style="color:var(--cyan-light);margin-right:6px;"></i> NovaCloud DevOps &amp; Data Platform</div>
+                    <p style="color:#94a3b8;line-height:1.6;">Website demo minh họa ngành Công nghệ thông tin / SaaS trên nền tảng BestSell V2. Tài liệu API, thông số SLA và lịch demo chỉ phục vụ trình diễn giao diện mẫu.</p>
+                </div>
+                <div>
+                    <h4>Tài nguyên kỹ thuật</h4>
+                    <ul>
+                        <li><button type="button" class="ft-link" onclick="goTech('modules')">Sản phẩm &amp; Kiến trúc</button></li>
+                        <li><button type="button" class="ft-link" onclick="goTech('api')">Tài liệu API &amp; SDK</button></li>
+                        <li><button type="button" class="ft-link" onclick="goTech('sla')">Bảng giá &amp; SLA</button></li>
+                        <li><button type="button" class="ft-link" onclick="goTech('changelog')">Nhật ký phát hành</button></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Thông tin minh họa</h4>
+                    <ul>
+                        <li>Liên hệ demo: devrel.demo@novacloud.example</li>
+                        <li>Trạng thái hạ tầng mẫu: 99.95% SLA (Minh họa)</li>
+                        <li><a href="../../templates.html">← Quay lại Kho mẫu BestSell</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div style="border-top:1px solid #1e293b;padding-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:0.78rem;color:#94a3b8;">
+                <span>Nội dung minh họa IT/SaaS trên BestSell V2 (không đại diện hạ tầng vận hành thật).</span>
+                <span>Demo 5 / 6 • IT &amp; SaaS</span>
+            </div>
+        </div>
+    </footer>
 
     <script>
         const CODE_SNIPPETS = {
@@ -223,13 +287,30 @@
         }
 
         function showCode(k) {
+            document.querySelectorAll('#apiCodeTabs button[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === k));
             document.getElementById('apiCodePre').textContent = CODE_SNIPPETS[k];
         }
 
-        function copyCode() {
+        let copyResetTimer = null;
+        function copyCode(btn) {
+            const targetBtn = btn || document.getElementById('btnCopyApiCode');
             const txt = document.getElementById('apiCodePre').textContent;
-            if (navigator.clipboard) navigator.clipboard.writeText(txt);
-            alert('Đã sao chép đoạn mã mẫu.');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(txt).catch(() => {});
+            }
+            if (targetBtn) {
+                targetBtn.textContent = 'Đã sao chép ✓';
+                targetBtn.style.background = '#ecfdf5';
+                targetBtn.style.color = '#065f46';
+                targetBtn.style.borderColor = '#10b981';
+                clearTimeout(copyResetTimer);
+                copyResetTimer = setTimeout(() => {
+                    targetBtn.textContent = 'Sao chép mã';
+                    targetBtn.style.background = '#fff';
+                    targetBtn.style.color = '';
+                    targetBtn.style.borderColor = 'var(--border)';
+                }, 1800);
+            }
         }
 
         function calcSla() {
@@ -255,11 +336,27 @@
             `).join('');
         }
 
+        function isValidWorkEmail(raw) {
+            const val = String(raw || '').trim();
+            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
+        }
+
         function submitTechDemo() {
-            const n = document.getElementById('techName').value.trim();
-            const e = document.getElementById('techEmail').value.trim();
-            if (!n || !e) return alert('Vui lòng nhập tên và email.');
+            const nameEl = document.getElementById('techName');
+            const emailEl = document.getElementById('techEmail');
             const out = document.getElementById('techDemoOut');
+            const n = nameEl.value.trim();
+            const e = emailEl.value.trim();
+            if (!n) {
+                out.style.display = 'none';
+                nameEl.reportValidity();
+                return;
+            }
+            if (!isValidWorkEmail(e)) {
+                out.style.display = 'none';
+                emailEl.reportValidity();
+                return;
+            }
             out.style.display = 'block';
             out.textContent = `Đã đặt lịch Demo kỹ thuật mô phỏng cho ${n} (${document.getElementById('techStack').value}).`;
         }

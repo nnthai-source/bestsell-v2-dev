@@ -6,6 +6,39 @@
     const KEY_PROJECTS = 'bestsell_re_master_projects_v1';
     const KEY_PUBLISHED = 'bestsell_re_master_published_v1';
     const KEY_LEADS = 'bestsell_re_master_leads_v1';
+    const KEY_SEED_ASSET_VER = 'bestsell_re_master_seed_asset_ver_v1';
+    const SEED_ASSET_VER_SOLARIS = 'tm01d-solaris-v1';
+    const SOLARIS_SLUG = 'the-solaris-tower';
+
+    const LEGACY_SOLARIS_IMAGE_MAP = {
+        heroCover: {
+            from: 'assets/images/tpl_re_6_hero.jpg',
+            to: 'assets/images/re_en_emerald_marina_hero.jpg'
+        },
+        locationMap: {
+            from: 'assets/images/tpl_07_urban_move.jpg',
+            to: 'assets/images/re_mega_condo_location_skyline.jpg'
+        },
+        layoutsByKey: {
+            '1pn': {
+                from: 'assets/images/tpl_05_artisan_wood.jpg',
+                to: 'assets/images/re_mega_studio_layout_3d.jpg'
+            },
+            '2pn': {
+                from: 'assets/images/tpl_re_6_hero.jpg',
+                to: 'assets/images/re_ext_2br_isometric_layout.jpg'
+            },
+            '3pn': {
+                from: 'assets/images/tpl_re_7_hero.jpg',
+                to: 'assets/images/re_pro_3br_isometric_layout.jpg'
+            }
+        },
+        newsByUrl: {
+            'assets/images/tpl_02_aurelia_spa.jpg': 'assets/images/re_pro_sales_gallery.jpg',
+            'assets/images/tpl_06_vanguard_law.jpg': 'assets/images/re_mega_condo_balcony_view.jpg',
+            'assets/images/tpl_12_ecoclean_solar.jpg': 'assets/images/re_ext_milestone_toppingout_news.jpg'
+        }
+    };
 
     const THEMES = {
         'navy-gold': {
@@ -462,7 +495,7 @@
                     eyebrow: 'Mở bán đợt 1 • Thanh toán chỉ 20% đến khi nhận nhà',
                     title: 'THE SOLARIS RESIDENCES – Biểu tượng sống cao tầng ven công viên trung tâm',
                     subtitle: 'Tổ hợp 2 tháp căn hộ 38 tầng chuẩn hạng A với hồ bơi tràn bờ tầng không, công viên nội khu 2,5 ha và hỗ trợ lãi suất 0% trong 24 tháng.',
-                    coverImage: 'assets/images/tpl_re_6_hero.jpg',
+                    coverImage: 'assets/images/re_en_emerald_marina_hero.jpg',
                     ctaPrimary: 'Nhận bảng giá & giỏ căn đẹp',
                     ctaSecondary: 'Chat Zalo nhận mặt bằng PDF'
                 },
@@ -478,7 +511,7 @@
                     heading: 'Tâm điểm kết nối Metro & đại lộ Đông – Tây',
                     desc: 'Tọa lạc ngay trục giao thương chiến lược, cư dân The Solaris chỉ mất vài phút tiếp cận tuyến Metro, khu công nghệ cao, hệ thống trường quốc tế và trung tâm tài chính.',
                     address: 'Đại lộ Mai Chí Thọ, TP. Thủ Đức, TP. Hồ Chí Minh',
-                    mapImage: 'assets/images/tpl_07_urban_move.jpg',
+                    mapImage: 'assets/images/re_mega_condo_location_skyline.jpg',
                     connections: [
                         { time: '03 phút', place: 'Ga Metro, công viên trung tâm & chuỗi trường quốc tế' },
                         { time: '08 phút', place: 'Trung tâm tài chính Thủ Thiêm & bệnh viện quốc tế' },
@@ -493,7 +526,7 @@
                         title: 'Layout 1PN+ đa năng – tối ưu gia đình trẻ & cho thuê',
                         specs: 'Diện tích tim tường: 52,4 m² • Thông thủy: 48,1 m² • Ban công kính tràn viền',
                         desc: 'Thiết kế không góc chết với không gian "+1" dễ dàng bố trí phòng làm việc hoặc phòng ngủ phụ, bếp mở kết nối logia thoáng khí tự nhiên.',
-                        image: 'assets/images/tpl_05_artisan_wood.jpg'
+                        image: 'assets/images/re_mega_studio_layout_3d.jpg'
                     },
                     {
                         key: '2pn',
@@ -501,7 +534,7 @@
                         title: 'Layout 2PN căn góc – 2 mặt thoáng đón gió sông',
                         specs: 'Diện tích tim tường: 74,2 m² • Thông thủy: 68,5 m² • 2 phòng ngủ tách biệt',
                         desc: 'Dòng sản phẩm bán chạy nhất dự án: phòng khách rộng nối liền ban công ngắm công viên, phòng ngủ Master có bồn tắm đứng và tủ âm tường chuẩn châu Âu.',
-                        image: 'assets/images/tpl_re_6_hero.jpg'
+                        image: 'assets/images/re_ext_2br_isometric_layout.jpg'
                     },
                     {
                         key: '3pn',
@@ -509,7 +542,7 @@
                         title: 'Layout 3PN hạng sang – tầm nhìn panorama 270 độ',
                         specs: 'Diện tích tim tường: 108,6 m² • Thông thủy: 99,8 m² • Thang máy riêng bán phần',
                         desc: 'Không gian dành cho gia đình đa thế hệ với sảnh đệm riêng tư, bếp ướt/bếp khô tách biệt và tầm nhìn trực diện sông không bị chắn.',
-                        image: 'assets/images/tpl_re_7_hero.jpg'
+                        image: 'assets/images/re_pro_3br_isometric_layout.jpg'
                     }
                 ],
                 utilityGroups: [
@@ -552,21 +585,21 @@
                     {
                         title: 'Chính thức khai trương nhà mẫu The Solaris chuẩn bàn giao châu Âu',
                         date: '15/11/2026',
-                        image: 'assets/images/tpl_02_aurelia_spa.jpg',
+                        image: 'assets/images/re_pro_sales_gallery.jpg',
                         summary: 'Khách hàng tham quan trực tiếp căn hộ mẫu 1PN+, 2PN và nhận quà ưu đãi booking đợt 1.',
                         content: 'Khu nhà mẫu The Solaris Residences chính thức mở cửa đón khách tham quan tất cả các ngày trong tuần. Toàn bộ danh mục vật liệu bàn giao gồm khóa từ thông minh 4 chức năng, thiết bị bếp nhập khẩu châu Âu, kính Low-E 2 lớp chống ồn và hệ điều hòa âm trần được trưng bày nguyên bản để khách hàng kiểm chứng chất lượng thực tế trước khi quyết định.'
                     },
                     {
                         title: 'Phân tích bài toán dòng tiền mua căn hộ 2PN với vốn tự có từ 950 triệu',
                         date: '08/11/2026',
-                        image: 'assets/images/tpl_06_vanguard_law.jpg',
+                        image: 'assets/images/re_mega_condo_balcony_view.jpg',
                         summary: 'Lộ trình thanh toán giãn và gói ân hạn nợ gốc 24 tháng giúp giảm áp lực tài chính tối đa.',
                         content: 'Nhờ chính sách hỗ trợ vay 70% và miễn lãi 24 tháng, khách hàng mua căn hộ 2PN trị giá 4,8 tỷ chỉ cần chuẩn bị khoảng 20% – 30% vốn tự có ban đầu. Trong suốt giai đoạn xây dựng cho đến khi nhận nhà, người mua không phát sinh chi phí trả lãi ngân hàng, tối ưu an toàn cho cả nhu cầu ở thực lẫn đầu tư cho thuê.'
                     },
                     {
                         title: 'Hạ tầng Khu Đông bứt tốc: Động lực tăng giá bền vững cho căn hộ gần Metro',
                         date: '01/11/2026',
-                        image: 'assets/images/tpl_12_ecoclean_solar.jpg',
+                        image: 'assets/images/re_ext_milestone_toppingout_news.jpg',
                         summary: 'Loạt trục giao thông trọng điểm và nút giao thông minh rút ngắn thời gian về trung tâm.',
                         content: 'Thống kê thị trường cho thấy các dự án căn hộ nằm trong bán kính 5–10 phút kết nối ga Metro và các trục vành đai luôn duy trì thanh khoản và hiệu suất cho thuê vượt trội 15–20% so với mặt bằng chung khu vực.'
                     }
@@ -912,28 +945,526 @@
         return tpl;
     }
 
-    function ensureSeeded() {
-        let projects = null;
-        try {
-            const raw = localStorage.getItem(KEY_PROJECTS);
-            if (raw) projects = JSON.parse(raw);
-        } catch (e) { projects = null; }
+    const PRESET_SLUG_TO_KEY = {
+        'the-solaris-tower': 'condo',
+        'emerald-river-township': 'township',
+        'golden-gate-boulevard': 'land',
+        'azure-bay-villas': 'resort'
+    };
 
-        if (!projects || typeof projects !== 'object' || Object.keys(projects).length === 0) {
-            projects = {};
-            ['condo', 'township', 'land', 'resort'].forEach(k => {
-                const p = buildPresetProject(k);
-                projects[p.slug] = p;
-            });
-            localStorage.setItem(KEY_PROJECTS, JSON.stringify(projects));
-            localStorage.setItem(KEY_PUBLISHED, JSON.stringify(projects));
+    let lastStorageStatus = { ok: true, code: 'OK', warnings: [] };
+
+    function recordStorageStatus(status) {
+        lastStorageStatus = status;
+        return status;
+    }
+
+    function isPlainObject(val) {
+        return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+    }
+
+    function cloneJson(val) {
+        return JSON.parse(JSON.stringify(val));
+    }
+
+    function buildAllPresetsMap() {
+        const projects = {};
+        ['condo', 'township', 'land', 'resort'].forEach(k => {
+            const p = buildPresetProject(k);
+            projects[p.slug] = p;
+        });
+        return projects;
+    }
+
+    function buildPresetBySlug(slug) {
+        const key = slug && PRESET_SLUG_TO_KEY[slug];
+        return key ? buildPresetProject(key) : null;
+    }
+
+    function inspectStorageKey(key) {
+        let raw = null;
+        try {
+            raw = localStorage.getItem(key);
+        } catch (e) {
+            return {
+                key: key,
+                exists: false,
+                valid: false,
+                raw: null,
+                value: null,
+                error: 'STORAGE_READ_ERROR',
+                message: String((e && e.message) || e)
+            };
+        }
+        if (raw === null) {
+            return { key: key, exists: false, valid: true, raw: null, value: null, error: null };
+        }
+        try {
+            const parsed = JSON.parse(raw);
+            if (!isPlainObject(parsed)) {
+                return { key: key, exists: true, valid: false, raw: raw, value: null, error: 'INVALID_JSON_SHAPE' };
+            }
+            return { key: key, exists: true, valid: true, raw: raw, value: parsed, error: null };
+        } catch (e) {
+            return {
+                key: key,
+                exists: true,
+                valid: false,
+                raw: raw,
+                value: null,
+                error: 'CORRUPT_JSON',
+                message: String((e && e.message) || e)
+            };
+        }
+    }
+
+    function safeSetItem(key, rawValue) {
+        try {
+            localStorage.setItem(key, rawValue);
+            return { ok: true, key: key };
+        } catch (e) {
+            const name = (e && e.name) || 'StorageWriteError';
+            const isQuota = name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || (e && (e.code === 22 || e.code === 1014));
+            return {
+                ok: false,
+                key: key,
+                code: isQuota ? 'QUOTA_EXCEEDED' : 'STORAGE_WRITE_ERROR',
+                errorName: name,
+                message: String((e && e.message) || e)
+            };
+        }
+    }
+
+    function safeRemoveItem(key) {
+        try {
+            localStorage.removeItem(key);
+            return { ok: true, key: key };
+        } catch (e) {
+            return {
+                ok: false,
+                key: key,
+                code: 'STORAGE_REMOVE_ERROR',
+                errorName: (e && e.name) || 'StorageRemoveError',
+                message: String((e && e.message) || e)
+            };
+        }
+    }
+
+    function safeGetItem(key) {
+        try {
+            return { ok: true, key: key, value: localStorage.getItem(key) };
+        } catch (e) {
+            return {
+                ok: false,
+                key: key,
+                value: null,
+                code: 'STORAGE_READ_ERROR',
+                errorName: (e && e.name) || 'StorageReadError',
+                message: String((e && e.message) || e)
+            };
+        }
+    }
+
+    function restoreStorageKey(key, prevRaw) {
+        if (prevRaw === null) {
+            return safeRemoveItem(key);
+        }
+        return safeSetItem(key, prevRaw);
+    }
+
+    function migrateSolarisProjectInPlace(project) {
+        if (!isPlainObject(project)) {
+            return { changed: false, replacedCount: 0 };
+        }
+        if (project.slug && project.slug !== SOLARIS_SLUG) {
+            return { changed: false, replacedCount: 0 };
+        }
+        if (project.presetKey && project.presetKey !== 'condo') {
+            return { changed: false, replacedCount: 0 };
         }
 
+        let replacedCount = 0;
+
+        if (isPlainObject(project.hero) && project.hero.coverImage === LEGACY_SOLARIS_IMAGE_MAP.heroCover.from) {
+            project.hero.coverImage = LEGACY_SOLARIS_IMAGE_MAP.heroCover.to;
+            replacedCount += 1;
+        }
+
+        if (isPlainObject(project.location) && project.location.mapImage === LEGACY_SOLARIS_IMAGE_MAP.locationMap.from) {
+            project.location.mapImage = LEGACY_SOLARIS_IMAGE_MAP.locationMap.to;
+            replacedCount += 1;
+        }
+
+        if (Array.isArray(project.layouts)) {
+            project.layouts.forEach(lay => {
+                if (!isPlainObject(lay) || typeof lay.key !== 'string') return;
+                const rule = LEGACY_SOLARIS_IMAGE_MAP.layoutsByKey[lay.key];
+                if (rule && lay.image === rule.from) {
+                    lay.image = rule.to;
+                    replacedCount += 1;
+                }
+            });
+        }
+
+        if (Array.isArray(project.news)) {
+            project.news.forEach(item => {
+                if (!isPlainObject(item) || typeof item.image !== 'string') return;
+                const nextImg = LEGACY_SOLARIS_IMAGE_MAP.newsByUrl[item.image];
+                if (nextImg) {
+                    item.image = nextImg;
+                    replacedCount += 1;
+                }
+            });
+        }
+
+        return { changed: replacedCount > 0, replacedCount: replacedCount };
+    }
+
+    function migrateLegacySolarisSeedImages(draftsStateArg, pubsStateArg) {
+        const verState = safeGetItem(KEY_SEED_ASSET_VER);
+        if (!verState.ok) {
+            return recordStorageStatus({
+                ok: false,
+                code: 'STORAGE_READ_ERROR',
+                failedKey: KEY_SEED_ASSET_VER,
+                error: verState.message || 'Cannot read seed asset version flag',
+                versionFlagSet: false,
+                warnings: ['STORAGE_READ_ERROR']
+            });
+        }
+
+        const prevVerRaw = verState.value;
+        if (prevVerRaw === SEED_ASSET_VER_SOLARIS) {
+            return recordStorageStatus({
+                ok: true,
+                code: 'OK',
+                migrated: false,
+                alreadyApplied: true,
+                version: SEED_ASSET_VER_SOLARIS,
+                versionFlagSet: true,
+                warnings: []
+            });
+        }
+
+        const draftsState = draftsStateArg || inspectStorageKey(KEY_PROJECTS);
+        const pubsState = pubsStateArg || inspectStorageKey(KEY_PUBLISHED);
+
+        if (draftsState.error === 'STORAGE_READ_ERROR' || pubsState.error === 'STORAGE_READ_ERROR') {
+            return recordStorageStatus({
+                ok: false,
+                code: 'STORAGE_READ_ERROR',
+                error: draftsState.message || pubsState.message || 'Cannot read localStorage',
+                versionFlagSet: false,
+                warnings: ['STORAGE_READ_ERROR']
+            });
+        }
+
+        if (draftsState.exists && !draftsState.valid) {
+            const warnings = ['CORRUPT_PROJECTS_JSON'];
+            if (pubsState.exists && !pubsState.valid) warnings.push('CORRUPT_PUBLISHED_JSON');
+            return recordStorageStatus({
+                ok: false,
+                code: 'CORRUPT_PROJECTS_JSON',
+                failedKey: KEY_PROJECTS,
+                publishedPreserved: pubsState.exists && pubsState.valid,
+                versionFlagSet: false,
+                warnings: warnings
+            });
+        }
+
+        if (pubsState.exists && !pubsState.valid) {
+            return recordStorageStatus({
+                ok: false,
+                code: 'CORRUPT_PUBLISHED_JSON',
+                failedKey: KEY_PUBLISHED,
+                projectsPreserved: draftsState.exists && draftsState.valid,
+                versionFlagSet: false,
+                warnings: ['CORRUPT_PUBLISHED_JSON']
+            });
+        }
+
+        if (!draftsState.exists || !pubsState.exists) {
+            const code = (!draftsState.exists && !pubsState.exists)
+                ? 'MAPS_MISSING'
+                : (draftsState.exists ? 'PUBLISHED_MISSING' : 'PROJECTS_MISSING');
+            const warn = code === 'PUBLISHED_MISSING'
+                ? 'PUBLISHED_MISSING_NOT_AUTO_COPIED_FROM_DRAFT'
+                : (code === 'PROJECTS_MISSING' ? 'PROJECTS_MISSING_PUBLISHED_PRESERVED' : 'MAPS_MISSING');
+            return recordStorageStatus({
+                ok: true,
+                code: code,
+                migrated: false,
+                versionFlagSet: false,
+                warnings: [warn]
+            });
+        }
+
+        const prevDraftsRaw = draftsState.raw;
+        const prevPubsRaw = pubsState.raw;
+        const nextDrafts = cloneJson(draftsState.value);
+        const nextPubs = cloneJson(pubsState.value);
+
+        const draftRes = migrateSolarisProjectInPlace(nextDrafts[SOLARIS_SLUG]);
+        const pubRes = migrateSolarisProjectInPlace(nextPubs[SOLARIS_SLUG]);
+
+        let nextDraftsRaw = null;
+        let nextPubsRaw = null;
         try {
-            if (!localStorage.getItem(KEY_PUBLISHED)) {
-                localStorage.setItem(KEY_PUBLISHED, JSON.stringify(projects));
+            if (draftRes.changed) nextDraftsRaw = JSON.stringify(nextDrafts);
+            if (pubRes.changed) nextPubsRaw = JSON.stringify(nextPubs);
+        } catch (e) {
+            return recordStorageStatus({
+                ok: false,
+                code: 'SERIALIZE_ERROR',
+                error: String((e && e.message) || e),
+                rolledBack: true,
+                versionFlagSet: false,
+                warnings: ['SERIALIZE_ERROR']
+            });
+        }
+
+        let wroteDrafts = false;
+        let wrotePubs = false;
+
+        if (draftRes.changed) {
+            const wDrafts = safeSetItem(KEY_PROJECTS, nextDraftsRaw);
+            if (!wDrafts.ok) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: wDrafts.code,
+                    failedKey: KEY_PROJECTS,
+                    error: wDrafts.message,
+                    rolledBack: true,
+                    migrationRolledBack: true,
+                    versionFlagSet: false,
+                    warnings: [wDrafts.code]
+                });
             }
-            if (!localStorage.getItem(KEY_LEADS)) {
+            wroteDrafts = true;
+        }
+
+        if (pubRes.changed) {
+            const wPubs = safeSetItem(KEY_PUBLISHED, nextPubsRaw);
+            if (!wPubs.ok) {
+                const rollbackFailures = [];
+                if (wroteDrafts) {
+                    const rbDrafts = restoreStorageKey(KEY_PROJECTS, prevDraftsRaw);
+                    if (!rbDrafts.ok) {
+                        rollbackFailures.push({ key: KEY_PROJECTS, error: rbDrafts.message });
+                    }
+                }
+                const curVerCheck = safeGetItem(KEY_SEED_ASSET_VER);
+                if (!curVerCheck.ok) {
+                    rollbackFailures.push({ key: KEY_SEED_ASSET_VER, error: curVerCheck.message });
+                } else if (curVerCheck.value !== prevVerRaw) {
+                    const rbVer = restoreStorageKey(KEY_SEED_ASSET_VER, prevVerRaw);
+                    if (!rbVer.ok) {
+                        rollbackFailures.push({ key: KEY_SEED_ASSET_VER, error: rbVer.message });
+                    }
+                }
+                if (rollbackFailures.length > 0) {
+                    return recordStorageStatus({
+                        ok: false,
+                        code: 'RECOVERY_REQUIRED',
+                        failedKey: KEY_PUBLISHED,
+                        rollbackFailedKeys: rollbackFailures.map(f => f.key),
+                        rolledBack: false,
+                        migrationRolledBack: false,
+                        versionFlagSet: false,
+                        error: wPubs.message,
+                        rollbackErrors: rollbackFailures,
+                        rescueEvidence: {
+                            operation: 'migrateLegacySolarisSeedImages',
+                            failedKey: KEY_PUBLISHED,
+                            rollbackFailures: rollbackFailures
+                        },
+                        warnings: ['RECOVERY_REQUIRED']
+                    });
+                }
+                return recordStorageStatus({
+                    ok: false,
+                    code: wPubs.code,
+                    failedKey: KEY_PUBLISHED,
+                    error: wPubs.message,
+                    rolledBack: true,
+                    migrationRolledBack: true,
+                    versionFlagSet: false,
+                    warnings: [wPubs.code]
+                });
+            }
+            wrotePubs = true;
+        }
+
+        const wVer = safeSetItem(KEY_SEED_ASSET_VER, SEED_ASSET_VER_SOLARIS);
+        if (!wVer.ok) {
+            const rollbackFailures = [];
+            if (wrotePubs) {
+                const rbPubs = restoreStorageKey(KEY_PUBLISHED, prevPubsRaw);
+                if (!rbPubs.ok) {
+                    rollbackFailures.push({ key: KEY_PUBLISHED, error: rbPubs.message });
+                }
+            }
+            if (wroteDrafts) {
+                const rbDrafts = restoreStorageKey(KEY_PROJECTS, prevDraftsRaw);
+                if (!rbDrafts.ok) {
+                    rollbackFailures.push({ key: KEY_PROJECTS, error: rbDrafts.message });
+                }
+            }
+            const curVerCheck = safeGetItem(KEY_SEED_ASSET_VER);
+            if (!curVerCheck.ok) {
+                rollbackFailures.push({ key: KEY_SEED_ASSET_VER, error: curVerCheck.message });
+            } else if (curVerCheck.value !== prevVerRaw) {
+                const rbVer = restoreStorageKey(KEY_SEED_ASSET_VER, prevVerRaw);
+                if (!rbVer.ok) {
+                    rollbackFailures.push({ key: KEY_SEED_ASSET_VER, error: rbVer.message });
+                }
+            }
+            if (rollbackFailures.length > 0) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'RECOVERY_REQUIRED',
+                    failedKey: KEY_SEED_ASSET_VER,
+                    rollbackFailedKeys: rollbackFailures.map(f => f.key),
+                    rolledBack: false,
+                    migrationRolledBack: false,
+                    versionFlagSet: false,
+                    error: wVer.message,
+                    rollbackErrors: rollbackFailures,
+                    rescueEvidence: {
+                        operation: 'migrateLegacySolarisSeedImages',
+                        failedKey: KEY_SEED_ASSET_VER,
+                        rollbackFailures: rollbackFailures
+                    },
+                    warnings: ['RECOVERY_REQUIRED']
+                });
+            }
+            return recordStorageStatus({
+                ok: false,
+                code: wVer.code,
+                failedKey: KEY_SEED_ASSET_VER,
+                error: wVer.message,
+                rolledBack: true,
+                migrationRolledBack: true,
+                versionFlagSet: false,
+                warnings: [wVer.code]
+            });
+        }
+
+        return recordStorageStatus({
+            ok: true,
+            code: (draftRes.changed || pubRes.changed) ? 'MIGRATED_SOLARIS_ASSETS' : 'MIGRATION_NOOP_VERIFIED',
+            migrated: Boolean(draftRes.changed || pubRes.changed),
+            changedDrafts: draftRes.changed,
+            changedPublished: pubRes.changed,
+            replacedDraftSlots: draftRes.replacedCount,
+            replacedPublishedSlots: pubRes.replacedCount,
+            version: SEED_ASSET_VER_SOLARIS,
+            versionFlagSet: true,
+            warnings: []
+        });
+    }
+
+    function ensureSeeded() {
+        const draftsState = inspectStorageKey(KEY_PROJECTS);
+        const pubsState = inspectStorageKey(KEY_PUBLISHED);
+        const warnings = [];
+
+        // Storage unreadable at API level
+        if (draftsState.error === 'STORAGE_READ_ERROR' || pubsState.error === 'STORAGE_READ_ERROR') {
+            return recordStorageStatus({
+                ok: false,
+                code: 'STORAGE_READ_ERROR',
+                error: draftsState.message || pubsState.message || 'Cannot read localStorage',
+                warnings: ['STORAGE_READ_ERROR']
+            });
+        }
+
+        // Corrupted KEY_PROJECTS: never auto-repair or overwrite KEY_PUBLISHED / KEY_PROJECTS / KEY_LEADS
+        if (draftsState.exists && !draftsState.valid) {
+            warnings.push('CORRUPT_PROJECTS_JSON');
+            if (pubsState.exists && !pubsState.valid) warnings.push('CORRUPT_PUBLISHED_JSON');
+            return recordStorageStatus({
+                ok: false,
+                code: 'CORRUPT_PROJECTS_JSON',
+                failedKey: KEY_PROJECTS,
+                publishedPreserved: pubsState.exists && pubsState.valid,
+                warnings: warnings
+            });
+        }
+
+        // Corrupted KEY_PUBLISHED: never auto-repair or overwrite KEY_PUBLISHED / KEY_PROJECTS / KEY_LEADS
+        if (pubsState.exists && !pubsState.valid) {
+            warnings.push('CORRUPT_PUBLISHED_JSON');
+            return recordStorageStatus({
+                ok: false,
+                code: 'CORRUPT_PUBLISHED_JSON',
+                failedKey: KEY_PUBLISHED,
+                projectsPreserved: draftsState.exists && draftsState.valid,
+                warnings: warnings
+            });
+        }
+
+        // Fresh browser only: both KEY_PROJECTS and KEY_PUBLISHED are absent
+        if (!draftsState.exists && !pubsState.exists) {
+            const defaults = buildAllPresetsMap();
+            let rawDefaults = '';
+            try {
+                rawDefaults = JSON.stringify(defaults);
+            } catch (e) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'SERIALIZE_ERROR',
+                    error: String((e && e.message) || e),
+                    warnings: ['SERIALIZE_ERROR']
+                });
+            }
+
+            const wProjects = safeSetItem(KEY_PROJECTS, rawDefaults);
+            if (!wProjects.ok) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: wProjects.code,
+                    failedKey: KEY_PROJECTS,
+                    error: wProjects.message,
+                    rolledBack: false,
+                    warnings: [wProjects.code]
+                });
+            }
+
+            const wPublished = safeSetItem(KEY_PUBLISHED, rawDefaults);
+            if (!wPublished.ok) {
+                const rb = safeRemoveItem(KEY_PROJECTS);
+                if (!rb.ok) {
+                    return recordStorageStatus({
+                        ok: false,
+                        code: 'RECOVERY_REQUIRED',
+                        failedKey: KEY_PUBLISHED,
+                        rollbackFailedKey: KEY_PROJECTS,
+                        rolledBack: false,
+                        error: wPublished.message,
+                        rollbackError: rb.message,
+                        rescueEvidence: {
+                            operation: 'ensureSeeded',
+                            createdKey: KEY_PROJECTS,
+                            failedKey: KEY_PUBLISHED
+                        },
+                        warnings: ['RECOVERY_REQUIRED']
+                    });
+                }
+                return recordStorageStatus({
+                    ok: false,
+                    code: wPublished.code,
+                    failedKey: KEY_PUBLISHED,
+                    error: wPublished.message,
+                    rolledBack: true,
+                    warnings: [wPublished.code]
+                });
+            }
+
+            // Seed default leads ONLY if KEY_LEADS does not already exist
+            let existingLeads = null;
+            try { existingLeads = localStorage.getItem(KEY_LEADS); } catch (e) { existingLeads = '__ERR__'; }
+            if (existingLeads === null) {
                 const seedLeads = [
                     {
                         id: 'LD-RE-101',
@@ -962,18 +1493,80 @@
                         createdAt: nowStamp()
                     }
                 ];
-                localStorage.setItem(KEY_LEADS, JSON.stringify(seedLeads));
+                const wLeads = safeSetItem(KEY_LEADS, JSON.stringify(seedLeads));
+                if (!wLeads.ok) {
+                    warnings.push('LEADS_SEED_' + wLeads.code);
+                }
             }
-        } catch (e) {}
+
+            const wVer = safeSetItem(KEY_SEED_ASSET_VER, SEED_ASSET_VER_SOLARIS);
+            if (!wVer.ok) {
+                warnings.push('SEED_ASSET_VER_' + wVer.code);
+            }
+
+            return recordStorageStatus({
+                ok: true,
+                code: 'SEEDED_FRESH',
+                seededCount: Object.keys(defaults).length,
+                version: wVer.ok ? SEED_ASSET_VER_SOLARIS : null,
+                versionFlagSet: Boolean(wVer.ok),
+                warnings: warnings
+            });
+        }
+
+        // Draft exists & valid, Published missing: NEVER auto-copy Draft into KEY_PUBLISHED
+        if (draftsState.exists && !pubsState.exists) {
+            return recordStorageStatus({
+                ok: true,
+                code: 'PUBLISHED_MISSING',
+                warnings: ['PUBLISHED_MISSING_NOT_AUTO_COPIED_FROM_DRAFT']
+            });
+        }
+
+        // Published exists & valid, Draft missing: preserve Published untouched
+        if (!draftsState.exists && pubsState.exists) {
+            return recordStorageStatus({
+                ok: true,
+                code: 'PROJECTS_MISSING',
+                publishedPreserved: true,
+                warnings: ['PROJECTS_MISSING_PUBLISHED_PRESERVED']
+            });
+        }
+
+        // Both valid & present: run idempotent legacy Solaris image migration once per version
+        return migrateLegacySolarisSeedImages(draftsState, pubsState);
     }
 
     function readMap(key) {
         ensureSeeded();
-        try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { return {}; }
+        const state = inspectStorageKey(key);
+        return (state.exists && state.valid) ? state.value : {};
     }
 
     function writeMap(key, map) {
-        localStorage.setItem(key, JSON.stringify(map));
+        let raw = '';
+        try {
+            raw = JSON.stringify(map);
+        } catch (e) {
+            return recordStorageStatus({
+                ok: false,
+                code: 'SERIALIZE_ERROR',
+                failedKey: key,
+                error: String((e && e.message) || e),
+                warnings: ['SERIALIZE_ERROR']
+            });
+        }
+        const res = safeSetItem(key, raw);
+        if (!res.ok) {
+            return recordStorageStatus({
+                ok: false,
+                code: res.code,
+                failedKey: key,
+                error: res.message,
+                warnings: [res.code]
+            });
+        }
+        return recordStorageStatus({ ok: true, code: 'OK', key: key, warnings: [] });
     }
 
     window.ReMasterStore = {
@@ -1023,9 +1616,21 @@
         },
         slugify: slugify,
 
+        ensureSeeded: ensureSeeded,
+        migrateLegacySolarisSeedImages: function () {
+            return migrateLegacySolarisSeedImages();
+        },
+        SEED_ASSET_VERSION: SEED_ASSET_VER_SOLARIS,
+        getLastStatus: function () {
+            return cloneJson(lastStorageStatus);
+        },
+
         listProjects: function () {
-            const drafts = readMap(KEY_PROJECTS);
-            const pubs = readMap(KEY_PUBLISHED);
+            ensureSeeded();
+            const draftsState = inspectStorageKey(KEY_PROJECTS);
+            const pubsState = inspectStorageKey(KEY_PUBLISHED);
+            const drafts = (draftsState.exists && draftsState.valid) ? draftsState.value : {};
+            const pubs = (pubsState.exists && pubsState.valid) ? pubsState.value : {};
             return Object.keys(drafts).map(slug => {
                 const d = drafts[slug];
                 return {
@@ -1041,37 +1646,102 @@
         },
 
         getDraft: function (slug) {
-            const drafts = readMap(KEY_PROJECTS);
-            const key = slug && drafts[slug] ? slug : Object.keys(drafts)[0];
-            return JSON.parse(JSON.stringify(drafts[key]));
+            ensureSeeded();
+            const draftsState = inspectStorageKey(KEY_PROJECTS);
+            if (draftsState.exists && draftsState.valid) {
+                const drafts = draftsState.value;
+                const key = slug && drafts[slug] ? slug : Object.keys(drafts)[0];
+                if (key && drafts[key]) {
+                    return cloneJson(drafts[key]);
+                }
+            }
+            const code = (draftsState.exists && !draftsState.valid) ? 'CORRUPT_PROJECTS_JSON' : 'PROJECTS_MISSING';
+            recordStorageStatus({ ok: false, code: code, slug: slug || null, warnings: [code] });
+            return buildPresetBySlug(slug) || buildPresetProject('condo');
         },
 
         getPublished: function (slug) {
-            const pubs = readMap(KEY_PUBLISHED);
-            const drafts = readMap(KEY_PROJECTS);
-            if (slug && pubs[slug]) return JSON.parse(JSON.stringify(pubs[slug]));
-            if (slug && drafts[slug]) return JSON.parse(JSON.stringify(drafts[slug]));
-            const firstKey = Object.keys(pubs)[0] || Object.keys(drafts)[0];
-            return JSON.parse(JSON.stringify(pubs[firstKey] || drafts[firstKey]));
+            ensureSeeded();
+            const pubsState = inspectStorageKey(KEY_PUBLISHED);
+            if (pubsState.exists && pubsState.valid) {
+                const pubs = pubsState.value;
+                if (slug) {
+                    if (pubs[slug]) {
+                        return cloneJson(pubs[slug]);
+                    }
+                    // Requested slug is not published (e.g. unpublished Draft):
+                    // NEVER fall back to KEY_PROJECTS (Draft) on the Public read path.
+                    recordStorageStatus({
+                        ok: false,
+                        code: 'PUBLISHED_SLUG_NOT_FOUND',
+                        slug: slug,
+                        warnings: ['PUBLISHED_SLUG_NOT_FOUND_NO_DRAFT_FALLBACK']
+                    });
+                    const presetFallback = buildPresetBySlug(slug);
+                    if (presetFallback) return presetFallback;
+                    const firstPubKey = Object.keys(pubs)[0];
+                    if (firstPubKey && pubs[firstPubKey]) {
+                        return cloneJson(pubs[firstPubKey]);
+                    }
+                    return buildPresetProject('condo');
+                }
+                const firstKey = Object.keys(pubs)[0];
+                if (firstKey && pubs[firstKey]) {
+                    return cloneJson(pubs[firstKey]);
+                }
+            }
+            // KEY_PUBLISHED is missing, empty, or corrupted:
+            // NEVER leak Draft data from KEY_PROJECTS; return a read-only in-memory preset.
+            const code = (pubsState.exists && !pubsState.valid) ? 'CORRUPT_PUBLISHED_JSON' : 'PUBLISHED_MISSING';
+            recordStorageStatus({
+                ok: false,
+                code: code,
+                slug: slug || null,
+                warnings: [code + '_NO_DRAFT_FALLBACK']
+            });
+            return buildPresetBySlug(slug) || buildPresetProject('condo');
         },
 
         saveDraft: function (slug, projectData) {
-            const drafts = readMap(KEY_PROJECTS);
+            if (!isPlainObject(projectData)) {
+                recordStorageStatus({ ok: false, code: 'INVALID_PROJECT_DATA', warnings: ['INVALID_PROJECT_DATA'] });
+                return null;
+            }
+            ensureSeeded();
+            const draftsState = inspectStorageKey(KEY_PROJECTS);
+            if (draftsState.exists && !draftsState.valid) {
+                recordStorageStatus({
+                    ok: false,
+                    code: 'CORRUPT_PROJECTS_JSON',
+                    failedKey: KEY_PROJECTS,
+                    warnings: ['CORRUPT_PROJECTS_JSON']
+                });
+                return cloneJson(projectData);
+            }
+            const drafts = (draftsState.exists && draftsState.valid) ? cloneJson(draftsState.value) : {};
             const targetSlug = slugify(slug || projectData.slug);
-            projectData.slug = targetSlug;
-            projectData.updatedAt = nowStamp();
-            drafts[targetSlug] = JSON.parse(JSON.stringify(projectData));
-            writeMap(KEY_PROJECTS, drafts);
-            return drafts[targetSlug];
+            const prepared = cloneJson(projectData);
+            prepared.slug = targetSlug;
+            prepared.updatedAt = nowStamp();
+            drafts[targetSlug] = prepared;
+            const wr = writeMap(KEY_PROJECTS, drafts);
+            if (!wr.ok) {
+                return prepared;
+            }
+            return cloneJson(drafts[targetSlug]);
         },
 
         moveCachedProject: function (oldSlug, newSlug, projectData) {
             if (oldSlug !== newSlug) {
-                const drafts = readMap(KEY_PROJECTS);
-                delete drafts[oldSlug];
-                writeMap(KEY_PROJECTS, drafts);
-                const pubs = readMap(KEY_PUBLISHED);
-                if (pubs[oldSlug]) {
+                const draftsState = inspectStorageKey(KEY_PROJECTS);
+                if (draftsState.exists && draftsState.valid) {
+                    const drafts = cloneJson(draftsState.value);
+                    delete drafts[oldSlug];
+                    writeMap(KEY_PROJECTS, drafts);
+                }
+                const pubsState = inspectStorageKey(KEY_PUBLISHED);
+                if (pubsState.exists && pubsState.valid && pubsState.value[oldSlug]) {
+                    const pubs = cloneJson(pubsState.value);
                     pubs[newSlug] = { ...pubs[oldSlug], slug: newSlug };
                     delete pubs[oldSlug];
                     writeMap(KEY_PUBLISHED, pubs);
@@ -1081,16 +1751,120 @@
         },
 
         publishProject: function (slug, projectData) {
-            const saved = this.saveDraft(slug, projectData);
-            const pubs = readMap(KEY_PUBLISHED);
-            saved.publishedAt = nowStamp();
-            pubs[saved.slug] = JSON.parse(JSON.stringify(saved));
-            writeMap(KEY_PUBLISHED, pubs);
-            // Also keep publishedAt synced on draft
-            const drafts = readMap(KEY_PROJECTS);
-            drafts[saved.slug].publishedAt = saved.publishedAt;
-            writeMap(KEY_PROJECTS, drafts);
-            return pubs[saved.slug];
+            if (!isPlainObject(projectData)) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'INVALID_PROJECT_DATA',
+                    warnings: ['INVALID_PROJECT_DATA']
+                });
+            }
+            ensureSeeded();
+            const draftsState = inspectStorageKey(KEY_PROJECTS);
+            const pubsState = inspectStorageKey(KEY_PUBLISHED);
+
+            if (draftsState.exists && !draftsState.valid) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'CORRUPT_PROJECTS_JSON',
+                    failedKey: KEY_PROJECTS,
+                    warnings: ['CORRUPT_PROJECTS_JSON']
+                });
+            }
+            if (pubsState.exists && !pubsState.valid) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'CORRUPT_PUBLISHED_JSON',
+                    failedKey: KEY_PUBLISHED,
+                    warnings: ['CORRUPT_PUBLISHED_JSON']
+                });
+            }
+
+            const prevDraftsRaw = draftsState.raw;
+            const prevPubsRaw = pubsState.raw;
+            const targetSlug = slugify(slug || projectData.slug);
+            const stamp = nowStamp();
+
+            let prepared = null;
+            let nextDraftsRaw = '';
+            let nextPubsRaw = '';
+            try {
+                prepared = cloneJson(projectData);
+                prepared.slug = targetSlug;
+                prepared.updatedAt = stamp;
+                prepared.publishedAt = stamp;
+
+                const nextDrafts = (draftsState.exists && draftsState.valid) ? cloneJson(draftsState.value) : {};
+                const nextPubs = (pubsState.exists && pubsState.valid) ? cloneJson(pubsState.value) : {};
+                nextDrafts[targetSlug] = cloneJson(prepared);
+                nextPubs[targetSlug] = cloneJson(prepared);
+
+                nextDraftsRaw = JSON.stringify(nextDrafts);
+                nextPubsRaw = JSON.stringify(nextPubs);
+            } catch (e) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: 'SERIALIZE_ERROR',
+                    error: String((e && e.message) || e),
+                    warnings: ['SERIALIZE_ERROR']
+                });
+            }
+
+            // Write 1 of 2: KEY_PROJECTS (already includes publishedAt, avoiding a 3rd write)
+            const wDraft = safeSetItem(KEY_PROJECTS, nextDraftsRaw);
+            if (!wDraft.ok) {
+                return recordStorageStatus({
+                    ok: false,
+                    code: wDraft.code,
+                    failedKey: KEY_PROJECTS,
+                    rolledBack: false,
+                    error: wDraft.message,
+                    warnings: [wDraft.code]
+                });
+            }
+
+            // Write 2 of 2: KEY_PUBLISHED (NOTE: localStorage has no cross-key atomic transaction)
+            const wPub = safeSetItem(KEY_PUBLISHED, nextPubsRaw);
+            if (!wPub.ok) {
+                const rb = (prevDraftsRaw === null)
+                    ? safeRemoveItem(KEY_PROJECTS)
+                    : safeSetItem(KEY_PROJECTS, prevDraftsRaw);
+                if (!rb.ok) {
+                    return recordStorageStatus({
+                        ok: false,
+                        code: 'RECOVERY_REQUIRED',
+                        failedKey: KEY_PUBLISHED,
+                        rollbackFailedKey: KEY_PROJECTS,
+                        rolledBack: false,
+                        error: wPub.message,
+                        rollbackError: rb.message,
+                        rescueEvidence: {
+                            operation: 'publishProject',
+                            slug: targetSlug,
+                            prevDraftsRaw: prevDraftsRaw,
+                            prevPubsRaw: prevPubsRaw,
+                            attemptedProject: prepared
+                        },
+                        warnings: ['RECOVERY_REQUIRED']
+                    });
+                }
+                return recordStorageStatus({
+                    ok: false,
+                    code: wPub.code,
+                    failedKey: KEY_PUBLISHED,
+                    rolledBack: true,
+                    error: wPub.message,
+                    warnings: [wPub.code, 'DRAFT_ROLLED_BACK']
+                });
+            }
+
+            recordStorageStatus({
+                ok: true,
+                code: 'PUBLISHED',
+                slug: targetSlug,
+                writes: 2,
+                warnings: []
+            });
+            return cloneJson(prepared);
         },
 
         buildDraftPreset: function (opts) {
@@ -1190,7 +1964,7 @@
                 createdAt: nowStamp()
             };
             list.unshift(entry);
-            localStorage.setItem(KEY_LEADS, JSON.stringify(list));
+            safeSetItem(KEY_LEADS, JSON.stringify(list));
             return entry;
         },
 
@@ -1199,7 +1973,7 @@
             const found = list.find(l => l.id === id);
             if (found) {
                 found.status = status;
-                localStorage.setItem(KEY_LEADS, JSON.stringify(list));
+                safeSetItem(KEY_LEADS, JSON.stringify(list));
             }
             return list;
         }

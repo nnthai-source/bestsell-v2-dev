@@ -52,7 +52,7 @@ window.BestSellI18n = {
             // Footer
             footer_tagline: 'Nền tảng SaaS All-in-One cho phép doanh nghiệp khởi tạo, vận hành và mở rộng website bán hàng đa kênh bằng AI.',
             footer_col_product: 'Nền tảng SaaS',
-            footer_col_demos: '5 Demo ngành nghề',
+            footer_col_demos: '6 Demo ngành nghề',
             footer_col_admin: 'Hệ thống quản trị',
             footer_col_resources: 'Tài nguyên & Hỗ trợ',
             footer_note: 'Bản thiết kế giao diện đa trang BestSell V2+ (Theme A – Precision Zinc). Chỉ phục vụ xem trước và thẩm định kiến trúc; chưa kết nối thanh toán thật hoặc dữ liệu production.',
@@ -107,7 +107,7 @@ window.BestSellI18n = {
             // Footer
             footer_tagline: 'All-in-One multi-tenant SaaS platform enabling businesses to create, operate, and scale AI-powered websites and storefronts.',
             footer_col_product: 'SaaS Platform',
-            footer_col_demos: '5 Industry Demos',
+            footer_col_demos: '6 Industry Demos',
             footer_col_admin: 'Admin Portals',
             footer_col_resources: 'Docs & Support',
             footer_note: 'BestSell V2+ Multi-page SaaS UI Design (Theme A – Precision Zinc). Preview & architecture review build only; no live payments or production DB writes.',
