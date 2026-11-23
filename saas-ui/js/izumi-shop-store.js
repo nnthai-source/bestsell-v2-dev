@@ -24,7 +24,7 @@
             hotline: '0819005040',
             hotlineDisplay: '0819 005 040',
             zalo: '0819005040',
-            email: 'admin@bestssell.vn',
+            email: 'admin@bestsell.vn',
             workingHours: '08:00 – 21:00 (Thứ 2 – Chủ nhật)',
             officeAddress: 'Khu đô thị Izumi City, đường Hương Lộ 2, TP. Biên Hòa, Đồng Nai'
         },
@@ -241,13 +241,17 @@
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function normalizeSeedContact(config) {
+        if (config?.contact?.email === 'admin@bestssell.vn') config.contact.email = 'admin@bestsell.vn';
+        return config;
+    }
     window.IzumiShopStore = {
         getDefault() {
             return clone(DEFAULT_SHOP_CONFIG);
         },
 
         getDraft() {
-            return readJson(DRAFT_KEY, DEFAULT_SHOP_CONFIG);
+            return normalizeSeedContact(readJson(DRAFT_KEY, DEFAULT_SHOP_CONFIG));
         },
 
         saveDraft(nextConfig) {
@@ -268,7 +272,7 @@
         getPublished() {
             try {
                 const raw = localStorage.getItem(PUBLISHED_KEY);
-                if (raw) return Object.assign(clone(DEFAULT_SHOP_CONFIG), JSON.parse(raw));
+                if (raw) return normalizeSeedContact(Object.assign(clone(DEFAULT_SHOP_CONFIG), JSON.parse(raw)));
             } catch {}
             const seed = clone(DEFAULT_SHOP_CONFIG);
             seed.publishedAt = 'Bản khởi tạo chuẩn từ Shop Izumi City';

@@ -3,47 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Giới thiệu Nền tảng &amp; Năng lực AI – BestSell All-in-One</title>
+    <title>Nền tảng &amp; AI | BestSell</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/app.css">
+    <meta name="description" content="Khám phá nền tảng BestSell và trải nghiệm sáu công cụ AI mô phỏng dành cho doanh nghiệp.">
+    <link rel="icon" type="image/svg+xml" href="assets/bestsell-mark.svg">
+    <link rel="stylesheet" href="css/home-refresh.css">
+    <link rel="stylesheet" href="css/platform-refresh.css">
 </head>
-<body>
+<body class="home-redesign platform-redesign">
     <div id="publicHeaderHost"></div>
 
-    <section class="page-header-band">
-        <div class="container">
-            <span class="eyebrow"><i class="fa-solid fa-microchip"></i> Kiến trúc nền tảng &amp; Năng lực AI cốt lõi</span>
-            <h1 class="h1-page" style="margin-bottom:10px;">Kiến trúc SaaS All-in-One với AI là năng lực trung tâm</h1>
-            <p class="lead-text" style="max-width:760px;">Thử nghiệm trực tiếp các trợ lý AI (mô phỏng cục bộ an toàn, không tiêu tốn API key thật) và đối chiếu minh bạch giữa tính năng V1 đang chạy, nguyên mẫu V2+ và lộ trình đề xuất mới.</p>
-        </div>
-    </section>
-
-    <!-- Interactive AI Core Workbench -->
-    <section class="page-section">
-        <div class="container">
-            <div class="notice-bar notice-info" style="margin-bottom:20px;">
-                <i class="fa-solid fa-circle-info" style="margin-top:2px;"></i>
-                <div><strong>Minh bạch kỹ thuật:</strong> Bàn thử nghiệm AI dưới đây xử lý logic mô phỏng ngay trên trình duyệt để phục vụ đánh giá trải nghiệm UX và cơ chế trừ AI Credits tách ví. Chưa gọi API LLM thật.</div>
-            </div>
-
-            <div class="card" style="padding:0;overflow:hidden;">
-                <div class="tab-bar" style="padding:0 16px;background:var(--bg-subtle);">
-                    <button class="tab-btn active" onclick="switchAiTab('copy', this)">1. AI Viết nội dung &amp; CRO</button>
-                    <button class="tab-btn" onclick="switchAiTab('seo', this)">2. AI Tối ưu SEO</button>
-                    <button class="tab-btn" onclick="switchAiTab('vision', this)">3. AI Phân loại hình ảnh</button>
-                    <button class="tab-btn" onclick="switchAiTab('translate', this)">4. AI Dịch đa ngôn ngữ</button>
-                    <button class="tab-btn" onclick="switchAiTab('cskh', this)">5. AI Chăm sóc khách hàng</button>
-                    <button class="tab-btn" onclick="switchAiTab('analytics', this)">6. AI Phân tích kinh doanh</button>
+    <main>
+        <section class="platform-hero" aria-labelledby="platform-title">
+            <div class="platform-hero-inner">
+                <div class="platform-intro">
+                    <p class="platform-kicker">Nền tảng &amp; AI</p>
+                    <h1 id="platform-title">Từ ý tưởng đến cửa hàng trực tuyến.</h1>
+                    <p>Thiết kế website, chuẩn bị nội dung bán hàng và quản lý cửa hàng với các công cụ của BestSell.</p>
+                    <div class="platform-actions">
+                        <a class="home-primary" href="#sec-content">Thử công cụ AI</a>
+                        <a class="home-secondary" href="builder.html">Mở AI Builder <span aria-hidden="true">↗</span></a>
+                    </div>
                 </div>
+                <ol class="platform-flow">
+                    <li><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i><div><strong>Thiết kế website</strong><span>Bắt đầu với bố cục phù hợp với ngành của bạn.</span></div></li>
+                    <li><i class="fa-solid fa-language" aria-hidden="true"></i><div><strong>Chuẩn bị nội dung</strong><span>Soạn mô tả sản phẩm và nội dung tìm kiếm.</span></div></li>
+                    <li><i class="fa-solid fa-box-open" aria-hidden="true"></i><div><strong>Vận hành cửa hàng</strong><span>Quản lý sản phẩm, tồn kho và đơn hàng.</span></div></li>
+                </ol>
+            </div>
+        </section>
 
-                <div style="padding:24px;">
+        <section class="page-section platform-lab" id="sec-content" aria-labelledby="platform-lab-title">
+            <div class="container">
+                <div class="platform-section-heading">
+                    <h2 class="h2-section" id="platform-lab-title">Trải nghiệm công cụ AI</h2>
+                    <p>Chọn một tác vụ và thử với dữ liệu mẫu. Kết quả được mô phỏng ngay trên trình duyệt, không phát sinh phí.</p>
+                </div>
+                <div class="platform-workbench">
+                    <div class="tab-bar platform-tool-nav" role="group" aria-label="Chọn công cụ AI">
+                        <button type="button" class="tab-btn active" aria-pressed="true" aria-controls="tab-copy" onclick="switchAiTab('copy', this)"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Viết nội dung</button>
+                        <button type="button" class="tab-btn" aria-pressed="false" aria-controls="tab-seo" onclick="switchAiTab('seo', this)"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tối ưu tìm kiếm</button>
+                        <button type="button" class="tab-btn" aria-pressed="false" aria-controls="tab-vision" onclick="switchAiTab('vision', this)"><i class="fa-solid fa-image" aria-hidden="true"></i> Phân loại ảnh</button>
+                        <button type="button" class="tab-btn" aria-pressed="false" aria-controls="tab-translate" onclick="switchAiTab('translate', this)"><i class="fa-solid fa-language" aria-hidden="true"></i> Dịch nội dung</button>
+                        <button type="button" class="tab-btn" aria-pressed="false" aria-controls="tab-cskh" onclick="switchAiTab('cskh', this)"><i class="fa-solid fa-comments" aria-hidden="true"></i> Hỗ trợ khách hàng</button>
+                        <button type="button" class="tab-btn" aria-pressed="false" aria-controls="tab-analytics" onclick="switchAiTab('analytics', this)"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Phân tích bán hàng</button>
+                    </div>
+
+                <div class="platform-tool-content">
                     <!-- Tab 1: AI Copywriter -->
                     <div class="tab-panel active" id="tab-copy">
                         <div class="grid-2">
                             <div>
-                                <h3 class="h3-card" style="margin-bottom:8px;">Sinh nội dung trang bán hàng &amp; mô tả sản phẩm</h3>
+                                <h3 class="h3-card" style="margin-bottom:8px;">Viết mô tả sản phẩm và nội dung bán hàng</h3>
                                 <p class="muted-text" style="margin-bottom:14px;">Chọn sản phẩm hoặc nhập tên dịch vụ, chọn giọng văn để AI tạo bản nháp Hero, USP và CTA.</p>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div>
@@ -81,7 +95,7 @@
                     <div class="tab-panel" id="tab-seo">
                         <div class="grid-2">
                             <div>
-                                <h3 class="h3-card" style="margin-bottom:8px;">Kiểm tra &amp; sinh Meta SEO chuẩn Google</h3>
+                                <h3 class="h3-card" style="margin-bottom:8px;">Xem trước tiêu đề và mô tả trên công cụ tìm kiếm</h3>
                                 <div style="display:flex;flex-direction:column;gap:12px;">
                                     <div>
                                         <label class="field-label">Từ khóa mục tiêu</label>
@@ -107,7 +121,7 @@
 
                     <!-- Tab 3: AI Image Classifier -->
                     <div class="tab-panel" id="tab-vision">
-                        <h3 class="h3-card" style="margin-bottom:8px;">AI phân loại hình ảnh sản phẩm &amp; sinh Alt-Text</h3>
+                        <h3 class="h3-card" style="margin-bottom:8px;">Phân loại ảnh và gợi ý mô tả thay thế</h3>
                         <p class="muted-text" style="margin-bottom:14px;">Chọn một ảnh mẫu nội bộ để mô phỏng AI tự động phân nhóm ngành hàng, gắn tags và gợi ý thuộc tính SKU.</p>
                         <div class="grid-4">
                             <div class="card" style="padding:10px;cursor:pointer;" onclick="classifyImg('Giấm táo mèo lên men', 'Đồ uống &amp; Gia vị hữu cơ', ['Chai thủy tinh', 'Nông sản', 'Hữu cơ'], 'Chai giấm táo hữu cơ lên men tự nhiên')">
@@ -132,7 +146,7 @@
                     <div class="tab-panel" id="tab-translate">
                         <div class="grid-2">
                             <div>
-                                <h3 class="h3-card" style="margin-bottom:8px;">Kiến trúc đa ngôn ngữ &amp; AI dịch khối nội dung</h3>
+                                <h3 class="h3-card" style="margin-bottom:8px;">Dịch nội dung sang ngôn ngữ khác</h3>
                                 <textarea id="aiTransSource" class="textarea" rows="4">Chúng tôi cung cấp giải pháp tạo website thương mại điện tử đa biến thể và quản lý tồn kho tập trung.</textarea>
                                 <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
                                     <select id="aiTransTarget" class="select" style="width:190px;">
@@ -154,7 +168,7 @@
                     <div class="tab-panel" id="tab-cskh">
                         <div class="grid-2">
                             <div>
-                                <h3 class="h3-card" style="margin-bottom:8px;">Mô phỏng Trợ lý AI chăm sóc khách hàng trên Storefront</h3>
+                                <h3 class="h3-card" style="margin-bottom:8px;">Thử trả lời câu hỏi của khách hàng</h3>
                                 <p class="muted-text" style="margin-bottom:12px;">Chatbot trả lời dựa trên dữ liệu sản phẩm, tồn kho và chính sách riêng của từng tenant, đồng thời tạo lead vào CRM.</p>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                                     <button type="button" class="btn btn-secondary btn-xs" onclick="askCskh('Giấm táo có loại 1 lít và giá sỉ không?')">Hỏi về dung tích &amp; giá sỉ</button>
@@ -198,64 +212,24 @@
         </div>
     </section>
 
-    <!-- Status Classification Matrix -->
-    <section class="page-section" id="status-matrix" style="background:var(--bg-surface);border-top:1px solid var(--border-color);">
-        <div class="container">
-            <h2 class="h2-section" style="margin-bottom:6px;">Phân loại trạng thái kỹ thuật toàn nền tảng</h2>
-            <p class="muted-text" style="margin-bottom:20px;">Đánh giá trung thực theo mã nguồn hiện có tại workspace (BestSell V1 + V2 Architecture &amp; Prototype).</p>
-
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Phân hệ / Chức năng</th>
-                            <th>Phân loại hiện tại</th>
-                            <th>Thực tế kiểm chứng trong mã nguồn</th>
-                            <th>Kế hoạch hoàn thiện V2+</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Xác thực, Multi-site V1, Subdomain, Lead CRM &amp; Mobile API</strong></td>
-                            <td><span class="pill pill-live">Đã hoạt động (V1)</span></td>
-                            <td>Đang chạy bằng PHP + SQLite/MySQL (`includes/auth.php`, `site.php`, `store-admin/`, `master-admin/`, `api/v1/`).</td>
-                            <td>Giữ nguyên vận hành V1; chuyển dữ liệu sang PostgreSQL RLS ở giai đoạn sau khi có phê duyệt.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>AI Builder V1 (`store-admin/ai-builder.php`)</strong></td>
-                            <td><span class="pill pill-live">Hoạt động dạng Rule/Regex</span></td>
-                            <td>Phân tích từ khóa tiếng Việt bằng `preg_match` để chọn 1 trong 73 mẫu `templates_catalog.json`.</td>
-                            <td>Nâng cấp lên LLM API có kiểm soát AI Credits &amp; sinh cấu trúc JSONB đa trang.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Website SaaS Đa Trang, RBAC Switcher, Commerce, Dual Credits &amp; 6 Demos</strong></td>
-                            <td><span class="pill pill-proto">Nguyên mẫu tương tác (V2+)</span></td>
-                            <td>Giao diện xem trước tương tác 100% tại `v2/saas-ui/`, lưu state tạm ở `localStorage`.</td>
-                            <td>Kết nối REST/GraphQL API, xác thực JWT/Session và lưu trữ PostgreSQL 16+.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>AI LLM/Vision API thật, Dịch đa ngôn ngữ tự động, Chatbot RAG</strong></td>
-                            <td><span class="pill pill-plan">Chưa triển khai</span></td>
-                            <td>Chưa tích hợp API key bên ngoài để đảm bảo an toàn và không phát sinh chi phí token.</td>
-                            <td>Triển khai AI Gateway kiểm tra số dư ví Plan Credits / Top-up Credits trước mỗi request.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Thanh toán SaaS VietQR/VNPay/Stripe &amp; Thanh toán trực tiếp TK Cửa hàng</strong></td>
-                            <td><span class="pill pill-plan">Chưa triển khai</span></td>
-                            <td>Đã có kiến trúc Adapter (`BS-V2-ARCH-08`); chưa kết nối webhook cổng thanh toán thật.</td>
-                            <td>Tích hợp SePAY/Casso VietQR cho thuê bao SaaS và cấu hình cổng riêng cho từng Storefront.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>PostgreSQL 16 RLS + Cloudflare for SaaS Auto-SSL</strong></td>
-                            <td><span class="pill pill-plan">Mới ở giai đoạn Thiết kế Kiến trúc</span></td>
-                            <td>Có hồ sơ thiết kế `BS-V2-ARCH-01..26` và SQL scripts `STATIC CHECKED`, chưa chạy runtime DB.</td>
-                            <td>Thực hiện từ Giai đoạn 3 trong lộ trình `BS-V2-ARCH-10` sau khi chủ đầu tư duyệt.</td>
-                        </tr>
-                    </tbody>
-                </table>
+        <section class="page-section platform-status" id="status-matrix" aria-labelledby="platform-status-title">
+            <div class="container">
+                <div class="platform-section-heading">
+                    <h2 class="h2-section" id="platform-status-title">Tính năng và phạm vi trải nghiệm</h2>
+                    <p>Xem nhanh những gì có thể dùng hoặc thử trên phiên bản này.</p>
+                </div>
+                <div class="platform-status-grid">
+                    <article><span class="platform-state">Có thể khám phá</span><h3>Website và công cụ cửa hàng</h3><p>Xem các website mẫu theo ngành hoặc tìm hiểu cách BestSell tổ chức sản phẩm và đơn hàng.</p><a class="home-text-link" href="templates.html">Xem kho mẫu</a></article>
+                    <article><span class="platform-state">Bản trải nghiệm</span><h3>AI Builder và công cụ AI</h3><p>Thử dựng trang từ mô tả, soạn nội dung, phân loại ảnh và xem kết quả mô phỏng.</p><a class="home-text-link" href="#sec-content">Trở lại khu trải nghiệm</a></article>
+                    <article><span class="platform-state">Chưa có trên bản này</span><h3>AI trực tuyến và thanh toán</h3><p>Khu trải nghiệm chưa kết nối dịch vụ AI bên ngoài hoặc xử lý giao dịch thanh toán.</p></article>
+                </div>
+                <div class="platform-bottom">
+                    <h2>Đã có ý tưởng cho website?</h2>
+                    <a class="home-primary" href="builder.html">Bắt đầu với AI Builder</a>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
     <div id="publicFooterHost"></div>
 
@@ -266,9 +240,13 @@
         window.renderPublicShell('platform');
 
         function switchAiTab(tabId, btn) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.platform-tool-nav .tab-btn').forEach(button => {
+                button.classList.remove('active');
+                button.setAttribute('aria-pressed', 'false');
+            });
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
             btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
             document.getElementById('tab-' + tabId).classList.add('active');
         }
 

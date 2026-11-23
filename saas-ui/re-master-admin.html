@@ -230,6 +230,7 @@
             .funnel-row { grid-template-columns: 112px 1fr 38px; }
         }
 </style>
+<link rel="stylesheet" href="css/publish-journey.css">
 </head>
 <body>
     <div class="ws-layout">
@@ -237,6 +238,7 @@
         <div class="ws-main">
             <div id="wsTopbarHost"></div>
             <main class="ws-content">
+                <section id="publishJourney" aria-label="Hành trình xuất bản website"></section>
                 <div class="page-head">
                     <div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
@@ -244,7 +246,7 @@
                             <span class="pill pill-proto mono" id="totalProjectsBadge">4 dự án • Sẵn sàng 100+ dự án</span>
                         </div>
                         <h1 class="h1-page">BestSell Real Estate Studio — 1 mẫu chạy 100+ dự án</h1>
-                        <p class="muted-text" style="font-size:0.9rem;">Tạo mới hoặc nhân bản không giới hạn dự án BĐS (chung cư, khu đô thị, đất nền, nghỉ dưỡng), bật/tắt 10 khối chức năng, đổi bảng màu và xuất bản trang độc lập.</p>
+                        <p class="muted-text" style="font-size:0.9rem;">Tạo và nhân bản dự án BĐS theo hạn mức gói (chung cư, khu đô thị, đất nền, nghỉ dưỡng), bật/tắt 10 khối chức năng, đổi bảng màu và xuất bản trang độc lập.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <div style="display:inline-flex;border:1px solid var(--border-color);border-radius:10px;overflow:hidden;background:var(--bg-surface);" role="group" aria-label="Studio language">
@@ -268,7 +270,7 @@
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
                             <button type="button" class="btn btn-secondary btn-sm" data-server-action disabled onclick="saveCurrentDraft()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
-                            <button type="button" class="btn btn-primary btn-sm" data-server-action disabled onclick="publishCurrentProject()"><i class="fa-solid fa-rocket"></i> Bắn ra trang web</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-server-action disabled onclick="publishCurrentProject()"><i class="fa-solid fa-rocket"></i> Xuất bản trang</button>
                             <a id="btnPreviewSite" href="#" target="_blank" class="btn btn-ink btn-sm"><i class="fa-solid fa-eye"></i> Xem trang Public</a>
                             <button type="button" class="btn btn-danger-outline btn-sm" id="deleteProjectButton" disabled onclick="handleDeleteProject()" aria-label="Xóa dự án này" title="Đăng nhập để thao tác."><i class="fa-solid fa-trash"></i></button>
                         </div>
@@ -311,7 +313,7 @@
                         <button type="button" class="tab-btn" onclick="switchTab('layouts', this)">3. Mặt bằng, tiện ích &amp; pháp lý</button>
                         <button type="button" class="tab-btn" onclick="switchTab('pricing', this)">4. Bảng giá &amp; chính sách vay</button>
                         <button type="button" class="tab-btn" onclick="switchTab('news', this)">5. Tin tức &amp; nhà mẫu</button>
-                        <button type="button" class="tab-btn" id="leadsTabBtn" onclick="switchTab('leads', this)">6. Hộp lead CRM (<span id="leadsTabCount">0</span>)</button>
+                        <button type="button" class="tab-btn" id="leadsTabBtn" onclick="switchTab('leads', this)">6. Khách quan tâm (<span id="leadsTabCount">0</span>)</button>
                     </div>
 
                     <div style="padding:20px;">
@@ -330,7 +332,7 @@
                                     </div>
                                     <div class="grid-2">
                                         <div>
-                                            <label class="field-label" for="fDomain">Tên miền đích trên Bestsell</label>
+                                            <label class="field-label" for="fDomain">Tên miền dự kiến (chưa kết nối)</label>
                                             <input type="text" id="fDomain" class="input mono">
                                         </div>
                                         <div>
@@ -842,13 +844,14 @@
         </div>
     </div>
 
+    <script src="js/publish-journey.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/re-master-store.js"></script>
     <script src="js/poster-qr-kit.js"></script>
     <script>
-        window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Real Estate Studio (100+ Projects)' });
+        window.renderWorkspaceShell({ active: 'realestate', mode: 'tenant', vertical: 'realestate', title: 'Studio BĐS · Dự án & khách quan tâm' });
 
         const urlParams = new URLSearchParams(window.location.search);
         let studioLang = (urlParams.get('lang') || '').toLowerCase() === 'en' ? 'en' : 'vi';
@@ -871,8 +874,8 @@
             const setTxt = (sel, vi, eng) => { const el = document.querySelector(sel); if (el) el.textContent = en ? eng : vi; };
             setTxt('.h1-page', 'BestSell Real Estate Studio — 1 mẫu chạy 100+ dự án', 'BestSell Real Estate Studio — 1 Core for 100+ Developments');
             setTxt('.page-head p.muted-text',
-                'Tạo mới hoặc nhân bản không giới hạn dự án BĐS (chung cư, khu đô thị, đất nền, nghỉ dưỡng), bật/tắt 10 khối chức năng, đổi bảng màu và xuất bản trang độc lập.',
-                'Create or clone unlimited property microsites (condo, township, land, resort), toggle 10 modular blocks, switch palettes, manage Deal CRM, and publish standalone sites.');
+                'Tạo và nhân bản dự án BĐS theo hạn mức gói (chung cư, khu đô thị, đất nền, nghỉ dưỡng), bật/tắt 10 khối chức năng, đổi bảng màu và xuất bản trang độc lập.',
+                'Create or clone property microsites within your plan (condo, township, land, resort), toggle 10 modular blocks, switch palettes, manage Deal CRM, and publish standalone sites.');
             const mBtn = document.getElementById('btnOpenMediaTop');
             if (mBtn) mBtn.innerHTML = `<i class="fa-solid fa-images"></i> ${en ? 'Media Library' : 'Thư viện ảnh'}`;
             const cBtn = document.getElementById('btnCreateProjectTop');
@@ -887,21 +890,21 @@
             });
             const leadBtn = document.getElementById('leadsTabBtn');
             const leadCount = document.getElementById('leadsTabCount')?.textContent || '0';
-            if (leadBtn) leadBtn.innerHTML = (en ? '6. Deal CRM Inbox' : '6. Hộp lead CRM') + ` (<span id="leadsTabCount">${esc(leadCount)}</span>)`;
+            if (leadBtn) leadBtn.innerHTML = (en ? '6. Deal CRM Inbox' : '6. Khách quan tâm') + ` (<span id="leadsTabCount">${esc(leadCount)}</span>)`;
             setTxt('#tab-leads .h3-card',
                 'Hộp Deal CRM — Khách đăng ký, báo giá và lịch xem nhà mẫu',
                 'Deal CRM Inbox — Leads, Versioned Quotes & Showflat Bookings');
             const csvBtn = document.getElementById('dealCsv');
             if (csvBtn) csvBtn.innerHTML = `<i class="fa-solid fa-download"></i> ${en ? 'Export CSV' : 'Xuất CSV'}`;
             const slugSum = document.querySelector('#slugSettingsPanel > summary');
-            if (slugSum) slugSum.textContent = en ? 'Project Route (Slug & 1-Hop Redirect)' : 'Đường dẫn dự án (Slug & Redirect 1 chặng)';
+            if (slugSum) slugSum.textContent = en ? 'Project Route (Slug & 1-Hop Redirect)' : 'Đường dẫn trang dự án';
             const domSum = document.querySelector('#customDomainPanel > summary');
-            if (domSum) domSum.textContent = en ? 'Secondary Custom Domain (Site Layer — Local Mock)' : 'Tên miền internet thứ 2 (Custom Domain — Nhịp 3A giả lập cục bộ)';
+            if (domSum) domSum.textContent = en ? 'Secondary Custom Domain (Site Layer — Local Mock)' : 'Tên miền riêng (bản thử nghiệm)';
             const saveBtn = document.querySelector('button[onclick="saveCurrentDraft()"]');
             const pubBtn = document.querySelector('button[onclick="publishCurrentProject()"]');
             const prevBtn = document.getElementById('btnPreviewSite');
             if (saveBtn) saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> ${en ? 'Save Draft' : 'Lưu nháp'}`;
-            if (pubBtn) pubBtn.innerHTML = `<i class="fa-solid fa-rocket"></i> ${en ? 'Publish Live' : 'Bắn ra trang web'}`;
+            if (pubBtn) pubBtn.innerHTML = `<i class="fa-solid fa-rocket"></i> ${en ? 'Publish Live' : 'Xuất bản trang'}`;
             if (prevBtn) prevBtn.innerHTML = `<i class="fa-solid fa-eye"></i> ${en ? 'View Public Site' : 'Xem trang Public'}`;
             const kpiLabels = document.querySelectorAll('.ws-content > .grid-4 .kpi-label');
             const kVi = ['Loại hình Preset', 'Khối đang bật', 'Dòng bảng giá', 'Khách đăng ký (CRM)'];
@@ -913,7 +916,7 @@
             if (deckLbl) deckLbl.innerHTML = `<i class="fa-solid fa-building-user"></i> ${en ? 'Active project:' : 'Chọn dự án đang sửa:'}`;
             setTxt('label[for="fProjectName"]', 'Tên thương mại dự án', 'Commercial project name');
             setTxt('label[for="fTagline"]', 'Câu định vị ngắn (Tagline)', 'Short positioning tagline');
-            setTxt('label[for="fDomain"]', 'Tên miền đích trên Bestsell', 'Target subdomain on Bestsell');
+            setTxt('label[for="fDomain"]', 'Tên miền dự kiến (chưa kết nối)', 'Target subdomain on Bestsell');
             setTxt('label[for="fDeveloper"]', 'Chủ đầu tư / Đơn vị phát triển', 'Developer / Sponsor');
             setTxt('label[for="fSecondaryDomain"]', 'Tên miền internet thứ 2', 'Secondary custom internet domain');
             setTxt('label[for="fLegalSummary"]', 'Tóm tắt pháp lý nổi bật', 'Legal & ownership tenure summary');
@@ -1196,7 +1199,7 @@
                         <input type="text" class="input" style="flex:1;" value="${esc(g.label)}" placeholder="Tên nhóm tiện ích" oninput="workingProj.utilityGroups[${idx}].label=this.value">
                         <button type="button" class="btn btn-danger-outline btn-xs" onclick="workingProj.utilityGroups.splice(${idx},1);renderUtilsEditor();"><i class="fa-solid fa-trash"></i></button>
                     </div>
-                    <textarea class="textarea" rows="4" placeholder="Mỗi dòng 1 tiện ích" oninput="workingProj.utilityGroups[${idx}].items=this.value.split('\\n').map(s=>s.trim()).filter(Boolean)">${esc((g.items || []).join('\n'))}</textarea>
+                    <textarea class="textarea" rows="4" placeholder="Mỗi dòng 1 tiện ích" oninput="workingProj.utilityGroups[${idx}].items=this.value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean)">${esc((g.items || []).join('\n'))}</textarea>
                 </div>
             `).join('');
         }
@@ -1621,7 +1624,9 @@
             renderNewsEditor();
         }
 
+        let propertyJourney = null;
         function updateKpis() {
+            propertyJourney?.refresh();
             const pm = window.ReMasterStore.PRESET_META[workingProj.presetKey] || window.ReMasterStore.PRESET_META.condo;
             document.getElementById('kpiPreset').textContent = pm.label;
             document.getElementById('kpiSlug').textContent = workingProj.targetDomain;
@@ -1631,7 +1636,7 @@
 
             document.getElementById('kpiLeads').textContent = '—';
             document.getElementById('kpiLeadsSub').textContent = 'Xem dữ liệu thật trong Hộp khách quan tâm';
-            document.getElementById('leadsTabCount').textContent = '';
+            document.getElementById('leadsTabCount').textContent = '—';
             const strip = document.getElementById('publishStatusStrip');
             const stickyBar = document.getElementById('studioStickySaveBar');
             const stickyName = document.getElementById('stickyProjName');
@@ -1653,18 +1658,18 @@
                 strip.innerHTML = `
                     <div style="flex:1;min-width:260px;">
                         <i class="fa-solid fa-triangle-exclamation"></i>
-                        <strong>Chế độ xem mẫu (chưa đăng nhập).</strong> Các nút <strong>Lưu nháp</strong> &amp; <strong>Lưu &amp; Xuất bản ra web</strong> đang bị khóa — hãy đăng nhập ngay bên phải để mở khóa (không mất dữ liệu vừa gõ):
+                        <strong>Chế độ xem mẫu (chưa đăng nhập).</strong> Các nút <strong>Lưu nháp</strong> &amp; <strong>Lưu &amp; Xuất bản ra web</strong> đang bị khóa — hãy đăng nhập bên dưới để mở khóa (không mất dữ liệu vừa gõ):
                     </div>
                     <form onsubmit="submitInlineStudioLogin(event)" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                        <input type="email" id="inlineStudioEmail" class="input" style="width:215px;padding:6px 10px;font-size:0.8rem;" required value="lan.anh@demo.bestsell.local" placeholder="Email chủ sàn BĐS">
-                        <input type="password" id="inlineStudioPwd" class="input" style="width:170px;padding:6px 10px;font-size:0.8rem;" required placeholder="Mật khẩu">
+                        <input type="email" id="inlineStudioEmail" class="input" style="width:215px;padding:6px 10px;font-size:0.8rem;" required autocomplete="username" aria-label="Email đăng nhập" placeholder="Email chủ sàn BĐS">
+                        <input type="password" id="inlineStudioPwd" autocomplete="current-password" aria-label="Mật khẩu đăng nhập" class="input" style="width:170px;padding:6px 10px;font-size:0.8rem;" required placeholder="Mật khẩu">
                         <button type="submit" id="btnInlineStudioLogin" class="btn btn-primary btn-xs"><i class="fa-solid fa-unlock-keyhole"></i> Đăng nhập mở khóa Lưu</button>
                     </form>
                 `;
                 return;
             }
             if (!isStudioManager()) {
-                strip.innerHTML = `<div><i class="fa-solid fa-user-shield"></i> <strong>Chế độ Chuyên viên Sale (${esc(studioUser?.name || 'Sale')})</strong> • Chỉ xem và xử lý các Deal được phân công trong <strong>Tab 6. Hộp lead CRM</strong>. Quyền chỉnh sửa dự án và tên miền thuộc Chủ shop.</div>`;
+                strip.innerHTML = `<div><i class="fa-solid fa-user-shield"></i> <strong>Chế độ Chuyên viên Sale (${esc(studioUser?.name || 'Sale')})</strong> • Chỉ xem và xử lý các Deal được phân công trong <strong>Tab 6. Khách quan tâm</strong>. Quyền chỉnh sửa dự án và tên miền thuộc Chủ shop.</div>`;
                 return;
             }
             const previewUrl = `${demoUrl}&preview=1`;
@@ -2163,11 +2168,13 @@
         async function saveCurrentDraft() {
             collectFieldsIntoWorking();
             workingProj = window.ReMasterStore.saveDraft(activeSlug, workingProj);
+            const journeyToken = propertyJourney?.capture();
             renderProjectSwitcher();
             updateKpis();
             try {
                 const saved = await studioApi('/api/re-projects/' + projectKey(workingProj.slug) + '/draft', 'PUT', { project: workingProj });
                 serverProjectIds.set(saved.project.slug, saved.projectId);
+                propertyJourney?.mark('saved', journeyToken);
                 refreshServerProjects();
                 window.showToast('Đã lưu bản nháp trên máy chủ.');
             } catch (error) {
@@ -2177,6 +2184,7 @@
 
         async function publishCurrentProject() {
             collectFieldsIntoWorking();
+            const journeyToken = propertyJourney?.capture();
             const project = workingProj;
             const path = '/api/re-projects/' + projectKey(project.slug);
             const status = document.getElementById('serverPublishStatus');
@@ -2191,6 +2199,8 @@
                 link.rel = 'noopener';
                 link.textContent = 'Mở trang vừa xuất bản';
                 status.replaceChildren(link);
+                propertyJourney?.mark('saved', journeyToken);
+                propertyJourney?.mark('published', journeyToken);
                 refreshServerProjects();
             } catch (error) {
                 status.textContent = error.message;
@@ -3409,7 +3419,7 @@
         customDomainPanel.id = 'customDomainPanel';
         customDomainPanel.style.cssText = 'flex:1 1 100%;width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;margin:4px 0';
         customDomainPanel.innerHTML = `
-            <summary>Tên miền internet thứ 2 (Custom Domain — Nhịp 3A giả lập cục bộ)</summary>
+            <summary>Tên miền riêng (bản thử nghiệm)</summary>
             <p class="muted-text" style="font-size:0.82rem;margin:8px 0;">Gắn tên miền riêng ở tầng Site (giữ nguyên khi đổi slug). Chỉ chạy xác minh giả lập cục bộ, không tác động DNS/SSL thật.</p>
             <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
                 <label style="flex:1 1 200px;min-width:0;">Tên miền riêng (FQDN)
@@ -3442,9 +3452,24 @@
         renderProjectSwitcher();
         applyStudioLang();
 
-        if (window.location.hash === '#leads') {
-            switchTab('leads', document.getElementById('leadsTabBtn'));
+        function followStudioSection() {
+            const showLeads = ['#leads','#khach-quan-tam'].includes(window.location.hash);
+            switchTab(showLeads ? 'leads' : 'brand', showLeads ? document.getElementById('leadsTabBtn') : document.querySelector('.tabs-bar .tab-btn'));
+            document.querySelectorAll('.ws-sidebar-nav a').forEach(link => {
+                if (link.getAttribute('href')?.startsWith('re-master-admin.html')) link.classList.toggle('active', showLeads === link.hash.includes('khach-quan-tam'));
+            });
         }
+        document.querySelectorAll('.ws-sidebar-nav a').forEach(link => {
+            if (!link.getAttribute('href')?.startsWith('re-master-admin.html')) return;
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                window.location.hash = link.hash || '#du-an';
+                followStudioSection();
+                window.toggleWsSidebar?.(false);
+            });
+        });
+        followStudioSection();
+        window.addEventListener('hashchange', followStudioSection);
         if (urlParams.get('action') === 'new') {
             openCreateModal();
         }
@@ -3452,6 +3477,28 @@
         if (incomingPack && (window.ReMasterStore?.PHOTO_PACKS || []).some(p => p.key === incomingPack)) {
             setTimeout(() => applyPhotoPackOneClick(incomingPack), 150);
         }
+        propertyJourney = window.BestSellJourney.mount(document.getElementById('publishJourney'), {
+            key: () => workingProj.slug,
+            content: () => ({project: workingProj, fields: [...document.querySelectorAll('[id^="f"]')].filter(el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)).map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value])}),
+            ready: () => Boolean(workingProj?.projectName),
+            action: async (action) => {
+                if (action === 'choose') { document.getElementById('projSelectDropdown').focus(); return; }
+                if (action === 'preview' || action === 'public') {
+                    const meta = serverProjectMeta.get(workingProj.slug);
+                    const url = action === 'public' && meta?.publishedAt ? '/' + encodeURIComponent(workingProj.slug) : 'demos/re-master/index.html?project=' + encodeURIComponent(workingProj.slug) + '&preview=1';
+                    window.open(url, '_blank', 'noopener');
+                    propertyJourney.mark('preview', propertyJourney.capture()); return;
+                }
+                if (!studioSignedIn) {
+                    document.getElementById('publishStatusStrip').scrollIntoView({behavior:'smooth',block:'center'});
+                    document.getElementById('inlineStudioEmail')?.focus();
+                    window.showToast('Đăng nhập để lưu bản nháp trên máy chủ. Nội dung đang sửa vẫn còn trên trang.', 'warn'); return;
+                }
+                if (action === 'save') await saveCurrentDraft(); else await publishCurrentProject();
+            }
+        });
+        document.querySelector('.ws-content').addEventListener('input', () => propertyJourney.refresh());
+        document.getElementById('btnPreviewSite').addEventListener('click', () => propertyJourney.mark('preview', propertyJourney.capture()));
     </script>
 </body>
 </html>

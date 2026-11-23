@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurelia Beauty &amp; Spa | Demo dịch vụ</title>
+<link rel="icon" href="../../assets/bestsell-mark.svg" type="image/svg+xml">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #35262d; background: #fbf5ef; font: 1rem/1.6 system-ui, sans-serif; }
+.wrap { width: min(1120px, calc(100% - 36px)); margin: auto; }
+header { background: #fff; }
+header .wrap, footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-block:16px; }
+a { color:#643a4b; }
+nav { display:flex; gap:16px; flex-wrap:wrap; }
+.hero { display:grid; grid-template-columns:1fr 1fr; gap:clamp(20px,5vw,60px); align-items:center; padding-block: clamp(32px,7vw,86px); }
+.hero img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:20px; }
+h1,h2,h3,p { margin:0 0 .65em; }
+h1,h2 { font-family:Georgia,serif; line-height:1.12; }
+h1 { font-size:clamp(2.6rem,6vw,5rem); }
+h2 { font-size:clamp(1.8rem,4vw,2.8rem); }
+.btn { display:inline-flex; align-items:center; min-height:44px; padding:9px 15px; background:#643a4b; color:#fff; border:0; border-radius:8px; text-decoration:none; font:inherit; cursor:pointer; }
+.section { padding-block:36px; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+article,form { background:#fff; border:1px solid #ead9d0; padding:22px; border-radius:16px; }
+article h3 { margin-top:0; }
+form { display:grid; gap:12px; max-width:640px; }
+label { display:grid; gap:4px; font-weight:650; }
+input,select { min-height:44px; width:100%; padding:8px; font:inherit; border:1px solid #bdaab2; border-radius:8px; background:white; color:inherit; }
+#booking-result:not(:empty) { padding:12px; background:#f6eaf0; border-radius:8px; }
+footer { background:#35262d; color:white; }
+footer a { color:#fff; }
+@media(max-width:690px){.hero,.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><strong>Aurelia Beauty &amp; Spa</strong><nav aria-label="Điều hướng"><a href="../../templates.html#demo-theo-nganh">Kho demo BestSell</a><a href="#dich-vu">Dịch vụ</a><a href="#dat-lich">Đặt lịch</a></nav></div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><p>Demo website dịch vụ</p><h1 id="title">Dành một khoảng lặng cho mình.</h1><p>Khám phá các liệu trình chăm sóc da và thư giãn. Chọn dịch vụ, ngày và khung giờ để thử trải nghiệm đặt lịch.</p><a class="btn" href="#dat-lich">Thử đặt lịch</a></div>
+<img src="../../assets/images/tpl_02_aurelia_spa.jpg" alt="Không gian spa minh họa">
+</section>
+<section class="section" id="dich-vu" aria-labelledby="services-title">
+<h2 id="services-title">Chọn liệu trình</h2>
+<div class="grid">
+<article><h3>Chăm sóc da cơ bản</h3><p>Làm sạch và dưỡng ẩm.</p><p><strong>45 phút · 390.000₫</strong></p></article>
+<article><h3>Massage thư giãn</h3><p>Thả lỏng cơ thể sau một ngày dài.</p><p><strong>60 phút · 550.000₫</strong></p></article>
+<article><h3>Chăm sóc da và thư giãn</h3><p>Kết hợp hai liệu trình trong cùng một buổi.</p><p><strong>90 phút · 790.000₫</strong></p></article>
+</div>
+</section>
+<section class="section" id="dat-lich" aria-labelledby="booking-title">
+<h2 id="booking-title">Thử đặt lịch</h2>
+<p>Giá và khung giờ dùng để minh họa. Thao tác này không tạo lịch hẹn thật.</p>
+<form id="booking">
+<label>Dịch vụ<select id="service" required><option value="">Chọn dịch vụ</option><option>Chăm sóc da cơ bản</option><option>Massage thư giãn</option><option>Chăm sóc da và thư giãn</option></select></label>
+<label>Ngày hẹn<input type="date" id="day" required></label>
+<label>Khung giờ<select id="slot" required><option value="">Chọn giờ</option><option>09:00</option><option>11:00</option><option>14:00</option><option>16:00</option></select></label>
+<button type="submit" class="btn">Xem thông tin lịch mẫu</button>
+<output id="booking-result" aria-live="polite"></output>
+</form>
+</section>
+</main>
+<footer><div class="wrap"><span>Aurelia Beauty &amp; Spa · Website mẫu trên BestSell</span><a href="../../builder.html?prompt=Website%20spa%20c%C3%B3%20danh%20m%E1%BB%A5c%20li%E1%BB%87u%20tr%C3%ACnh%20v%C3%A0%20%C4%91%E1%BA%B7t%20l%E1%BB%8Bch">Dùng ý tưởng trong AI Builder</a></div></footer>
+<script>
+const form = document.getElementById('booking');
+const day = document.getElementById('day');
+const today = new Date();
+day.min = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+const result = document.getElementById('booking-result');
+form.addEventListener('input', () => { result.textContent = ''; });
+form.addEventListener('submit', event => {
+    event.preventDefault();
+    result.textContent = 'Lịch mẫu: ' + document.getElementById('service').value + ' · ' + day.value.split('-').reverse().join('/') + ' · ' + document.getElementById('slot').value + '. Chưa gửi yêu cầu đặt lịch.';
+});
+</script>
+</body>
+</html>

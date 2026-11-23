@@ -443,7 +443,7 @@
         { key: 'location', label: '3. Vị trí & liên kết vùng (5–10–20 phút)', desc: 'Bản đồ định vị và các điểm kết nối hạ tầng chiến lược.' },
         { key: 'layouts', label: '4. Mặt bằng & layout tương tác', desc: 'Chuyển tab xem từng loại căn (1PN/2PN/3PN) hoặc từng phân khu.' },
         { key: 'utilities', label: '5. Hệ thống tiện ích nội / ngoại khu', desc: 'Danh sách tiện ích phân nhóm theo tab trực quan.' },
-        { key: 'pricing', label: '6. Bảng giá & giỏ hàng (có bộ lọc)', desc: 'Lọc theo trạng thái mở bán, hiển thị bảng Desktop & thẻ Mobile.' },
+        { key: 'pricing', label: '6. Bảng giá & quỹ căn (có bộ lọc)', desc: 'Lọc theo trạng thái mở bán, hiển thị bảng Desktop & thẻ Mobile.' },
         { key: 'loanCalc', label: '7. Chính sách bán hàng & tính trả góp', desc: 'Công cụ tính lãi vay ngân hàng theo tháng ngay trên trang.' },
         { key: 'legalProgress', label: '8. Pháp lý & tiến độ xây dựng', desc: 'Hồ sơ pháp lý 1/500, GPXD và nhật ký tiến độ công trường theo quý.' },
         { key: 'galleryNews', label: '9. Nhà mẫu & tin tức dự án', desc: 'Bài viết cập nhật sự kiện (bấm mở popup đọc chi tiết).' },

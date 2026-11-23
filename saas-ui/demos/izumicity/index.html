@@ -638,7 +638,7 @@
                             <span style="width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,0.12);display:inline-flex;align-items:center;justify-content:center;color:#f0cf91;"><i class="fa-solid fa-envelope"></i></span>
                             <div>
                                 <div style="font-size:0.74rem;color:rgba(255,255,255,0.7);">Email phụ trách dự án</div>
-                                <a id="contactEmailLink" href="mailto:admin@bestssell.vn" style="font-weight:700;color:#fff;">admin@bestssell.vn</a>
+                                <a id="contactEmailLink" href="mailto:admin@bestsell.vn" style="font-weight:700;color:#fff;">admin@bestsell.vn</a>
                             </div>
                         </div>
                         <div style="display:flex;align-items:center;gap:12px;">
@@ -653,7 +653,8 @@
 
                 <div class="lead-form-card">
                     <h3 style="font-size:0.88rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--izumi-deep);margin-bottom:6px;">Đăng ký nhận bảng giá chi tiết</h3>
-                    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Chuyên viên tư vấn Izumi City sẽ gửi bảng giá &amp; mặt bằng qua Zalo hoặc Email trong 5–15 phút. Cam kết bảo mật thông tin.</p>
+                    <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Chuẩn bị thông tin quan tâm, sau đó gửi trực tiếp qua Zalo để trao đổi với chuyên viên.</p>
+                    <p class="muted-text" style="line-height:1.6;">Bản trải nghiệm: biểu mẫu chỉ lưu trên thiết bị này. Để gửi yêu cầu đến chuyên viên, hãy bấm Gửi qua Zalo sau khi điền, hoặc gọi hotline.</p>
                     <form id="izumiLeadForm" onsubmit="submitIzumiLead(event)">
                         <div class="field-group">
                             <label class="field-label" for="leadName">Họ và tên *</label>
@@ -676,7 +677,7 @@
                             <textarea id="leadNote" rows="3" class="field-textarea" placeholder="VD: Cần bảng giá căn góc, lịch thanh toán vay ngân hàng, đặt lịch xem nhà mẫu cuối tuần..."></textarea>
                         </div>
                         <div id="leadAlertBox" class="lead-alert" role="status"></div>
-                        <button type="submit" class="btn btn-gold" style="width:100%;padding:13px;"><i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu nhận bảng giá ngay</button>
+                        <button type="submit" class="btn btn-gold" style="width:100%;padding:13px;"><i class="fa-solid fa-paper-plane"></i> Chuẩn bị yêu cầu gửi qua Zalo</button>
                     </form>
                 </div>
             </div>
@@ -690,7 +691,7 @@
                 <span style="font-size:0.78rem;opacity:0.8;">Xuất bản trên nền tảng BestSell V2 (<span id="ftrDomain">izumicity.bestsell.vn</span>)</span>
             </div>
             <div class="footer-right" style="text-align:right;">
-                <div>Hotline / Zalo: <strong id="ftrHotline" style="color:#f0cf91;">0819 005 040</strong> • Email: <span id="ftrEmail">admin@bestssell.vn</span></div>
+                <div>Hotline / Zalo: <strong id="ftrHotline" style="color:#f0cf91;">0819 005 040</strong> • Email: <span id="ftrEmail">admin@bestsell.vn</span></div>
                 <div style="font-size:0.76rem;opacity:0.75;">* Hình ảnh phối cảnh tham khảo từ dự án Izumi City • Thông tin &amp; bảng giá mang tính tham chiếu tại thời điểm công bố.</div>
             </div>
         </div>
@@ -906,10 +907,16 @@
         }
 
         let lastIzumiSummary = '';
-        function copyIzumiLeadSummary(btn) {
+        async function copyIzumiLeadSummary(btn) {
             if (!lastIzumiSummary) return;
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(lastIzumiSummary).catch(() => {});
+                try { await navigator.clipboard.writeText(lastIzumiSummary); } catch {
+                    const box = document.getElementById('leadAlertBox');
+                    const hint = document.createElement('p');
+                    hint.textContent = 'Không thể sao chép tự động. Nội dung để gửi: ' + lastIzumiSummary;
+                    box.appendChild(hint);
+                    return;
+                }
             }
             if (btn) {
                 const old = btn.innerHTML;
@@ -938,13 +945,9 @@
             const zaloDigits = String(SHOP.contact.zalo || SHOP.contact.hotline || '0819005040').replace(/\D/g, '');
             const zaloHref = 'https://zalo.me/' + zaloDigits;
             lastIzumiSummary = `[${SHOP.shopMeta.shopName}] Mã ${saved.id} | Khách: ${name} | SĐT: ${phone}${email ? ' | Email: ' + email : ''} | Quan tâm: ${interest}${note ? ' | Ghi chú: ' + note : ''}`;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(lastIzumiSummary).catch(() => {});
-            }
-
             alertBox.className = 'lead-alert ok';
             alertBox.innerHTML = `
-                <div style="margin-bottom:8px;"><strong>Đăng ký thành công (${esc(saved.id)})!</strong> Cảm ơn <strong>${esc(name)}</strong>. Chuyên viên Izumi City sẽ gửi bảng giá qua Zalo/SĐT <strong>${esc(phone)}</strong> trong 5–15 phút.</div>
+                <div style="margin-bottom:8px;"><strong>Đã lưu yêu cầu trên thiết bị (${esc(saved.id)}).</strong> Chào <strong>${esc(name)}</strong>, yêu cầu chưa được gửi đến chuyên viên. Bấm nút Zalo bên dưới, dán nội dung đăng ký và gửi để nhận tư vấn.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" onclick="copyIzumiLeadSummary()"><i class="fa-solid fa-comments"></i> Gửi ngay qua Zalo ${esc(SHOP.contact.hotlineDisplay)}</a>
                     <button type="button" class="btn btn-outline btn-sm" onclick="copyIzumiLeadSummary(this)"><i class="fa-solid fa-copy"></i> Sao chép nội dung đăng ký</button>

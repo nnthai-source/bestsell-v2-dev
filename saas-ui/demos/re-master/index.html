@@ -848,6 +848,12 @@
             .hero h1 { font-size: 1.55rem; }
             .preview-bar { padding: 6px 10px; gap: 6px; font-size: 0.74rem; }
         }
+        .hero-grid > *, .calc-grid > *, .calc-kpi-grid > *, .lead-grid > * { min-width:0; }
+        .hero-grid, .calc-grid, .lead-grid { grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); }
+        .calc-box input, .calc-box select, .hero-grid input, .hero-grid select { max-width:100%;min-width:0; }
+        .mobile-sticky-bar a { min-width:0; }
+        @media(max-width:980px){.hero-grid,.calc-grid,.lead-grid{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:350px){.calc-box,.calc-result-card{padding:16px}.calc-kpi-grid{grid-template-columns:minmax(0,1fr)}.hero-eyebrow{border-radius:12px}.mobile-sticky-bar{gap:4px;padding:7px 5px}.mobile-sticky-bar a{font-size:.72rem;padding:8px 4px}.hero-grid .btn{white-space:normal}}
     </style>
 </head>
 <body>
@@ -913,7 +919,7 @@
                             <select id="heroInterest" class="field-select"></select>
                         </div>
                         <div id="heroFormAlert" class="form-alert" role="status"></div>
-                        <button type="submit" class="btn btn-accent" style="width:100%;"><i class="fa-solid fa-paper-plane"></i> Tải bảng giá đợt mới ngay</button>
+                        <button type="submit" class="btn btn-accent" style="width:100%;"><i class="fa-solid fa-paper-plane"></i> Yêu cầu nhận bảng giá</button>
                     </form>
                 </div>
             </div>
@@ -986,7 +992,7 @@
     <section class="section section-white" id="bang-gia" data-sec="pricing">
         <div class="container">
             <div style="margin-bottom:16px;">
-                <span class="eyebrow-tag">Bảng giá &amp; giỏ hàng tham chiếu</span>
+                <span class="eyebrow-tag">Bảng giá &amp; quỹ căn tham khảo</span>
                 <h2 class="section-title" style="margin-bottom:6px;">Khung giá &amp; trạng thái mở bán</h2>
                 <div class="pricing-notice-row">
                     <span class="pricing-gold-bar" aria-hidden="true"></span>
@@ -1132,7 +1138,7 @@
                     <div style="display:flex;gap:10px;flex-wrap:wrap;">
                         <button type="button" class="btn btn-accent" style="flex:1;" onclick="requestLoanSchedule()"><i class="fa-solid fa-file-invoice-dollar"></i> Nhận bảng tính dòng tiền chi tiết</button>
                     </div>
-                    <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Bảng tính mang tính chất tham khảo. Trong giai đoạn hỗ trợ lãi suất 0%, số tiền trả ngân hàng = 0đ/tháng.</div>
+                    <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Ước tính theo thông số đã nhập, chưa áp dụng ưu đãi hoặc phí. Lịch trả gốc và lãi thực tế theo thỏa thuận với ngân hàng.</div>
                 </div>
             </div>
         </div>
@@ -1297,16 +1303,16 @@
                     <strong id="glCaption" style="font-size:0.96rem;color:#fff;"></strong>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-outline-light btn-sm" onclick="stepGalleryLightbox(-1)"><i class="fa-solid fa-chevron-left"></i></button>
-                    <button type="button" class="btn btn-outline-light btn-sm" onclick="stepGalleryLightbox(1)"><i class="fa-solid fa-chevron-right"></i></button>
-                    <button type="button" class="btn btn-accent btn-sm" onclick="closeGalleryLightbox()"><i class="fa-solid fa-xmark"></i></button>
+                    <button type="button" class="btn btn-outline-light btn-sm" aria-label="Ảnh trước" onclick="stepGalleryLightbox(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+                    <button type="button" class="btn btn-outline-light btn-sm" aria-label="Ảnh tiếp theo" onclick="stepGalleryLightbox(1)"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" class="btn btn-accent btn-sm" aria-label="Đóng thư viện ảnh" onclick="closeGalleryLightbox()"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- News Article Modal -->
-    <div class="modal-backdrop" id="newsModal" onclick="if(event.target===this) closeNewsModal()">
+    <div class="modal-backdrop" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this) closeNewsModal()">
         <div class="modal-card">
             <img id="modalImg" src="" alt="">
             <div class="modal-body">
@@ -1375,7 +1381,7 @@
                 mobPrice: 'Bảng giá',
                 heroFormTitle: 'Nhận bảng giá & mặt bằng PDF ngay',
                 heroFormSub: 'Phòng kinh doanh gửi trực tiếp qua Zalo / Email trong 5 phút. Cam kết bảo mật thông tin.',
-                heroFormBtn: 'Tải bảng giá đợt mới ngay',
+                heroFormBtn: 'Yêu cầu nhận bảng giá',
                 botFormTitle: 'Nhận bảng giá & đặt lịch xem nhà mẫu',
                 botFormBtn: 'Gửi yêu cầu nhận bảng giá ngay',
                 calcUnitSuffix: 'tỷ VNĐ',
@@ -1461,6 +1467,10 @@
         function applyPageLangChrome() {
             const t = RE_UI[pageLang];
             document.documentElement.lang = pageLang;
+            let localeHint = document.getElementById('projectLocaleHint');
+            if (!localeHint) { localeHint=document.createElement('p');localeHint.id='projectLocaleHint';localeHint.style.cssText='font-size:.78rem;line-height:1.5;color:white;margin-top:12px';document.getElementById('heroTitle').after(localeHint); }
+            localeHint.textContent=pageLang==='en'?'Navigation and tools are in English. Project descriptions are shown in the original language.':'';
+            localeHint.hidden=pageLang!=='en';
             document.getElementById('reLangVi')?.classList.toggle('active', pageLang === 'vi');
             document.getElementById('reLangEn')?.classList.toggle('active', pageLang === 'en');
             const hCardTitle = document.querySelector('#sec_heroQuickForm .card-upper-title');
@@ -1513,7 +1523,7 @@
             setTxt('#mat-bang .section-title', 'Layout chi tiết từng loại hình', 'Detailed Floorplan Collection');
             setTxt('#tien-ich .eyebrow-tag', 'Hệ sinh thái tiện ích', 'Resort-Grade Amenities');
             setTxt('#tien-ich .section-title', 'Tiện ích nội khu & đặc quyền cư dân', 'Private Facilities & Resident Privileges');
-            setTxt('#bang-gia .eyebrow-tag', 'Bảng giá & giỏ hàng tham chiếu', 'Indicative Pricing & Inventory');
+            setTxt('#bang-gia .eyebrow-tag', 'Bảng giá & quỹ căn tham khảo', 'Indicative Pricing & Inventory');
             setTxt('#bang-gia .section-title', 'Khung giá & trạng thái mở bán', 'Release Pricing & Availability');
 
             // Pricing table headers (5 columns, preserving SVG icons inside .pr-th-inner)
@@ -1555,7 +1565,7 @@
             const calcBtn = document.querySelector('#tinh-vay .calc-result-card button');
             if (calcBtn) calcBtn.innerHTML = `<i class="fa-solid fa-file-invoice-dollar"></i> ${isEn ? 'Request Detailed Cashflow Sheet' : 'Nhận bảng tính dòng tiền chi tiết'}`;
             setTxt('#tinh-vay .calc-result-card > div:last-child',
-                '* Bảng tính mang tính chất tham khảo. Trong giai đoạn hỗ trợ lãi suất 0%, số tiền trả ngân hàng = 0đ/tháng.',
+                '* Ước tính theo thông số đã nhập, chưa áp dụng ưu đãi hoặc phí. Lịch trả gốc và lãi thực tế theo thỏa thuận với ngân hàng.',
                 '* Indicative estimate only. During the 0% developer interest grace period, monthly bank interest is $0.');
 
             // Legal, News, Contact, Modals
@@ -2126,11 +2136,22 @@
         }
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                if (document.getElementById('newsModal').classList.contains('open')) closeNewsModal();
+                if (document.getElementById('compareModal').classList.contains('open')) closeCompareModal();
                 const gl = document.getElementById('galleryLightbox');
                 if (gl && gl.classList.contains('open')) closeGalleryLightbox();
             }
         });
 
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('newsModal');
+            if (e.key !== 'Tab' || !modal.classList.contains('open')) return;
+            const nodes = [...modal.querySelectorAll('button, a[href]')].filter(n => n.offsetWidth);
+            const first = nodes[0], last = nodes[nodes.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
+        let newsReturnFocus = null;
         function openNewsModal(idx) {
             const item = (PROJECT.news || [])[idx];
             if (!item) return;
@@ -2138,11 +2159,14 @@
             document.getElementById('modalDate').textContent = item.date || '';
             document.getElementById('modalTitle').textContent = item.title || '';
             document.getElementById('modalContent').textContent = item.content || item.summary || '';
+            newsReturnFocus = document.activeElement;
             document.getElementById('newsModal').classList.add('open');
+            document.querySelector('#newsModal button').focus();
         }
 
         function closeNewsModal() {
             document.getElementById('newsModal').classList.remove('open');
+            newsReturnFocus?.focus();
         }
 
         let lastReLeadSummary = '';
@@ -2235,7 +2259,7 @@
 
             alertEl.className = 'form-alert ok';
             alertEl.innerHTML = `
-                <div style="margin-bottom:8px;"><strong>Đăng ký thành công (${esc(saved.id)})!</strong> Chuyên viên phụ trách <strong>${esc(PROJECT.projectName)}</strong> sẽ gửi bảng giá &amp; mặt bằng qua Zalo/SĐT <strong>${esc(phone)}</strong> trong 5–15 phút.</div>
+                <div style="margin-bottom:8px;"><strong>Đã lưu yêu cầu trên thiết bị (${esc(saved.id)}).</strong> Đây là bản xem thử, yêu cầu chưa gửi đến chuyên viên. Bấm Zalo bên dưới để gửi thông tin trực tiếp.</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" onclick="copyReLeadSummary()"><i class="fa-solid fa-comments"></i> Gửi ngay qua Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
                     <button type="button" class="btn btn-outline btn-sm" onclick="copyReLeadSummary(this)"><i class="fa-solid fa-copy"></i> Sao chép thông tin</button>
@@ -2432,7 +2456,7 @@
 
             // News
             document.getElementById('newsGrid').innerHTML = (PROJECT.news || []).map((n, idx) => `
-                <article class="news-card" onclick="openNewsModal(${idx})">
+                <article class="news-card" role="button" tabindex="0" onclick="openNewsModal(${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNewsModal(${idx});}">
                     <img src="${assetUrl(n.image)}" alt="${esc(n.title)}">
                     <div class="news-body">
                         <span style="font-size:0.74rem;font-weight:700;color:var(--re-accent);">${esc(n.date)}</span>

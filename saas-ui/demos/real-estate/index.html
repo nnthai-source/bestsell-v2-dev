@@ -238,7 +238,7 @@
         <div class="container" style="max-width:720px;">
             <div class="card">
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch tham quan dự án &amp; nhà mẫu</h1>
-                <p style="color:var(--muted);margin-bottom:16px;">Thông tin lịch hẹn được lưu vào Lead CRM của sàn giao dịch.</p>
+                <p style="color:var(--muted);margin-bottom:16px;">Bạn đang thử biểu mẫu đặt lịch. Thông tin không được gửi đến sàn giao dịch và chưa tạo lịch hẹn thật.</p>
                 <form onsubmit="event.preventDefault();submitReBook();" style="display:flex;flex-direction:column;gap:12px;">
                     <input type="text" id="reBookName" required pattern=".*\S.*" title="Vui lòng nhập họ và tên khách hàng." placeholder="Họ và tên khách hàng *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <input type="tel" id="reBookPhone" required pattern="\s*(?:\+?84|0)[\s.\-]*[1-9](?:[\s.\-]*\d){8,9}\s*" title="Vui lòng nhập số điện thoại Việt Nam hợp lệ (vd: 0901 234 567 hoặc +84 901 234 567)." placeholder="Số điện thoại *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
@@ -391,7 +391,7 @@
             if (!n) { box.style.display = 'none'; nameEl.reportValidity(); return; }
             if (!isValidVnPhone(p)) { box.style.display = 'none'; phoneEl.reportValidity(); return; }
             box.style.display = 'block';
-            box.textContent = `Đã ghi nhận lịch hẹn xem nhà mẫu cho ${n} (${document.getElementById('reBookUnit').value}).`;
+            box.textContent = `Đã mô phỏng yêu cầu xem nhà mẫu trên trình duyệt cho ${n} (${document.getElementById('reBookUnit').value}).`;
         }
 
         renderProperties();

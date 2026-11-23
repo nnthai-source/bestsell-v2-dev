@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/home-refresh.css">
+    <link rel="icon" type="image/svg+xml" href="assets/bestsell-mark.svg">
     <style>
         .hero-section {
             background: #ffffff;
@@ -160,125 +162,58 @@
         }
     </style>
 </head>
-<body>
+<body class="home-redesign">
     <div id="publicHeaderHost"></div>
 
-    <!-- CLEAN BUSINESS-FOCUSED HERO SECTION -->
-    <section class="hero-section">
-        <div class="container">
-            <div style="display:grid;grid-template-columns:minmax(0, 1.08fr) minmax(0, 1fr);gap:36px;align-items:center;" class="hero-split">
-                <div>
-                    <span class="eyebrow"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hero_eyebrow">Giải pháp Website &amp; Bán hàng bằng AI</span></span>
-                    <h1 class="hero-h1" data-i18n="hero_title">Tạo website chuyên nghiệp.<br>Phát triển kinh doanh cùng AI.</h1>
-                    <p class="hero-desc" data-i18n="hero_desc">Thiết kế website doanh nghiệp, cửa hàng trực tuyến và trang bán hàng chỉ trong vài phút. Quản lý sản phẩm, đơn hàng và mở rộng nhiều website trên một hệ thống đồng bộ.</p>
-
-                    <!-- Interactive Quick Prompt Launchpad -->
-                    <div class="card" style="padding:14px;margin-bottom:20px;border-color:var(--border-strong);">
-                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                            <label class="field-label" data-i18n="hero_prompt_label" style="font-size:0.78rem;margin-bottom:0;">Mô tả doanh nghiệp để khởi tạo cấu trúc trang AI:</label>
-                            <span class="pill pill-proto" style="font-size:0.7rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
-                        </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <input type="text" id="homeAiPrompt" class="input" style="flex:1;min-width:210px;" placeholder="Ví dụ: Shop nông sản sạch đa biến thể + landing page bán sỉ...">
-                            <button type="button" class="btn btn-primary" onclick="launchAiBuilder()">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="hero_prompt_btn">Mở AI Builder với mô tả này</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="hero-cta-row">
-                        <a href="#demos" class="btn btn-secondary btn-lg"><i class="fa-solid fa-window-restore"></i> <span data-i18n="hero_cta_secondary">Khám phá demo</span></a>
-                    </div>
-
-                    <div class="hero-checks">
-                        <span><i class="fa-solid fa-circle-check"></i> 8 bộ demo ngành nghề (4 mẫu BĐS)</span>
-                        <span><i class="fa-solid fa-circle-check"></i> Hỗ trợ tiếng Việt &amp; tiếng Anh</span>
-                        <span><i class="fa-solid fa-circle-check"></i> Tiền bán hàng về thẳng tài khoản shop</span>
-                    </div>
+    <section class="hero-section" aria-labelledby="home-hero-title">
+        <div class="container hero-split">
+            <div class="home-intro">
+                <p class="home-kicker"><span aria-hidden="true"></span><span data-i18n="hero_eyebrow">Nền tảng website và bán hàng tích hợp AI</span></p>
+                <h1 class="hero-h1" id="home-hero-title" data-i18n="hero_title">Website chuyên nghiệp. Bán hàng liền mạch.</h1>
+                <p class="hero-desc" data-i18n="hero_desc">BestSell giúp doanh nghiệp thiết kế website với AI, quản lý sản phẩm và theo dõi đơn hàng trên cùng một nền tảng.</p>
+                <div class="hero-cta-row">
+                    <a href="builder.html" class="home-primary" data-i18n="hero_cta_primary">Tạo website bằng AI</a>
+                    <a href="templates.html#demo-theo-nganh" class="home-secondary"><span data-i18n="hero_cta_secondary">Xem demo theo ngành</span><span aria-hidden="true">↗</span></a>
                 </div>
-
-                <!-- Real BestSell V2+ Interface Mockup + Product Card -->
-                <div class="hero-visual">
-                    <div class="browser-frame">
-                        <div class="browser-bar">
-                            <div class="dots"><span></span><span></span><span></span></div>
-                            <span class="mono browser-title">studio.bestsell.vn — Trình dựng trang AI</span>
-                            <span class="pill pill-live" style="font-size:0.68rem;">Xem trước</span>
-                        </div>
-                        <img src="assets/images/studio_real_snap.png" alt="Giao diện AI Builder thực tế" style="width:100%;height:290px;object-fit:cover;object-position:top left;">
+                <form class="home-prompt" onsubmit="event.preventDefault(); launchAiBuilder();">
+                    <label for="homeAiPrompt" data-i18n="hero_prompt_label">Mô tả website bạn muốn tạo</label>
+                    <div class="home-prompt-row">
+                        <input type="text" id="homeAiPrompt" data-i18n-placeholder="home_prompt_example" placeholder="Ví dụ: Website bán cà phê rang xay">
+                        <button type="submit"><span data-i18n="hero_prompt_btn">Tạo từ mô tả</span><span aria-hidden="true">→</span></button>
                     </div>
-                    <div class="floating-product-card">
-                        <img src="assets/images/prod_giam_tao.jpg" alt="Sản phẩm bán lẻ mẫu">
-                        <div>
-                            <div style="font-size:0.7rem;color:#059669;font-weight:700;">Storefront mẫu</div>
-                            <div style="font-size:0.82rem;font-weight:700;color:var(--text-primary);">Quản lý biến thể &amp; tồn kho</div>
-                            <div class="muted-text" style="font-size:0.72rem;">Đồng bộ trực tiếp đơn hàng</div>
-                        </div>
-                    </div>
-                </div>
+                </form>
             </div>
+            <figure class="home-product">
+                <img src="assets/images/bestsell-coffee-storefront.jpg" alt="" class="home-studio-image" width="1448" height="1086" fetchpriority="high">
+                <figcaption data-i18n="home_studio_preview">Minh họa website bán cà phê</figcaption>
+            </figure>
         </div>
     </section>
-
-    <!-- 9 AI CAPABILITIES GROUPED INTO 3 BUSINESS PILLARS -->
-    <section class="page-section">
+    <section class="page-section home-features" aria-labelledby="home-features">
         <div class="container">
-            <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
-                <div>
-                    <h2 class="h2-section">Trợ lý AI đồng hành trong mọi khâu vận hành</h2>
-                    <p class="muted-text" style="margin-top:4px;">Từ lúc lên giao diện, viết nội dung bán hàng đến tối ưu SEO và chăm sóc khách hàng.</p>
-                </div>
-                <a href="platform.html" class="btn btn-secondary btn-sm">Xem chi tiết 9 năng lực AI &amp; trạng thái →</a>
+            <div class="home-section-heading">
+                <h2 id="home-features" class="h2-section" data-i18n="home_lower_services">Từ thiết kế website đến quản lý đơn hàng</h2>
+                <p data-i18n="home_lower_services_intro">Các công cụ bạn cần để đưa sản phẩm lên website, tiếp cận khách hàng và vận hành cửa hàng.</p>
             </div>
-
-            <div class="grid-3">
-                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
-                    <div>
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-                            <span style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--primary-subtle);color:var(--primary-accent);display:flex;align-items:center;justify-content:center;">
-                                <i class="fa-solid fa-pen-ruler"></i>
-                            </span>
-                            <span class="pill pill-proto">Dựng trang &amp; Thiết kế</span>
-                        </div>
-                        <h3 class="h3-card" style="margin-bottom:8px;">Tạo website, thiết kế &amp; phân loại ảnh</h3>
-                        <p class="muted-text" style="font-size:0.85rem;line-height:1.6;">AI đề xuất bố cục theo ngành nghề, tự điều chỉnh phong cách giao diện và gắn nhãn phân loại hình ảnh sản phẩm.</p>
-                    </div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        <a href="builder.html" class="btn btn-secondary btn-sm">Mở AI Builder →</a>
-                    </div>
-                </div>
-
-                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
-                    <div>
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-                            <span style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--primary-subtle);color:var(--primary-accent);display:flex;align-items:center;justify-content:center;">
-                                <i class="fa-solid fa-language"></i>
-                            </span>
-                            <span class="pill pill-proto">Nội dung &amp; Tiếp thị</span>
-                        </div>
-                        <h3 class="h3-card" style="margin-bottom:8px;">Viết nội dung, chuẩn SEO &amp; Đa ngôn ngữ</h3>
-                        <p class="muted-text" style="font-size:0.85rem;line-height:1.6;">Soạn mô tả sản phẩm, tối ưu thẻ tìm kiếm Google và chuyển ngữ mượt mà giữa tiếng Việt và tiếng Anh.</p>
-                    </div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        <a href="platform.html#sec-content" class="btn btn-secondary btn-sm">Xem AI Studio →</a>
-                    </div>
-                </div>
-
-                <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
-                    <div>
-                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-                            <span style="width:36px;height:36px;border-radius:var(--radius-md);background:var(--primary-subtle);color:var(--primary-accent);display:flex;align-items:center;justify-content:center;">
-                                <i class="fa-solid fa-chart-line"></i>
-                            </span>
-                            <span class="pill pill-plan">Bán hàng &amp; Chăm sóc</span>
-                        </div>
-                        <h3 class="h3-card" style="margin-bottom:8px;">Quản lý sản phẩm, CSKH &amp; Phân tích</h3>
-                        <p class="muted-text" style="font-size:0.85rem;line-height:1.6;">Gợi ý biến thể SKU, hỗ trợ giải đáp khách mua hàng và cảnh báo thông minh khi hàng sắp hết kho.</p>
-                    </div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        <a href="commerce.html" class="btn btn-secondary btn-sm">Quản lý kho hàng →</a>
-                    </div>
-                </div>
+            <div class="grid-3 home-feature-grid">
+                <article class="home-feature">
+                    <i class="fa-solid fa-pen-ruler" aria-hidden="true"></i>
+                    <h3 data-i18n="home_lower_design">Tạo website theo ngành</h3>
+                    <p data-i18n="home_lower_design_body">Mô tả doanh nghiệp để AI đề xuất bố cục. Sau đó, tùy chỉnh từng trang theo nhận diện của bạn.</p>
+                    <a href="builder.html" class="home-text-link" data-i18n="home_lower_design_cta">Mở AI Builder</a>
+                </article>
+                <article class="home-feature">
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                    <h3 data-i18n="home_lower_content">Viết nội dung bán hàng</h3>
+                    <p data-i18n="home_lower_content_body">Soạn mô tả sản phẩm, tối ưu nội dung cho tìm kiếm và chuẩn bị bản tiếng Anh cho khách hàng quốc tế.</p>
+                    <a href="platform.html#sec-content" class="home-text-link" data-i18n="home_lower_content_cta">Khám phá AI Studio</a>
+                </article>
+                <article class="home-feature">
+                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                    <h3 data-i18n="home_lower_operations">Quản lý bán hàng tập trung</h3>
+                    <p data-i18n="home_lower_operations_body">Quản lý sản phẩm, theo dõi tồn kho và xử lý đơn hàng từ một không gian làm việc.</p>
+                    <a href="commerce.html" class="home-text-link" data-i18n="home_lower_operations_cta">Xem công cụ bán hàng</a>
+                </article>
             </div>
         </div>
     </section>
@@ -288,12 +223,11 @@
         <div class="container">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
                 <div>
-                    <span class="pill pill-proto" style="margin-bottom:8px;"><i class="fa-solid fa-circle-nodes"></i> 20 ngành nghề • 8+ website demo độc lập</span>
-                    <h2 class="h2-section">8 website demo độc lập theo ngành nghề</h2>
-                    <p class="muted-text" style="margin-top:4px;">Chọn ngành ở hàng trên và lọc nghề/phân khúc tương ứng ở hàng dưới để xem nhanh website demo đang chạy hoặc mẫu dựng bằng AI.</p>
+                    <h2 class="h2-section" data-i18n="home_lower_demos">Tìm mẫu website phù hợp với ngành của bạn</h2>
+                    <p class="muted-text" data-i18n="home_lower_demos_intro">Lọc theo lĩnh vực để xem các website mẫu hoặc mở AI Builder với mô tả có sẵn.</p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="/bds" class="btn btn-primary btn-sm"><i class="fa-solid fa-building-columns"></i> Cổng BĐS đa dự án</a>
+                    <a href="bds.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-building-columns"></i> Cổng BĐS đa dự án</a>
                     <a href="templates.html" class="btn btn-secondary btn-sm">Xem tất cả kho mẫu →</a>
                 </div>
             </div>
@@ -302,7 +236,7 @@
             <div class="demo-filter-box" id="demoFilterBox">
                 <div class="demo-filter-head">
                     <span><i class="fa-solid fa-filter" style="color:var(--primary-accent);margin-right:5px;"></i>Lọc theo ngành nghề (20 lĩnh vực)</span>
-                    <span class="mono" style="font-size:0.74rem;color:#64748b;" id="demoCountBadge">8 mẫu tiêu biểu</span>
+                    <span class="mono" style="font-size:0.74rem;color:#64748b;" id="demoCountBadge">Mẫu tiêu biểu</span>
                 </div>
                 <div class="ind-chip-row" id="industryFilterRow" role="tablist" aria-label="Bộ lọc 20 ngành nghề"></div>
                 <div class="sub-filter-bar" id="subNicheFilterBar">
@@ -317,10 +251,9 @@
             <div class="card-subtle" style="margin-top:18px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div style="font-size:0.82rem;color:var(--text-secondary);">
                     <strong style="color:var(--text-primary);"><i class="fa-solid fa-layer-group" style="color:var(--primary-accent);margin-right:6px;"></i>Khám phá thêm hệ sinh thái Bất động sản:</strong>
-                    1 lõi mẫu duy nhất nhân bản 100+ dự án, có giỏ hàng, tính vay, link Sale <code>?ref=</code> &amp; Poster QR.
+                    Xem cách trình bày dự án, tra cứu căn và ước tính khoản vay trên website mẫu.
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="/the-emerald-marina-en" class="btn btn-secondary btn-xs"><i class="fa-solid fa-water"></i> The Emerald Marina (EN)</a>
                     <a href="demos/real-estate/index.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-city"></i> The Horizon Riverside</a>
                     <a href="re-master-admin.html" class="btn btn-primary btn-xs"><i class="fa-solid fa-sliders"></i> Mở Studio BĐS</a>
                 </div>
@@ -328,34 +261,20 @@
         </div>
     </section>
 
-    <!-- REAL CASE STUDY & ADMIN ACCESS VIA LOGIN -->
-    <section class="page-section">
+    <section class="page-section home-customer" aria-labelledby="home-customer-title">
         <div class="container">
-            <div class="grid-2">
-                <div class="card case-admin-card" style="display:flex;gap:18px;align-items:center;">
-                    <img src="assets/images/sdvico/marine_hero_bg.jpg" alt="SDVICO Dự án thực tế" style="width:110px;height:110px;border-radius:var(--radius-lg);object-fit:cover;flex-shrink:0;">
-                    <div style="min-width:0;width:100%;">
-                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                            <span class="pill pill-live"><i class="fa-solid fa-circle-check"></i> Dự án thực tế (V1)</span>
-                            <span class="mono muted-text" style="font-size:0.74rem;">thao-rita.bestsell.vn</span>
-                        </div>
-                        <h3 class="h3-card" style="margin-bottom:4px;">SDVICO – Thiết bị hàng hải &amp; vệ tinh</h3>
-                        <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;line-height:1.5;">Vận hành trên hạ tầng BestSell với 5 dòng sản phẩm chuyên ngành và form tiếp nhận báo giá.</p>
-                        <a href="showcase.html" class="btn btn-secondary btn-sm">Xem trang Khách hàng →</a>
-                    </div>
+            <article class="home-case">
+                <img src="assets/images/sdvico/marine-home.jpg" alt="" loading="lazy" width="960" height="1440">
+                <div class="home-case-copy">
+                    <p class="home-case-kicker" data-i18n="home_lower_case_intro">Câu chuyện khách hàng</p>
+                    <h2 id="home-customer-title" class="h2-section" data-i18n="home_lower_case">SDVICO đưa danh mục thiết bị hàng hải lên web</h2>
+                    <p data-i18n="home_lower_case_body">Website giúp khách hàng tìm hiểu năm dòng thiết bị hàng hải và vệ tinh, rồi gửi yêu cầu báo giá trực tiếp.</p>
+                    <a href="showcase.html" class="home-text-link" data-i18n="home_lower_case_cta">Xem câu chuyện khách hàng</a>
                 </div>
-
-                <div class="card case-admin-card" style="display:flex;gap:18px;align-items:center;">
-                    <img src="assets/images/tpl_03_techflow_saas.jpg" alt="Hệ thống quản trị" style="width:110px;height:110px;border-radius:var(--radius-lg);object-fit:cover;flex-shrink:0;">
-                    <div style="min-width:0;width:100%;">
-                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-                            <span class="pill pill-proto"><i class="fa-solid fa-shield-halved"></i> Hệ thống Quản trị</span>
-                        </div>
-                        <h3 class="h3-card" style="margin-bottom:4px;">Quản lý cửa hàng &amp; Phân quyền RBAC</h3>
-                        <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;line-height:1.5;">Tenant Admin và Platform Admin truy cập qua cổng Đăng nhập theo vai trò, giữ thanh tiếp thị gọn gàng.</p>
-                        <a href="auth.html" class="btn btn-primary btn-sm">Đăng nhập hệ thống →</a>
-                    </div>
-                </div>
+            </article>
+            <div class="home-bottom-cta">
+                <h2 class="h2-section" data-i18n="home_lower_next">Bắt đầu với website của bạn</h2>
+                <a href="builder.html" class="home-primary" data-i18n="home_lower_start">Tạo website bằng AI</a>
             </div>
         </div>
     </section>
@@ -374,8 +293,8 @@
                 label: 'Tất cả tiêu biểu',
                 icon: 'fa-border-all',
                 subs: [
-                    { key: 'all', label: 'Tất cả (8 mẫu chính)' },
-                    { key: 'live', label: 'Đang chạy LIVE máy chủ' },
+                    { key: 'all', label: 'Mẫu tiêu biểu' },
+                    { key: 'live', label: 'Demo có thể mở' },
                     { key: 'bds', label: 'Nhóm Bất động sản' },
                     { key: 'commerce', label: 'Nhóm Bán hàng & TMĐT' },
                     { key: 'b2b', label: 'Nhóm Doanh nghiệp & IT' }
@@ -622,7 +541,7 @@
                 badge: 'LIVE DEMO',
                 img: 'assets/images/tpl_01_green_harvest.jpg',
                 href: 'demos/ecommerce/index.html',
-                desc: 'Chọn biến thể dung tích, giỏ hàng & đặt mua trực tiếp về tài khoản shop.'
+                desc: 'Chọn dung tích, thêm sản phẩm vào giỏ và thử quy trình đặt hàng.'
             },
             {
                 featured: true,
@@ -683,10 +602,10 @@
                 sub: 'township',
                 tag: '6. BĐS — Khu đô thị & Biệt thự',
                 brand: 'Oakridge Park Estates',
-                badge: 'LIVE • VI/EN',
+                badge: '',
                 isLiveServer: true,
                 img: 'assets/images/re_en_oakridge_townhouse_hero.jpg',
-                href: '/oakridge-estates-en',
+                href: null,
                 desc: 'Nhà phố vườn & biệt thự sinh thái, quy hoạch tổng thể, tiện ích & Tour video.'
             },
             {
@@ -697,10 +616,10 @@
                 extraIndustries: ['hospitality'],
                 tag: '7. BĐS — Biệt thự biển nghỉ dưỡng',
                 brand: 'Azure Cliff Oceanfront Villas',
-                badge: 'LIVE • 360°',
+                badge: '',
                 isLiveServer: true,
                 img: 'assets/images/re_en_azure_cliff_villa_hero.jpg',
-                href: '/azure-cliff-villas-en',
+                href: null,
                 desc: 'Biệt thự hồ bơi vô cực vách đá, trải nghiệm Tour 360° & dòng tiền cho thuê.'
             },
             {
@@ -710,10 +629,10 @@
                 sub: 'shophouse-land',
                 tag: '8. BĐS — Shophouse & Đất nền',
                 brand: 'Harbor Boulevard Shophouses',
-                badge: 'LIVE • VI/EN',
+                badge: '',
                 isLiveServer: true,
                 img: 'assets/images/re_en_harbor_shophouse_hero.jpg',
-                href: '/harbor-boulevard-shophouses-en',
+                href: null,
                 desc: 'Đại lộ Shophouse thương mại 6 làn xe, giỏ hàng phân lô & pháp lý minh bạch.'
             },
             // --- ADDITIONAL REAL ESTATE LIVE DEMOS ---
@@ -722,10 +641,10 @@
                 sub: 'condo',
                 tag: 'BĐS — Căn hộ bến du thuyền',
                 brand: 'The Emerald Marina Residences',
-                badge: 'LIVE • EN',
+                badge: '',
                 isLiveServer: true,
                 img: 'assets/images/re_mega_condo_location_skyline.jpg',
-                href: '/the-emerald-marina-en',
+                href: null,
                 desc: 'Phiên bản quốc tế EN/USD cho tháp căn hộ ven sông kèm Matterport 360°.'
             },
             {
@@ -736,7 +655,7 @@
                 badge: 'LIVE • PORTAL',
                 isLiveServer: true,
                 img: 'assets/images/re_mega_shophouse_night_hero.jpg',
-                href: '/bds',
+                href: 'bds.html',
                 desc: 'Trang tổng hợp 100+ dự án của sàn BĐS: tìm kiếm, lọc phân khúc & xem nhanh.'
             },
             // --- CURATED AI-READY TEMPLATES COVERING ALL 20 INDUSTRIES ---
@@ -1012,7 +931,7 @@
             if (activeIndustry === 'all') {
                 const feat = DEMOS.filter(d => d.featured);
                 if (activeSubNiche === 'all') return feat;
-                if (activeSubNiche === 'live') return DEMOS.filter(d => d.isLiveServer);
+                if (activeSubNiche === 'live') return DEMOS.filter(d => d.isLiveServer && d.href);
                 return feat.filter(d => d.allGroup === activeSubNiche);
             }
             const byInd = DEMOS.filter(d =>
@@ -1052,20 +971,20 @@
             if (statusEl) {
                 const isDefault = activeIndustry === 'all' && activeSubNiche === 'all';
                 statusEl.innerHTML = isDefault
-                    ? `<span>Đang hiển thị <strong>8 website demo tiêu biểu</strong> (chọn trong 20 ngành phía trên để lọc đúng lĩnh vực của bạn).</span>`
+                    ? `<span><strong>${list.length} mẫu tiêu biểu</strong> · ${list.filter(d => d.href).length} mẫu có thể mở · ${list.filter(d => !d.href).length} mẫu giới thiệu</span>`
                     : `<span>Đang lọc: <strong>${indObj.label}</strong> → <strong>${subObj?.label || 'Tất cả'}</strong> (${list.length} mẫu phù hợp)</span>
-                       <button type="button" class="btn btn-secondary btn-xs" onclick="selectIndustry('all')"><i class="fa-solid fa-rotate-left"></i> Xem lại 8 mẫu chính</button>`;
+                       <button type="button" class="btn btn-secondary btn-xs" onclick="selectIndustry('all')"><i class="fa-solid fa-rotate-left"></i> Xem mẫu tiêu biểu</button>`;
             }
             document.getElementById('homeDemosGrid').innerHTML = list.map(d => {
                 const isLive = Boolean(d.badge && d.badge.startsWith('LIVE'));
-                const ctaLabel = d.href.startsWith('builder.html') ? 'Dựng mẫu này với AI' : 'Mở demo';
-                const ctaIcon = d.href.startsWith('builder.html') ? 'fa-wand-magic-sparkles' : 'fa-arrow-up-right-from-square';
+                const ctaLabel = d.href?.startsWith('builder.html') ? 'Dựng mẫu này với AI' : 'Mở demo';
+                const ctaIcon = d.href?.startsWith('builder.html') ? 'fa-wand-magic-sparkles' : 'fa-arrow-up-right-from-square';
                 return `
                     <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
                         <div>
                             <div style="position:relative;">
                                 <img src="${d.img}" alt="${d.brand}" style="width:100%;height:146px;object-fit:cover;display:block;">
-                                ${d.badge ? `<span class="pill ${isLive ? 'pill-live' : 'pill-ai'} mono" style="position:absolute;top:10px;right:10px;font-size:0.66rem;background:${isLive ? 'rgba(6,95,70,0.92)' : 'rgba(37,99,235,0.92)'};color:#fff;border:none;">${d.badge}</span>` : ''}
+                                ${d.badge ? `<span class="pill ${isLive ? 'pill-live' : 'pill-ai'} mono" style="position:absolute;top:10px;right:10px;font-size:0.66rem;background:${isLive ? 'rgba(6,95,70,0.92)' : 'rgba(37,99,235,0.92)'};color:#fff;border:none;">${isLive ? 'Mở được' : d.badge}</span>` : ''}
                             </div>
                             <div style="padding:14px;">
                                 <div class="muted-text" style="font-size:0.72rem;font-weight:700;color:var(--primary-accent);margin-bottom:4px;">${d.tag}</div>
@@ -1074,11 +993,12 @@
                             </div>
                         </div>
                         <div style="padding:0 14px 14px;">
-                            <a href="${d.href}" class="btn ${d.isLiveServer ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width:100%;justify-content:center;"><i class="fa-solid ${ctaIcon}"></i> ${ctaLabel}</a>
+                            ${d.href ? `<a href="${d.href}" class="btn ${d.isLiveServer ? 'btn-primary' : 'btn-secondary'} btn-sm" style="width:100%;justify-content:center;"><i class="fa-solid ${ctaIcon}"></i> ${ctaLabel}</a>` : '<span class="muted-text" data-i18n="home_demo_unavailable">Chỉ xem giới thiệu · Chưa có demo</span>'}
                         </div>
                     </div>
                 `;
             }).join('');
+            BestSellI18n.applyTranslations();
         }
 
         renderDemoFilters();

@@ -93,16 +93,17 @@
                             <span class="pill pill-live"><i class="fa-solid fa-building"></i> Tenant Shop BĐS: izumicity</span>
                             <span class="pill pill-proto mono">izumicity.bestsell.vn</span>
                         </div>
-                        <h1 class="h1-page">Quản trị Shop Izumi City → Bắn ra Website Public</h1>
+                        <h1 class="h1-page">Quản trị Shop Izumi City → Chỉnh sửa bản trải nghiệm</h1>
                         <p class="muted-text">Cấu hình thông tin liên lạc (Hotline/Zalo/Email), nội dung dự án, bảng giá và nhận khách hàng đăng ký từ website xuất bản.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="btn btn-secondary btn-sm" onclick="saveShopDraft()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp Shop</button>
-                        <button type="button" class="btn btn-primary btn-sm" id="btnPublishIzumi" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Bắn ra trang web (Xuất bản)</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPublishIzumi" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Cập nhật bản xem thử</button>
                         <a href="demos/izumicity/index.html" target="_blank" rel="noopener" class="btn btn-ink btn-sm" id="btnOpenIzumiSite"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở trang Izumi City</a>
                     </div>
                 </div>
 
+                <p class="muted-text" role="note">Izumi đang là mẫu độc lập. Thay đổi và danh sách đăng ký chỉ lưu trong trình duyệt này, chưa đồng bộ sang thiết bị khác hoặc gửi email. Tên miền hiển thị là tên miền dự kiến.</p>
                 <div class="notice-bar notice-live" id="publishStatusBar">
                     <i class="fa-solid fa-circle-check" style="margin-top:2px;"></i>
                     <div id="publishStatusText">Đang tải trạng thái xuất bản Shop Izumi City...</div>
@@ -117,7 +118,7 @@
                     </div>
                     <div class="card">
                         <div class="muted-text" style="font-size:0.78rem;">Email nhận đăng ký</div>
-                        <div style="font-size:1.05rem;font-weight:800;margin:6px 0;word-break:break-all;" id="kpiEmail">admin@bestssell.vn</div>
+                        <div style="font-size:1.05rem;font-weight:800;margin:6px 0;word-break:break-all;" id="kpiEmail">admin@bestsell.vn</div>
                         <span class="pill pill-proto">BestSell Lead</span>
                     </div>
                     <div class="card">
@@ -161,7 +162,7 @@
                                     </div>
                                     <div>
                                         <label class="field-label" for="cfgEmail">Email nhận thông tin khách đăng ký</label>
-                                        <input type="email" id="cfgEmail" class="input" placeholder="admin@bestssell.vn">
+                                        <input type="email" id="cfgEmail" class="input" placeholder="admin@bestsell.vn">
                                     </div>
                                     <div>
                                         <label class="field-label" for="cfgHours">Giờ tư vấn</label>
@@ -192,7 +193,7 @@
                                         <input type="text" id="cfgAddress" class="input">
                                     </div>
                                     <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;">
-                                        <button type="button" class="btn btn-primary btn-sm" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Lưu &amp; Bắn ra trang web</button>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="publishShopSite()"><i class="fa-solid fa-rocket"></i> Lưu &amp; cập nhật bản xem thử</button>
                                         <button type="button" class="btn btn-danger-outline btn-sm" onclick="resetShopData()"><i class="fa-solid fa-rotate-left"></i> Khôi phục gốc izumicity.vn</button>
                                     </div>
                                 </div>
@@ -343,7 +344,7 @@
             c.contact.hotline = document.getElementById('cfgHotline').value.trim().replace(/\s+/g, '') || '0819005040';
             c.contact.hotlineDisplay = document.getElementById('cfgHotlineDisplay').value.trim() || c.contact.hotline;
             c.contact.zalo = document.getElementById('cfgZalo').value.trim().replace(/\s+/g, '') || c.contact.hotline;
-            c.contact.email = document.getElementById('cfgEmail').value.trim() || 'admin@bestssell.vn';
+            c.contact.email = document.getElementById('cfgEmail').value.trim() || 'admin@bestsell.vn';
             c.contact.workingHours = document.getElementById('cfgHours').value.trim();
 
             c.shopMeta.shopName = document.getElementById('cfgShopName').value.trim() || 'Izumi City';
@@ -482,11 +483,11 @@
             document.getElementById('kpiLeadCount').textContent = leads.length;
             document.getElementById('tabLeadBadge').textContent = leads.length;
             document.getElementById('publishStatusText').innerHTML = `
-                <strong>Trạng thái xuất bản (${esc(pub.shopMeta.targetDomain)}):</strong>
-                Đã sẵn sàng bản xuất bản (${esc(pub.publishedAt || 'Mặc định')}) •
+                <strong>Bản xem thử trên thiết bị này:</strong>
+                Đã cập nhật bản xem thử (${esc(pub.publishedAt || 'Mặc định')}) •
                 Hotline/Zalo đang gắn: <strong>${esc(pub.contact.hotlineDisplay)}</strong> •
                 Email: <strong>${esc(pub.contact.email)}</strong>.
-                <a href="demos/izumicity/index.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;margin-left:6px;">Xem trang vừa bắn ra →</a>
+                <a href="demos/izumicity/index.html" target="_blank" rel="noopener" style="text-decoration:underline;font-weight:700;margin-left:6px;">Mở bản xem thử →</a>
             `;
         }
 
@@ -540,7 +541,7 @@
         function publishShopSite() {
             workingConfig = window.IzumiShopStore.publish(collectConfigFromForm());
             renderKpisAndStatus();
-            window.showToast('Đã bắn cấu hình mới ra trang Izumi City (izumicity.bestsell.vn cục bộ)!');
+            window.showToast('Đã cập nhật bản xem thử Izumi City trên thiết bị này. Tên miền thật chưa được kết nối.');
         }
 
         function resetShopData() {

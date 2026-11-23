@@ -667,6 +667,48 @@
             .step-pill { flex-shrink: 0; font-size: 0.76rem; padding: 6px 11px; }
             .cart-drawer { max-width: 100%; padding: 16px; }
         }
+        .mocvi-hero {
+            overflow: hidden;
+            padding: clamp(24px, 5vw, 62px);
+            background: #edf2e5;
+        }
+        .mocvi-hero > img { min-height: clamp(260px, 33vw, 450px); }
+        .mocvi-hero h1 { font-size: clamp(2.2rem, 4.3vw, 4.35rem) !important; letter-spacing: -.045em !important; }
+        .mocvi-section { margin-top: clamp(44px, 7vw, 90px); }
+        .mocvi-section h2 { font-size: clamp(1.6rem, 3vw, 2.6rem); line-height: 1.12; letter-spacing: -.035em; }
+        .mocvi-section p { margin: 12px 0 18px; color: var(--ink-soft); }
+        .mocvi-category-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+        .mocvi-category {
+            display: block; overflow: hidden; text-align: left; font: inherit; cursor: pointer;
+            border: 1px solid var(--border); border-radius: 15px; background: #fff; color: var(--ink);
+        }
+        .mocvi-category:hover { border-color: var(--forest); }
+        .mocvi-category img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+        .mocvi-category span { display: grid; gap: 6px; padding: 15px; }
+        .mocvi-category small { color: var(--ink-soft); }
+        .mocvi-editorial, .mocvi-gifts, .mocvi-help {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 5vw, 56px); align-items: center;
+        }
+        .mocvi-editorial img, .mocvi-gifts img {
+            width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 14px;
+        }
+        .mocvi-gifts { padding: clamp(20px, 4vw, 42px); background: #f1e8d7; border-radius: 18px; }
+        .mocvi-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .mocvi-help { align-items: start; padding-bottom: 24px; }
+        .mocvi-questions details { padding: 14px 0; border-bottom: 1px solid var(--border-strong); }
+        .mocvi-questions details:first-child { border-top: 1px solid var(--border-strong); }
+        .mocvi-questions summary { cursor: pointer; font-weight: 700; }
+        .mocvi-questions details p { margin-bottom: 0; }
+        .mocvi-text-button, .mocvi-footer button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; text-align: left; text-decoration: underline; }
+        .mocvi-footer { background: #183a2a; color: #f7fbf7; }
+        .mocvi-footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 22px; padding-block: 16px; }
+        .mocvi-footer-grid > div { display: grid; align-content: start; gap: 8px; }
+        .mocvi-footer-note { padding-top: 12px; opacity: .85; }
+        @media (max-width: 760px) {
+            .mocvi-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .mocvi-editorial, .mocvi-gifts, .mocvi-help, .mocvi-footer-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
     </style>
 </head>
 <body id="top">
@@ -705,14 +747,14 @@
         <!-- PAGE 1: HOME -->
         <section class="page-view active" id="view-home">
             <div class="container">
-                <div class="hero-box">
+                <div class="hero-box mocvi-hero">
                     <div>
-                        <span class="pill pill-green" style="margin-bottom:12px;"><i class="fa-solid fa-leaf"></i> Nông sản lên men thủ công • Thanh toán trực tiếp nhà vườn</span>
-                        <h1 style="font-size:clamp(1.75rem,3vw,2.55rem);font-weight:800;line-height:1.18;letter-spacing:-0.02em;margin-bottom:14px;">Hương vị nguyên bản từ vườn sinh thái đến gian bếp gia đình</h1>
-                        <p style="color:var(--muted);margin-bottom:22px;font-size:0.96rem;">Chọn dung tích linh hoạt cho từng dòng sản phẩm, đặt hàng nhanh trên trang thanh toán chuyên biệt với giao tận nơi hoặc nhận miễn phí tại điểm bán Mộc Vị.</p>
+                        <span class="pill pill-green" style="margin-bottom:12px;"><i class="fa-solid fa-leaf"></i> Mộc Vị Farm &amp; Pantry</span>
+                        <h1 style="font-size:clamp(1.75rem,3vw,2.55rem);font-weight:800;line-height:1.18;letter-spacing:-0.02em;margin-bottom:14px;">Từ vườn Việt đến gian bếp nhà bạn.</h1>
+                        <p style="color:var(--muted);margin-bottom:22px;font-size:0.96rem;">Khám phá giấm táo lên men, mật ong hoa nhãn và trái cây sấy dẻo. Chọn quy cách phù hợp cho bữa ăn hằng ngày hoặc dịp tặng quà.</p>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-forest btn-lg" onclick="goPage('shop')">Khám phá Cửa hàng <i class="fa-solid fa-arrow-right"></i></button>
-                            <button type="button" class="btn btn-outline btn-lg" onclick="goPage('checkout')"><i class="fa-solid fa-receipt"></i> Trang Đặt hàng</button>
+                            <button type="button" class="btn btn-forest btn-lg" onclick="goPage('shop')">Mua sắm theo danh mục <i class="fa-solid fa-arrow-right"></i></button>
+                            <button type="button" class="btn btn-outline btn-lg" onclick="goPage('checkout')"><i class="fa-solid fa-receipt"></i> Xem giỏ &amp; đặt hàng</button>
                         </div>
                     </div>
                     <img src="../../assets/images/farm_hero_banner.jpg" alt="Mộc Vị Farm" style="border-radius:14px;width:100%;height:310px;object-fit:cover;">
@@ -736,8 +778,8 @@
                     <div class="trust-item">
                         <div class="trust-icon"><i class="fa-solid fa-building-columns"></i></div>
                         <div>
-                            <strong style="font-size:0.88rem;display:block;">Thanh toán trực tiếp cửa hàng</strong>
-                            <span style="font-size:0.78rem;color:var(--muted);">Hỗ trợ COD hoặc VietQR về thẳng TK của Mộc Vị</span>
+                            <strong style="font-size:0.88rem;display:block;">Thanh toán trong bản demo</strong>
+                            <span style="font-size:0.78rem;color:var(--muted);">Chọn COD hoặc VietQR mô phỏng</span>
                         </div>
                     </div>
                 </div>
@@ -751,6 +793,58 @@
                 </div>
                 <p style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;"><i class="fa-solid fa-circle-info" style="color:var(--forest);margin-right:4px;"></i> Hình ảnh minh họa AI cho website demo BESTSELL V2 — không đại diện hàng hóa hay cơ sở sản xuất thật.</p>
                 <div class="prod-grid" id="homeProdGrid"></div>
+
+                <section class="mocvi-section" aria-labelledby="mocvi-category-title">
+                    <h2 id="mocvi-category-title">Mua sắm theo danh mục</h2>
+                    <div class="mocvi-category-grid">
+                        <button type="button" class="mocvi-category" onclick="browseCategory('Lên men')">
+                            <img src="../../assets/images/demo1_giam_tao_meo.jpg" alt="" loading="lazy">
+                            <span><strong>Đồ uống lên men</strong><small>Giấm táo mèo ủ theo phương pháp truyền thống.</small></span>
+                        </button>
+                        <button type="button" class="mocvi-category" onclick="browseCategory('Mật ong')">
+                            <img src="../../assets/images/demo1_mat_ong_hoa_nhan.jpg" alt="" loading="lazy">
+                            <span><strong>Mật ong đặc sản</strong><small>Hương hoa nhãn dịu nhẹ, dễ dùng mỗi ngày.</small></span>
+                        </button>
+                        <button type="button" class="mocvi-category" onclick="browseCategory('Trái cây sấy')">
+                            <img src="../../assets/images/demo1_mang_cau_say.jpg" alt="" loading="lazy">
+                            <span><strong>Trái cây sấy</strong><small>Mãng cầu sấy dẻo cho những bữa ăn nhẹ.</small></span>
+                        </button>
+                        <button type="button" class="mocvi-category" onclick="browseCategory('Quà tặng')">
+                            <img src="../../assets/images/demo1_hop_qua_nong_san.jpg" alt="" loading="lazy">
+                            <span><strong>Hộp quà nông sản</strong><small>Bộ quà kết hợp nhiều hương vị của Mộc Vị.</small></span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="mocvi-section mocvi-editorial" aria-labelledby="mocvi-story-title">
+                    <img src="../../assets/images/demo1_mocvi_story_craft.jpg" alt="Minh họa xưởng ủ men thủ công" loading="lazy">
+                    <div>
+                        <h2 id="mocvi-story-title">Chậm một nhịp để giữ vị nguyên bản</h2>
+                        <p>Từ chọn nguyên liệu, ủ men đến đóng chai, mỗi bước đều góp phần tạo nên hương vị riêng của Mộc Vị. Khám phá quy trình và cách cửa hàng trình bày thông tin nguồn gốc sản phẩm.</p>
+                        <button type="button" class="btn btn-forest" onclick="goPage('story')">Đọc câu chuyện Mộc Vị</button>
+                    </div>
+                </section>
+
+                <section class="mocvi-section mocvi-gifts" aria-labelledby="mocvi-gift-title">
+                    <div>
+                        <h2 id="mocvi-gift-title">Gửi chút hương vị quê nhà</h2>
+                        <p>Chọn hộp quà nông sản cho gia đình, đồng nghiệp hoặc đối tác. Khách đặt số lượng lớn có thể gửi yêu cầu báo giá và thông tin thiệp riêng.</p>
+                        <div class="mocvi-actions">
+                            <button type="button" class="btn btn-forest" onclick="browseCategory('Quà tặng')">Xem hộp quà</button>
+                            <button type="button" class="btn btn-outline" onclick="goPage('contact')">Đặt sỉ &amp; báo giá</button>
+                        </div>
+                    </div>
+                    <img src="../../assets/images/demo1_hop_qua_nong_san.jpg" alt="Minh họa hộp quà nông sản" loading="lazy">
+                </section>
+
+                <section class="mocvi-section mocvi-help" aria-labelledby="mocvi-help-title">
+                    <div><h2 id="mocvi-help-title">Thông tin mua hàng</h2><p>Chọn cách nhận hàng và thanh toán phù hợp trong đơn mẫu.</p></div>
+                    <div class="mocvi-questions">
+                        <details><summary>Phí giao hàng được tính thế nào?</summary><p>Đơn mẫu áp dụng phí giao tận nơi 30.000₫. Nhận hàng tại điểm bán không tính phí giao.</p></details>
+                        <details><summary>Có thể thanh toán bằng cách nào?</summary><p>Bản demo hỗ trợ thử thanh toán khi nhận hàng và VietQR mô phỏng.</p></details>
+                        <details><summary>Làm sao để đặt sỉ hoặc đặt quà doanh nghiệp?</summary><p>Vào mục <button type="button" class="mocvi-text-button" onclick="goPage('contact')">Đặt sỉ &amp; báo giá</button> để chọn nhu cầu và gửi yêu cầu mẫu.</p></details>
+                    </div>
+                </section>
             </div>
         </section>
 
@@ -1156,11 +1250,13 @@
 
     <div id="miniToast" class="toast-mini" role="status"></div>
 
-    <footer class="footer">
-        <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;align-items:center;">
-            <div><strong>Mộc Vị Farm &amp; Pantry</strong> — Demo Website Thương mại Điện tử trên BestSell V2</div>
-            <div>Dữ liệu minh họa kiểm thử • Thanh toán thuộc tài khoản riêng của cửa hàng</div>
+    <footer class="footer mocvi-footer">
+        <div class="container mocvi-footer-grid">
+            <div><strong>Mộc Vị Farm &amp; Pantry</strong><p>Giấm táo lên men, mật ong và quà nông sản.</p></div>
+            <div><strong>Mua sắm</strong><button type="button" onclick="goPage('shop')">Cửa hàng</button><button type="button" onclick="browseCategory('Quà tặng')">Hộp quà</button></div>
+            <div><strong>Tìm hiểu thêm</strong><button type="button" onclick="goPage('story')">Câu chuyện Mộc Vị</button><button type="button" onclick="goPage('contact')">Đặt sỉ &amp; báo giá</button></div>
         </div>
+        <p class="container mocvi-footer-note">Cửa hàng mẫu trên BestSell. Hình ảnh và dữ liệu đặt hàng dùng để minh họa.</p>
     </footer>
 
     <script src="../../js/public-write.js"></script>
@@ -1249,6 +1345,13 @@
             } else {
                 showMiniToast(successMsg + ': ' + text);
             }
+        }
+
+        function browseCategory(category) {
+            document.getElementById('shopSearch').value = '';
+            document.getElementById('shopCat').value = category;
+            renderShop();
+            goPage('shop');
         }
 
         function goPage(page) {

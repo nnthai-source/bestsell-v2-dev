@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/app.css">
     <style>
         .auth-shell { max-width: 1060px; margin: 0 auto; padding: 18px 14px 48px; }
-        .auth-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+        .auth-grid { display: grid; grid-template-columns: minmax(0, 640px); justify-content: center; gap: 18px; align-items: start; }
         .auth-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 16px; }
         .auth-tab { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; min-height: 38px; }
         .auth-tab.active { background: #0f172a; border-color: #0f172a; color: #fff; }
@@ -28,7 +28,11 @@
             .auth-grid { grid-template-columns: 1fr; }
             .auth-tab { flex: 1 1 auto; text-align: center; }
         }
+        .auth-help-links { align-self: center; font-size: .85rem; }
+        .auth-help-links summary { cursor: pointer; }
+        .auth-help-links[open] summary { margin-bottom: 8px; }
     </style>
+    <link rel="icon" type="image/svg+xml" href="assets/bestsell-mark.svg">
 </head>
 <body>
     <div id="publicHeaderHost"></div>
@@ -38,18 +42,20 @@
             <!-- MAIN EMAIL-FIRST AUTH CARD -->
             <section class="card" style="padding:20px;min-width:0;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-                    <span class="pill pill-live" style="font-size:0.72rem;"><i class="fa-solid fa-shield-halved"></i> BestSell V2 • Email-First Auth</span>
-                    <a href="/account" class="muted-text" style="font-size:0.78rem;font-weight:700;text-decoration:underline;">Quản lý tài khoản →</a>
+                    <span class="pill pill-live" style="font-size:0.72rem;"><i class="fa-solid fa-shield-halved"></i> Tài khoản BestSell</span>
+                    <a href="account.html" class="muted-text" style="font-size:0.78rem;font-weight:700;text-decoration:underline;">Quản lý tài khoản →</a>
                 </div>
 
                 <div class="auth-tabs" role="tablist">
                     <button type="button" class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Đăng nhập</button>
                     <button type="button" class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">Đăng ký</button>
+                    <details class="auth-help-links"><summary>Trợ giúp tài khoản</summary>
                     <button type="button" class="auth-tab" data-tab="verify" onclick="switchAuthTab('verify')">Xác minh Email</button>
                     <button type="button" class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">Quên mật khẩu</button>
                     <button type="button" class="auth-tab" data-tab="reset" onclick="switchAuthTab('reset')">Đặt lại MK</button>
                     <button type="button" class="auth-tab" data-tab="forgot-email" onclick="switchAuthTab('forgot-email')">Quên Email</button>
                     <button type="button" class="auth-tab" data-tab="invite" onclick="switchAuthTab('invite')">Nhận lời mời</button>
+                    </details>
                 </div>
 
                 <!-- 1. LOGIN -->
@@ -96,7 +102,7 @@
                 <!-- 2. REGISTER -->
                 <div class="auth-panel" id="panel-register">
                     <h2 class="h2-section" style="margin:0 0 4px;">Đăng ký tài khoản BestSell</h2>
-                    <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Mật khẩu được băm bằng PBKDF2-SHA256. Tài khoản cần xác minh email trước khi kích hoạt.</p>
+                    <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Bạn sẽ cần xác minh email để kích hoạt tài khoản.</p>
                     <form class="auth-form" onsubmit="submitRegister(event)">
                         <div>
                             <label class="field-label" for="regEmail">Email đăng nhập (Login ID) *</label>
@@ -244,19 +250,7 @@
                 </div>
             </section>
 
-            <!-- RIGHT COLUMN: SECURITY GUARANTEES + STAGING OUTBOX VIEWER -->
-            <aside style="display:flex;flex-direction:column;gap:14px;min-width:0;">
-                <div class="card" style="padding:18px;">
-                    <span class="pill pill-proto" style="margin-bottom:8px;">Chuẩn bảo mật BestSell V2 P0</span>
-                    <h3 class="h3-card" style="margin:0 0 8px;">Email-First • Đa cửa hàng • Không lộ tài khoản</h3>
-                    <ul style="padding-left:18px;margin:0;font-size:0.8rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;">
-                        <li><strong>Email = Login ID</strong> duy nhất; <strong>Alias = Display Name</strong> hỗ trợ tiếng Việt có dấu, được trùng nhau, không dùng đăng nhập.</li>
-                        <li><strong>User ID</strong> bất biến liên kết nhiều cửa hàng với vai trò riêng biệt (Owner, Manager, Sale, Editor).</li>
-                        <li><strong>PBKDF2-SHA256</strong> (100.000 vòng + salt riêng) &amp; token băm SHA-256 dùng 1 lần.</li>
-                        <li>Chống dò tài khoản, giới hạn 5 lần thử / 15 phút (429) và thu hồi toàn bộ phiên cũ khi đổi mật khẩu.</li>
-                    </ul>
-                </div>
-
+            <aside id="stagingOutboxPanel" hidden>
                 <div class="card" style="padding:18px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                         <h3 class="h3-card" style="margin:0;"><i class="fa-solid fa-inbox" style="color:#2563eb;margin-right:6px;"></i>Hộp thư giao dịch (Staging Outbox)</h3>
@@ -507,6 +501,7 @@
         }
 
         async function loadStagingOutbox() {
+            if (!showStagingOutbox) return;
             const box = document.getElementById('stagingOutboxList');
             const filterEmail = document.getElementById('outboxFilterEmail')?.value.trim() || '';
             try {
@@ -538,6 +533,8 @@
 
         // Hydrate from URL params (?tab=verify|reset|invite|register|forgot & ?token=...)
         const params = new URLSearchParams(window.location.search);
+        const showStagingOutbox = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && params.get('demo') === '1';
+        document.getElementById('stagingOutboxPanel').hidden = !showStagingOutbox;
         const tabParam = params.get('tab') || (params.get('plan') ? 'register' : 'login');
         const tokParam = params.get('token') || '';
         switchAuthTab(tabParam);

@@ -110,6 +110,7 @@
                                     <span class="brand-tag hide-mobile">All-in-One</span>
                                 </a>
                             </div>
+                            ${document.body.classList.contains('home-redesign') ? `<nav class="home-compact-nav" aria-label="Primary navigation">${linksHtml}</nav>` : ''}
                             <div class="pub-actions">
                                 <button type="button" class="btn btn-ghost btn-sm hide-mobile" onclick="window.toggleThemeBar()">
                                     <i class="fa-solid fa-palette" style="color:var(--primary-accent);"></i> <span data-i18n="nav_theme_customize">Tùy chỉnh giao diện</span>
@@ -121,7 +122,7 @@
                                 <a href="auth.html" id="pubAuthActionBtn" class="btn btn-secondary btn-sm hide-mobile" data-i18n="nav_login">Đăng nhập</a>
                                 <span class="pill pill-proto hide-mobile" style="font-size:0.68rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
                                 <a href="builder.html" class="btn btn-primary btn-sm hide-mobile"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
-                                <button type="button" class="mobile-menu-toggle" onclick="document.getElementById('pubMobileDrawer').classList.toggle('open')" aria-label="Menu">
+                                <button type="button" class="mobile-menu-toggle" onclick="this.setAttribute('aria-expanded', String(document.getElementById('pubMobileDrawer').classList.toggle('open')))" aria-label="Menu" aria-controls="pubMobileDrawer" aria-expanded="false">
                                     <i class="fa-solid fa-bars"></i>
                                 </button>
                             </div>
@@ -187,7 +188,10 @@
 
             if (window.location.hash.includes('open-menu')) {
                 const drawer = document.getElementById('pubMobileDrawer');
-                if (drawer) drawer.classList.add('open');
+                if (drawer) {
+                    drawer.classList.add('open');
+                    headerHost.querySelector('.mobile-menu-toggle').setAttribute('aria-expanded', 'true');
+                }
             }
             if (window.location.hash.includes('theme-emerald')) {
                 window.setThemeAccent('emerald');
@@ -230,7 +234,7 @@
                                     <li><a href="demos/landing-sales/index.html">3. Landing page bán hàng</a></li>
                                     <li><a href="demos/real-estate/index.html">4. Bất động sản</a></li>
                                     <li><a href="demos/it-tech/index.html">5. Công nghệ thông tin</a></li>
-                                    <li><a href="demos/re-master/index.html?project=the-solaris-tower">6. Shop BĐS đa dự án</a></li>
+                                    <li><a href="demos/re-master/index.html?project=the-solaris-tower" data-i18n="footer_demo_solaris">Bất động sản đa dự án</a></li>
                                 </ul>
                             </div>
                             <div class="footer-col">
@@ -248,7 +252,7 @@
                                 <ul class="footer-links">
                                     <li><a href="showcase.html" data-i18n="nav_showcase"></a></li>
                                     <li><a href="support.html" data-i18n="nav_support"></a></li>
-                                    <li><a href="auth.html">Đăng ký / Onboarding</a></li>
+                                    <li><a href="auth.html?tab=register">Đăng ký / Onboarding</a></li>
                                 </ul>
                             </div>
                         </div>
@@ -274,6 +278,7 @@
         const perms = roleInfo.permissions;
 
         const isPlatform = opts.mode === 'platform';
+        const isRealEstate = !isPlatform && opts.vertical === 'realestate';
 
         if (sidebarHost) {
             sidebarHost.innerHTML = `
@@ -284,10 +289,18 @@
                             <span class="brand-logo-box" style="${isPlatform ? 'background:#2563eb;' : ''}"><i class="fa-solid fa-layer-group"></i></span>
                             <span>BestSell</span>
                         </a>
-                        <span class="pill ${isPlatform ? 'pill-proto' : 'pill-neutral'}">${isPlatform ? 'Platform' : 'Tenant OS'}</span>
+                        <span class="pill ${isPlatform ? 'pill-proto' : 'pill-neutral'}">${isPlatform ? 'Platform' : isRealEstate ? 'Studio BĐS' : 'Tenant OS'}</span>
                     </div>
 
                     <nav class="ws-sidebar-nav">
+                        ${isRealEstate ? `
+                        <div class="ws-nav-group-label">Studio bất động sản</div>
+                        <a href="re-master-admin.html" class="ws-nav-item active"><span class="ws-nav-item-left"><i class="fa-solid fa-building"></i><span>Dự án</span></span></a>
+                        <a href="re-master-admin.html#khach-quan-tam" class="ws-nav-item"><span class="ws-nav-item-left"><i class="fa-solid fa-address-book"></i><span>Khách quan tâm</span></span></a>
+                        <a href="media.html" class="ws-nav-item"><span class="ws-nav-item-left"><i class="fa-solid fa-images"></i><span>Kho ảnh</span></span></a>
+                        <a href="billing.html" class="ws-nav-item"><span class="ws-nav-item-left"><i class="fa-solid fa-coins"></i><span data-i18n="ws_billing"></span></span></a>
+                        <a href="account.html" class="ws-nav-item"><span class="ws-nav-item-left"><i class="fa-solid fa-user-shield"></i><span data-i18n="ws_account"></span></span></a>
+                        ` : `
                         <div class="ws-nav-group-label" data-i18n="ws_group_overview"></div>
                         <a href="tenant-admin.html" class="ws-nav-item ${opts.active === 'tenant' ? 'active' : ''}">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-gauge-high"></i><span data-i18n="ws_tenant_dashboard"></span></span>
@@ -315,9 +328,10 @@
                             <span class="pill pill-neutral" id="wsNavPlatformPill">Super</span>
                         </a>
 
+                        `}
                         <div class="ws-nav-group-label" data-i18n="ws_group_public"></div>
                         <a href="templates.html" class="ws-nav-item">
-                            <span class="ws-nav-item-left"><i class="fa-solid fa-shapes"></i><span>Kho mẫu & 6 Demo</span></span>
+                            <span class="ws-nav-item-left"><i class="fa-solid fa-shapes"></i><span>Kho mẫu & Demo</span></span>
                         </a>
                         <a href="index.html" class="ws-nav-item">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-arrow-left"></i><span data-i18n="ws_back_public"></span></span>
@@ -325,8 +339,8 @@
                     </nav>
 
                     <div class="ws-sidebar-footer" id="wsSidebarFooter">
-                        <div style="font-weight:700;margin-bottom:4px;">${st.user.orgName}</div>
-                        <div class="muted-text" style="${isPlatform ? 'color:#a1a1aa;' : ''}">Role: <strong>${roleInfo.label}</strong></div>
+                        <div style="font-weight:700;margin-bottom:4px;">${isRealEstate ? 'Studio BĐS' : st.user.orgName}</div>
+                        ${isRealEstate ? '' : `<div class="muted-text" style="${isPlatform ? 'color:#a1a1aa;' : ''}">Role: <strong>${roleInfo.label}</strong></div>`}
                     </div>
                 </aside>
             `;
@@ -358,10 +372,12 @@
                             <span><span data-i18n="wallet_topup_label"></span>: <strong id="topTopupCredits" style="color:#047857;">${st.credits.topupRemaining.toLocaleString('vi-VN')}</strong></span>
                         </a>
                         <div id="wsTopbarAuthSlot" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            ${isRealEstate ? '' : `
                             <span class="muted-text" style="font-size:0.75rem;">RBAC:</span>
                             <select id="globalRoleSwitcher" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" onchange="handleRoleSwitch(this.value)">
                                 ${roleOpts}
                             </select>
+                            `}
                             <a href="auth.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
                         </div>
                         <div class="lang-switch">
