@@ -749,6 +749,7 @@
                     </div>
                     <button type="button" class="btn btn-outline btn-sm" onclick="goPage('shop')">Xem tất cả sản phẩm →</button>
                 </div>
+                <p style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;"><i class="fa-solid fa-circle-info" style="color:var(--forest);margin-right:4px;"></i> Hình ảnh minh họa AI cho website demo BESTSELL V2 — không đại diện hàng hóa hay cơ sở sản xuất thật.</p>
                 <div class="prod-grid" id="homeProdGrid"></div>
             </div>
         </section>
@@ -772,6 +773,7 @@
                         </select>
                     </div>
                 </div>
+                <p style="font-size:0.78rem;color:var(--muted);margin-bottom:12px;"><i class="fa-solid fa-circle-info" style="color:var(--forest);margin-right:4px;"></i> Hình ảnh minh họa AI cho website demo BESTSELL V2 — không đại diện hàng hóa hay cơ sở sản xuất thật.</p>
                 <div class="prod-grid" id="shopProdGrid"></div>
             </div>
         </section>
@@ -1063,7 +1065,10 @@
         <section class="page-view" id="view-story">
             <div class="container">
                 <div class="hero-box" style="grid-template-columns:1fr 1fr;">
-                    <img src="../../assets/images/tpl_01_green_harvest.jpg" alt="Nông trại" style="border-radius:14px;height:300px;width:100%;object-fit:cover;">
+                    <figure style="margin:0;">
+                        <img src="../../assets/images/demo1_mocvi_story_craft.jpg" alt="Xưởng ủ men nông sản thủ công bằng chum sành và thùng gỗ — Hình ảnh minh họa AI cho website demo BESTSELL V2" style="border-radius:14px;height:300px;width:100%;object-fit:cover;object-position:center;">
+                        <figcaption style="margin-top:8px;font-size:0.76rem;color:var(--muted);">Hình ảnh minh họa AI cho website demo BESTSELL V2 — không đại diện nhà xưởng hay lô sản xuất thật.</figcaption>
+                    </figure>
                     <div>
                         <span class="pill pill-green" style="margin-bottom:10px;">Minh bạch quy trình</span>
                         <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:10px;">Cam kết minh bạch nguồn gốc &amp; ủ men tự nhiên</h1>
@@ -1091,7 +1096,10 @@
                             <a class="btn btn-outline" href="#wholesaleQuote">Yêu cầu báo giá sỉ</a>
                         </div>
                     </div>
-                    <img src="../../assets/images/prod_combo_hop_qua.jpg" alt="Hộp quà nông sản Mộc Vị Farm">
+                    <figure style="margin:0;">
+                        <img src="../../assets/images/demo1_hop_qua_nong_san.jpg" alt="Hộp quà nông sản Gia đình Xanh Mộc Vị Farm — Hình ảnh minh họa AI cho website demo BESTSELL V2">
+                        <figcaption style="margin-top:6px;font-size:0.76rem;color:var(--muted);text-align:right;">Hình ảnh minh họa AI cho website demo BESTSELL V2.</figcaption>
+                    </figure>
                 </div>
                 <div class="purchase-grid">
                     <section class="purchase-card" aria-labelledby="purchasePolicy">
@@ -1159,7 +1167,7 @@
         const PRODUCTS = [
             {
                 id: 1, cat: 'Lên men', badge: 'Bán chạy', name: 'Giấm táo mèo lên men tự nhiên',
-                img: '../../assets/images/prod_giam_tao.jpg',
+                img: '../../assets/images/demo1_giam_tao_meo.jpg',
                 desc: 'Ủ men giấm mẹ truyền thống 12 tháng từ táo mèo rừng Tây Bắc, giữ nguyên con giấm tự nhiên, không phẩm màu hay acid tổng hợp.',
                 origin: 'Sơn La • Đóng chai thủy tinh tiệt trùng',
                 variants: [
@@ -1170,7 +1178,7 @@
             },
             {
                 id: 2, cat: 'Mật ong', badge: 'Thu hoạch vụ mới', name: 'Mật ong hoa nhãn rừng nguyên chất',
-                img: '../../assets/images/prod_mat_ong.jpg',
+                img: '../../assets/images/demo1_mat_ong_hoa_nhan.jpg',
                 desc: 'Thu hoạch đúng độ chín tổ, độ ẩm thấp, hương thơm hoa nhãn dịu ngọt tự nhiên, phù hợp pha uống hằng ngày và làm quà biếu.',
                 origin: 'Hưng Yên • Chuẩn sạch không pha đường',
                 variants: [
@@ -1180,7 +1188,7 @@
             },
             {
                 id: 3, cat: 'Trái cây sấy', badge: 'Ít ngọt', name: 'Mãng cầu xiêm sấy dẻo tách hạt',
-                img: '../../assets/images/prod_mang_cau.jpg',
+                img: '../../assets/images/demo1_mang_cau_say.jpg',
                 desc: 'Sấy lạnh ở nhiệt độ thấp giúp giữ nguyên vị chua ngọt tự nhiên và chất xơ trái cây, không dùng đường tinh luyện.',
                 origin: 'Tiền Giang • Sấy lạnh nguyên miếng',
                 variants: [
@@ -1190,7 +1198,7 @@
             },
             {
                 id: 4, cat: 'Quà tặng', badge: 'Quà doanh nghiệp', name: 'Hộp quà nông sản Gia đình Xanh',
-                img: '../../assets/images/prod_combo_hop_qua.jpg',
+                img: '../../assets/images/demo1_hop_qua_nong_san.jpg',
                 desc: 'Bộ quà sức khỏe sang trọng kết hợp giấm táo mèo, mật ong hoa nhãn và mãng cầu sấy dẻo kèm thiệp chúc thiết kế riêng.',
                 origin: 'Hộp cứng cao cấp • Có thiệp chúc',
                 variants: [
@@ -1259,7 +1267,7 @@
                 <article class="prod-card">
                     <div>
                         <div class="prod-img-wrap" onclick="detailProdId=${p.id};detailQty=1;goPage('detail');">
-                            <img src="${p.img}" alt="${escapeHtml(p.name)}">
+                            <img src="${p.img}" alt="${escapeHtml(p.name)} — Hình ảnh minh họa AI cho website demo BESTSELL V2">
                             <span class="prod-badge-top">${escapeHtml(p.badge)}</span>
                         </div>
                         <div class="prod-body">
@@ -1304,7 +1312,10 @@
             document.getElementById('detailContainer').innerHTML = `
                 <button type="button" class="btn btn-outline btn-sm" style="margin-bottom:16px;" onclick="goPage('shop')">← Quay lại Cửa hàng</button>
                 <div class="hero-box" style="grid-template-columns:1fr 1.1fr;">
-                    <img src="${p.img}" alt="${escapeHtml(p.name)}" style="width:100%;height:340px;object-fit:cover;border-radius:14px;">
+                    <figure style="margin:0;">
+                        <img src="${p.img}" alt="${escapeHtml(p.name)} — Hình ảnh minh họa AI cho website demo BESTSELL V2" style="width:100%;height:340px;object-fit:cover;border-radius:14px;">
+                        <figcaption style="margin-top:8px;font-size:0.76rem;color:var(--muted);">Hình ảnh minh họa AI cho website demo BESTSELL V2 — không đại diện hàng hóa thật.</figcaption>
+                    </figure>
                     <div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                             <span class="pill pill-green">${escapeHtml(p.cat)}</span>
