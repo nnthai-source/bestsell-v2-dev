@@ -252,6 +252,24 @@
                 { label: 'SpaceX Starlink — Thông số kỹ thuật chính thức (STARLINK-MINI)', url: 'https://www.starlink.com/specifications' },
                 { label: 'VISHIPEL — Tài liệu & dịch vụ hàng hải (VIFISH.24)', url: 'https://vishipel.com.vn/' }
             ]
+        },
+        {
+            id: 'art-4',
+            tag: 'Bài 4 • Giám sát hành trình & AIS',
+            title: 'VIFISH.24 và AIS phục vụ việc gì trên tàu?',
+            body: 'Khi chuẩn bị lắp thiết bị cho tàu, hãy bắt đầu từ nhu cầu: bạn cần truyền dữ liệu hành trình tàu cá về bờ hay cần trao đổi thông tin nhận dạng và vị trí với tàu khác, trạm bờ?',
+            paragraphs: [
+                { lead: '', text: 'Khi chuẩn bị lắp thiết bị cho tàu, hãy bắt đầu từ nhu cầu: bạn cần truyền dữ liệu hành trình tàu cá về bờ hay cần trao đổi thông tin nhận dạng và vị trí với tàu khác, trạm bờ?' },
+                { lead: 'VIFISH.24', text: ' là thiết bị giám sát hành trình tàu cá của VISHIPEL. Theo hồ sơ công bố của hãng, thiết bị hỗ trợ gửi điện hai chiều giữa tàu và bờ, đồng thời có chức năng gửi tín hiệu khẩn cấp đến Đài Thông tin duyên hải. Khi yêu cầu tư vấn, hãy cho biết loại tàu, thiết bị đang dùng và nhu cầu lắp mới hay nâng cấp.' },
+                { lead: 'AIS', text: ' tự động trao đổi dữ liệu nhận dạng và hành trình, chẳng hạn như tên tàu, vị trí, hướng đi và tốc độ, với tàu khác hoặc trạm bờ có thiết bị phù hợp. Nếu đang chọn AIS, hãy ghi rõ nhóm tàu, thiết bị hiện hữu và nhu cầu tích hợp vào hệ thống trên tàu.' },
+                { lead: 'Gửi gì khi hỏi báo giá?', text: ' Ghi loại tàu, chiều dài, cảng lắp, thiết bị hiện có và thời điểm cần lắp. Nếu chưa chắc cần loại nào, mô tả việc bạn muốn thiết bị thực hiện để đơn vị tư vấn đề xuất cấu hình phù hợp.' }
+            ],
+            ctaModelId: 'vifish-24',
+            ctaLabel: 'Yêu cầu báo giá VIFISH.24',
+            references: [
+                { label: 'VISHIPEL — Công nhận thiết bị GSHT tàu cá VIFISH.24 đạt chuẩn NĐ 41/2026/NĐ-CP', url: VISHIPEL_VIFISH24_DOC_URL },
+                { label: 'IMO — Automatic Identification Systems (AIS)', url: IMO_AIS_URL }
+            ]
         }
     ];
 
@@ -481,6 +499,7 @@
     let activeCategory = 'all';
     let activeLibFilter = 'all';
     let activeDetailId = null;
+    let activeArticleCtaModelId = null;
 
     function esc(v) {
         return String(v || '').replace(/[&<>"']/g, c => ({
@@ -616,14 +635,24 @@
         }).join('');
     }
 
+    function renderArticleParagraphs(art, compact) {
+        if (Array.isArray(art.paragraphs) && art.paragraphs.length) {
+            const list = compact ? art.paragraphs.slice(0, 2) : art.paragraphs;
+            return list.map(p => `<p>${p.lead ? `<strong>${esc(p.lead)}</strong>` : ''}${esc(p.text)}</p>`).join('');
+        }
+        return `<p>${esc(art.body)}</p>`;
+    }
+
     function renderArticles() {
         const host = document.getElementById('sdvArticlesGrid');
         if (!host) return;
         host.innerHTML = ARTICLES.map(art => `
-            <article class="article-card">
+            <article class="article-card" data-article-id="${esc(art.id)}">
                 <span class="article-num">${esc(art.tag)}</span>
                 <h3>${esc(art.title)}</h3>
-                <p>${esc(art.body)}</p>
+                <div style="display:grid;gap:8px;flex:1;">
+                    ${renderArticleParagraphs(art, true)}
+                </div>
                 <div class="doc-links">
                     <span class="doc-links-title"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Tài liệu hãng &amp; nguồn đối chiếu:</span>
                     ${art.references.map(ref => `
@@ -633,8 +662,9 @@
                         </a>
                     `).join('')}
                 </div>
-                <div style="padding-top:4px;">
+                <div style="padding-top:4px;display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-article="${esc(art.id)}"><i class="fa-solid fa-book-open"></i> Đọc bài viết</button>
+                    ${art.ctaModelId ? `<button type="button" class="btn btn-gold btn-sm" data-sdv-rfq="${esc(art.ctaModelId)}"><i class="fa-solid fa-file-signature"></i> ${esc(art.ctaLabel || 'Yêu cầu báo giá')}</button>` : ''}
                 </div>
             </article>
         `).join('');
@@ -818,13 +848,20 @@
     function openArticleModal(id) {
         const art = ARTICLES.find(a => a.id === id);
         if (!art) return;
+        activeArticleCtaModelId = art.ctaModelId || null;
         const titleEl = document.getElementById('articleModalTitle');
         const bodyEl = document.getElementById('sdvArticleBody');
+        const rfqBtn = document.getElementById('articleRfqBtn');
         if (titleEl) titleEl.textContent = art.title;
+        if (rfqBtn) {
+            rfqBtn.innerHTML = `<i class="fa-solid fa-file-signature"></i> ${esc(art.ctaLabel || 'Đi tới yêu cầu báo giá')}`;
+        }
         if (bodyEl) {
             bodyEl.innerHTML = `
                 <span class="article-num">${esc(art.tag)}</span>
-                <p style="font-size:0.95rem;line-height:1.75;color:var(--ink);">${esc(art.body)}</p>
+                <div style="display:grid;gap:12px;font-size:0.95rem;line-height:1.75;color:var(--ink);">
+                    ${renderArticleParagraphs(art, false)}
+                </div>
                 <div class="doc-links">
                     <span class="doc-links-title"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Tài liệu hãng &amp; nguồn đối chiếu chính thức:</span>
                     ${art.references.map(ref => `
@@ -854,6 +891,7 @@
             noteEl.value = prefillNote;
         }
         closeModal('sdvDetailModal');
+        closeModal('sdvArticleModal');
         document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         setTimeout(() => document.getElementById('rfqName')?.focus(), 250);
     }
@@ -945,6 +983,9 @@
     document.getElementById('sdvResetBtn')?.addEventListener('click', resetFilters);
     document.getElementById('detailRfqBtn')?.addEventListener('click', () => {
         if (activeDetailId) jumpToRfq(activeDetailId);
+    });
+    document.getElementById('articleRfqBtn')?.addEventListener('click', () => {
+        jumpToRfq(activeArticleCtaModelId);
     });
     document.getElementById('sdvRfqForm')?.addEventListener('submit', handleRfqSubmit);
 

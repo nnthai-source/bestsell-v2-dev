@@ -522,7 +522,7 @@
         /* Articles Grid */
         .articles-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 20px;
         }
         .article-card {
@@ -978,7 +978,7 @@
                     <div>
                         <span class="section-kicker">Tài liệu tham khảo vận hành</span>
                         <h2 class="section-title">Hướng dẫn chọn thiết bị và chuẩn bị yêu cầu báo giá</h2>
-                        <p class="section-sub">Ba bài viết ngắn kèm liên kết tài liệu hãng theo từng model và nguồn quy chuẩn quốc tế IMO cho hệ thống nhận dạng tự động (AIS), giúp đội kỹ thuật đối chiếu cấu hình trước khi nhận báo giá.</p>
+                        <p class="section-sub">Bốn bài viết ngắn kèm liên kết tài liệu hãng theo từng model và nguồn quy chuẩn quốc tế IMO cho hệ thống nhận dạng tự động (AIS), giúp đội kỹ thuật đối chiếu cấu hình trước khi nhận báo giá.</p>
                     </div>
                 </div>
 
@@ -1141,7 +1141,7 @@
             <div class="modal-body" id="sdvArticleBody"></div>
             <div class="modal-foot">
                 <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-close="sdvArticleModal">Đóng</button>
-                <a href="#bao-gia" class="btn btn-navy btn-sm" data-sdv-close="sdvArticleModal"><i class="fa-solid fa-file-invoice"></i> Đi tới yêu cầu báo giá</a>
+                <button type="button" class="btn btn-gold btn-sm" id="articleRfqBtn"><i class="fa-solid fa-file-signature"></i> Đi tới yêu cầu báo giá</button>
             </div>
         </div>
     </div>
