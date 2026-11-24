@@ -2971,7 +2971,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
 
   let dbUser = null;
   try {
-    dbUser = await db.prepare("SELECT id, email, alias, platform_role, status FROM users WHERE id = ? OR LOWER(email) = ? LIMIT 1")
+    dbUser = await db.prepare("SELECT id, email, alias, platform_role, status, mfa_enabled, mfa_secret FROM users WHERE id = ? OR LOWER(email) = ? LIMIT 1")
       .bind(session.user_id, String(session.email || "").toLowerCase()).first();
   } catch {
     return errorResponse(503, "AUTH_STATE_UNVERIFIABLE", "Không thể xác minh trạng thái tài khoản Quản trị Nền tảng.");
@@ -2980,6 +2980,12 @@ async function handlePlatformAdminRoutes(request, env, url) {
   if (!isPlatformAdmin) {
     await logAuthEvent(db, { userId: session.user_id, email: session.email, storeId: session.store_id, eventType: "PLATFORM_ACCESS_DENIED", ip, ua, meta: { path } });
     return errorResponse(403, "FORBIDDEN_PLATFORM_ADMIN", "Chỉ tài khoản Quản trị Nền tảng (platform_admin) đang hoạt động mới được phép truy cập khu vực này.");
+  }
+  const requireAdminMfa = String(env?.REQUIRE_PLATFORM_ADMIN_MFA || "").trim() === "1";
+  const adminHasMfa = Boolean(dbUser.mfa_enabled && dbUser.mfa_secret);
+  if (requireAdminMfa && !adminHasMfa && path !== "/api/platform/preflight") {
+    await logAuthEvent(db, { userId: dbUser.id, email: dbUser.email, storeId: session.store_id, eventType: "PLATFORM_MFA_REQUIRED_DENIED", ip, ua, meta: { path } });
+    return errorResponse(403, "ADMIN_MFA_REQUIRED", "Chế độ bảo mật Production yêu cầu tài khoản Platform Admin bật xác thực 2 lớp (TOTP MFA) tại /account trước khi thao tác quản trị.");
   }
 
   if (path === "/api/platform/overview") {
@@ -7363,6 +7369,103 @@ async function handleGlpApi(request, env, url) {
   return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
 }
 
+function escapeXml(value) {
+  return String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+function handleRobotsTxt(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  const seoOpen = String(env?.ALLOW_PUBLIC_SEO_INDEX || "").trim() === "1";
+  const headers = {
+    ...publicPageSecurityHeaders(env),
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": seoOpen ? "public, max-age=300" : "no-store",
+  };
+  if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+  if (!seoOpen) {
+    return new Response("User-agent: *\nDisallow: /\n", { status: 200, headers });
+  }
+  const disallowPaths = [
+    "/api/",
+    "/auth",
+    "/account",
+    "/platform-admin",
+    "/quote/",
+    ...Array.from(ADMIN_HTML_PATHS),
+  ];
+  const lines = [
+    "User-agent: *",
+    "Allow: /",
+    ...disallowPaths.map(p => `Disallow: ${p}`),
+    `Sitemap: ${url.origin}/sitemap.xml`,
+    "",
+  ];
+  return new Response(lines.join("\n"), { status: 200, headers });
+}
+
+async function handleSitemapXml(request, env, url) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  const seoOpen = String(env?.ALLOW_PUBLIC_SEO_INDEX || "").trim() === "1";
+  const headers = {
+    ...publicPageSecurityHeaders(env),
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": seoOpen ? "public, max-age=300" : "no-store",
+  };
+  if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+  if (!seoOpen) {
+    return new Response(
+      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n',
+      { status: 200, headers }
+    );
+  }
+  const entries = [
+    { loc: `${url.origin}/`, lastmod: null },
+    { loc: `${url.origin}/bds`, lastmod: null },
+    { loc: `${url.origin}/bds/en`, lastmod: null },
+  ];
+  if (env?.DB) {
+    try {
+      const reRows = await env.DB.prepare(
+        "SELECT slug, updated_at FROM re_projects WHERE published_at IS NOT NULL ORDER BY updated_at DESC LIMIT 500"
+      ).bind().all();
+      for (const row of reRows?.results || []) {
+        if (row?.slug) entries.push({ loc: `${url.origin}/${encodeURIComponent(row.slug)}`, lastmod: row.updated_at || null });
+      }
+    } catch {}
+    try {
+      const siteRows = await env.DB.prepare(
+        "SELECT store_id, page_key, updated_at FROM staging_studio_pages WHERE revision_kind = 'published' ORDER BY updated_at DESC LIMIT 500"
+      ).bind().all();
+      for (const row of siteRows?.results || []) {
+        if (row?.store_id && row?.page_key) {
+          entries.push({
+            loc: `${url.origin}/sites/${encodeURIComponent(row.store_id)}/${encodeURIComponent(row.page_key)}`,
+            lastmod: row.updated_at || null,
+          });
+        }
+      }
+    } catch {}
+  }
+  const body =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries.map(e => {
+      const lm = e.lastmod ? `<lastmod>${escapeXml(String(e.lastmod).slice(0, 10))}</lastmod>` : "";
+      return `  <url><loc>${escapeXml(e.loc)}</loc>${lm}</url>`;
+    }).join("\n") +
+    "\n</urlset>\n";
+  return new Response(body, { status: 200, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     void ctx;
@@ -7375,6 +7478,12 @@ export default {
     };
     try {
       const url = new URL(request.url);
+      if (url.pathname === "/robots.txt") {
+        return handleRobotsTxt(request, env, url);
+      }
+      if (url.pathname === "/sitemap.xml") {
+        return await handleSitemapXml(request, env, url);
+      }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
       }

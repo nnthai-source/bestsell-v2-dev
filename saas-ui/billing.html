@@ -51,8 +51,8 @@
                             <div class="progress-fill" id="planCreditBar" style="width:71%;"></div>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="simUseCredits(25, 'Mô phỏng chạy AI Builder')">Thử tiêu hao -25 Cr</button>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="simUseCredits(1500, 'Mô phỏng dùng hàng loạt (Tràn qua Ví Top-up)')">Thử tiêu hao -1.500 Cr</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bill-use="25" data-bill-reason="Mô phỏng chạy AI Builder">Thử tiêu hao -25 Cr</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bill-use="1500" data-bill-reason="Mô phỏng dùng hàng loạt (Tràn qua Ví Top-up)">Thử tiêu hao -1.500 Cr</button>
                         </div>
                     </div>
 
@@ -67,8 +67,8 @@
                             Số dư tích lũy riêng biệt • <strong>Chỉ trừ khi Ví 1 (Theo gói) đã sử dụng hết</strong>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-primary btn-sm" onclick="simTopup(500, 199000)">+ Mô phỏng nạp 500 Cr</button>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="simTopup(2000, 599000)">+ Mô phỏng nạp 2.000 Cr</button>
+                            <button type="button" class="btn btn-primary btn-sm" data-bill-topup="500:199000">+ Mô phỏng nạp 500 Cr</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bill-topup="2000:599000">+ Mô phỏng nạp 2.000 Cr</button>
                         </div>
                     </div>
                 </div>
@@ -81,7 +81,7 @@
                             <p class="muted-text" style="font-size:0.82rem;">Trạng thái máy chu kỳ (`BS-V2-ARCH-08`): <strong id="subStatusBadge">ACTIVE</strong> • Gia hạn dự kiến: <span id="subRenewDate"></span></p>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <select class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" onchange="switchPlanSim(this.value)">
+                            <select class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" data-bill-plan="1">
                                 <option value="starter">Đổi thử gói Starter (500 Cr)</option>
                                 <option value="pro" selected>Gói Pro (2.000 Cr)</option>
                                 <option value="enterprise">Đổi thử gói Enterprise (10.000 Cr)</option>
@@ -94,8 +94,8 @@
                 <!-- Ledger & Invoices Tabs -->
                 <div class="card" style="padding:0;overflow:hidden;">
                     <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
-                        <button class="tab-btn active" onclick="switchBillTab('ledger', this)">1. Nhật ký AI Credits (Tách 2 ví)</button>
-                        <button class="tab-btn" onclick="switchBillTab('invoices', this)">2. Lịch sử hóa đơn thuê bao &amp; Top-up</button>
+                        <button class="tab-btn active" data-bill-tab="ledger">1. Nhật ký AI Credits (Tách 2 ví)</button>
+                        <button class="tab-btn" data-bill-tab="invoices">2. Lịch sử hóa đơn thuê bao &amp; Top-up</button>
                     </div>
                     <div style="padding:20px;">
                         <div class="tab-panel active" id="bill-ledger">
@@ -142,106 +142,6 @@
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
-    <script>
-        window.renderWorkspaceShell({ active: 'billing', mode: 'tenant', title: 'AI Credits & Thanh toán' });
-
-        function switchBillTab(tab, btn) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('#bill-ledger, #bill-invoices').forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById('bill-' + tab).classList.add('active');
-        }
-
-        function renderBilling() {
-            const st = window.BestSellStore.get();
-            document.getElementById('planCreditRemain').textContent = st.credits.planRemaining.toLocaleString('vi-VN');
-            document.getElementById('planAllowance').textContent = st.credits.planAllowance.toLocaleString('vi-VN');
-            document.getElementById('planResetDate').textContent = st.credits.planResetDate;
-            const pct = Math.min(100, Math.round((st.credits.planRemaining / Math.max(1, st.credits.planAllowance)) * 100));
-            document.getElementById('planCreditBar').style.width = pct + '%';
-
-            document.getElementById('topupCreditRemain').textContent = st.credits.topupRemaining.toLocaleString('vi-VN');
-            document.getElementById('subPlanName').textContent = st.subscription.planName;
-            document.getElementById('subStatusBadge').textContent = st.subscription.status;
-            document.getElementById('subRenewDate').textContent = st.subscription.renewsAt;
-
-            const quotas = [
-                { label: 'Website', used: st.stores.length, max: st.subscription.websitesLimit },
-                { label: 'Landing Page', used: st.landingPages.length, max: st.subscription.landingLimit },
-                { label: 'Nhân sự RBAC', used: st.staff.length, max: st.subscription.staffLimit },
-                { label: 'Media Storage (GB)', used: st.subscription.storageUsedGb, max: st.subscription.storageLimitGb }
-            ];
-            document.getElementById('quotaBarsGrid').innerHTML = quotas.map(q => {
-                const p = Math.min(100, Math.round((q.used / q.max) * 100));
-                return `
-                    <div class="card-subtle" style="padding:12px;">
-                        <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:6px;">
-                            <span>${q.label}</span>
-                            <strong>${q.used} / ${q.max}</strong>
-                        </div>
-                        <div class="progress-track"><div class="progress-fill" style="width:${p}%;"></div></div>
-                    </div>
-                `;
-            }).join('');
-
-            document.getElementById('ledgerTableBody').innerHTML = st.credits.ledger.map(item => `
-                <tr>
-                    <td class="mono">${item.id}</td>
-                    <td class="muted-text">${item.time}</td>
-                    <td><strong>${item.feature}</strong></td>
-                    <td>${item.bucket === 'plan' ? '<span class="pill pill-proto">Ví Theo Gói</span>' : '<span class="pill pill-live">Ví Mua Thêm</span>'}</td>
-                    <td class="mono" style="font-weight:700;color:${item.delta > 0 ? '#047857' : '#b91c1c'};">${item.delta > 0 ? '+' + item.delta : item.delta} Cr</td>
-                    <td>${item.actor}</td>
-                </tr>
-            `).join('');
-
-            document.getElementById('invoicesTableBody').innerHTML = st.invoices.map(inv => `
-                <tr>
-                    <td class="mono">${inv.id}</td>
-                    <td class="muted-text">${inv.date}</td>
-                    <td><strong>${inv.desc}</strong></td>
-                    <td><strong>${window.formatVnd(inv.amountVnd)}</strong></td>
-                    <td>${inv.method}</td>
-                    <td><span class="pill pill-proto">Đã ghi nhận (Mô phỏng)</span></td>
-                </tr>
-            `).join('');
-        }
-
-        function simUseCredits(amount, label) {
-            const res = window.BestSellStore.consumeAiCredits(amount, label);
-            if (!res.ok) return window.showToast(res.reason, 'error');
-            renderBilling();
-            window.showToast(`Đã trừ ${amount} Cr (Ví gói: ${res.planUsed}, Ví mua thêm: ${res.topupUsed}).`);
-        }
-
-        function simTopup(amount, price) {
-            window.BestSellStore.topupAiCredits(amount, price);
-            renderBilling();
-            window.showToast(`Đã mô phỏng nạp +${amount} AI Credits vào Ví Mua Thêm.`);
-        }
-
-        function switchPlanSim(planId) {
-            const map = {
-                starter: { name: 'Starter (Đề xuất)', sites: 1, lps: 10, staff: 2, storage: 5, cr: 500 },
-                pro: { name: 'Pro (Đề xuất)', sites: 3, lps: 50, staff: 10, storage: 50, cr: 2000 },
-                enterprise: { name: 'Enterprise (Hợp đồng)', sites: 99, lps: 500, staff: 100, storage: 200, cr: 10000 }
-            };
-            const cfg = map[planId];
-            window.BestSellStore.update(st => {
-                st.subscription.planId = planId;
-                st.subscription.planName = cfg.name;
-                st.subscription.websitesLimit = cfg.sites;
-                st.subscription.landingLimit = cfg.lps;
-                st.subscription.staffLimit = cfg.staff;
-                st.subscription.storageLimitGb = cfg.storage;
-                st.credits.planAllowance = cfg.cr;
-                st.credits.planRemaining = cfg.cr;
-            });
-            renderBilling();
-            window.showToast('Đã mô phỏng chuyển đổi sang ' + cfg.name);
-        }
-
-        renderBilling();
-    </script>
+    <script src="js/billing-page.js"></script>
 </body>
 </html>
