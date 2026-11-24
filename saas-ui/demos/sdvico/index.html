@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDVICO – Thiết bị hàng hải &amp; kết nối vệ tinh cho đội tàu (Demo B2B BestSell)</title>
+    <link rel="stylesheet" href="../../assets/fonts/fonts.css">
+    <link rel="stylesheet" href="../../assets/fontawesome/css/all.min.css">
+    <style>
+        :root {
+            --navy-950: #071426;
+            --navy-900: #0b1d33;
+            --navy-800: #122c4a;
+            --navy-700: #1b3d63;
+            --ivory: #f8f6f0;
+            --surface: #ffffff;
+            --gold: #c5963e;
+            --gold-hover: #ad802e;
+            --gold-soft: #fdf7ea;
+            --ink: #0f1f33;
+            --muted: #4b5e73;
+            --border: #e3dfd4;
+            --border-strong: #cfc9ba;
+            --ok-bg: #ecfdf5;
+            --ok-border: #a7f3d0;
+            --ok-ink: #065f46;
+            --err-bg: #fef2f2;
+            --err-border: #fecaca;
+            --err-ink: #991b1b;
+            --shadow-sm: 0 4px 14px rgba(11, 29, 51, 0.06);
+            --shadow-md: 0 16px 40px rgba(11, 29, 51, 0.14);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--ivory);
+            color: var(--ink);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: inherit; text-decoration: none; }
+        button, input, select, textarea { font-family: inherit; }
+        img { max-width: 100%; display: block; }
+        .container { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 20px; }
+
+        /* Demo Context Strip */
+        .demo-strip {
+            background: var(--navy-950);
+            color: #cbd5e1;
+            font-size: 0.78rem;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .demo-strip-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .demo-strip-links { display: flex; gap: 14px; flex-wrap: wrap; }
+        .demo-strip a { color: #f4d28b; font-weight: 600; }
+        .demo-strip a:hover { text-decoration: underline; }
+
+        /* Sticky Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(11, 29, 51, 0.96);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+        }
+        .header-inner {
+            min-height: 68px;
+            padding: 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .brand-logo-wrap {
+            background: #ffffff;
+            padding: 5px 10px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .brand-logo-wrap img { height: 24px; width: auto; }
+        .brand-sub {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .brand-sub strong { font-size: 0.92rem; letter-spacing: 0.01em; color: #fff; line-height: 1.2; }
+        .brand-sub span { font-size: 0.72rem; color: #b7c8db; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .main-nav {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .main-nav a {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #dbe7f3;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+        }
+        .main-nav a:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-gold { background: var(--gold); color: var(--navy-950); }
+        .btn-gold:hover { background: var(--gold-hover); color: #fff; }
+        .btn-navy { background: var(--navy-900); color: #fff; }
+        .btn-navy:hover { background: var(--navy-700); }
+        .btn-outline-light { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.28); }
+        .btn-outline-light:hover { background: rgba(255, 255, 255, 0.16); }
+        .btn-outline-navy { background: #fff; color: var(--navy-900); border-color: var(--border-strong); }
+        .btn-outline-navy:hover { border-color: var(--navy-900); background: var(--ivory); }
+        .btn-sm { min-height: 40px; padding: 8px 14px; font-size: 0.83rem; }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            background: var(--navy-900);
+            color: #fff;
+            overflow: hidden;
+        }
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.34;
+        }
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, rgba(7, 20, 38, 0.94) 0%, rgba(11, 29, 51, 0.82) 55%, rgba(18, 44, 74, 0.56) 100%);
+        }
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            padding: 64px 0 60px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+            gap: 32px;
+            align-items: center;
+        }
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 13px;
+            border-radius: 999px;
+            background: rgba(197, 150, 62, 0.18);
+            border: 1px solid rgba(197, 150, 62, 0.5);
+            color: #f6d58f;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-size: clamp(1.85rem, 3.8vw, 2.9rem);
+            line-height: 1.15;
+            letter-spacing: -0.025em;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+        .hero-desc {
+            font-size: 1.02rem;
+            color: #d6e2ef;
+            max-width: 58ch;
+            margin-bottom: 24px;
+        }
+        .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+        .hero-card {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 16px;
+            padding: 18px;
+            backdrop-filter: blur(8px);
+        }
+        .hero-card img {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .hero-card-list {
+            list-style: none;
+            display: grid;
+            gap: 8px;
+            font-size: 0.84rem;
+            color: #e2ecf6;
+        }
+        .hero-card-list li { display: flex; align-items: flex-start; gap: 8px; }
+        .hero-card-list i { color: #f4d28b; margin-top: 3px; flex-shrink: 0; }
+
+        /* Sections */
+        .section { padding: 56px 0; }
+        .section-white { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        .section-kicker {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--gold-hover);
+            margin-bottom: 6px;
+        }
+        .section-title {
+            font-size: clamp(1.4rem, 2.6vw, 2rem);
+            line-height: 1.22;
+            letter-spacing: -0.02em;
+            color: var(--navy-900);
+        }
+        .section-sub { color: var(--muted); font-size: 0.92rem; max-width: 66ch; margin-top: 6px; }
+
+        /* Catalog Toolbar */
+        .catalog-toolbar {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: var(--shadow-sm);
+        }
+        .search-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .search-wrap {
+            position: relative;
+            flex: 1 1 260px;
+            min-width: 0;
+        }
+        .search-wrap i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .field-input, .field-select, .field-textarea {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 14px;
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 0.94rem;
+        }
+        .search-wrap .field-input { padding-left: 40px; }
+        .field-input:focus, .field-select:focus, .field-textarea:focus {
+            outline: 2px solid var(--navy-700);
+            outline-offset: 1px;
+            border-color: var(--navy-700);
+        }
+        .filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-pill {
+            min-height: 40px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong);
+            background: var(--ivory);
+            color: var(--ink);
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-pill.active { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
+        .catalog-status { font-size: 0.85rem; color: var(--muted); }
+
+        /* Equipment Grid */
+        .equip-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .equip-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+        }
+        .equip-media {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            background: var(--navy-900);
+            overflow: hidden;
+        }
+        .equip-media img { width: 100%; height: 100%; object-fit: cover; }
+        .equip-media-missing {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            background: linear-gradient(135deg, #0b1d33 0%, #153459 100%);
+            border-bottom: 1px solid rgba(197, 150, 62, 0.28);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 36px 18px 18px;
+            text-align: center;
+            color: #e2ecf6;
+        }
+        .equip-media-missing-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: rgba(197, 150, 62, 0.16);
+            border: 1px solid rgba(197, 150, 62, 0.45);
+            color: #f6d58f;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .equip-media-missing-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 251, 235, 0.12);
+            border: 1px solid rgba(246, 213, 143, 0.5);
+            color: #fde68a;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .equip-media-missing-sub {
+            font-size: 0.74rem;
+            color: #b7c8db;
+            max-width: 30ch;
+            line-height: 1.4;
+        }
+        .detail-media-missing {
+            border-radius: 12px;
+            background: linear-gradient(135deg, #0b1d33 0%, #153459 100%);
+            border: 1px dashed rgba(197, 150, 62, 0.55);
+            padding: 24px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            color: #e2ecf6;
+        }
+        .hero-media-caption {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: -6px;
+            margin-bottom: 12px;
+            font-size: 0.74rem;
+            color: #fde68a;
+            background: rgba(7, 20, 38, 0.65);
+            border: 1px solid rgba(246, 213, 143, 0.35);
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+        .model-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(7, 20, 38, 0.9);
+            color: #f6d58f;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(197, 150, 62, 0.45);
+        }
+        .equip-body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+        .cat-tag {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            gap: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--gold-soft);
+            border: 1px solid #ead8b1;
+            color: #7d5918;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .equip-body h3 { font-size: 1.08rem; line-height: 1.3; color: var(--navy-900); }
+        .equip-desc { font-size: 0.86rem; color: var(--muted); }
+        .equip-specs {
+            list-style: none;
+            display: grid;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            font-size: 0.79rem;
+            color: var(--ink);
+        }
+        .equip-specs li {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .equip-specs-label {
+            font-size: 0.71rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--muted);
+        }
+        .equip-specs-val {
+            font-weight: 600;
+            color: var(--navy-900);
+            line-height: 1.38;
+        }
+        .equip-specs-src {
+            font-size: 0.73rem;
+            color: var(--muted);
+            padding-top: 4px;
+            border-top: 1px dashed var(--border-strong);
+        }
+        .official-media-btn {
+            width: 100%;
+            justify-content: center;
+            font-size: 0.79rem;
+            min-height: 38px;
+            padding: 7px 12px;
+        }
+        .spec-note {
+            margin-top: auto;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .equip-actions {
+            padding: 0 18px 18px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .equip-actions .btn { flex: 1 1 130px; }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            border: 1px dashed var(--border-strong);
+            border-radius: 16px;
+            padding: 36px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .empty-state i { font-size: 2rem; color: var(--muted); }
+
+        /* Articles Grid */
+        .articles-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .article-card {
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .article-num {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: var(--gold-hover);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .article-card h3 { font-size: 1.06rem; line-height: 1.35; color: var(--navy-900); }
+        .article-card p { font-size: 0.87rem; color: var(--muted); flex: 1; }
+        .doc-links {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 0.78rem;
+        }
+        .doc-links-title { font-weight: 700; color: var(--navy-900); }
+        .doc-link {
+            color: var(--navy-700);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            word-break: break-word;
+        }
+        .doc-link:hover { color: var(--gold-hover); text-decoration: underline; }
+        .price-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: #eef4fa;
+            border: 1px solid #cbd9e8;
+            color: var(--navy-900);
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            align-self: flex-start;
+        }
+        .status-ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink); }
+        .status-warn { background: #fffbeb; border: 1px solid #f5d08a; color: #92400e; }
+        .status-demo { background: #eef2ff; border: 1px solid #c7d2fe; color: #312e81; }
+
+        /* Customer Experience (Labeled Demo Scenarios) */
+        .notice-strip {
+            background: var(--gold-soft);
+            border: 1px solid #ead8b1;
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-bottom: 22px;
+            font-size: 0.85rem;
+            color: #6b4b12;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .notice-strip i { margin-top: 3px; color: var(--gold-hover); flex-shrink: 0; }
+        .exp-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+        .exp-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .exp-card h3 { font-size: 1.02rem; line-height: 1.35; color: var(--navy-900); }
+        .exp-list {
+            list-style: none;
+            display: grid;
+            gap: 8px;
+            font-size: 0.84rem;
+            color: var(--muted);
+            flex: 1;
+        }
+        .exp-list li { display: flex; gap: 8px; align-items: flex-start; }
+        .exp-list i { color: var(--gold-hover); margin-top: 3px; flex-shrink: 0; }
+        .exp-meta {
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        /* Library Section */
+        .lib-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+        .lib-subhead {
+            font-size: 1.05rem;
+            color: var(--navy-900);
+            margin: 22px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+        .media-card {
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .media-thumb {
+            aspect-ratio: 16 / 10;
+            background: var(--navy-900);
+            position: relative;
+            overflow: hidden;
+        }
+        .media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .media-missing {
+            aspect-ratio: 16 / 10;
+            background: repeating-linear-gradient(135deg, #f3efe4, #f3efe4 12px, #ebe6d8 12px, #ebe6d8 24px);
+            border-bottom: 1px dashed var(--border-strong);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+            text-align: center;
+            color: var(--navy-800);
+        }
+        .media-missing i { font-size: 1.6rem; color: var(--gold-hover); }
+        .media-missing span { font-size: 0.78rem; font-weight: 700; }
+        .media-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+        .media-body h4 { font-size: 0.94rem; color: var(--navy-900); }
+        .media-body p { font-size: 0.8rem; color: var(--muted); flex: 1; }
+        .docs-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .doc-card {
+            background: var(--ivory);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .doc-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .doc-card h4 { font-size: 0.96rem; color: var(--navy-900); }
+        .doc-card p { font-size: 0.82rem; color: var(--muted); }
+        .doc-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+
+        /* RFQ Section */
+        .rfq-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            gap: 28px;
+            align-items: start;
+        }
+        .rfq-info {
+            background: var(--navy-900);
+            color: #f1f5f9;
+            border-radius: 18px;
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .rfq-info h3 { font-size: 1.22rem; color: #fff; }
+        .rfq-steps { list-style: none; display: grid; gap: 10px; font-size: 0.86rem; color: #d6e2ef; }
+        .rfq-steps li { display: flex; gap: 10px; align-items: flex-start; }
+        .rfq-step-num {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: rgba(197, 150, 62, 0.24);
+            color: #f6d58f;
+            font-weight: 800; font-size: 0.75rem;
+            display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .demo-callout {
+            background: #fffbeb;
+            border: 1px solid #f5d08a;
+            color: #78350f;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.82rem;
+        }
+        .rfq-form-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 26px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .field-label { font-size: 0.82rem; font-weight: 700; color: var(--navy-900); }
+        .form-alert {
+            display: none;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            line-height: 1.5;
+        }
+        .form-alert.ok { display: block; background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-ink); }
+        .form-alert.err { display: block; background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-ink); }
+
+        /* Modal */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(7, 20, 38, 0.72);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: var(--surface);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-md);
+        }
+        .modal-head {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .modal-head h3 { font-size: 1.1rem; color: var(--navy-900); }
+        .modal-close {
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--ivory);
+            color: var(--ink);
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .modal-body { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+        .detail-img { width: 100%; height: 220px; object-fit: cover; border-radius: 12px; background: var(--navy-900); }
+        .spec-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        .spec-table th, .spec-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+        .spec-table th { width: 38%; color: var(--muted); font-weight: 600; }
+        .modal-foot {
+            padding: 16px 22px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        /* Footer */
+        .site-footer {
+            background: var(--navy-950);
+            color: #b7c8db;
+            padding: 36px 0 28px;
+            font-size: 0.84rem;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 22px;
+        }
+        .site-footer h4 { color: #fff; font-size: 0.9rem; margin-bottom: 10px; }
+        .footer-list { list-style: none; display: grid; gap: 8px; }
+        .footer-list a { color: #b7c8db; }
+        .footer-list a:hover { color: #f6d58f; }
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 16px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: #8fa4bb;
+        }
+
+        @media (max-width: 960px) {
+            .hero-inner, .rfq-grid, .footer-grid, .docs-grid { grid-template-columns: 1fr; }
+            .equip-grid, .articles-grid, .exp-grid, .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 680px) {
+            .container { padding: 0 14px; }
+            .hero-inner { padding: 36px 0 34px; gap: 22px; }
+            .section { padding: 38px 0; }
+            .equip-grid, .articles-grid, .exp-grid, .media-grid, .docs-grid, .form-row-2 { grid-template-columns: 1fr; }
+            .field-input, .field-select, .field-textarea { font-size: 16px; min-height: 44px; }
+            .header-inner { gap: 8px; }
+            .main-nav { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+            .main-nav a { flex-shrink: 0; font-size: 0.82rem; padding: 8px 10px; }
+            .rfq-form-card, .rfq-info { padding: 18px; }
+        }
+        @media (max-width: 350px) {
+            .container { padding: 0 10px; }
+            .hero h1 { font-size: 1.55rem; }
+            .btn { padding: 10px 12px; font-size: 0.82rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-strip">
+        <div class="container demo-strip-inner">
+            <span><strong>Demo Thiết bị / B2B:</strong> SDVICO (Thảo–Rita) trên nền tảng BestSell V2 — dữ liệu tham chiếu công khai, không gửi báo giá thật.</span>
+            <div class="demo-strip-links">
+                <a href="../../templates.html">← Kho mẫu BestSell</a>
+                <a href="../../showcase.html">Hồ sơ SDVICO (Showcase)</a>
+            </div>
+        </div>
+    </div>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#top" class="brand-lockup" aria-label="SDVICO Hàng hải &amp; Vệ tinh">
+                <span class="brand-logo-wrap">
+                    <img src="../../assets/images/sdvico/logo_sdvico.svg" alt="Logo SDVICO">
+                </span>
+                <span class="brand-sub">
+                    <strong>SDVICO</strong>
+                    <span>Hiệp Lực Phát Triển Việt</span>
+                </span>
+            </a>
+            <nav class="main-nav" aria-label="Điều hướng chính">
+                <a href="#danh-muc-thiet-bi">Thiết bị</a>
+                <a href="#bai-viet">Bài viết</a>
+                <a href="#trai-nghiem">Trải nghiệm</a>
+                <a href="#thu-vien">Thư viện</a>
+                <a href="#bao-gia">Báo giá</a>
+            </nav>
+            <a href="#bao-gia" class="btn btn-gold btn-sm"><i class="fa-solid fa-file-signature"></i> Yêu cầu báo giá</a>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- HERO -->
+        <section class="hero">
+            <img src="../../assets/images/demo2_vietan_logistics_port_hero.jpg" alt="Ảnh bối cảnh minh họa: tàu container và cần cẩu cảng hàng hải lúc hoàng hôn" class="hero-bg">
+            <div class="hero-overlay" aria-hidden="true"></div>
+            <div class="container hero-inner">
+                <div>
+                    <span class="eyebrow"><i class="fa-solid fa-satellite-dish"></i> SDVICO • Thiết bị hàng hải &amp; B2B</span>
+                    <h1>Thiết bị hàng hải và kết nối vệ tinh cho đội tàu.</h1>
+                    <p class="hero-desc">Tra cứu thiết bị theo nhu cầu vận hành, đối chiếu thông tin kỹ thuật và gửi yêu cầu báo giá theo từng cấu hình.</p>
+                    <div class="hero-ctas">
+                        <a href="#danh-muc-thiet-bi" class="btn btn-gold"><i class="fa-solid fa-compass"></i> Khám phá thiết bị</a>
+                        <a href="#bao-gia" class="btn btn-outline-light"><i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá</a>
+                    </div>
+                </div>
+                <div class="hero-card">
+                    <img src="../../assets/images/demo2_vietan_logistics_port_hero.jpg" alt="Ảnh bối cảnh minh họa: tàu container và cần cẩu cảng hàng hải từ kho tài nguyên nội bộ">
+                    <span class="hero-media-caption"><i class="fa-solid fa-image" aria-hidden="true"></i> Ảnh bối cảnh minh họa cảng biển — không phải ảnh nhận diện thiết bị</span>
+                    <ul class="hero-card-list">
+                        <li><i class="fa-solid fa-check"></i><span>5 nhóm thiết bị tham chiếu từ hồ sơ SDVICO (<code>thao-rita.bestsell.vn</code>).</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Đối chiếu mã model, nhu cầu vận hành và tài liệu kỹ thuật trước khi báo giá.</span></li>
+                        <li><i class="fa-solid fa-check"></i><span>Không niêm yết giá, thông số hay ảnh thiết bị chưa có nguồn &amp; quyền sử dụng.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATALOG -->
+        <section class="section" id="danh-muc-thiet-bi">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <span class="section-kicker">Danh mục thiết bị tham chiếu</span>
+                        <h2 class="section-title">Tra cứu thiết bị theo model và nhóm ứng dụng</h2>
+                        <p class="section-sub">Chọn thiết bị để xem tài liệu hãng đối chiếu và mở biểu mẫu yêu cầu báo giá theo cấu hình tàu. Hiện chưa tìm thấy bài niêm yết giá khớp model/biến thể trên BestSell.vn hoặc nguồn V1 đối chiếu được — mọi model hiển thị trạng thái <strong>Yêu cầu báo giá</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="catalog-toolbar" role="search" aria-label="Tìm kiếm thiết bị hàng hải">
+                    <div class="search-row">
+                        <div class="search-wrap">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" id="sdvSearch" class="field-input" placeholder="Tìm theo mã model hoặc tên thiết bị (vd: Starlink, VIFISH.24, SEA250, SF300B, Thuraya)...">
+                        </div>
+                        <button type="button" class="btn btn-outline-navy btn-sm" id="sdvResetBtn"><i class="fa-solid fa-rotate-left"></i> Đặt lại</button>
+                    </div>
+                    <div class="filter-pills" id="sdvFilterPills" role="group" aria-label="Lọc theo nhóm thiết bị"></div>
+                    <div class="catalog-status" id="sdvCatalogStatus" role="status"></div>
+                </div>
+
+                <div class="equip-grid" id="sdvEquipGrid"></div>
+            </div>
+        </section>
+
+        <!-- ARTICLES -->
+        <section class="section section-white" id="bai-viet">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <span class="section-kicker">Tài liệu tham khảo vận hành</span>
+                        <h2 class="section-title">Hướng dẫn chọn thiết bị và chuẩn bị yêu cầu báo giá</h2>
+                        <p class="section-sub">Ba bài viết ngắn kèm liên kết tài liệu hãng theo từng model và nguồn quy chuẩn quốc tế IMO cho hệ thống nhận dạng tự động (AIS), giúp đội kỹ thuật đối chiếu cấu hình trước khi nhận báo giá.</p>
+                    </div>
+                </div>
+
+                <div class="articles-grid" id="sdvArticlesGrid"></div>
+            </div>
+        </section>
+
+        <!-- CUSTOMER EXPERIENCE (VERIFIED / LABELED DEMO SCENARIOS) -->
+        <section class="section" id="trai-nghiem">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <span class="section-kicker">Trải nghiệm khách hàng &amp; kịch bản triển khai</span>
+                        <h2 class="section-title">Trải nghiệm đối chiếu cấu hình theo loại tàu</h2>
+                        <p class="section-sub">Trình bày minh bạch quy trình chuẩn bị và đối chiếu cấu hình thiết bị trong thực tế vận hành B2B — tuyệt đối không dựng lời nhận xét hay đánh giá sao giả.</p>
+                    </div>
+                </div>
+
+                <div class="notice-strip" role="note">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    <div>
+                        <strong>Nguyên tắc minh bạch (Không dựng review giả):</strong> Hiện chưa đăng lời trích dẫn đánh giá hoặc số liệu tiết kiệm khi chưa có biên bản xác nhận từ khách hàng thực tế. Các thẻ bên dưới gồm <strong>1 hồ sơ triển khai V1 có căn cứ</strong> (<code>thao-rita.bestsell.vn</code>) và <strong>3 kịch bản demo vận hành có gắn nhãn rõ</strong> để khách hàng B2B kiểm thử quy trình chuẩn bị RFQ.
+                    </div>
+                </div>
+
+                <div class="exp-grid" id="sdvExperienceGrid"></div>
+            </div>
+        </section>
+
+        <!-- MEDIA & OFFICIAL DOCUMENTATION LIBRARY -->
+        <section class="section section-white" id="thu-vien">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <span class="section-kicker">Thư viện hình ảnh &amp; tài liệu hãng</span>
+                        <h2 class="section-title">Ảnh thiết bị có quyền sử dụng &amp; tài liệu chính hãng theo model</h2>
+                        <p class="section-sub">Chỉ hiển thị hình ảnh có quyền sử dụng trong kho tài nguyên hợp lệ và liên kết tài liệu chính thức từ hãng/tổ chức chuẩn (bao gồm IMO cho AIS). Những model chưa có ảnh lắp đặt thực tế hoặc chưa có PDF datasheet công khai đều ghi rõ trạng thái còn thiếu.</p>
+                    </div>
+                </div>
+
+                <div class="lib-tabs" id="sdvLibraryFilters" role="group" aria-label="Lọc nội dung thư viện"></div>
+                <div class="catalog-status" id="sdvLibraryStatus" role="status" style="margin-bottom:14px;"></div>
+
+                <div id="sdvLibraryMediaBlock">
+                    <h3 class="lib-subhead"><i class="fa-solid fa-images" style="color:var(--gold-hover);"></i> Trạng thái ảnh thiết bị theo từng model &amp; ảnh bối cảnh minh họa (không đại diện model)</h3>
+                    <div class="media-grid" id="sdvMediaGrid"></div>
+                </div>
+
+                <div id="sdvLibraryDocsBlock">
+                    <h3 class="lib-subhead"><i class="fa-solid fa-file-lines" style="color:var(--gold-hover);"></i> Tài liệu chính hãng theo model &amp; tiêu chuẩn IMO</h3>
+                    <div class="docs-grid" id="sdvDocsGrid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RFQ FORM -->
+        <section class="section" id="bao-gia">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <span class="section-kicker">Yêu cầu báo giá theo cấu hình</span>
+                        <h2 class="section-title">Gửi yêu cầu báo giá thiết bị hàng hải</h2>
+                        <p class="section-sub">Điền thông tin mẫu theo hải trình và cấu hình dự kiến để trải nghiệm quy trình tiếp nhận RFQ B2B.</p>
+                    </div>
+                </div>
+
+                <div class="rfq-grid">
+                    <aside class="rfq-info">
+                        <h3>Thông tin nên chuẩn bị để báo giá rõ phạm vi</h3>
+                        <ul class="rfq-steps">
+                            <li><span class="rfq-step-num">1</span><span>Mã model đang quan tâm hoặc model cần tìm thiết bị thay thế.</span></li>
+                            <li><span class="rfq-step-num">2</span><span>Tên tàu, tuyến khai thác dự kiến và thời gian hoạt động trên biển.</span></li>
+                            <li><span class="rfq-step-num">3</span><span>Điều kiện nguồn điện, vị trí lắp đặt và các thiết bị cần kết nối cùng.</span></li>
+                            <li><span class="rfq-step-num">4</span><span>Tách rõ số lượng cần mua ngay và số lượng dự phòng (nếu có).</span></li>
+                            <li><span class="rfq-step-num">5</span><span>Cảng bàn giao và mốc thời gian cần lắp đặt.</span></li>
+                        </ul>
+                        <div style="border-top:1px solid rgba(255,255,255,0.14);padding-top:14px;font-size:0.82rem;color:#cbd5e1;">
+                            <strong>Đơn vị tham chiếu trong hồ sơ V1:</strong><br>
+                            CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT (<code>thao-rita.bestsell.vn</code>).
+                        </div>
+                    </aside>
+
+                    <form class="rfq-form-card" id="sdvRfqForm" novalidate>
+                        <div class="demo-callout">
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                            <strong>Chế độ xem thử (Demo B2B):</strong> Yêu cầu báo giá chỉ lưu cục bộ trên thiết bị này để trải nghiệm, <strong>không gửi đến SDVICO hay hệ thống CRM thật</strong>. Vui lòng dùng dữ liệu mẫu.
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="rfqName">Họ tên / Người phụ trách *</label>
+                                <input type="text" id="rfqName" class="field-input" placeholder="Ví dụ: Nguyễn Văn Mẫu – Kỹ thuật đội tàu" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="rfqContact">SĐT hoặc Email (dữ liệu mẫu) *</label>
+                                <input type="text" id="rfqContact" class="field-input" placeholder="Ví dụ: 0900 123 456 hoặc kythuat@demo.local" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="rfqModel">Thiết bị / Model quan tâm *</label>
+                                <select id="rfqModel" class="field-select"></select>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="rfqVessel">Tên tàu &amp; tuyến khai thác dự kiến</label>
+                                <input type="text" id="rfqVessel" class="field-input" placeholder="Ví dụ: Tàu hàng ven biển / Tuyến Hải Phòng – TP.HCM">
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="rfqQty">Số lượng (cần ngay / dự phòng)</label>
+                                <input type="text" id="rfqQty" class="field-input" placeholder="Ví dụ: 02 bộ lắp ngay, 01 bộ dự phòng">
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="rfqPort">Cảng bàn giao &amp; mốc thời gian</label>
+                                <input type="text" id="rfqPort" class="field-input" placeholder="Ví dụ: Cảng Cát Lái – dự kiến tháng tới">
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label class="field-label" for="rfqNote">Ghi chú kỹ thuật (nguồn điện, cổng kết nối, thiết bị đang dùng)</label>
+                            <textarea id="rfqNote" class="field-textarea" rows="3" placeholder="Ghi thêm thông tin nguồn cấp, không gian lắp đặt hoặc model cần thay thế..."></textarea>
+                        </div>
+
+                        <div id="sdvRfqAlert" class="form-alert" role="status"></div>
+
+                        <button type="submit" class="btn btn-navy" id="sdvRfqSubmit">
+                            <i class="fa-solid fa-paper-plane"></i> Lưu yêu cầu báo giá mẫu (Demo)
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- EQUIPMENT DETAIL MODAL -->
+    <div class="modal-backdrop" id="sdvDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 id="detailModalTitle">Chi tiết thiết bị</h3>
+                <button type="button" class="modal-close" data-sdv-close="sdvDetailModal" aria-label="Đóng chi tiết"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="sdvDetailBody"></div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-close="sdvDetailModal">Đóng</button>
+                <button type="button" class="btn btn-gold btn-sm" id="detailRfqBtn"><i class="fa-solid fa-file-signature"></i> Yêu cầu báo giá model này</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARTICLE READER MODAL -->
+    <div class="modal-backdrop" id="sdvArticleModal" role="dialog" aria-modal="true" aria-labelledby="articleModalTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 id="articleModalTitle">Bài viết kỹ thuật</h3>
+                <button type="button" class="modal-close" data-sdv-close="sdvArticleModal" aria-label="Đóng bài viết"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="sdvArticleBody"></div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-close="sdvArticleModal">Đóng</button>
+                <a href="#bao-gia" class="btn btn-navy btn-sm" data-sdv-close="sdvArticleModal"><i class="fa-solid fa-file-invoice"></i> Đi tới yêu cầu báo giá</a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <span class="brand-logo-wrap"><img src="../../assets/images/sdvico/logo_sdvico.svg" alt="SDVICO"></span>
+                        <strong style="color:#fff;">CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT</strong>
+                    </div>
+                    <p style="line-height:1.6;">Demo nhóm Shop Thiết bị / B2B trên nền tảng BestSell V2, xây dựng từ danh mục 5 thiết bị hàng hải &amp; vệ tinh tham chiếu trong hồ sơ V1 (<code>thao-rita.bestsell.vn</code>). Không niêm yết giá, thông số hay cam kết bảo hành chưa xác minh.</p>
+                </div>
+                <div>
+                    <h4>Điều hướng nhanh</h4>
+                    <ul class="footer-list">
+                        <li><a href="#danh-muc-thiet-bi">Danh mục thiết bị</a></li>
+                        <li><a href="#bai-viet">Bài viết kỹ thuật</a></li>
+                        <li><a href="#trai-nghiem">Trải nghiệm khách hàng (Kịch bản demo)</a></li>
+                        <li><a href="#thu-vien">Thư viện ảnh &amp; tài liệu hãng</a></li>
+                        <li><a href="#bao-gia">Yêu cầu báo giá (Demo)</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Liên kết BestSell</h4>
+                    <ul class="footer-list">
+                        <li><a href="../../showcase.html">Hồ sơ SDVICO trên Showcase</a></li>
+                        <li><a href="../../templates.html">← Quay lại Kho mẫu BestSell</a></li>
+                        <li><a href="../../index.html">Trang chủ BestSell</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>Bản xem thử (Demo B2B) trên BestSell V2 — dữ liệu báo giá chỉ lưu cục bộ trình duyệt.</span>
+                <span>SDVICO • Thiết bị hàng hải &amp; vệ tinh</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="sdvico-demo.js"></script>
+</body>
+</html>

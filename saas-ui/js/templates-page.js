@@ -27,6 +27,18 @@
             features: 'Chọn biến thể SKU (250ml/500ml/1L), giỏ hàng trượt, đặt hàng trực tiếp về tài khoản cửa hàng.'
         },
         {
+            id: 'demo-sdvico',
+            cat: 'corporate',
+            style: 'corporate',
+            industry: 'Thiết bị / B2B Hàng hải',
+            name: 'SDVICO – Thiết bị hàng hải &amp; vệ tinh (Thảo–Rita)',
+            palette: ['#0b1d33', '#c5963e', '#f8f6f0'],
+            img: 'assets/images/demo2_vietan_logistics_port_hero.jpg',
+            href: 'demos/sdvico/index.html',
+            pages: ['5 nhóm thiết bị', 'Tìm theo model', 'Chi tiết kỹ thuật', '3 bài viết', 'Yêu cầu báo giá'],
+            features: 'Danh mục 5 thiết bị hàng hải & vệ tinh (Starlink Mini, VIFISH.24, Thuraya, SEA250, SF300B), tìm/lọc model, bài viết vận hành và form RFQ B2B mô phỏng.'
+        },
+        {
             id: 'demo-corp',
             cat: 'corporate',
             style: 'corporate',

@@ -522,10 +522,10 @@
                 extraIndustries: ['corporate'],
                 tag: 'Thiết bị hàng hải & Vệ tinh',
                 brand: 'SDVICO Marine & Satellite',
-                badge: 'CASE STUDY',
-                img: 'assets/images/sdvico/marine_hero_bg.jpg',
-                href: 'showcase.html',
-                desc: 'Dự án thực tế đang vận hành trên BestSell với 5 dòng sản phẩm kỹ thuật & form RFP.'
+                badge: 'LIVE DEMO',
+                img: 'assets/images/demo2_vietan_logistics_port_hero.jpg',
+                href: 'demos/sdvico/index.html',
+                desc: 'Demo Thiết bị / B2B: 5 dòng thiết bị hàng hải & vệ tinh, tra cứu model, bài viết & form RFQ.'
             },
             {
                 industry: 'finance-legal',
