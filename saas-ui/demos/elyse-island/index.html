@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Elyse Island 45 ha – Đảo biệt lập Nam Long Đại Phước (Demo BestSell)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
   <style>
     :root {
       --re-primary: #0c3b4e;
@@ -538,14 +536,15 @@
           <div class="consultant-strip" id="consultantCard"></div>
         </div>
         <div class="hero-quick-card">
-          <h2 class="card-upper-title">Nhận bảng giá gốc &amp; chính sách ưu đãi</h2>
-          <p>Phòng Kinh Doanh gửi bảng hàng chi tiết, mặt bằng PDF và lịch tham quan nhà mẫu qua Zalo trong 5 phút.</p>
-          <form id="heroForm" onsubmit="submitLead(event,'hero')">
+          <div id="heroDemoNotice" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:0.74rem;font-weight:700;">Chế độ xem thử • Chỉ lưu trên thiết bị</div>
+          <h2 class="card-upper-title">Nhận bảng giá minh họa &amp; mặt bằng mẫu</h2>
+          <p>Bản xem thử: thông tin bạn nhập chỉ lưu cục bộ trên thiết bị này để trải nghiệm, không gửi tới phòng kinh doanh hay CRM. Vui lòng dùng dữ liệu thử.</p>
+          <form id="heroForm">
             <div class="field-group"><input type="text" id="heroName" class="field-input" required placeholder="Họ và tên quý khách *"></div>
             <div class="field-group"><input type="tel" id="heroPhone" class="field-input" inputmode="tel" required placeholder="Số điện thoại / Zalo *"></div>
             <div class="field-group"><select id="heroInterest" class="field-select"></select></div>
             <div id="heroAlert" class="form-alert" role="status"></div>
-            <button type="submit" class="btn btn-accent" style="width:100%;">Tải bảng giá đợt mới ngay</button>
+            <button type="submit" class="btn btn-accent" style="width:100%;">Lưu yêu cầu xem thử</button>
           </form>
         </div>
       </div>
@@ -636,8 +635,8 @@
   <section class="section section-white" id="bang-gia">
     <div class="container">
       <div style="margin-bottom:16px;">
-        <span class="eyebrow-tag">Bảng giá &amp; giỏ hàng tham chiếu</span>
-        <h2 class="section-title" style="margin-bottom:4px;">Khung giá &amp; tình trạng mở bán</h2>
+        <span class="eyebrow-tag">Bảng giá minh họa &amp; giỏ hàng tham khảo</span>
+        <h2 class="section-title" style="margin-bottom:4px;">Khung giá minh họa &amp; tình trạng mở bán</h2>
         <div class="pricing-notice-row">
           <span class="pricing-gold-bar" aria-hidden="true"></span>
           <p id="pricingNotice"></p>
@@ -653,9 +652,9 @@
             <tr>
               <th>Phân khu / Loại hình</th>
               <th>Diện tích &amp; Kết cấu</th>
-              <th>Khung giá tham chiếu</th>
+              <th>Khung giá minh họa</th>
               <th>Chính sách nổi bật</th>
-              <th>So sánh &amp; Báo giá</th>
+              <th>So sánh · Tính vay · Báo giá</th>
             </tr>
           </thead>
           <tbody id="pricingBody"></tbody>
@@ -684,13 +683,14 @@
         <div class="calc-box">
           <h3 class="card-upper-title" style="margin-bottom:12px;">Công cụ ước tính vay ngân hàng</h3>
           <div class="field-group">
-            <label class="field-label" for="calcPrice">Giá trị sản phẩm (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);"></strong></label>
-            <input type="range" id="calcPrice" min="1.5" max="40" step="0.1" value="6" style="width:100%;" oninput="recalcLoan()">
+            <label class="field-label" for="calcPrice">Giá trị minh họa (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);"></strong></label>
+            <div id="calcSelectedUnit" hidden style="font-size:0.76rem;font-weight:700;color:var(--re-primary);background:var(--re-soft);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:8px;"></div>
+            <input type="range" id="calcPrice" min="1.2" max="45" step="0.05" value="6" style="width:100%;">
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="field-group">
               <label class="field-label" for="calcPercent">Tỷ lệ vay (%)</label>
-              <select id="calcPercent" class="field-select" onchange="recalcLoan()">
+              <select id="calcPercent" class="field-select">
                 <option value="30">Vay 30%</option>
                 <option value="50">Vay 50%</option>
                 <option value="65" selected>Vay 65%</option>
@@ -700,7 +700,7 @@
             </div>
             <div class="field-group">
               <label class="field-label" for="calcYears">Thời hạn vay</label>
-              <select id="calcYears" class="field-select" onchange="recalcLoan()">
+              <select id="calcYears" class="field-select">
                 <option value="10">10 năm</option>
                 <option value="15">15 năm</option>
                 <option value="20" selected>20 năm</option>
@@ -712,11 +712,11 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="field-group">
               <label class="field-label" for="calcRate">Lãi suất sau ưu đãi (%/năm)</label>
-              <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="18" oninput="recalcLoan()">
+              <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="18">
             </div>
             <div class="field-group">
               <label class="field-label" for="calcMethod">Phương thức trả nợ</label>
-              <select id="calcMethod" class="field-select" onchange="recalcLoan()">
+              <select id="calcMethod" class="field-select">
                 <option value="reducing">Dư nợ giảm dần</option>
                 <option value="equal">Trả góp đều hàng tháng</option>
               </select>
@@ -739,7 +739,7 @@
             <div class="calc-kpi"><div class="calc-kpi-lbl">Gốc trả hàng tháng (TB)</div><div class="calc-kpi-val" id="resPrincipal"></div></div>
             <div class="calc-kpi"><div class="calc-kpi-lbl">Tổng lãi dự kiến</div><div class="calc-kpi-val" id="resTotalInterest"></div></div>
           </div>
-          <button type="button" class="btn btn-accent" style="width:100%;" onclick="requestLoanSchedule()">Nhận bảng tính dòng tiền chi tiết</button>
+          <button type="button" class="btn btn-accent" style="width:100%;" data-nl-act="request-loan-schedule">Nhận bảng tính dòng tiền chi tiết</button>
           <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Bảng tính mang tính tham khảo. Trong giai đoạn hỗ trợ lãi suất 0% &amp; ân hạn gốc, khách hàng chưa phải trả gốc lãi ngân hàng.</div>
         </div>
       </div>
@@ -785,16 +785,17 @@
           <div id="contactInfoList" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
         </div>
         <div class="lead-card">
-          <h3 class="card-upper-title">Đặt lịch xem nhà mẫu &amp; nhận bảng giá</h3>
-          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Chuyên viên tư vấn trực tiếp, thông tin bảo mật tuyệt đối.</p>
-          <form id="bottomForm" onsubmit="submitLead(event,'bottom')">
+          <div id="bottomDemoNotice" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:0.74rem;font-weight:700;">Chế độ xem thử • Chỉ lưu trên thiết bị</div>
+          <h3 class="card-upper-title">Đặt lịch xem nhà mẫu &amp; nhận bảng giá minh họa</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Bản xem thử: biểu mẫu chỉ lưu cục bộ trên thiết bị này để trải nghiệm, không gửi tới chuyên viên hay tạo lịch hẹn trên CRM. Vui lòng dùng dữ liệu thử.</p>
+          <form id="bottomForm">
             <div class="field-group"><label class="field-label" for="leadName">Họ và tên *</label><input type="text" id="leadName" class="field-input" required placeholder="VD: Nguyễn Minh Khang"></div>
             <div class="field-group"><label class="field-label" for="leadPhone">Số điện thoại / Zalo *</label><input type="tel" id="leadPhone" class="field-input" inputmode="tel" required placeholder="VD: 0909 xxx xxx"></div>
             <div class="field-group"><label class="field-label" for="leadInterest">Sản phẩm quan tâm</label><select id="leadInterest" class="field-select"></select></div>
             <div class="field-group"><label class="field-label" for="leadDate">Ngày dự kiến tham quan nhà mẫu</label><input type="date" id="leadDate" class="field-input"></div>
             <div class="field-group"><label class="field-label" for="leadNote">Nhu cầu chi tiết</label><textarea id="leadNote" rows="3" class="field-textarea" placeholder="VD: Gửi bảng tính vay 65% và mặt bằng căn góc..."></textarea></div>
             <div id="bottomAlert" class="form-alert" role="status"></div>
-            <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;">Gửi yêu cầu nhận bảng giá ngay</button>
+            <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;">Lưu yêu cầu xem thử</button>
           </form>
         </div>
       </div>
@@ -809,7 +810,7 @@
       </div>
       <div class="footer-right">
         <div>Chuyên viên tư vấn: <strong id="ftrConsultant" style="color:var(--re-accent-light);"></strong></div>
-        <div style="font-size:0.75rem;opacity:0.78;">* Mẫu BĐS thực tế tích hợp trên <a href="../../templates.html" style="text-decoration:underline;color:#fff;">Kho mẫu BestSell</a> · Thông tin &amp; bảng giá mang tính tham chiếu.</div>
+        <div style="font-size:0.75rem;opacity:0.78;">* Mẫu BĐS thực tế tích hợp trên <a href="../../templates.html" style="text-decoration:underline;color:#fff;">Kho mẫu BestSell</a> · Thông tin &amp; bảng giá minh họa tham khảo — chưa phải giá bán chính thức từ chủ đầu tư.</div>
       </div>
     </div>
   </footer>
@@ -834,28 +835,28 @@
   <div class="compare-bar" id="compareBar">
     <span id="compareBarText" style="font-size:0.84rem;font-weight:700;"></span>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="btn btn-accent btn-sm" onclick="openCompareModal()">So sánh ngay</button>
-      <button type="button" class="btn btn-outline-light btn-sm" onclick="clearCompare()">×</button>
+      <button type="button" class="btn btn-accent btn-sm" data-nl-act="open-compare">So sánh ngay</button>
+      <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="clear-compare">×</button>
     </div>
   </div>
-  <div class="modal-backdrop" id="compareModal" onclick="if(event.target===this) closeModal('compareModal')">
+  <div class="modal-backdrop" id="compareModal">
     <div class="modal-card">
       <div class="modal-body">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3 style="font-size:1.15rem;font-weight:800;color:var(--re-primary);">So sánh sản phẩm đã chọn</h3>
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('compareModal')">Đóng</button>
+          <button type="button" class="btn btn-outline btn-sm" data-nl-act="close-compare">Đóng</button>
         </div>
         <div class="compare-grid" id="compareGrid"></div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="clearCompare();closeModal('compareModal');">Xóa chọn</button>
-          <button type="button" class="btn btn-accent btn-sm" onclick="requestComparedQuote()">Nhận báo giá các căn đã chọn</button>
+          <button type="button" class="btn btn-outline btn-sm" data-nl-act="clear-close-compare">Xóa chọn</button>
+          <button type="button" class="btn btn-accent btn-sm" data-nl-act="quote-compare">Nhận báo giá các căn đã chọn</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Lightbox Modal -->
-  <div class="modal-backdrop" id="lightboxModal" onclick="if(event.target===this) closeModal('lightboxModal')">
+  <div class="modal-backdrop" id="lightboxModal">
     <div class="modal-card" style="background:#0f172a;color:#fff;max-width:960px;">
       <img id="lbImg" src="" alt="" style="max-height:70vh;width:100%;object-fit:contain;background:#020617;">
       <div class="modal-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;">
@@ -864,390 +865,15 @@
           <strong id="lbCaption" style="font-size:0.95rem;color:#fff;"></strong>
         </div>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-outline-light btn-sm" onclick="stepLightbox(-1)">← Trước</button>
-          <button type="button" class="btn btn-outline-light btn-sm" onclick="stepLightbox(1)">Sau →</button>
-          <button type="button" class="btn btn-accent btn-sm" onclick="closeModal('lightboxModal')">Đóng</button>
+          <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="lb-prev">← Trước</button>
+          <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="lb-next">Sau →</button>
+          <button type="button" class="btn btn-accent btn-sm" data-nl-act="close-lb">Đóng</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const PROJECT_DATA = {"slug":"elyse-island","monogram":"EI","name":"Elyse Island Đại Phước","subtitle":"Đảo sinh thái biệt lập 45 ha · Legacy Collection Nam Long","pageTitle":"Elyse Island 45 ha – Đảo biệt lập Nam Long Đại Phước (Demo BestSell)","theme":{"primary":"#0c3b4e","mid":"#155973","soft":"#edf6f9","accent":"#c89b4b","accentLight":"#f7ebd5","cream":"#f8fafb","footer":"#072531"},"consultant":{"name":"Gia Phụng","initials":"GP","role":"Chuyên viên tư vấn · PKD Nam Long","phoneRaw":"0833919268","phoneDisplay":"0833.919.268","tagline":"Pháp lý minh bạch, rõ ràng"},"hero":{"image":"images/hero.jpg","eyebrow":"ĐẢO SINH THÁI BIỆT LẬP 45 HA · DÒNG LEGACY COLLECTION","title":"Elyse Island — Tuyệt tác đảo sống tinh hoa giữa dòng sông Đồng Nai","subtitle":"Hợp tác giữa Nam Long Group và Nishi Nippon Railroad (Nhật Bản). Quy mô 45 ha với chỉ 583 căn Valora giới hạn và ~1,5 km mặt sông tự nhiên trên đảo Đại Phước, mang cảm hứng kiến trúc Địa Trung Hải \u0026 Nam Âu."},"factsHeading":"Thông số độc bản đảo sinh thái Elyse Island","factsSub":"Tọa lạc trên cù lao tự nhiên Đại Phước được bao bọc bốn bề sông nước — đủ biệt lập để an tĩnh, đủ gần để kết nối trung tâm TP.HCM và sân bay Long Thành.","facts":[{"label":"Quy mô đảo sinh thái","value":"45 ha · ~1,5 km tiếp giáp sông Đồng Nai"},{"label":"Số lượng giới hạn","value":"Chỉ 583 căn Valora (Biệt thự \u0026 Dinh thự đảo)"},{"label":"Chủ đầu tư \u0026 Đối tác","value":"Nam Long Group \u0026 Nishi Nippon Railroad (Nhật)"},{"label":"Vị trí độc bản","value":"Đảo Đại Phước, Nhơn Trạch, Đồng Nai"},{"label":"Phong cách kiến trúc","value":"Địa Trung Hải phóng khoáng \u0026 Nam Âu tinh tế"},{"label":"Tiện ích biểu tượng","value":"Bến du thuyền · Elyse Clubhouse · Công viên ven sông"}],"pillarsHeading":"Đảo biệt lập cho những chủ nhân yêu sự tinh tế","pillarsSub":"Ba giá trị không thể sao chép định nghĩa đẳng cấp của dòng sản phẩm di sản Legacy Collection tại Đại Phước.","pillars":[{"title":"Vị thế đảo tự nhiên 4 mặt sông nước hiếm có","desc":"Sở hữu khoảng 1,5 km đường bờ sông Đồng Nai nguyên bản, tách khỏi ồn ào khói bụi đô thị nhưng vẫn dễ dàng kết nối qua Vành đai 3 (cầu Nhơn Trạch), cao tốc Long Thành và tuyến buýt đường thủy."},{"title":"Bộ sưu tập giới hạn 583 căn kiến trúc Địa Trung Hải","desc":"Mật độ thấp vượt trội với bố cục sân trước, sân sau và khoảng lùi rộng rãi, đón trọn gió sông mát lành và ánh sáng tự nhiên từng khoảnh khắc trong ngày."},{"title":"Đặc quyền nghỉ dưỡng với Bến du thuyền \u0026 Elyse Clubhouse","desc":"Tích hợp bến du thuyền riêng, tổ hợp Elyse Clubhouse đẳng cấp quốc tế, công viên ven sông trải dài và cộng đồng cư dân tinh hoa chọn lọc."}],"subdivisionsHeading":"Các dòng tuyệt tác \u0026 phân khu nổi bật tại Elyse Island","subdivisionsDesc":"Khám phá kiến trúc biệt thự, dinh thự view sông và các tiện ích biểu tượng trên đảo Đại Phước.","subdivisions":[{"name":"Dinh thự View Sông — Tuyệt tác mặt nước","category":"Dinh thự ven sông","status":"Phiên bản sưu tầm","hot":true,"price":"Từ 28 – 55+ tỷ","filterKey":"Dinh thự ven sông","image":"images/mansion-river.jpg","desc":"Tầm nhìn trực diện dòng sông Đồng Nai rộng mở, khuôn viên sân vườn lớn đủ bố trí hồ bơi riêng và không gian tiếp khách thượng lưu."},{"name":"Biệt thự Đảo Elyse — Kiến trúc Địa Trung Hải","category":"Biệt thự đảo","status":"Đang nhận quan tâm","hot":true,"price":"Từ 14 – 24 tỷ","filterKey":"Biệt thự đảo","image":"images/villa.jpg","desc":"Đường nét mái ngói, vòm cong Nam Âu kết hợp mảng xanh bản địa, kiến tạo ngôi nhà nghỉ dưỡng đúng nghĩa mỗi ngày."},{"name":"Biệt thự Ven Kênh \u0026 Công viên — Zone C","category":"Biệt thự công viên","status":"Mặt bằng Zone C","hot":false,"price":"Từ 11 – 18 tỷ","filterKey":"Biệt thự công viên","image":"images/riverside.jpg","desc":"Bao quanh bởi chuỗi công viên ven sông và lối dạo bộ xanh mát, kết nối vài bước chân tới Elyse Clubhouse."}],"location":{"heading":"Kết nối đa phương thức: Đường bộ Vành đai 3 \u0026 Đường thủy bến du thuyền","desc":"Tọa lạc trên đảo Đại Phước — tâm điểm kết nối giữa TP. Thủ Đức và Sân bay Quốc tế Long Thành thông qua cầu Nhơn Trạch (Vành đai 3), cao tốc TP.HCM – Long Thành – Dầu Giây và cao tốc Bến Lức – Long Thành.","address":"Đảo Đại Phước, Nhơn Trạch, Đồng Nai (Bao quanh bởi sông Đồng Nai)","image":"images/location.jpg","connections":[{"time":"10 phút","place":"Kết nối TP. Thủ Đức qua Cầu Nhơn Trạch (Vành đai 3)"},{"time":"20 phút","place":"Sân bay Quốc tế Long Thành qua trục cao tốc"},{"time":"25 phút","place":"Trung tâm Quận 1 bằng du thuyền / cano trên sông Sài Gòn – Đồng Nai"},{"time":"Liền kề","place":"Sân Golf Taekwang Jeongsan 18 lỗ ngay trên đảo Đại Phước"}]},"layouts":[{"tab":"Mặt bằng Zone C","title":"Quy hoạch phân khu Zone C — Bố cục vị nhân sinh","area":"45 ha tổng đảo · Mật độ thấp · Ưu tiên mặt nước \u0026 cây xanh","image":"images/masterplan-zone-c.jpg","desc":"Phân khu Zone C quy hoạch khoa học với các dãy biệt thự hướng công viên, đường dạo bộ ven sông và tâm điểm Elyse Clubhouse.","specs":["Tổ chức giao thông nội khu yên tĩnh, tối ưu sự riêng tư của cư dân đảo","Khoảng cách từ mỗi căn nhà ra công viên ven sông chỉ vài phút đi bộ","Bấm vào ảnh để phóng to xem chi tiết phân lô Zone C"]},{"tab":"Bản đồ tổng thể đảo","title":"Tổng mặt bằng sinh thái Elyse Island Đại Phước","area":"1,5 km đường bờ sông · 583 căn Valora giới hạn","image":"images/map-elyse.png","desc":"Toàn cảnh quy hoạch hòn đảo sinh thái ôm trọn mặt sông, phân bổ hài hòa giữa khu ở biệt lập, bến du thuyền và công viên.","specs":["3 mặt tiếp giáp cảnh quan sông nước và mảng xanh tự nhiên","Tách biệt hoàn toàn trục khách vãng lai với khu biệt thự an ninh","Kết nối liền mạch hạ tầng toàn đảo Đại Phước"]},{"tab":"Dinh thự View Sông","title":"Mẫu Dinh thự Ven Sông — Legacy Collection","area":"Diện tích đất 350 – 600+ m² · 4 mặt thoáng","image":"images/mansion-river.jpg","desc":"Kiến trúc mở tối đa hóa tầm nhìn ra sông Đồng Nai, không gian phòng khách thông tầng sang trọng và sân vườn nhiệt đới.","specs":["Sân vườn rộng bố trí hồ bơi riêng, khu lounge ngoài trời hướng sông","Vật liệu hoàn thiện tinh tế mang hơi thở nghỉ dưỡng Địa Trung Hải","Đặc quyền kết nối bến du thuyền Elyse Marina"]}],"utilities":[{"group":"Elyse Clubhouse \u0026 Bến du thuyền","image":"images/clubhouse.jpg","caption":"Phối cảnh Elyse Clubhouse — Biểu tượng đặc quyền cư dân đảo Elyse Island","items":[{"title":"Elyse Clubhouse đẳng cấp","desc":"Kiến trúc nghỉ dưỡng sang trọng gồm lounge tiếp khách, nhà hàng fine dining, hồ bơi resort và spa."},{"title":"Bến du thuyền Elyse Marina","desc":"Nơi neo đậu du thuyền riêng và tuyến cano kết nối trực tiếp Bến Bạch Đằng Quận 1."},{"title":"Sân Golf 18 lỗ kề bên","desc":"Thừa hưởng không gian golf đẳng cấp quốc tế ngay trên đảo Đại Phước."},{"title":"An ninh đảo biệt lập 24/7","desc":"Kiểm soát ra vào khép kín, đảm bảo sự riêng tư tuyệt đối cho chủ nhân."}]},{"group":"Công viên ven sông \u0026 Trải nghiệm thiên nhiên","image":"images/park-river.jpg","caption":"Công viên ven sông rộng lớn ôm trọn đường bờ sông Đồng Nai tại Elyse Island","items":[{"title":"1,5 km công viên ven sông","desc":"Đường dạo bộ ngắm bình minh, chòi nghỉ thư giãn và bãi cỏ picnic gia đình."},{"title":"Vườn thiền \u0026 Yoga sáng","desc":"Không gian tái tạo năng lượng giữa tiếng gió sông và tán cây bản địa."},{"title":"Cảnh quan vị nhân sinh","desc":"Thiết kế khuyến khích sự gắn kết cộng đồng cư dân tinh hoa mà vẫn giữ trọn riêng tư."},{"title":"Môi trường sống trong lành","desc":"Bốn bề sông nước tự nhiên giúp giảm nhiệt độ quanh năm so với nội đô."}]}],"pricingNotice":"Thông tin giỏ hàng dự kiến dòng Legacy Collection Elyse Island (số lượng giới hạn 583 căn). Đăng ký sớm để nhận sơ đồ chọn vị trí ưu tiên.","pricing":[{"id":"ei-park","name":"Biệt thự Công viên Zone C","category":"Biệt thự công viên","area":"200 – 250 m² · Sân vườn","price":"11 – 16 tỷ","status":"Nhận đăng ký ưu tiên","statusWarn":true,"policy":"Lịch thanh toán giãn · Chiết khấu khách đặt chỗ sớm"},{"id":"ei-villa","name":"Biệt thự Đảo Song lập / Đơn lập","category":"Biệt thự đảo","area":"250 – 350 m² · Địa Trung Hải","price":"14 – 24 tỷ","status":"Nhận đăng ký ưu tiên","statusWarn":true,"policy":"Hỗ trợ vay 65% lãi suất 0% · Đặc quyền Elyse Clubhouse"},{"id":"ei-mansion","name":"Dinh thự Trực diện Sông Đồng Nai","category":"Dinh thự ven sông","area":"400 – 650+ m² · Mặt sông","price":"28 – 55+ tỷ","status":"Số lượng cực hiếm","statusWarn":true,"policy":"Đặc quyền bến du thuyền · Tư vấn riêng 1-1 cùng PKD Nam Long"}],"paymentSchedules":[{"title":"Lịch thanh toán Giãn tiến độ (Dự kiến)","steps":[{"pct":"10%","stage":"Đợt 1 · Ký HĐMB","note":"Khóa suất chọn vị trí đẹp ngay đợt mở bán đầu tiên."},{"pct":"20%","stage":"Đợt 2 – 5 · Giãn 18 tháng","note":"Chia nhỏ 5%/đợt giúp tối ưu dòng tiền đầu tư."},{"pct":"20%","stage":"Đợt 6 – 8 · Xây dựng","note":"Gắn liền từng mốc thi công thực tế trên đảo."},{"pct":"45%","stage":"Bàn giao biệt thự","note":"Nghiệm thu cảnh quan, tiện ích và nhận bàn giao."},{"pct":"5%","stage":"Nhận sổ hồng","note":"Thanh toán 5% cuối khi hoàn tất thủ tục cấp sổ."}]},{"title":"Phương án Đòn bẩy Tài chính 0%","steps":[{"pct":"10%","stage":"Vốn tự có đợt 1","note":"Đăng ký hồ sơ vay ưu đãi qua ngân hàng liên kết."},{"pct":"20%","stage":"Hoàn tất 30% tự có","note":"Chỉ cần 30% vốn tự có đến thời điểm bàn giao."},{"pct":"65%","stage":"Ngân hàng giải ngân","note":"Chủ đầu tư hỗ trợ lãi suất 0% \u0026 ân hạn nợ gốc."},{"pct":"0 đ","stage":"Đón hạ tầng Vành đai 3","note":"Gia tăng giá trị tài sản khi hạ tầng kết nối hoàn thiện."},{"pct":"5%","stage":"Nhận sổ hồng","note":"Hoàn tất phần còn lại khi bàn giao giấy chứng nhận."}]}],"loanDefaults":{"min":10,"max":55,"price":18},"policies":["Ưu tiên chọn vị trí đẹp ven sông \u0026 công viên cho khách hàng đăng ký sớm đợt đầu.","Gói hỗ trợ vay ngân hàng linh hoạt đến 65%, hỗ trợ lãi suất 0% trong thời gian xây dựng.","Đặc quyền tham quan thực tế đảo Đại Phước bằng đường bộ hoặc cano theo lịch hẹn riêng."],"developer":{"shortName":"Nam Long Group \u0026 Nishi Nippon Railroad","heading":"Kiến tạo bởi Nam Long Group \u0026 Nishi Nippon Railroad — Chuẩn mực đô thị sinh thái bền vững","desc":"Elyse Island là dấu ấn nâng tầm phân khúc cao cấp (Legacy Collection) của Nam Long Group (Top 2 CĐT uy tín 2026) cùng tập đoàn Nishi Nippon Railroad với triết lý quy hoạch vị nhân sinh và bảo tồn cảnh quan sông nước tự nhiên.","image":"images/dev-namlong.jpg","partners":[{"name":"Nam Long Group (NLG)","role":"Top 2 CĐT uy tín 2026 · Hơn 33 năm phát triển đô thị"},{"name":"Nishi Nippon Railroad","role":"Đối tác Nhật Bản hơn 100 năm kinh nghiệm hạ tầng \u0026 đô thị"},{"name":"Legacy Collection","role":"Bộ sưu tập biệt thự – dinh thự di sản phiên bản giới hạn"},{"name":"Hệ sinh thái Đại Phước","role":"Kết nối tiện ích golf 18 lỗ, bến du thuyền \u0026 mảng xanh nguyên bản"}]},"legalSummary":"Quỹ đất sạch 45 ha tại đảo Đại Phước được Nam Long phát triển bài bản với quy hoạch minh bạch và định hướng cộng đồng tinh hoa bền vững.","timeline":[{"time":"2025 – 2026","title":"Công bố quy hoạch \u0026 Cổng thông tin sản phẩm","desc":"Giới thiệu tổng thể 45 ha, mặt bằng Zone C, Elyse Clubhouse và bến du thuyền."},{"time":"Trọng điểm hạ tầng","title":"Cầu Nhơn Trạch – Vành đai 3 kết nối TP. Thủ Đức","desc":"Mở rộng khả năng di chuyển đường bộ trực tiếp từ TP.HCM sang đảo Đại Phước."},{"time":"Giai đoạn ra mắt","title":"Mở đăng ký ưu tiên bộ sưu tập 583 căn Valora","desc":"Ưu tiên khách hàng quan tâm dòng biệt thự đảo và dinh thự ven sông."},{"time":"Tầm nhìn dài hạn","title":"Đô thị đảo sinh thái biểu tượng cửa ngõ Long Thành","desc":"Đón trọn cộng đồng chuyên gia quốc tế và giới doanh nhân khu Đông Nam Bộ."}],"gallery":[{"image":"images/hero.jpg","caption":"Toàn cảnh 45 ha đảo sinh thái Elyse Island Đại Phước"},{"image":"images/island-aerial.jpg","caption":"Góc nhìn trên cao đảo tự nhiên Đại Phước bên sông Đồng Nai"},{"image":"images/mansion-river.jpg","caption":"Dinh thự Elyse Island tầm nhìn trực diện sông lớn"},{"image":"images/villa.jpg","caption":"Biệt thự đảo Elyse Island phong cách Địa Trung Hải"},{"image":"images/clubhouse.jpg","caption":"Elyse Clubhouse — Tổ hợp tiện ích đặc quyền cư dân"},{"image":"images/marina.jpg","caption":"Bến du thuyền Elyse Marina kết nối đường thủy về trung tâm"},{"image":"images/park-river.jpg","caption":"Công viên ven sông xanh mát bao quanh đảo"},{"image":"images/masterplan-zone-c.jpg","caption":"Mặt bằng phân khu Zone C Elyse Island"}]};
-
-    const $ = id => document.getElementById(id);
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('clean') === '1') $('demoSwitcher').classList.add('hidden');
-    if (params.get('agent')) {
-      PROJECT_DATA.consultant.name = params.get('agent').trim();
-      PROJECT_DATA.consultant.initials = PROJECT_DATA.consultant.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase() || 'BS';
-    }
-    if (params.get('phone')) {
-      const raw = params.get('phone').replace(/\D/g, '');
-      if (raw.length >= 9) {
-        PROJECT_DATA.consultant.phoneRaw = raw;
-        PROJECT_DATA.consultant.phoneDisplay = params.get('phone').trim();
-      }
-    }
-    $('useInBuilderLink').href = '../../builder.html?prompt=' + encodeURIComponent('Website bất động sản dự án ' + PROJECT_DATA.name + ' (phân khu, mặt bằng, bảng giá so sánh căn, tiến độ thanh toán và công cụ tính vay)');
-    document.querySelectorAll('.demo-pill[data-slug]').forEach(el => {
-      if (el.dataset.slug === PROJECT_DATA.slug) el.classList.add('active');
-    });
-
-    const telHref = 'tel:' + PROJECT_DATA.consultant.phoneRaw;
-    const zaloHref = 'https://zalo.me/' + PROJECT_DATA.consultant.phoneRaw;
-
-    // Header & Contact links
-    $('brandMono').textContent = PROJECT_DATA.monogram;
-    $('brandName').textContent = PROJECT_DATA.name;
-    $('brandSub').textContent = PROJECT_DATA.subtitle;
-    $('hdrPhoneText').textContent = PROJECT_DATA.consultant.phoneDisplay;
-    ['hdrCall','floatCall','mobCall'].forEach(id => $(id).href = telHref);
-    ['hdrZalo','heroZaloBtn','layoutZaloBtn','pricingZaloBtn','floatZalo','mobZalo'].forEach(id => $(id).href = zaloHref);
-
-    // 1. Hero + Consultant Card
-    $('heroBg').src = PROJECT_DATA.hero.image;
-    $('heroBg').alt = PROJECT_DATA.name;
-    $('heroEyebrow').textContent = PROJECT_DATA.hero.eyebrow;
-    $('heroTitle').textContent = PROJECT_DATA.hero.title;
-    $('heroSub').textContent = PROJECT_DATA.hero.subtitle;
-    $('consultantCard').innerHTML = `
-      <div class="consultant-avatar">${PROJECT_DATA.consultant.initials}</div>
-      <div class="consultant-meta">
-        <strong>${PROJECT_DATA.consultant.name} · ${PROJECT_DATA.consultant.role}</strong>
-        <span>Hotline / Zalo: ${PROJECT_DATA.consultant.phoneDisplay} · ${PROJECT_DATA.consultant.tagline}</span>
-      </div>`;
-
-    const interestHtml = PROJECT_DATA.pricing.map(p => `<option value="${p.name}">${p.name} (${p.price})</option>`).join('');
-    $('heroInterest').innerHTML = interestHtml;
-    $('leadInterest').innerHTML = interestHtml;
-
-    // 2. Quick Facts
-    $('factsHeading').textContent = PROJECT_DATA.factsHeading;
-    $('factsSub').textContent = PROJECT_DATA.factsSub;
-    $('factsGrid').innerHTML = PROJECT_DATA.facts.map(f => `
-      <div class="fact-card"><div class="fact-lbl">${f.label}</div><div class="fact-val">${f.value}</div></div>`).join('');
-
-    // 3. Pillars
-    $('pillarsHeading').textContent = PROJECT_DATA.pillarsHeading;
-    $('pillarsSub').textContent = PROJECT_DATA.pillarsSub;
-    $('pillarsGrid').innerHTML = PROJECT_DATA.pillars.map((p, idx) => `
-      <div class="pillar-card"><div class="pillar-num">0${idx+1}</div><h3>${p.title}</h3><p>${p.desc}</p></div>`).join('');
-
-    // Lightbox pool
-    const ALL_PHOTOS = [];
-    function registerPhoto(src, caption) {
-      let idx = ALL_PHOTOS.findIndex(x => x.src === src);
-      if (idx === -1) { idx = ALL_PHOTOS.length; ALL_PHOTOS.push({ src, caption }); }
-      return idx;
-    }
-
-    // 4. Subdivisions
-    $('subHeading').textContent = PROJECT_DATA.subdivisionsHeading;
-    $('subDesc').textContent = PROJECT_DATA.subdivisionsDesc;
-    $('subGrid').innerHTML = PROJECT_DATA.subdivisions.map(s => {
-      const pIdx = registerPhoto(s.image, `${s.name} — ${PROJECT_DATA.name}`);
-      return `
-        <article class="sub-card">
-          <div class="sub-img-wrap" onclick="openLightbox(${pIdx})">
-            <img src="${s.image}" alt="${s.name}" loading="lazy">
-            <span class="sub-status ${s.hot ? 'hot' : ''}">${s.status}</span>
-          </div>
-          <div class="sub-body">
-            <span class="sub-cat">${s.category}</span>
-            <h3>${s.name}</h3>
-            <p>${s.desc}</p>
-            <div class="sub-meta">
-              <span class="sub-price">${s.price}</span>
-              <button type="button" class="btn btn-outline btn-sm" onclick="focusPricing('${s.filterKey}')">Xem bảng giá</button>
-            </div>
-          </div>
-        </article>`;
-    }).join('');
-
-    // 5. Location
-    $('locHeading').textContent = PROJECT_DATA.location.heading;
-    $('locDesc').textContent = PROJECT_DATA.location.desc;
-    $('locAddr').textContent = '📍 ' + PROJECT_DATA.location.address;
-    $('locConnections').innerHTML = PROJECT_DATA.location.connections.map(c => `
-      <div class="conn-item"><span class="conn-badge">${c.time}</span><span>${c.place}</span></div>`).join('');
-    $('locMapImg').src = PROJECT_DATA.location.image;
-    const mapIdx = registerPhoto(PROJECT_DATA.location.image, `Bản đồ vị trí & kết nối ${PROJECT_DATA.name}`);
-    $('locMapFrame').onclick = () => openLightbox(mapIdx);
-
-    // 6. Interactive Layouts
-    let activeLayout = 0;
-    function renderLayouts() {
-      $('layoutTabs').innerHTML = PROJECT_DATA.layouts.map((l, i) => `
-        <button type="button" class="pill-tab ${i===activeLayout?'active':''}" onclick="activeLayout=${i};renderLayouts()">${l.tab}</button>`).join('');
-      const cur = PROJECT_DATA.layouts[activeLayout];
-      const lIdx = registerPhoto(cur.image, `${cur.title} — ${PROJECT_DATA.name}`);
-      $('layoutStage').innerHTML = `
-        <img src="${cur.image}" alt="${cur.title}" onclick="openLightbox(${lIdx})">
-        <div>
-          <span class="eyebrow-tag">${cur.area}</span>
-          <h3 style="font-size:1.25rem;font-weight:800;color:var(--re-primary);margin-bottom:8px;">${cur.title}</h3>
-          <p style="font-size:0.88rem;color:var(--muted);">${cur.desc}</p>
-          <ul class="spec-list">${cur.specs.map(sp => `<li><span class="spec-dot"></span><span>${sp}</span></li>`).join('')}</ul>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${cur.title}')">Nhận báo giá mẫu này</a>
-            <button type="button" class="btn btn-outline btn-sm" onclick="openLightbox(${lIdx})">Phóng to ảnh</button>
-          </div>
-        </div>`;
-    }
-    renderLayouts();
-
-    // 7. Utilities
-    let activeUtil = 0;
-    function renderUtilities() {
-      $('utilTabs').innerHTML = PROJECT_DATA.utilities.map((u, i) => `
-        <button type="button" class="pill-tab ${i===activeUtil?'active':''}" onclick="activeUtil=${i};renderUtilities()">${u.group}</button>`).join('');
-      const cur = PROJECT_DATA.utilities[activeUtil];
-      $('utilGrid').innerHTML = cur.items.map((it, idx) => `
-        <div class="util-item">
-          <span class="util-icon">0${idx+1}</span>
-          <div><strong>${it.title}</strong><span>${it.desc}</span></div>
-        </div>`).join('');
-      $('utilPhotoImg').src = cur.image;
-      $('utilPhotoImg').alt = cur.caption;
-      $('utilPhotoCap').textContent = cur.caption;
-      const uIdx = registerPhoto(cur.image, cur.caption);
-      $('utilPhotoBox').onclick = () => openLightbox(uIdx);
-    }
-    renderUtilities();
-
-    // 8. Pricing + Compare
-    $('pricingNotice').textContent = PROJECT_DATA.pricingNotice;
-    const categories = ['Tất cả', ...new Set(PROJECT_DATA.pricing.map(p => p.category))];
-    let activeFilter = 'Tất cả';
-    let comparedIds = [];
-
-    function focusPricing(cat) {
-      activeFilter = categories.includes(cat) ? cat : 'Tất cả';
-      renderPricing();
-      $('bang-gia').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function toggleCompare(id) {
-      if (comparedIds.includes(id)) comparedIds = comparedIds.filter(x => x !== id);
-      else {
-        if (comparedIds.length >= 3) { alert('Bạn có thể chọn tối đa 3 sản phẩm để so sánh cùng lúc.'); return; }
-        comparedIds.push(id);
-      }
-      renderPricing();
-      updateCompareBar();
-    }
-
-    function updateCompareBar() {
-      const bar = $('compareBar');
-      if (comparedIds.length) {
-        bar.classList.add('open');
-        $('compareBarText').textContent = `Đã chọn ${comparedIds.length}/3 sản phẩm để so sánh`;
-      } else bar.classList.remove('open');
-    }
-
-    function clearCompare() { comparedIds = []; renderPricing(); updateCompareBar(); }
-
-    function openCompareModal() {
-      const list = PROJECT_DATA.pricing.filter(p => comparedIds.includes(p.id));
-      $('compareGrid').innerHTML = list.map(p => `
-        <div class="compare-col">
-          <span class="status-chip" style="align-self:flex-start;">${p.status}</span>
-          <strong style="font-size:1rem;color:var(--re-primary);">${p.name}</strong>
-          <div><b>Loại hình:</b> ${p.category}</div>
-          <div><b>Diện tích &amp; kết cấu:</b> ${p.area}</div>
-          <div><b>Khung giá:</b> <span style="color:var(--re-accent);font-weight:800;">${p.price}</span></div>
-          <div><b>Chính sách:</b> ${p.policy}</div>
-        </div>`).join('');
-      $('compareModal').classList.add('open');
-    }
-
-    function requestComparedQuote() {
-      const names = PROJECT_DATA.pricing.filter(p => comparedIds.includes(p.id)).map(p => p.name).join(', ');
-      $('leadNote').value = `Nhờ gửi bảng giá so sánh chi tiết cho các sản phẩm: ${names}.`;
-      closeModal('compareModal');
-      $('dang-ky').scrollIntoView({ behavior: 'smooth' });
-      $('leadName').focus();
-    }
-
-    function renderPricing() {
-      $('pricingFilters').innerHTML = categories.map(c => `
-        <button type="button" class="pill-tab ${c===activeFilter?'active':''}" onclick="activeFilter='${c}';renderPricing()">${c}</button>`).join('');
-      const rows = PROJECT_DATA.pricing.filter(p => activeFilter === 'Tất cả' || p.category === activeFilter);
-      $('pricingBody').innerHTML = rows.map(p => {
-        const checked = comparedIds.includes(p.id);
-        return `
-          <tr>
-            <td><strong>${p.name}</strong><br><span style="font-size:0.78rem;color:var(--muted);">${p.category}</span></td>
-            <td>${p.area}</td>
-            <td><div class="price-strong">${p.price}</div><span class="status-chip ${p.statusWarn?'warn':''}">${p.status}</span></td>
-            <td>${p.policy}</td>
-            <td>
-              <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
-                <label class="compare-check"><input type="checkbox" ${checked?'checked':''} onchange="toggleCompare('${p.id}')"> So sánh</label>
-                <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${p.name}')">Nhận báo giá</a>
-              </div>
-            </td>
-          </tr>`;
-      }).join('');
-      $('pricingMobile').innerHTML = rows.map(p => {
-        const checked = comparedIds.includes(p.id);
-        return `
-          <div class="pricing-mcard">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;">
-              <strong style="color:var(--re-primary);">${p.name}</strong>
-              <span class="status-chip ${p.statusWarn?'warn':''}">${p.status}</span>
-            </div>
-            <div style="font-size:0.83rem;color:var(--muted);margin-bottom:6px;">${p.area}</div>
-            <div class="price-strong" style="margin-bottom:6px;">${p.price}</div>
-            <div style="font-size:0.82rem;margin-bottom:10px;">${p.policy}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <label class="compare-check"><input type="checkbox" ${checked?'checked':''} onchange="toggleCompare('${p.id}')"> So sánh</label>
-              <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${p.name}')">Nhận báo giá</a>
-            </div>
-          </div>`;
-      }).join('');
-    }
-    renderPricing();
-
-    // 9. Payment Schedule + Loan Calculator
-    let activeSched = 0;
-    function renderSchedules() {
-      $('schedTabs').innerHTML = PROJECT_DATA.paymentSchedules.map((s, i) => `
-        <button type="button" class="pill-tab ${i===activeSched?'active':''}" onclick="activeSched=${i};renderSchedules()">${s.title}</button>`).join('');
-      $('schedSteps').innerHTML = PROJECT_DATA.paymentSchedules[activeSched].steps.map(st => `
-        <div class="sched-step">
-          <div class="pct">${st.pct}</div>
-          <div class="stage">${st.stage}</div>
-          <div class="note">${st.note}</div>
-        </div>`).join('');
-    }
-    renderSchedules();
-
-    $('calcPrice').min = PROJECT_DATA.loanDefaults.min;
-    $('calcPrice').max = PROJECT_DATA.loanDefaults.max;
-    $('calcPrice').value = PROJECT_DATA.loanDefaults.price;
-    $('policyList').innerHTML = PROJECT_DATA.policies.map(pol => `<li><span style="color:var(--re-accent);font-weight:800;">✓</span><span>${pol}</span></li>`).join('');
-
-    function recalcLoan() {
-      const priceB = Number($('calcPrice').value) || 0;
-      const pct = Number($('calcPercent').value) || 0;
-      const years = Math.max(1, Number($('calcYears').value) || 20);
-      const rateYear = Math.max(0, Number($('calcRate').value) || 0);
-      const method = $('calcMethod').value;
-      $('calcPriceLbl').textContent = priceB.toFixed(1).replace('.', ',') + ' tỷ';
-      const loanB = priceB * pct / 100;
-      const ownB = priceB - loanB;
-      const P = loanB * 1000; // triệu
-      const n = years * 12;
-      const r = rateYear / 100 / 12;
-      let firstMonth = 0, totalInt = 0, avgPrincipal = P / n;
-      if (method === 'reducing') {
-        firstMonth = avgPrincipal + P * r;
-        totalInt = r * P * (n + 1) / 2;
-        $('resMonthlySub').textContent = `Tháng đầu cao nhất, giảm dần về ${(avgPrincipal + avgPrincipal*r).toFixed(1)} triệu ở tháng cuối`;
-      } else {
-        firstMonth = r > 0 ? (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : avgPrincipal;
-        totalInt = firstMonth * n - P;
-        $('resMonthlySub').textContent = `Trả góp cố định suốt ${years} năm (sau giai đoạn hỗ trợ lãi suất 0%)`;
-      }
-      $('resMonthlyMain').textContent = firstMonth.toFixed(1).replace('.', ',') + ' triệu / tháng';
-      $('resOwn').textContent = ownB.toFixed(2).replace('.', ',') + ' tỷ';
-      $('resLoan').textContent = loanB.toFixed(2).replace('.', ',') + ' tỷ';
-      $('resPrincipal').textContent = avgPrincipal.toFixed(1).replace('.', ',') + ' tr';
-      $('resTotalInterest').textContent = (totalInt / 1000).toFixed(2).replace('.', ',') + ' tỷ';
-    }
-    recalcLoan();
-
-    function requestLoanSchedule() {
-      $('leadNote').value = `Nhờ gửi bảng tính dòng tiền chi tiết cho sản phẩm ${$('calcPriceLbl').textContent}, vay ${$('calcPercent').value}% trong ${$('calcYears').value} năm.`;
-      $('dang-ky').scrollIntoView({ behavior: 'smooth' });
-      $('leadName').focus();
-    }
-
-    // 10. Developer & Partners
-    $('devHeading').textContent = PROJECT_DATA.developer.heading;
-    $('devDesc').textContent = PROJECT_DATA.developer.desc;
-    $('partnerTags').innerHTML = PROJECT_DATA.developer.partners.map(pt => `
-      <div class="partner-pill"><strong>${pt.name}</strong><span>${pt.role}</span></div>`).join('');
-    $('devPhotoImg').src = PROJECT_DATA.developer.image;
-    const devIdx = registerPhoto(PROJECT_DATA.developer.image, PROJECT_DATA.developer.heading);
-    $('devPhotoBox').onclick = () => openLightbox(devIdx);
-
-    // 11. Legal Timeline & Gallery
-    $('legalSummary').textContent = PROJECT_DATA.legalSummary;
-    $('legalTimeline').innerHTML = PROJECT_DATA.timeline.map(t => `
-      <div class="timeline-card"><span class="timeline-time">${t.time}</span><h3>${t.title}</h3><p>${t.desc}</p></div>`).join('');
-    $('galleryGrid').innerHTML = PROJECT_DATA.gallery.map(g => {
-      const idx = registerPhoto(g.image, g.caption);
-      return `<div class="gallery-tile" onclick="openLightbox(${idx})"><img src="${g.image}" alt="${g.caption}" loading="lazy"><span>${g.caption}</span></div>`;
-    }).join('');
-
-    // 12. Contact & Footer
-    $('contactInfoList').innerHTML = `
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Chuyên viên phụ trách</div><strong>${PROJECT_DATA.consultant.name} — ${PROJECT_DATA.consultant.role}</strong></div>
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Hotline / Zalo 24/7</div><a href="${telHref}" style="font-size:1.1rem;font-weight:800;color:var(--re-accent-light);">${PROJECT_DATA.consultant.phoneDisplay}</a></div>
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Địa chỉ dự án &amp; Nhà mẫu</div><div>${PROJECT_DATA.location.address}</div></div>`;
-    $('ftrTitle').textContent = `${PROJECT_DATA.name} — ${PROJECT_DATA.developer.shortName}`;
-    $('ftrAddr').textContent = PROJECT_DATA.location.address;
-    $('ftrConsultant').textContent = `${PROJECT_DATA.consultant.name} (${PROJECT_DATA.consultant.phoneDisplay})`;
-
-    // Lightbox & Modals
-    let lbIndex = 0;
-    function openLightbox(idx) {
-      lbIndex = idx;
-      renderLightbox();
-      $('lightboxModal').classList.add('open');
-    }
-    function stepLightbox(d) {
-      lbIndex = (lbIndex + d + ALL_PHOTOS.length) % ALL_PHOTOS.length;
-      renderLightbox();
-    }
-    function renderLightbox() {
-      const p = ALL_PHOTOS[lbIndex];
-      $('lbImg').src = p.src;
-      $('lbCaption').textContent = p.caption;
-      $('lbCounter').textContent = `Hình ${lbIndex + 1} / ${ALL_PHOTOS.length}`;
-    }
-    function closeModal(id) { $(id).classList.remove('open'); }
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { closeModal('lightboxModal'); closeModal('compareModal'); }
-      if ($('lightboxModal').classList.contains('open')) {
-        if (e.key === 'ArrowRight') stepLightbox(1);
-        if (e.key === 'ArrowLeft') stepLightbox(-1);
-      }
-    });
-
-    function prefillInterest(label) {
-      const sel = $('leadInterest');
-      for (let i = 0; i < sel.options.length; i++) {
-        if (sel.options[i].value.toLowerCase().includes(label.toLowerCase().slice(0, 12))) { sel.selectedIndex = i; break; }
-      }
-      if (!$('leadNote').value) $('leadNote').value = `Quan tâm nhận bảng giá & mặt bằng: ${label}.`;
-    }
-
-    function submitLead(ev, source) {
-      ev.preventDefault();
-      const name = $(source === 'hero' ? 'heroName' : 'leadName').value.trim();
-      const phone = $(source === 'hero' ? 'heroPhone' : 'leadPhone').value.trim();
-      const interest = $(source === 'hero' ? 'heroInterest' : 'leadInterest').value;
-      const alertBox = $(source === 'hero' ? 'heroAlert' : 'bottomAlert');
-      if (!name || phone.replace(/\D/g, '').length < 9) {
-        alertBox.className = 'form-alert err';
-        alertBox.textContent = 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 9 số).';
-        return;
-      }
-      const code = PROJECT_DATA.monogram + '-' + String(Math.floor(1000 + Math.random() * 9000));
-      try {
-        const key = 'bestsell_re_demo_leads_' + PROJECT_DATA.slug;
-        const arr = JSON.parse(localStorage.getItem(key) || '[]');
-        arr.unshift({ code, name, phone, interest, at: new Date().toISOString() });
-        localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
-      } catch {}
-      alertBox.className = 'form-alert ok';
-      alertBox.textContent = `✓ Đã ghi nhận yêu cầu [${code}] của ${name}. Chuyên viên ${PROJECT_DATA.consultant.name} (${PROJECT_DATA.consultant.phoneDisplay}) sẽ gửi tài liệu qua Zalo trong ít phút.`;
-      ev.target.reset();
-    }
-  </script>
+  <script defer src="project-data.js"></script>
+  <script defer src="../namlong-re.js"></script>
 </body>
 </html>

@@ -102,6 +102,8 @@ const regA = await req("/api/auth/register", {
   },
 });
 assert.equal(regA.status, 201);
+const outboxCookieA = cookieFrom(regA);
+assert.match(outboxCookieA, /^bs_staging_outbox_scope=/, "Register must issue signed HttpOnly staging outbox scope cookie");
 const regAData = await regA.json();
 assert.equal(regAData.requiresEmailVerification, true);
 const userAId = regAData.userId;
@@ -116,6 +118,8 @@ const regB = await req("/api/auth/register", {
   },
 });
 assert.equal(regB.status, 201, "Duplicate Vietnamese alias across distinct emails must be allowed");
+const outboxCookieB = cookieFrom(regB);
+assert.match(outboxCookieB, /^bs_staging_outbox_scope=/, "Register B must issue its own isolated outbox scope cookie");
 
 // Verify PBKDF2-SHA256 hash stored (never plaintext)
 const dbRowA = db.prepare("SELECT password_hash, email_verified_at FROM users WHERE id = ?").get(userAId);
@@ -131,7 +135,7 @@ assert.equal(unverifiedLogin.status, 403);
 assert.equal((await unverifiedLogin.json()).code, "EMAIL_NOT_VERIFIED");
 
 // Inspect Email #1 (verify_email) in outbox & verify DB only stores hashed token
-const outboxA = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxA = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: outboxCookieA })).json()).emails;
 const verifyMail = outboxA.find(e => e.templateKey === "verify_email");
 assert.ok(verifyMail && verifyMail.actionUrl, "Email #1 (verify_email) must be queued");
 const rawVerifyToken = tokenFromUrl(verifyMail.actionUrl);
@@ -144,7 +148,7 @@ const verRes = await req("/api/auth/verify-email", { method: "POST", body: { tok
 assert.equal(verRes.status, 200);
 // Single-use check: second redeem MUST fail
 assert.equal((await req("/api/auth/verify-email", { method: "POST", body: { token: rawVerifyToken } })).status, 400);
-const outboxAfterVer = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxAfterVer = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: outboxCookieA })).json()).emails;
 assert.ok(outboxAfterVer.some(e => e.templateKey === "welcome"), "Email #2 (welcome) must be queued after verification");
 
 // 2. Alias login MUST be rejected; Email login MUST succeed
@@ -193,7 +197,7 @@ const invRes = await req("/api/account/invites", {
   body: { email: "minh.anh@example.test", role: "sales_agent" },
 });
 assert.equal(invRes.status, 201);
-const outboxInv = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxInv = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: cookieA1 })).json()).emails;
 const inviteMail = outboxInv.find(e => e.templateKey === "staff_invite");
 assert.ok(inviteMail && inviteMail.actionUrl, "Email #5 (staff_invite) must be queued");
 
@@ -220,7 +224,7 @@ const loginA2 = await req("/api/auth/login", {
 });
 assert.equal(loginA2.status, 200);
 const cookieA2 = cookieFrom(loginA2);
-const outboxUnusual = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxUnusual = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: cookieA2 })).json()).emails;
 assert.ok(outboxUnusual.some(e => e.templateKey === "unusual_login"), "Email #6 (unusual_login) must fire on new device/IP");
 
 const sessionsBefore = (await (await req("/api/account/sessions", { cookie: cookieA2 })).json()).sessions;
@@ -233,7 +237,7 @@ assert.equal(fpKnown.status, 200);
 assert.equal(fpUnknown.status, 200);
 assert.equal((await fpKnown.json()).message, (await fpUnknown.json()).message, "Forgot-password response must be identical to prevent account enumeration");
 
-const outboxReset = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxReset = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: outboxCookieA })).json()).emails;
 const resetMail = outboxReset.find(e => e.templateKey === "password_reset");
 assert.ok(resetMail && resetMail.actionUrl, "Email #3 (password_reset) must be queued");
 const rawResetToken = tokenFromUrl(resetMail.actionUrl);
@@ -251,7 +255,7 @@ assert.equal((await req("/api/auth/me", { cookie: cookieA1 })).status, 401, "Old
 assert.equal((await req("/api/auth/me", { cookie: cookieA2 })).status, 401, "Old session 2 must be revoked after password reset");
 
 // Email #4 (security_changed) must be queued
-const outboxSec = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxSec = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: outboxCookieA })).json()).emails;
 assert.ok(outboxSec.some(e => e.templateKey === "security_changed"), "Email #4 (security_changed) must be queued");
 
 // Old password fails; New password succeeds
@@ -430,12 +434,13 @@ const chgReq = await req("/api/account/request-email-change", {
   body: { newEmail: "minh.anh.new@example.test", currentPassword: "NewSecurePass2027" },
 });
 assert.equal(chgReq.status, 200);
+const chgOutboxCookie = cookieFrom(chgReq);
 
 // Verify email queued to NEW email AND security alert queued to OLD email
-const outboxNewEmail = (await (await req("/api/auth/staging-outbox?email=minh.anh.new@example.test")).json()).emails;
+const outboxNewEmail = (await (await req("/api/auth/staging-outbox?email=minh.anh.new@example.test", { cookie: chgOutboxCookie })).json()).emails;
 const emailChgLinkMail = outboxNewEmail.find(e => e.templateKey === "verify_email" && e.actionUrl && e.actionUrl.includes("/confirm-email-change"));
 assert.ok(emailChgLinkMail, "Confirmation link must be sent to NEW email");
-const outboxOldAlert = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test")).json()).emails;
+const outboxOldAlert = (await (await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: chgOutboxCookie })).json()).emails;
 assert.ok(outboxOldAlert.some(e => e.templateKey === "security_changed" && e.textBody.includes("minh.anh.new@example.test")), "Security alert must be sent to OLD email");
 
 const chgToken = tokenFromUrl(emailChgLinkMail.actionUrl);
@@ -483,11 +488,35 @@ const invVictimRes = await req("/api/account/invites", {
   body: { email: "victim.staff@example.test", role: "store_manager" },
 });
 assert.equal(invVictimRes.status, 201);
-const victimMail = (await (await req("/api/auth/staging-outbox?email=victim.staff@example.test")).json()).emails.find(e => e.templateKey === "staff_invite");
+const victimInvOutboxCookie = cookieFrom(invVictimRes);
+const victimMail = (await (await req("/api/auth/staging-outbox?email=victim.staff@example.test", { cookie: victimInvOutboxCookie })).json()).emails.find(e => e.templateKey === "staff_invite");
 const victimTok = tokenFromUrl(victimMail.actionUrl);
 
 // Verify & log in as User B (attacker)
-const outboxB = (await (await req("/api/auth/staging-outbox?email=minh.anh.2@example.test")).json()).emails;
+// 11a-bis. Red-team server-side isolation on /api/auth/staging-outbox:
+// Unauthenticated requests MUST NEVER see any email or verification token!
+const unauthOutboxList = await req("/api/auth/staging-outbox");
+assert.equal(unauthOutboxList.status, 401, "Unauthenticated outbox list must return 401");
+assert.equal((await unauthOutboxList.json()).code, "OUTBOX_AUTH_REQUIRED");
+
+const unauthOutboxFilter = await req("/api/auth/staging-outbox?email=minh.anh@example.test");
+assert.equal(unauthOutboxFilter.status, 401, "Unauthenticated outbox email query must return 401");
+
+const forgedScope = await req("/api/auth/staging-outbox?email=minh.anh@example.test", {
+  cookie: "bs_staging_outbox_scope=eyJlbWFpbHMiOlsibWluaC5hbmg@example.testIl0sImV4cCI6OTk5OTk5OTk5OX0.0000000000000000000000000000000000000000000000000000000000000000",
+});
+assert.equal(forgedScope.status, 401, "Forged outbox scope cookie must be rejected with 401");
+
+// Cross-account read MUST be blocked with 403!
+const crossAccountOutbox = await req("/api/auth/staging-outbox?email=minh.anh@example.test", { cookie: outboxCookieB });
+assert.equal(crossAccountOutbox.status, 403, "User B must NEVER read User A staging outbox emails");
+assert.equal((await crossAccountOutbox.json()).code, "OUTBOX_FORBIDDEN");
+
+// Unfiltered read with User B scope cookie MUST contain ONLY User B emails!
+const ownUnfilteredB = (await (await req("/api/auth/staging-outbox", { cookie: outboxCookieB })).json()).emails;
+assert.ok(ownUnfilteredB.length >= 1 && ownUnfilteredB.every(e => e.toEmail === "minh.anh.2@example.test"), "Scoped outbox must only return caller's own emails");
+
+const outboxB = (await (await req("/api/auth/staging-outbox?email=minh.anh.2@example.test", { cookie: outboxCookieB })).json()).emails;
 await req("/api/auth/verify-email", { method: "POST", body: { token: tokenFromUrl(outboxB.find(e => e.templateKey === "verify_email").actionUrl) } });
 const attackerLogin = await req("/api/auth/login", { method: "POST", body: { email: "minh.anh.2@example.test", password: "StrongPass2026" }, ip: "203.0.113.99" });
 const attackerCookie = cookieFrom(attackerLogin);

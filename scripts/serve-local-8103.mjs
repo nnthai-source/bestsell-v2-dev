@@ -175,9 +175,10 @@ const server = http.createServer(async (req, res) => {
       : env;
     const response = await worker.fetch(new Request(url, init), reqEnv, {});
     res.statusCode = response.status;
+    const setCookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
     response.headers.forEach((value, key) => {
       if (key.toLowerCase() === 'set-cookie') {
-        // Local plain-HTTP 127.0.0.1 preview only: strip Secure so every local browser stores the cookie cleanly
+        if (setCookies.length) return;
         const localCookieVal = value.replace(/;\s*Secure\b/gi, '');
         const existing = res.getHeader('Set-Cookie');
         const next = existing ? (Array.isArray(existing) ? [...existing, localCookieVal] : [existing, localCookieVal]) : localCookieVal;
@@ -186,6 +187,9 @@ const server = http.createServer(async (req, res) => {
         res.setHeader(key, value);
       }
     });
+    if (setCookies.length) {
+      res.setHeader('Set-Cookie', setCookies.map(c => c.replace(/;\s*Secure\b/gi, '')));
+    }
     const outBuf = Buffer.from(await response.arrayBuffer());
     res.end(outBuf);
   } catch (err) {

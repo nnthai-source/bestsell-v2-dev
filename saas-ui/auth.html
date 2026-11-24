@@ -47,14 +47,14 @@
                 </div>
 
                 <div class="auth-tabs" role="tablist">
-                    <button type="button" class="auth-tab active" data-tab="login" onclick="switchAuthTab('login')">Đăng nhập</button>
-                    <button type="button" class="auth-tab" data-tab="register" onclick="switchAuthTab('register')">Đăng ký</button>
+                    <button type="button" class="auth-tab active" data-tab="login" data-switch-tab="login">Đăng nhập</button>
+                    <button type="button" class="auth-tab" data-tab="register" data-switch-tab="register">Đăng ký</button>
                     <details class="auth-help-links"><summary>Trợ giúp tài khoản</summary>
-                    <button type="button" class="auth-tab" data-tab="verify" onclick="switchAuthTab('verify')">Xác minh Email</button>
-                    <button type="button" class="auth-tab" data-tab="forgot" onclick="switchAuthTab('forgot')">Quên mật khẩu</button>
-                    <button type="button" class="auth-tab" data-tab="reset" onclick="switchAuthTab('reset')">Đặt lại MK</button>
-                    <button type="button" class="auth-tab" data-tab="forgot-email" onclick="switchAuthTab('forgot-email')">Quên Email</button>
-                    <button type="button" class="auth-tab" data-tab="invite" onclick="switchAuthTab('invite')">Nhận lời mời</button>
+                    <button type="button" class="auth-tab" data-tab="verify" data-switch-tab="verify">Xác minh Email</button>
+                    <button type="button" class="auth-tab" data-tab="forgot" data-switch-tab="forgot">Quên mật khẩu</button>
+                    <button type="button" class="auth-tab" data-tab="reset" data-switch-tab="reset">Đặt lại MK</button>
+                    <button type="button" class="auth-tab" data-tab="forgot-email" data-switch-tab="forgot-email">Quên Email</button>
+                    <button type="button" class="auth-tab" data-tab="invite" data-switch-tab="invite">Nhận lời mời</button>
                     </details>
                 </div>
 
@@ -62,7 +62,7 @@
                 <div class="auth-panel active" id="panel-login">
                     <h1 class="h2-section" style="margin:0 0 4px;">Đăng nhập bằng Email</h1>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Email là định danh đăng nhập duy nhất (Login ID). Không đăng nhập bằng tên hiển thị (Alias).</p>
-                    <form class="auth-form" id="loginForm" onsubmit="submitLogin(event)">
+                    <form class="auth-form" id="loginForm">
                         <div>
                             <label class="field-label" for="loginEmail">Email đăng nhập *</label>
                             <input type="email" id="loginEmail" class="input" autocomplete="email" required placeholder="ban@tenmien.vn">
@@ -74,14 +74,14 @@
                         <div id="msgLogin" class="auth-alert" role="status"></div>
                         <button type="submit" class="btn btn-primary" id="btnLogin" style="min-height:44px;"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</button>
                         <div class="auth-links">
-                            <button type="button" onclick="switchAuthTab('forgot')">Quên mật khẩu?</button>
-                            <button type="button" onclick="switchAuthTab('forgot-email')">Quên email đăng nhập?</button>
-                            <button type="button" onclick="switchAuthTab('register')">Chưa có tài khoản? Đăng ký</button>
+                            <button type="button" data-switch-tab="forgot">Quên mật khẩu?</button>
+                            <button type="button" data-switch-tab="forgot-email">Quên email đăng nhập?</button>
+                            <button type="button" data-switch-tab="register">Chưa có tài khoản? Đăng ký</button>
                         </div>
                     </form>
 
                     <!-- 2-STEP TOTP MFA LOGIN CHALLENGE -->
-                    <form class="auth-form" id="mfaChallengeBox" onsubmit="submitMfaChallenge(event)" style="display:none;margin-top:8px;padding:16px;border:1px solid #93c5fd;border-radius:12px;background:#eff6ff;">
+                    <form class="auth-form" id="mfaChallengeBox" style="display:none;margin-top:8px;padding:16px;border:1px solid #93c5fd;border-radius:12px;background:#eff6ff;">
                         <div style="display:flex;align-items:center;gap:8px;color:#1e3a8a;">
                             <i class="fa-solid fa-shield-halved" style="font-size:1.1rem;"></i>
                             <strong style="font-size:0.92rem;">Bước 2: Xác thực 2 lớp (TOTP MFA)</strong>
@@ -94,7 +94,7 @@
                         <div id="msgMfaLogin" class="auth-alert" role="status"></div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
                             <button type="submit" class="btn btn-primary" id="btnMfaVerify" style="flex:1;min-height:44px;"><i class="fa-solid fa-check-double"></i> Xác minh &amp; hoàn tất đăng nhập</button>
-                            <button type="button" class="btn btn-secondary" onclick="cancelMfaChallenge()" style="min-height:44px;">Quay lại</button>
+                            <button type="button" class="btn btn-secondary" id="btnCancelMfa" style="min-height:44px;">Quay lại</button>
                         </div>
                     </form>
                 </div>
@@ -103,7 +103,7 @@
                 <div class="auth-panel" id="panel-register">
                     <h2 class="h2-section" style="margin:0 0 4px;">Đăng ký tài khoản BestSell</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Bạn sẽ cần xác minh email để kích hoạt tài khoản.</p>
-                    <form class="auth-form" onsubmit="submitRegister(event)">
+                    <form class="auth-form" id="registerForm">
                         <div>
                             <label class="field-label" for="regEmail">Email đăng nhập (Login ID) *</label>
                             <input type="email" id="regEmail" class="input" autocomplete="email" required placeholder="ban@doanhnghiep.vn">
@@ -135,7 +135,7 @@
                 <div class="auth-panel" id="panel-verify">
                     <h2 class="h2-section" style="margin:0 0 4px;">Xác minh địa chỉ Email</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Dán mã xác minh từ email hoặc mở trực tiếp liên kết xác minh 1 lần trong hộp thư.</p>
-                    <form class="auth-form" onsubmit="submitVerify(event)">
+                    <form class="auth-form" id="verifyForm">
                         <div>
                             <label class="field-label" for="verifyToken">Mã xác minh (Token 1 lần) *</label>
                             <input type="text" id="verifyToken" class="input mono" required placeholder="Dán token 64 ký tự từ liên kết email">
@@ -144,7 +144,7 @@
                         <button type="submit" class="btn btn-primary" style="min-height:44px;"><i class="fa-solid fa-envelope-circle-check"></i> Xác minh &amp; kích hoạt tài khoản</button>
                     </form>
                     <div style="border-top:1px solid var(--border-color);margin-top:16px;padding-top:14px;">
-                        <form class="auth-form" onsubmit="submitResendVerify(event)">
+                        <form class="auth-form" id="resendVerifyForm">
                             <label class="field-label" for="resendEmail">Chưa nhận được email? Gửi lại liên kết xác minh</label>
                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                 <input type="email" id="resendEmail" class="input" style="flex:1;min-width:180px;" required placeholder="Nhập email đã đăng ký">
@@ -159,7 +159,7 @@
                 <div class="auth-panel" id="panel-forgot">
                     <h2 class="h2-section" style="margin:0 0 4px;">Quên mật khẩu</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Hệ thống gửi liên kết đặt lại mật khẩu có thời hạn 30 phút, dùng 1 lần. Không tiết lộ trạng thái tồn tại tài khoản.</p>
-                    <form class="auth-form" onsubmit="submitForgotPassword(event)">
+                    <form class="auth-form" id="forgotPasswordForm">
                         <div>
                             <label class="field-label" for="forgotEmail">Email đăng nhập *</label>
                             <input type="email" id="forgotEmail" class="input" autocomplete="email" required placeholder="ban@tenmien.vn">
@@ -173,7 +173,7 @@
                 <div class="auth-panel" id="panel-reset">
                     <h2 class="h2-section" style="margin:0 0 4px;">Đặt lại mật khẩu mới</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Sau khi đặt lại thành công, toàn bộ phiên đăng nhập cũ trên mọi thiết bị sẽ tự động bị thu hồi.</p>
-                    <form class="auth-form" onsubmit="submitResetPassword(event)">
+                    <form class="auth-form" id="resetPasswordForm">
                         <div>
                             <label class="field-label" for="resetToken">Mã đặt lại mật khẩu (1 lần) *</label>
                             <input type="text" id="resetToken" class="input mono" required placeholder="Tự điền khi mở từ liên kết email">
@@ -195,7 +195,7 @@
                 <div class="auth-panel" id="panel-forgot-email">
                     <h2 class="h2-section" style="margin:0 0 4px;">Quên email đăng nhập?</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Vì an toàn chống dò tài khoản, hệ thống không hiển thị email trực tiếp trên màn hình và không dùng 3 câu hỏi bảo mật. Hãy gửi gợi ý để nhận thư nhắc hoặc xác minh qua hỗ trợ.</p>
-                    <form class="auth-form" onsubmit="submitForgotEmail(event)">
+                    <form class="auth-form" id="forgotEmailForm">
                         <div>
                             <label class="field-label" for="fePhone">Số điện thoại đã đăng ký</label>
                             <input type="tel" id="fePhone" class="input" placeholder="VD: 0909 123 456">
@@ -217,7 +217,7 @@
                 <div class="auth-panel" id="panel-invite">
                     <h2 class="h2-section" style="margin:0 0 4px;">Chấp nhận lời mời tham gia cửa hàng</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Nếu email đã có tài khoản BestSell, cửa hàng mới sẽ tự động gắn vào danh sách đa cửa hàng của bạn. Nếu là người dùng mới, hãy đặt mật khẩu bên dưới.</p>
-                    <form class="auth-form" onsubmit="submitAcceptInvite(event)">
+                    <form class="auth-form" id="acceptInviteForm">
                         <div>
                             <label class="field-label" for="inviteToken">Mã lời mời (Token 1 lần) *</label>
                             <input type="text" id="inviteToken" class="input mono" required placeholder="Dán token từ email mời nhân viên">
@@ -239,7 +239,7 @@
                 <div class="auth-panel" id="panel-email-change">
                     <h2 class="h2-section" style="margin:0 0 4px;">Xác nhận đổi Email đăng nhập</h2>
                     <p class="muted-text" style="font-size:0.82rem;margin:0 0 14px;">Sau khi xác nhận liên kết 1 lần này, email mới sẽ trở thành Login ID chính thức và toàn bộ phiên đăng nhập cũ sẽ được thu hồi an toàn.</p>
-                    <form class="auth-form" onsubmit="submitConfirmEmailChange(event)">
+                    <form class="auth-form" id="confirmEmailChangeForm">
                         <div>
                             <label class="field-label" for="emailChangeToken">Mã xác nhận đổi email (Token 1 lần) *</label>
                             <input type="text" id="emailChangeToken" class="input mono" required placeholder="Tự điền khi mở từ email xác minh địa chỉ mới">
@@ -254,12 +254,12 @@
                 <div class="card" style="padding:18px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                         <h3 class="h3-card" style="margin:0;"><i class="fa-solid fa-inbox" style="color:#2563eb;margin-right:6px;"></i>Hộp thư giao dịch (Staging Outbox)</h3>
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="loadStagingOutbox()"><i class="fa-solid fa-rotate"></i> Tải lại</button>
+                        <button type="button" class="btn btn-secondary btn-xs" data-reload-outbox><i class="fa-solid fa-rotate"></i> Tải lại</button>
                     </div>
-                    <p class="muted-text" style="font-size:0.76rem;margin:0 0 10px;">Lớp gửi email độc lập nhà cung cấp (local_outbox). Dùng để kiểm thử 6 loại email tự động mà không cần SMTP trả phí.</p>
+                    <p class="muted-text" style="font-size:0.76rem;margin:0 0 10px;">Hộp thư cục bộ cô lập theo phiên (local_outbox). Chỉ hiển thị email của chính tài khoản bạn vừa đăng ký hoặc đang đăng nhập trên trình duyệt này — không hiển thị email của tài khoản khác.</p>
                     <div style="display:flex;gap:6px;margin-bottom:10px;">
                         <input type="email" id="outboxFilterEmail" class="input" style="font-size:0.8rem;" placeholder="Lọc theo email nhận...">
-                        <button type="button" class="btn btn-secondary btn-xs" onclick="loadStagingOutbox()">Lọc</button>
+                        <button type="button" class="btn btn-secondary btn-xs" data-reload-outbox>Lọc</button>
                     </div>
                     <div id="stagingOutboxList" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;"></div>
                 </div>
@@ -272,286 +272,6 @@
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
-    <script>
-        window.renderPublicShell('auth');
-
-        function esc(v) {
-            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-        }
-
-        function setAlert(id, type, msg) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.className = 'auth-alert' + (type ? ' ' + type : '');
-            el.textContent = msg || '';
-        }
-
-        let pendingMfaChallengeToken = '';
-
-        function switchAuthTab(tab) {
-            const valid = ['login', 'register', 'verify', 'forgot', 'reset', 'forgot-email', 'invite', 'email-change'];
-            const target = valid.includes(tab) ? tab : 'login';
-            document.querySelectorAll('.auth-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
-            document.querySelectorAll('.auth-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
-        }
-
-        async function apiJson(path, method = 'GET', body = null) {
-            const opts = { method, credentials: 'same-origin', headers: {} };
-            if (body !== null) {
-                opts.headers['Content-Type'] = 'application/json';
-                opts.body = JSON.stringify(body);
-            }
-            const res = await fetch(path, opts);
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-            return data;
-        }
-
-        function cancelMfaChallenge() {
-            pendingMfaChallengeToken = '';
-            document.getElementById('mfaChallengeBox').style.display = 'none';
-            document.getElementById('loginForm').style.display = 'flex';
-            document.getElementById('mfaLoginCode').value = '';
-            setAlert('msgMfaLogin', '', '');
-        }
-
-        async function submitLogin(e) {
-            e.preventDefault();
-            setAlert('msgLogin', '', '');
-            const btn = document.getElementById('btnLogin');
-            btn.disabled = true;
-            try {
-                const res = await apiJson('/api/auth/login', 'POST', {
-                    email: document.getElementById('loginEmail').value.trim(),
-                    password: document.getElementById('loginPassword').value
-                });
-                if (res.mfaRequired && res.challengeToken) {
-                    pendingMfaChallengeToken = res.challengeToken;
-                    document.getElementById('loginForm').style.display = 'none';
-                    document.getElementById('mfaChallengeBox').style.display = 'flex';
-                    document.getElementById('mfaChallengeDesc').textContent = res.message || 'Nhập mã 6 số từ ứng dụng Authenticator hoặc mã dự phòng.';
-                    setAlert('msgMfaLogin', 'info', 'Mật khẩu chính xác. Vui lòng hoàn tất bước xác thực 2 lớp.');
-                    document.getElementById('mfaLoginCode').focus();
-                    return;
-                }
-                setAlert('msgLogin', 'ok', `Đăng nhập thành công (${res.user.name || res.user.email}). Đang mở trang Quản lý tài khoản…`);
-                setTimeout(() => { window.location.href = '/saas-ui/account.html'; }, 450);
-            } catch (err) {
-                setAlert('msgLogin', 'err', err.message);
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        async function submitMfaChallenge(e) {
-            e.preventDefault();
-            setAlert('msgMfaLogin', '', '');
-            const btn = document.getElementById('btnMfaVerify');
-            btn.disabled = true;
-            try {
-                const res = await apiJson('/api/auth/mfa-verify', 'POST', {
-                    challengeToken: pendingMfaChallengeToken,
-                    code: document.getElementById('mfaLoginCode').value.trim()
-                });
-                pendingMfaChallengeToken = '';
-                const extra = res.usedRecoveryCode ? ' (đã dùng 1 mã dự phòng 1 lần)' : '';
-                setAlert('msgMfaLogin', 'ok', `Xác thực MFA thành công${extra}! Đang mở trang Quản lý tài khoản…`);
-                setTimeout(() => { window.location.href = '/saas-ui/account.html'; }, 450);
-            } catch (err) {
-                setAlert('msgMfaLogin', 'err', err.message);
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        async function submitConfirmEmailChange(e) {
-            if (e) e.preventDefault();
-            setAlert('msgEmailChangeConfirm', '', '');
-            try {
-                const res = await apiJson('/api/auth/confirm-email-change', 'POST', {
-                    token: document.getElementById('emailChangeToken').value.trim()
-                });
-                setAlert('msgEmailChangeConfirm', 'ok', res.message);
-                if (res.newEmail) {
-                    document.getElementById('loginEmail').value = res.newEmail;
-                    document.getElementById('outboxFilterEmail').value = res.newEmail;
-                }
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgEmailChangeConfirm', 'err', err.message);
-            }
-        }
-
-        async function submitRegister(e) {
-            e.preventDefault();
-            setAlert('msgRegister', '', '');
-            const btn = document.getElementById('btnRegister');
-            btn.disabled = true;
-            try {
-                const email = document.getElementById('regEmail').value.trim();
-                const res = await apiJson('/api/auth/register', 'POST', {
-                    email,
-                    password: document.getElementById('regPassword').value,
-                    alias: document.getElementById('regAlias').value.trim(),
-                    storeName: document.getElementById('regStoreName').value.trim(),
-                    phone: document.getElementById('regPhone').value.trim()
-                });
-                setAlert('msgRegister', 'ok', res.message);
-                document.getElementById('outboxFilterEmail').value = email;
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgRegister', 'err', err.message);
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        async function submitVerify(e) {
-            if (e) e.preventDefault();
-            setAlert('msgVerify', '', '');
-            try {
-                const res = await apiJson('/api/auth/verify-email', 'POST', {
-                    token: document.getElementById('verifyToken').value.trim()
-                });
-                setAlert('msgVerify', 'ok', res.message);
-                document.getElementById('loginEmail').value = res.email || '';
-                document.getElementById('outboxFilterEmail').value = res.email || '';
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgVerify', 'err', err.message);
-            }
-        }
-
-        async function submitResendVerify(e) {
-            e.preventDefault();
-            setAlert('msgResend', '', '');
-            try {
-                const email = document.getElementById('resendEmail').value.trim();
-                const res = await apiJson('/api/auth/resend-verification', 'POST', { email });
-                setAlert('msgResend', 'info', res.message);
-                document.getElementById('outboxFilterEmail').value = email;
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgResend', 'err', err.message);
-            }
-        }
-
-        async function submitForgotPassword(e) {
-            e.preventDefault();
-            setAlert('msgForgot', '', '');
-            try {
-                const email = document.getElementById('forgotEmail').value.trim();
-                const res = await apiJson('/api/auth/forgot-password', 'POST', { email });
-                setAlert('msgForgot', 'info', res.message);
-                document.getElementById('outboxFilterEmail').value = email;
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgForgot', 'err', err.message);
-            }
-        }
-
-        async function submitResetPassword(e) {
-            e.preventDefault();
-            setAlert('msgReset', '', '');
-            const p1 = document.getElementById('resetNewPwd').value;
-            const p2 = document.getElementById('resetConfirmPwd').value;
-            if (p1 !== p2) return setAlert('msgReset', 'err', 'Mật khẩu xác nhận không khớp.');
-            try {
-                const res = await apiJson('/api/auth/reset-password', 'POST', {
-                    token: document.getElementById('resetToken').value.trim(),
-                    newPassword: p1
-                });
-                setAlert('msgReset', 'ok', res.message);
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgReset', 'err', err.message);
-            }
-        }
-
-        async function submitForgotEmail(e) {
-            e.preventDefault();
-            setAlert('msgForgotEmail', '', '');
-            try {
-                const res = await apiJson('/api/auth/forgot-email', 'POST', {
-                    phone: document.getElementById('fePhone').value.trim(),
-                    storeHint: document.getElementById('feStore').value.trim(),
-                    aliasHint: document.getElementById('feAlias').value.trim()
-                });
-                setAlert('msgForgotEmail', 'info', res.message);
-                await loadStagingOutbox();
-            } catch (err) {
-                setAlert('msgForgotEmail', 'err', err.message);
-            }
-        }
-
-        async function submitAcceptInvite(e) {
-            e.preventDefault();
-            setAlert('msgInvite', '', '');
-            try {
-                const res = await apiJson('/api/auth/accept-invite', 'POST', {
-                    token: document.getElementById('inviteToken').value.trim(),
-                    alias: document.getElementById('inviteAlias').value.trim(),
-                    password: document.getElementById('invitePassword').value
-                });
-                setAlert('msgInvite', 'ok', res.message);
-                document.getElementById('loginEmail').value = res.email || '';
-            } catch (err) {
-                setAlert('msgInvite', 'err', err.message);
-            }
-        }
-
-        async function loadStagingOutbox() {
-            if (!showStagingOutbox) return;
-            const box = document.getElementById('stagingOutboxList');
-            const filterEmail = document.getElementById('outboxFilterEmail')?.value.trim() || '';
-            try {
-                const qs = filterEmail ? '?email=' + encodeURIComponent(filterEmail) : '';
-                const res = await apiJson('/api/auth/staging-outbox' + qs);
-                const list = res.emails || [];
-                if (!list.length) {
-                    box.innerHTML = '<div class="muted-text" style="font-size:0.78rem;">Chưa có email giao dịch nào trong hộp thư staging.</div>';
-                    return;
-                }
-                box.innerHTML = list.map(m => `
-                    <article class="outbox-card">
-                        <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                            <span class="pill pill-proto mono" style="font-size:0.68rem;">${esc(m.templateKey)}</span>
-                            <span class="muted-text mono" style="font-size:0.68rem;">${esc(m.createdAt.slice(0, 19).replace('T', ' '))}</span>
-                        </div>
-                        <strong>${esc(m.subject)}</strong>
-                        <div class="muted-text" style="display:flex;gap:5px;align-items:baseline;flex-wrap:wrap;">
-                            <span>Tới:</span>
-                            <span class="mono" title="${esc(m.toEmail)}" style="background:#f1f5f9;padding:1px 6px;border-radius:6px;max-width:100%;overflow-wrap:break-word;word-break:normal;font-size:0.74rem;">${esc(m.toEmail)}</span>
-                        </div>
-                        ${m.actionUrl ? `<a href="${esc(m.actionUrl)}" class="btn btn-primary btn-xs" style="align-self:flex-start;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở liên kết trong email</a>` : ''}
-                    </article>
-                `).join('');
-            } catch (err) {
-                box.innerHTML = `<div class="muted-text" style="font-size:0.78rem;">${esc(err.message)}</div>`;
-            }
-        }
-
-        // Hydrate from URL params (?tab=verify|reset|invite|register|forgot & ?token=...)
-        const params = new URLSearchParams(window.location.search);
-        const showStagingOutbox = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && params.get('demo') === '1';
-        document.getElementById('stagingOutboxPanel').hidden = !showStagingOutbox;
-        const tabParam = params.get('tab') || (params.get('plan') ? 'register' : 'login');
-        const tokParam = params.get('token') || '';
-        switchAuthTab(tabParam);
-        if (tokParam) {
-            if (tabParam === 'verify') {
-                document.getElementById('verifyToken').value = tokParam;
-                submitVerify();
-            } else if (tabParam === 'reset') {
-                document.getElementById('resetToken').value = tokParam;
-            } else if (tabParam === 'invite') {
-                document.getElementById('inviteToken').value = tokParam;
-            } else if (tabParam === 'email-change') {
-                document.getElementById('emailChangeToken').value = tokParam;
-                submitConfirmEmailChange();
-            }
-        }
-        loadStagingOutbox();
-    </script>
+    <script src="js/auth-page.js"></script>
 </body>
 </html>

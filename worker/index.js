@@ -39,6 +39,9 @@ import {
 
 const COOKIE_NAME = "bs_staging_sid";
 const SESSION_TTL_SECONDS = 43200; // 12 hours
+const OUTBOX_SCOPE_COOKIE_NAME = "bs_staging_outbox_scope";
+const OUTBOX_SCOPE_TTL_SECONDS = 3600; // 1 hour
+const RUNTIME_OUTBOX_SIGNING_SECRET = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
 const DELIVERY_FEE_VND = 30000;
 const ALLOWED_ORDER_STATUSES = new Set([
   "NEW_TEST_ORDER",
@@ -1019,7 +1022,7 @@ function validateEnvPasswords(env) {
   return { ok: true, accounts: resolved };
 }
 
-function extractSessionToken(request) {
+function extractCookieByName(request, targetName) {
   const cookieHeader = request.headers.get("Cookie") || "";
   if (!cookieHeader) return null;
   const parts = cookieHeader.split(";");
@@ -1028,11 +1031,97 @@ function extractSessionToken(request) {
     const eq = trimmed.indexOf("=");
     if (eq <= 0) continue;
     const name = trimmed.slice(0, eq).trim();
-    if (name === COOKIE_NAME) {
+    if (name === targetName) {
       return trimmed.slice(eq + 1).trim();
     }
   }
   return null;
+}
+
+function extractSessionToken(request) {
+  return extractCookieByName(request, COOKIE_NAME);
+}
+
+function getOutboxSigningSecret(env) {
+  const configured = String(env?.STAGING_OUTBOX_SIGNING_KEY || env?.ADMIN_SESSION_SECRET || "").trim();
+  return configured.length >= 16 ? configured : RUNTIME_OUTBOX_SIGNING_SECRET;
+}
+
+function toBase64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function fromBase64Url(b64u) {
+  const b64 = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+  const bin = atob(b64 + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+async function hmacSha256Hex(secret, message) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
+  return Array.from(sig, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function readOutboxScopeEmails(request, env) {
+  const out = new Set();
+  const raw = extractCookieByName(request, OUTBOX_SCOPE_COOKIE_NAME);
+  if (!raw) return out;
+  const dot = raw.indexOf(".");
+  if (dot <= 0 || dot >= raw.length - 1) return out;
+  const payloadB64 = raw.slice(0, dot);
+  const sigHex = raw.slice(dot + 1);
+  if (!/^[a-f0-9]{64}$/i.test(sigHex)) return out;
+  const expected = await hmacSha256Hex(getOutboxSigningSecret(env), payloadB64);
+  if (!(await constantTimeEqualText(sigHex.toLowerCase(), expected.toLowerCase()))) return out;
+  try {
+    const parsed = JSON.parse(fromBase64Url(payloadB64));
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!parsed || typeof parsed.exp !== "number" || parsed.exp <= nowSec) return out;
+    if (Array.isArray(parsed.emails)) {
+      for (const em of parsed.emails.slice(0, 6)) {
+        const clean = normalizeLoginEmail(em);
+        if (clean) out.add(clean);
+      }
+    }
+  } catch {}
+  return out;
+}
+
+async function buildMergedOutboxScopeHeaders(request, env, addEmails) {
+  if (env?.ALLOW_STAGING_EMAIL_OUTBOX === "0") return {};
+  const existing = await readOutboxScopeEmails(request, env);
+  const merged = [];
+  for (const em of [...addEmails, ...existing]) {
+    const clean = normalizeLoginEmail(em);
+    if (clean && !merged.includes(clean)) merged.push(clean);
+    if (merged.length >= 6) break;
+  }
+  if (!merged.length) return {};
+  const payloadB64 = toBase64Url(JSON.stringify({
+    emails: merged,
+    exp: Math.floor(Date.now() / 1000) + OUTBOX_SCOPE_TTL_SECONDS,
+  }));
+  const sigHex = await hmacSha256Hex(getOutboxSigningSecret(env), payloadB64);
+  const cookie = `${OUTBOX_SCOPE_COOKIE_NAME}=${payloadB64}.${sigHex}; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=${OUTBOX_SCOPE_TTL_SECONDS}`;
+  return { "Set-Cookie": cookie };
+}
+
+function clearOutboxScopeCookie() {
+  return `${OUTBOX_SCOPE_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0`;
 }
 
 function rowToOrder(row) {
@@ -1742,7 +1831,9 @@ async function handleLogout(request, env, url = null) {
     }
   }
   const clearCookie = `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Secure; Max-Age=0`;
-  return jsonResponse(200, { ok: true }, { "Set-Cookie": clearCookie });
+  const resp = jsonResponse(200, { ok: true }, { "Set-Cookie": clearCookie });
+  resp.headers.append("Set-Cookie", clearOutboxScopeCookie());
+  return resp;
 }
 
 async function handleAuthV2Routes(request, env, url) {
@@ -1812,6 +1903,7 @@ async function handleAuthV2Routes(request, env, url) {
     });
     await logAuthEvent(db, { userId, email, storeId, eventType: "REGISTER", ip, ua, meta: { storeName } });
 
+    const outboxHeaders = await buildMergedOutboxScopeHeaders(request, env, [email]);
     return jsonResponse(201, {
       ok: true,
       requiresEmailVerification: true,
@@ -1822,7 +1914,7 @@ async function handleAuthV2Routes(request, env, url) {
       storeName,
       verificationExpiresAt: expiresAt,
       message: "Đăng ký thành công! Vui lòng mở email để xác minh tài khoản trước khi đăng nhập.",
-    });
+    }, outboxHeaders);
   }
 
   if (path === "/api/auth/verify-email") {
@@ -2291,27 +2383,64 @@ async function handleAuthV2Routes(request, env, url) {
     }
     const filterEmail = (url.searchParams.get("email") || "").trim().toLowerCase();
     const session = await getAuthenticatedSession(request, env);
-    let rows = [];
-    if (filterEmail) {
-      const res = await db.prepare(
-        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
-        "FROM auth_email_outbox WHERE to_email = ? ORDER BY created_at DESC LIMIT 20"
-      ).bind(filterEmail).all();
-      rows = res.results || [];
-    } else if (session && (isManagerRole(session.role) || session.role === "platform_admin")) {
-      const res = await db.prepare(
-        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
-        "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 30"
-      ).bind().all();
-      rows = res.results || [];
-    } else {
-      const res = await db.prepare(
-        "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
-        "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 10"
-      ).bind().all();
-      rows = res.results || [];
+    const scopedEmails = await readOutboxScopeEmails(request, env);
+    const configuredKey = String(env?.STAGING_OUTBOX_API_KEY || "").trim();
+    const headerKey = String(request.headers.get("X-Staging-Outbox-Key") || "").trim();
+    const hasAdminKey = configuredKey.length >= 16 && headerKey.length >= 16 && await constantTimeEqualText(headerKey, configuredKey);
+    const isPlatformAdmin = Boolean(session && session.role === "platform_admin");
+
+    if (isPlatformAdmin || hasAdminKey) {
+      let rows = [];
+      if (filterEmail) {
+        const res = await db.prepare(
+          "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+          "FROM auth_email_outbox WHERE to_email = ? ORDER BY created_at DESC LIMIT 20"
+        ).bind(filterEmail).all();
+        rows = res.results || [];
+      } else {
+        const res = await db.prepare(
+          "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+          "FROM auth_email_outbox ORDER BY created_at DESC LIMIT 30"
+        ).bind().all();
+        rows = res.results || [];
+      }
+      return jsonResponse(200, { ok: true, scope: "admin", provider: env?.BESTSELL_EMAIL_PROVIDER || "local_outbox", emails: rows });
     }
-    return jsonResponse(200, { ok: true, provider: env?.BESTSELL_EMAIL_PROVIDER || "local_outbox", emails: rows });
+
+    const allowedEmails = new Set(scopedEmails);
+    if (session?.email) {
+      const own = normalizeLoginEmail(session.email);
+      if (own) allowedEmails.add(own);
+    }
+
+    if (allowedEmails.size === 0) {
+      return errorResponse(
+        401,
+        "OUTBOX_AUTH_REQUIRED",
+        "Hộp thư thử nghiệm được cô lập theo phiên. Hãy đăng ký tài khoản thử trên trình duyệt này hoặc đăng nhập để xem riêng email của chính tài khoản đó."
+      );
+    }
+
+    if (filterEmail && !allowedEmails.has(filterEmail)) {
+      return errorResponse(
+        403,
+        "OUTBOX_FORBIDDEN",
+        "Bạn chỉ được phép xem email thử nghiệm thuộc tài khoản của phiên hiện tại."
+      );
+    }
+
+    const targets = filterEmail ? [filterEmail] : Array.from(allowedEmails);
+    const placeholders = targets.map(() => "?").join(", ");
+    const res = await db.prepare(
+      "SELECT id, provider, template_key AS templateKey, to_email AS toEmail, subject, text_body AS textBody, action_url AS actionUrl, status, created_at AS createdAt " +
+      `FROM auth_email_outbox WHERE to_email IN (${placeholders}) ORDER BY created_at DESC LIMIT 20`
+    ).bind(...targets).all();
+    return jsonResponse(200, {
+      ok: true,
+      scope: "isolated_session",
+      provider: env?.BESTSELL_EMAIL_PROVIDER || "local_outbox",
+      emails: res.results || [],
+    });
   }
 
   // --- AUTHENTICATED ACCOUNT & SECURITY APIs (/api/account/*) ---
@@ -2458,12 +2587,13 @@ async function handleAuthV2Routes(request, env, url) {
       context: { alias: dbUser?.alias || session.name, changeLabel: `Yêu cầu đổi email đăng nhập sang ${newEmail} (đang chờ xác nhận)`, at: now },
     });
     await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "EMAIL_CHANGE_REQUESTED", ip, ua, meta: { newEmail } });
+    const outboxHeaders = await buildMergedOutboxScopeHeaders(request, env, [session.email, newEmail]);
     return jsonResponse(200, {
       ok: true,
       pendingEmail: newEmail,
       expiresAt,
       message: `Đã gửi liên kết xác minh (30 phút, 1 lần) tới ${newEmail} và thông báo cảnh báo tới email hiện tại.`,
-    });
+    }, outboxHeaders);
   }
 
   if (path === "/api/account/mfa/setup") {
@@ -2667,6 +2797,7 @@ async function handleAuthV2Routes(request, env, url) {
         context: { inviterName: dbUser?.alias || session.name, storeId: session.store_id, storeName: session.store_name, role },
       });
       await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "STAFF_INVITED", ip, ua, meta: { inviteEmail, role } });
+      const outboxHeaders = await buildMergedOutboxScopeHeaders(request, env, [inviteEmail]);
       return jsonResponse(201, {
         ok: true,
         inviteEmail,
@@ -2674,7 +2805,7 @@ async function handleAuthV2Routes(request, env, url) {
         storeId: session.store_id,
         expiresAt,
         message: `Đã gửi email mời ${inviteEmail} tham gia ${session.store_name} (${role}).`,
-      });
+      }, outboxHeaders);
     }
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
   }

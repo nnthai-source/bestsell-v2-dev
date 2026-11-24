@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mizuki Park 26 ha – Khu đô thị chuẩn Nhật Nam Sài Gòn (Demo BestSell)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/fonts/fonts.css">
   <style>
     :root {
       --re-primary: #24382c;
@@ -538,14 +536,15 @@
           <div class="consultant-strip" id="consultantCard"></div>
         </div>
         <div class="hero-quick-card">
-          <h2 class="card-upper-title">Nhận bảng giá gốc &amp; chính sách ưu đãi</h2>
-          <p>Phòng Kinh Doanh gửi bảng hàng chi tiết, mặt bằng PDF và lịch tham quan nhà mẫu qua Zalo trong 5 phút.</p>
-          <form id="heroForm" onsubmit="submitLead(event,'hero')">
+          <div id="heroDemoNotice" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:0.74rem;font-weight:700;">Chế độ xem thử • Chỉ lưu trên thiết bị</div>
+          <h2 class="card-upper-title">Nhận bảng giá minh họa &amp; mặt bằng mẫu</h2>
+          <p>Bản xem thử: thông tin bạn nhập chỉ lưu cục bộ trên thiết bị này để trải nghiệm, không gửi tới phòng kinh doanh hay CRM. Vui lòng dùng dữ liệu thử.</p>
+          <form id="heroForm">
             <div class="field-group"><input type="text" id="heroName" class="field-input" required placeholder="Họ và tên quý khách *"></div>
             <div class="field-group"><input type="tel" id="heroPhone" class="field-input" inputmode="tel" required placeholder="Số điện thoại / Zalo *"></div>
             <div class="field-group"><select id="heroInterest" class="field-select"></select></div>
             <div id="heroAlert" class="form-alert" role="status"></div>
-            <button type="submit" class="btn btn-accent" style="width:100%;">Tải bảng giá đợt mới ngay</button>
+            <button type="submit" class="btn btn-accent" style="width:100%;">Lưu yêu cầu xem thử</button>
           </form>
         </div>
       </div>
@@ -636,8 +635,8 @@
   <section class="section section-white" id="bang-gia">
     <div class="container">
       <div style="margin-bottom:16px;">
-        <span class="eyebrow-tag">Bảng giá &amp; giỏ hàng tham chiếu</span>
-        <h2 class="section-title" style="margin-bottom:4px;">Khung giá &amp; tình trạng mở bán</h2>
+        <span class="eyebrow-tag">Bảng giá minh họa &amp; giỏ hàng tham khảo</span>
+        <h2 class="section-title" style="margin-bottom:4px;">Khung giá minh họa &amp; tình trạng mở bán</h2>
         <div class="pricing-notice-row">
           <span class="pricing-gold-bar" aria-hidden="true"></span>
           <p id="pricingNotice"></p>
@@ -653,9 +652,9 @@
             <tr>
               <th>Phân khu / Loại hình</th>
               <th>Diện tích &amp; Kết cấu</th>
-              <th>Khung giá tham chiếu</th>
+              <th>Khung giá minh họa</th>
               <th>Chính sách nổi bật</th>
-              <th>So sánh &amp; Báo giá</th>
+              <th>So sánh · Tính vay · Báo giá</th>
             </tr>
           </thead>
           <tbody id="pricingBody"></tbody>
@@ -684,13 +683,14 @@
         <div class="calc-box">
           <h3 class="card-upper-title" style="margin-bottom:12px;">Công cụ ước tính vay ngân hàng</h3>
           <div class="field-group">
-            <label class="field-label" for="calcPrice">Giá trị sản phẩm (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);"></strong></label>
-            <input type="range" id="calcPrice" min="1.5" max="40" step="0.1" value="6" style="width:100%;" oninput="recalcLoan()">
+            <label class="field-label" for="calcPrice">Giá trị minh họa (tỷ VNĐ): <strong id="calcPriceLbl" style="color:var(--re-accent);"></strong></label>
+            <div id="calcSelectedUnit" hidden style="font-size:0.76rem;font-weight:700;color:var(--re-primary);background:var(--re-soft);border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-bottom:8px;"></div>
+            <input type="range" id="calcPrice" min="1.2" max="45" step="0.05" value="6" style="width:100%;">
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="field-group">
               <label class="field-label" for="calcPercent">Tỷ lệ vay (%)</label>
-              <select id="calcPercent" class="field-select" onchange="recalcLoan()">
+              <select id="calcPercent" class="field-select">
                 <option value="30">Vay 30%</option>
                 <option value="50">Vay 50%</option>
                 <option value="65" selected>Vay 65%</option>
@@ -700,7 +700,7 @@
             </div>
             <div class="field-group">
               <label class="field-label" for="calcYears">Thời hạn vay</label>
-              <select id="calcYears" class="field-select" onchange="recalcLoan()">
+              <select id="calcYears" class="field-select">
                 <option value="10">10 năm</option>
                 <option value="15">15 năm</option>
                 <option value="20" selected>20 năm</option>
@@ -712,11 +712,11 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="field-group">
               <label class="field-label" for="calcRate">Lãi suất sau ưu đãi (%/năm)</label>
-              <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="18" oninput="recalcLoan()">
+              <input type="number" id="calcRate" class="field-input" value="8.5" step="0.1" min="0" max="18">
             </div>
             <div class="field-group">
               <label class="field-label" for="calcMethod">Phương thức trả nợ</label>
-              <select id="calcMethod" class="field-select" onchange="recalcLoan()">
+              <select id="calcMethod" class="field-select">
                 <option value="reducing">Dư nợ giảm dần</option>
                 <option value="equal">Trả góp đều hàng tháng</option>
               </select>
@@ -739,7 +739,7 @@
             <div class="calc-kpi"><div class="calc-kpi-lbl">Gốc trả hàng tháng (TB)</div><div class="calc-kpi-val" id="resPrincipal"></div></div>
             <div class="calc-kpi"><div class="calc-kpi-lbl">Tổng lãi dự kiến</div><div class="calc-kpi-val" id="resTotalInterest"></div></div>
           </div>
-          <button type="button" class="btn btn-accent" style="width:100%;" onclick="requestLoanSchedule()">Nhận bảng tính dòng tiền chi tiết</button>
+          <button type="button" class="btn btn-accent" style="width:100%;" data-nl-act="request-loan-schedule">Nhận bảng tính dòng tiền chi tiết</button>
           <div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">* Bảng tính mang tính tham khảo. Trong giai đoạn hỗ trợ lãi suất 0% &amp; ân hạn gốc, khách hàng chưa phải trả gốc lãi ngân hàng.</div>
         </div>
       </div>
@@ -785,16 +785,17 @@
           <div id="contactInfoList" style="display:flex;flex-direction:column;gap:12px;font-size:0.9rem;"></div>
         </div>
         <div class="lead-card">
-          <h3 class="card-upper-title">Đặt lịch xem nhà mẫu &amp; nhận bảng giá</h3>
-          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Chuyên viên tư vấn trực tiếp, thông tin bảo mật tuyệt đối.</p>
-          <form id="bottomForm" onsubmit="submitLead(event,'bottom')">
+          <div id="bottomDemoNotice" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:0.74rem;font-weight:700;">Chế độ xem thử • Chỉ lưu trên thiết bị</div>
+          <h3 class="card-upper-title">Đặt lịch xem nhà mẫu &amp; nhận bảng giá minh họa</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:16px;">Bản xem thử: biểu mẫu chỉ lưu cục bộ trên thiết bị này để trải nghiệm, không gửi tới chuyên viên hay tạo lịch hẹn trên CRM. Vui lòng dùng dữ liệu thử.</p>
+          <form id="bottomForm">
             <div class="field-group"><label class="field-label" for="leadName">Họ và tên *</label><input type="text" id="leadName" class="field-input" required placeholder="VD: Nguyễn Minh Khang"></div>
             <div class="field-group"><label class="field-label" for="leadPhone">Số điện thoại / Zalo *</label><input type="tel" id="leadPhone" class="field-input" inputmode="tel" required placeholder="VD: 0909 xxx xxx"></div>
             <div class="field-group"><label class="field-label" for="leadInterest">Sản phẩm quan tâm</label><select id="leadInterest" class="field-select"></select></div>
             <div class="field-group"><label class="field-label" for="leadDate">Ngày dự kiến tham quan nhà mẫu</label><input type="date" id="leadDate" class="field-input"></div>
             <div class="field-group"><label class="field-label" for="leadNote">Nhu cầu chi tiết</label><textarea id="leadNote" rows="3" class="field-textarea" placeholder="VD: Gửi bảng tính vay 65% và mặt bằng căn góc..."></textarea></div>
             <div id="bottomAlert" class="form-alert" role="status"></div>
-            <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;">Gửi yêu cầu nhận bảng giá ngay</button>
+            <button type="submit" class="btn btn-accent" style="width:100%;padding:13px;">Lưu yêu cầu xem thử</button>
           </form>
         </div>
       </div>
@@ -809,7 +810,7 @@
       </div>
       <div class="footer-right">
         <div>Chuyên viên tư vấn: <strong id="ftrConsultant" style="color:var(--re-accent-light);"></strong></div>
-        <div style="font-size:0.75rem;opacity:0.78;">* Mẫu BĐS thực tế tích hợp trên <a href="../../templates.html" style="text-decoration:underline;color:#fff;">Kho mẫu BestSell</a> · Thông tin &amp; bảng giá mang tính tham chiếu.</div>
+        <div style="font-size:0.75rem;opacity:0.78;">* Mẫu BĐS thực tế tích hợp trên <a href="../../templates.html" style="text-decoration:underline;color:#fff;">Kho mẫu BestSell</a> · Thông tin &amp; bảng giá minh họa tham khảo — chưa phải giá bán chính thức từ chủ đầu tư.</div>
       </div>
     </div>
   </footer>
@@ -834,28 +835,28 @@
   <div class="compare-bar" id="compareBar">
     <span id="compareBarText" style="font-size:0.84rem;font-weight:700;"></span>
     <div style="display:flex;gap:8px;">
-      <button type="button" class="btn btn-accent btn-sm" onclick="openCompareModal()">So sánh ngay</button>
-      <button type="button" class="btn btn-outline-light btn-sm" onclick="clearCompare()">×</button>
+      <button type="button" class="btn btn-accent btn-sm" data-nl-act="open-compare">So sánh ngay</button>
+      <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="clear-compare">×</button>
     </div>
   </div>
-  <div class="modal-backdrop" id="compareModal" onclick="if(event.target===this) closeModal('compareModal')">
+  <div class="modal-backdrop" id="compareModal">
     <div class="modal-card">
       <div class="modal-body">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3 style="font-size:1.15rem;font-weight:800;color:var(--re-primary);">So sánh sản phẩm đã chọn</h3>
-          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('compareModal')">Đóng</button>
+          <button type="button" class="btn btn-outline btn-sm" data-nl-act="close-compare">Đóng</button>
         </div>
         <div class="compare-grid" id="compareGrid"></div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="clearCompare();closeModal('compareModal');">Xóa chọn</button>
-          <button type="button" class="btn btn-accent btn-sm" onclick="requestComparedQuote()">Nhận báo giá các căn đã chọn</button>
+          <button type="button" class="btn btn-outline btn-sm" data-nl-act="clear-close-compare">Xóa chọn</button>
+          <button type="button" class="btn btn-accent btn-sm" data-nl-act="quote-compare">Nhận báo giá các căn đã chọn</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Lightbox Modal -->
-  <div class="modal-backdrop" id="lightboxModal" onclick="if(event.target===this) closeModal('lightboxModal')">
+  <div class="modal-backdrop" id="lightboxModal">
     <div class="modal-card" style="background:#0f172a;color:#fff;max-width:960px;">
       <img id="lbImg" src="" alt="" style="max-height:70vh;width:100%;object-fit:contain;background:#020617;">
       <div class="modal-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;">
@@ -864,390 +865,15 @@
           <strong id="lbCaption" style="font-size:0.95rem;color:#fff;"></strong>
         </div>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-outline-light btn-sm" onclick="stepLightbox(-1)">← Trước</button>
-          <button type="button" class="btn btn-outline-light btn-sm" onclick="stepLightbox(1)">Sau →</button>
-          <button type="button" class="btn btn-accent btn-sm" onclick="closeModal('lightboxModal')">Đóng</button>
+          <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="lb-prev">← Trước</button>
+          <button type="button" class="btn btn-outline-light btn-sm" data-nl-act="lb-next">Sau →</button>
+          <button type="button" class="btn btn-accent btn-sm" data-nl-act="close-lb">Đóng</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const PROJECT_DATA = {"slug":"mizuki-park","monogram":"MZ","name":"Mizuki Park Bình Chánh","subtitle":"Khu đô thị chuẩn Nhật 26 ha · Nam Sài Gòn (Trellia Cove \u0026 Trellia Vista)","pageTitle":"Mizuki Park 26 ha – Khu đô thị chuẩn Nhật Nam Sài Gòn (Demo BestSell)","theme":{"primary":"#24382c","mid":"#355241","soft":"#eff5f1","accent":"#c27d48","accentLight":"#f7e7d9","cream":"#faf8f4","footer":"#17241c"},"consultant":{"name":"Gia Phụng","initials":"GP","role":"Chuyên viên tư vấn · PKD Nam Long","phoneRaw":"0833919268","phoneDisplay":"0833.919.268","tagline":"Pháp lý minh bạch, rõ ràng"},"hero":{"image":"images/hero.jpg","eyebrow":"KHU ĐÔ THỊ CHUẨN NHẬT 26 HA · MẶT TIỀN NGUYỄN VĂN LINH – NAM SÀI GÒN","title":"Mizuki Park — Khu đô thị kênh đào xanh mát giữa lòng Nam Sài Gòn","subtitle":"Hợp tác Nam Long Group cùng Hankyu Hanshin \u0026 Nishi Nippon Railroad. Sở hữu hơn 17.000 m² kênh đào, cộng đồng hơn 4.000 căn hộ Flora \u0026 Valora đã hiện hữu, nay bừng sáng với phân khu mới Trellia Cove \u0026 Trellia Vista."},"factsHeading":"Thông số khu đô thị chuẩn Nhật Mizuki Park","factsSub":"Một trong những khu đô thị tích hợp thành công bậc nhất Nam Sài Gòn với không gian sống tĩnh tại bên kênh đào và kết nối chỉ vài phút đến Phú Mỹ Hưng.","facts":[{"label":"Quy mô tổng thể","value":"26 ha (Mật độ xây dựng chỉ 29%)"},{"label":"Chủ đầu tư \u0026 Đối tác","value":"Nam Long · Hankyu Hanshin · Nishi Nippon Railroad"},{"label":"Vị trí","value":"Đại lộ Nguyễn Văn Linh, Bình Hưng, Bình Chánh, TP.HCM"},{"label":"Cơ cấu sản phẩm","value":"4.070 căn hộ Flora · 84 căn Valora · Phân khu Trellia Cove \u0026 Vista"},{"label":"Cảnh quan mặt nước","value":"17.000 m² kênh đào \u0026 103.000 m² cây xanh công viên"},{"label":"Tình trạng","value":"Cộng đồng cư dân đông đúc · Mở tham quan nhà mẫu Trellia Vista"}],"pillarsHeading":"Chốn về an yên mang trọn tinh thần sống Nhật giữa Nam Sài Gòn","pillarsSub":"Ba lý do khiến Mizuki Park luôn dẫn đầu thanh khoản ở thực và sức hút cho thuê tại trục Nguyễn Văn Linh.","pillars":[{"title":"Hơn 71% diện tích dành cho mảng xanh \u0026 kênh đào","desc":"Sở hữu 17.000 m² kênh đào uốn lượn cùng hệ công viên chủ đề chuẩn Nhật (Vườn Nhật, đảo Nhật, công viên sự kiện), mang lại không khí trong lành hiếm thấy tại TP.HCM."},{"title":"Tiện ích \u0026 cộng đồng cư dân đã hiện hữu sống động","desc":"Trường tiểu học Nguyễn Bỉnh Khiêm ngay nội khu, siêu thị, quán cà phê, phòng khám, bến thuyền Marina và hàng nghìn hộ gia đình đã dọn vào sinh sống ổn định."},{"title":"Tâm điểm mới Trellia Cove \u0026 Trellia Vista","desc":"Phân khu căn hộ mang phong cách sống lãng mạn, ban công mở đón trọn nắng gió kênh đào, mức giá dễ tiếp cận chỉ từ 2,5 – 3 tỷ cùng lịch tham quan nhà mẫu hằng tuần."}],"subdivisionsHeading":"Các phân khu tiêu biểu tại Mizuki Park","subdivisionsDesc":"Nổi bật nhất là bộ đôi phân khu mới Trellia Vista \u0026 Trellia Cove cùng các block Flora \u0026 nhà phố Valora đã bàn giao.","subdivisions":[{"name":"Trellia Vista — Khúc giới yên bình giữa lòng đô thị","category":"Trellia Vista","status":"Đang mở nhà mẫu","hot":true,"price":"Từ 2,8 – 4,5 tỷ","filterKey":"Trellia Vista","image":"images/trellia-vista-1.jpg","desc":"Phân khu căn hộ mới nhất thuộc cụm Trellia Cove, nổi bật với tầm nhìn trải rộng (Vista), ban công đón nắng và ưu đãi hấp dẫn đợt đầu."},{"name":"Trellia Cove — Giấc mơ bên dòng sông lặng","category":"Trellia Cove","status":"Đang mở bán","hot":true,"price":"Từ 2,5 – 4,2 tỷ","filterKey":"Trellia Cove","image":"images/trellia-cove-1.jpg","desc":"Thiết kế đậm chất Nhật Bản tối giản, view sông \u0026 công viên yên bình, hồ bơi gương soi trời và không gian yoga – thiền ven sông."},{"name":"Flora Mizuki \u0026 Valora Mizuki — Đã bàn giao","category":"Flora \u0026 Valora","status":"Ở ngay / Cho thuê tốt","hot":false,"price":"Từ 3,0 – 15 tỷ","filterKey":"Flora \u0026 Valora","image":"images/mizuki-banner.png","desc":"Cộng đồng cư dân văn minh đã hình thành trọn vẹn, dễ dàng tham quan trực tiếp môi trường sống và tiện ích vận hành thực tế."}],"location":{"heading":"Mặt tiền đại lộ Nguyễn Văn Linh — Kết nối thẳng Phú Mỹ Hưng \u0026 Quận 1","desc":"Từ Mizuki Park chỉ mất vài phút di chuyển dọc trục huyết mạch Nguyễn Văn Linh để tiếp cận trọn hệ thống đại học quốc tế (RMIT, Tôn Đức Thắng), bệnh viện FV và trung tâm Quận 1, Quận 5.","address":"Đại lộ Nguyễn Văn Linh, Bình Hưng, Bình Chánh, Nam Sài Gòn, TP.HCM","image":"images/trellia-cove-3.jpg","connections":[{"time":"05 phút","place":"ĐH RMIT, ĐH Tôn Đức Thắng \u0026 Khu dân cư Trung Sơn"},{"time":"10 phút","place":"Khu đô thị Phú Mỹ Hưng, SC VivoCity, Crescent Mall \u0026 BV FV"},{"time":"15 phút","place":"Trung tâm Quận 5, Quận 8 \u0026 Chợ Lớn qua cầu Nguyễn Tri Phương"},{"time":"20 phút","place":"Trung tâm tài chính Quận 1 qua cầu Kênh Tẻ / cầu Nguyễn Văn Cừ"}]},"layouts":[{"tab":"Trellia Vista (Mới)","title":"Căn hộ Trellia Vista — Đón nắng sớm \u0026 tầm nhìn kênh đào","area":"Diện tích 58 – 92 m² · 2PN \u0026 3PN","image":"images/trellia-vista-2.jpg","desc":"Lịch mở cửa tham quan nhà mẫu: Thứ 4, Thứ 7 \u0026 Chủ Nhật (Sáng 9h–11h, Chiều 14h–16h). Thiết kế tối ưu ánh sáng tự nhiên và thông gió chéo.","specs":["Ban công rộng ngập tràn ánh sáng, cửa sổ phòng ngủ mở rộng tầm nhìn","Bố trí không gian bếp – phòng khách ấm cúng chuẩn căn hộ Nhật Bản","Đa dạng chính sách ưu đãi đợt đầu \u0026 thanh toán linh hoạt"]},{"tab":"Trellia Cove (Compound)","title":"Phân khu Trellia Cove — Compound yên tĩnh bên sông","area":"Căn hộ 2PN – 3PN · An ninh khép kín","image":"images/trellia-cove-2.jpg","desc":"Không gian sống khép kín tách biệt khỏi nhịp ồn ào phố thị, sở hữu hồ bơi tràn bờ, đường dạo bộ rợp bóng cây và góc đọc sách thư giãn.","specs":["Mức giá khởi điểm cạnh tranh tại Nam Sài Gòn chỉ từ 2,5 tỷ","Hồ cảnh quan, sân vườn, gym, yoga, BBQ nội khu riêng biệt","Tiềm năng cho thuê tốt cho giảng viên, sinh viên RMIT và chuyên gia Quận 7"]},{"tab":"Ưu đãi Trellia Vista","title":"Chính sách ưu đãi \u0026 Trải nghiệm nhà mẫu Trellia Vista","area":"Quà tặng \u0026 Chiết khấu giữ chỗ sớm","image":"images/trellia-vista-promo.webp","desc":"Khách hàng đăng ký tham quan căn hộ mẫu nhận ngay trọn bộ thông tin mặt bằng, bảng giá chi tiết và đặc quyền ưu đãi theo từng đợt mở bán.","specs":["Hỗ trợ vay ưu đãi, lịch đóng tiền chia nhỏ theo tiến độ xây dựng","Chiết khấu trực tiếp cho khách hàng đăng ký giữ chỗ sớm","Đăng ký hẹn lịch xem nhà mẫu thứ 4 / thứ 7 / Chủ Nhật ngay trên trang"]}],"utilities":[{"group":"Kênh đào \u0026 Không gian thiền Nhật","image":"images/trellia-cove-4.jpg","caption":"Không gian sống xanh bình yên ven sông tại Trellia Cove – Mizuki Park","items":[{"title":"17.000 m² kênh đào xuyên tâm","desc":"Tạo vi khí hậu mát mẻ và cảnh quan dạo bộ lãng mạn mỗi buổi chiều."},{"title":"Quảng trường bến thuyền Marina","desc":"Tâm điểm ẩm thực, cà phê và hoạt động cuối tuần của cộng đồng cư dân."},{"title":"Hồ bơi tràn \u0026 Góc Yoga ven sông","desc":"Không gian nghỉ dưỡng tại gia cho cư dân tái tạo năng lượng mỗi ngày."},{"title":"Đảo Nhật \u0026 Vườn thiền","desc":"Thiết kế cảnh quan chuẩn Nhật Bản tinh tế, an toàn cho trẻ nhỏ và người lớn tuổi."}]},{"group":"Giáo dục \u0026 Tiện ích đời sống hiện hữu","image":"images/hero.jpg","caption":"Toàn cảnh khu đô thị Mizuki Park 26 ha đã hình thành cộng đồng sầm uất","items":[{"title":"Trường Tiểu học Nguyễn Bỉnh Khiêm","desc":"Trường học ngay trong lòng khu đô thị, con trẻ đi học an toàn chỉ vài bước chân."},{"title":"Chuỗi siêu thị \u0026 F\u0026B khối đế","desc":"Kingfoodmart, siêu thị tiện lợi, nhà thuốc, quán cà phê hoạt động sôi nổi."},{"title":"Khu thể thao \u0026 Đường chạy bộ","desc":"Gym, đường đạp xe 2,5 km và khu vui chơi thiếu nhi ngoài trời."},{"title":"Quản lý vận hành chuyên nghiệp","desc":"Hệ thống an ninh thẻ từ đa lớp, chăm sóc cảnh quan sạch đẹp mỗi ngày."}]}],"pricingNotice":"Khung giá tham chiếu cập nhật phân khu Trellia Vista, Trellia Cove và giỏ hàng Flora/Valora Mizuki Park.","pricing":[{"id":"mz-cove-2pn","name":"Trellia Cove (2PN – 1WC / 2WC)","category":"Trellia Cove","area":"56 – 68 m² · Chuẩn Nhật","price":"2,5 – 3,3 tỷ","status":"Đang mở bán","statusWarn":false,"policy":"Thanh toán giãn nhẹ · Hỗ trợ vay ưu đãi"},{"id":"mz-vista-2pn","name":"Trellia Vista (2PN View Kênh)","category":"Trellia Vista","area":"62 – 76 m² · Ban công rộng","price":"2,8 – 3,8 tỷ","status":"Đang mở nhà mẫu","statusWarn":false,"policy":"Chiết khấu giữ chỗ sớm · Tặng gói ưu đãi theo đợt"},{"id":"mz-vista-3pn","name":"Trellia Vista / Cove (3PN Góc)","category":"Trellia Vista","area":"86 – 98 m² · 2 mặt thoáng","price":"3,9 – 4,8 tỷ","status":"Căn góc giới hạn","statusWarn":true,"policy":"Hỗ trợ lãi suất 0% \u0026 ân hạn gốc đến khi nhận nhà"},{"id":"mz-flora","name":"Flora Mizuki (Đã bàn giao)","category":"Flora \u0026 Valora","area":"58 – 98 m² · Ở ngay","price":"3,0 – 4,9 tỷ","status":"Nhận nhà ở ngay","statusWarn":false,"policy":"Xem nhà thực tế · Pháp lý rõ ràng, dễ cho thuê"},{"id":"mz-valora","name":"Nhà phố / Biệt thự Valora Mizuki","category":"Flora \u0026 Valora","area":"5×20m – 10×20m · Thấp tầng","price":"11 – 18 tỷ","status":"Số lượng 84 căn hiếm","statusWarn":true,"policy":"Sở hữu không gian thấp tầng ngay trong KĐT chuẩn Nhật"}],"paymentSchedules":[{"title":"Tiến độ chuẩn Trellia Vista / Cove","steps":[{"pct":"10%","stage":"Đợt 1 · Ký HĐMB","note":"Vốn ban đầu gọn nhẹ cho gia đình trẻ Nam Sài Gòn."},{"pct":"20%","stage":"Đợt 2 – 5 · Chia nhỏ","note":"Đóng giãn chỉ ~2–5% mỗi 2–3 tháng theo tiến độ."},{"pct":"20%","stage":"Đợt 6 – 8 · Cất nóc","note":"Kiểm chứng tiến độ xây dựng thực tế ngay tại dự án."},{"pct":"45%","stage":"Bàn giao căn hộ","note":"Nhận nhà hoàn thiện chuẩn Nhật và dọn vào ở ngay."},{"pct":"5%","stage":"Nhận sổ hồng","note":"Hoàn tất 5% cuối cùng khi có thông báo bàn giao sổ."}]},{"title":"Gói Vay Ưu Đãi Gia Đình Trẻ","steps":[{"pct":"10%","stage":"Ký hợp đồng","note":"Đăng ký gói vay ưu đãi cùng ngân hàng liên kết."},{"pct":"20%","stage":"Hoàn tất vốn tự có","note":"Tổng vốn chuẩn bị chỉ từ 30% giá trị căn hộ."},{"pct":"65%","stage":"Ngân hàng giải ngân","note":"Hỗ trợ lãi suất 0% \u0026 ân hạn nợ gốc đến khi nhận nhà."},{"pct":"0 đ","stage":"An tâm tích lũy","note":"Không áp lực trả góp trong suốt quá trình xây dựng."},{"pct":"5%","stage":"Nhận sổ hồng","note":"Đóng 5% cuối khi nhận giấy chứng nhận quyền sở hữu."}]}],"loanDefaults":{"min":2.2,"max":18,"price":3.2},"policies":["Mở cửa tham quan căn hộ mẫu Trellia Vista vào Thứ 4, Thứ 7 \u0026 Chủ Nhật hàng tuần (9h–11h \u0026 14h–16h).","Thanh toán linh hoạt nhiều đợt, hỗ trợ vay ngân hàng đến 65–70% giá trị căn hộ.","Chiết khấu đặc biệt cho khách hàng đăng ký giữ chỗ sớm và khách hàng thân thiết Nam Long."],"developer":{"shortName":"Nam Long · Hankyu Hanshin · Nishi Nippon Railroad","heading":"Liên doanh 3 tên tuổi Việt – Nhật: Nam Long, Hankyu Hanshin \u0026 Nishi Nippon Railroad","desc":"Mizuki Park là hình mẫu tiêu biểu cho sự hợp tác giữa Nam Long Group (Top 2 CĐT uy tín 2026) cùng hai tập đoàn bất động sản hàng đầu Nhật Bản với hơn 100 năm kinh nghiệm kiến tạo đô thị đáng sống.","image":"images/dev-namlong.jpg","partners":[{"name":"Nam Long Group (NLG)","role":"Top 2 Chủ đầu tư BĐS uy tín 2026 tại Việt Nam"},{"name":"Hankyu Hanshin Properties","role":"Tập đoàn phát triển đô thị danh tiếng từ Nhật Bản"},{"name":"Nishi Nippon Railroad","role":"Đối tác Nhật Bản \u003e100 năm phát triển hạ tầng \u0026 nhà ở"},{"name":"Conybeare Morrison · Belt Collins","role":"Đơn vị quy hoạch \u0026 thiết kế cảnh quan kênh đào quốc tế"}]},"legalSummary":"Khu đô thị Mizuki Park 26 ha đã hoàn thiện pháp lý, bàn giao hàng nghìn căn hộ Flora \u0026 nhà phố Valora và tiếp tục mở rộng phân khu mới Trellia Cove \u0026 Trellia Vista.","timeline":[{"time":"Đã vận hành","title":"Hoàn thiện 17.000 m² kênh đào, Quảng trường \u0026 Trường học","desc":"Toàn bộ cảnh quan cốt lõi, siêu thị và trường tiểu học nội khu đã hoạt động sầm uất."},{"time":"Đã bàn giao","title":"Các cụm căn hộ Flora Mizuki \u0026 84 căn Valora","desc":"Hơn 3.500+ gia đình đã an cư ổn định, minh chứng thực tế chất lượng sống."},{"time":"Đang mở nhà mẫu","title":"Ra mắt Trellia Cove \u0026 Khai trương nhà mẫu Trellia Vista","desc":"Đón khách tham quan thực tế thiết kế mới vào Thứ 4, Thứ 7 \u0026 Chủ Nhật hàng tuần."},{"time":"Gia tăng kết nối","title":"Hầm chui Nguyễn Văn Linh – Nguyễn Hữu Thọ thông xe","desc":"Giúp di chuyển từ Mizuki Park về Phú Mỹ Hưng, Quận 7 và Quận 1 nhanh chóng, thông thoáng."}],"gallery":[{"image":"images/hero.jpg","caption":"Toàn cảnh khu đô thị chuẩn Nhật Mizuki Park 26 ha Nam Sài Gòn"},{"image":"images/trellia-vista-1.jpg","caption":"Phối cảnh phân khu căn hộ mới Trellia Vista – Mizuki Park"},{"image":"images/trellia-vista-2.jpg","caption":"Cập nhật không gian thiết kế hiện đại Trellia Vista"},{"image":"images/trellia-cove-1.jpg","caption":"Phân khu Trellia Cove bên dòng kênh đào yên bình"},{"image":"images/trellia-cove-2.jpg","caption":"Cảnh quan nội khu chuẩn Nhật tại Trellia Cove Mizuki Park"},{"image":"images/trellia-cove-3.jpg","caption":"Tầm nhìn thoáng rộng từ căn hộ Trellia Cove"},{"image":"images/trellia-cove-4.jpg","caption":"Không gian xanh thư giãn giữa lòng Nam Sài Gòn"},{"image":"images/namlong-portfolio.jpg","caption":"Bản đồ hệ sinh thái các dự án Nam Long 2026"}]};
-
-    const $ = id => document.getElementById(id);
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('clean') === '1') $('demoSwitcher').classList.add('hidden');
-    if (params.get('agent')) {
-      PROJECT_DATA.consultant.name = params.get('agent').trim();
-      PROJECT_DATA.consultant.initials = PROJECT_DATA.consultant.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase() || 'BS';
-    }
-    if (params.get('phone')) {
-      const raw = params.get('phone').replace(/\D/g, '');
-      if (raw.length >= 9) {
-        PROJECT_DATA.consultant.phoneRaw = raw;
-        PROJECT_DATA.consultant.phoneDisplay = params.get('phone').trim();
-      }
-    }
-    $('useInBuilderLink').href = '../../builder.html?prompt=' + encodeURIComponent('Website bất động sản dự án ' + PROJECT_DATA.name + ' (phân khu, mặt bằng, bảng giá so sánh căn, tiến độ thanh toán và công cụ tính vay)');
-    document.querySelectorAll('.demo-pill[data-slug]').forEach(el => {
-      if (el.dataset.slug === PROJECT_DATA.slug) el.classList.add('active');
-    });
-
-    const telHref = 'tel:' + PROJECT_DATA.consultant.phoneRaw;
-    const zaloHref = 'https://zalo.me/' + PROJECT_DATA.consultant.phoneRaw;
-
-    // Header & Contact links
-    $('brandMono').textContent = PROJECT_DATA.monogram;
-    $('brandName').textContent = PROJECT_DATA.name;
-    $('brandSub').textContent = PROJECT_DATA.subtitle;
-    $('hdrPhoneText').textContent = PROJECT_DATA.consultant.phoneDisplay;
-    ['hdrCall','floatCall','mobCall'].forEach(id => $(id).href = telHref);
-    ['hdrZalo','heroZaloBtn','layoutZaloBtn','pricingZaloBtn','floatZalo','mobZalo'].forEach(id => $(id).href = zaloHref);
-
-    // 1. Hero + Consultant Card
-    $('heroBg').src = PROJECT_DATA.hero.image;
-    $('heroBg').alt = PROJECT_DATA.name;
-    $('heroEyebrow').textContent = PROJECT_DATA.hero.eyebrow;
-    $('heroTitle').textContent = PROJECT_DATA.hero.title;
-    $('heroSub').textContent = PROJECT_DATA.hero.subtitle;
-    $('consultantCard').innerHTML = `
-      <div class="consultant-avatar">${PROJECT_DATA.consultant.initials}</div>
-      <div class="consultant-meta">
-        <strong>${PROJECT_DATA.consultant.name} · ${PROJECT_DATA.consultant.role}</strong>
-        <span>Hotline / Zalo: ${PROJECT_DATA.consultant.phoneDisplay} · ${PROJECT_DATA.consultant.tagline}</span>
-      </div>`;
-
-    const interestHtml = PROJECT_DATA.pricing.map(p => `<option value="${p.name}">${p.name} (${p.price})</option>`).join('');
-    $('heroInterest').innerHTML = interestHtml;
-    $('leadInterest').innerHTML = interestHtml;
-
-    // 2. Quick Facts
-    $('factsHeading').textContent = PROJECT_DATA.factsHeading;
-    $('factsSub').textContent = PROJECT_DATA.factsSub;
-    $('factsGrid').innerHTML = PROJECT_DATA.facts.map(f => `
-      <div class="fact-card"><div class="fact-lbl">${f.label}</div><div class="fact-val">${f.value}</div></div>`).join('');
-
-    // 3. Pillars
-    $('pillarsHeading').textContent = PROJECT_DATA.pillarsHeading;
-    $('pillarsSub').textContent = PROJECT_DATA.pillarsSub;
-    $('pillarsGrid').innerHTML = PROJECT_DATA.pillars.map((p, idx) => `
-      <div class="pillar-card"><div class="pillar-num">0${idx+1}</div><h3>${p.title}</h3><p>${p.desc}</p></div>`).join('');
-
-    // Lightbox pool
-    const ALL_PHOTOS = [];
-    function registerPhoto(src, caption) {
-      let idx = ALL_PHOTOS.findIndex(x => x.src === src);
-      if (idx === -1) { idx = ALL_PHOTOS.length; ALL_PHOTOS.push({ src, caption }); }
-      return idx;
-    }
-
-    // 4. Subdivisions
-    $('subHeading').textContent = PROJECT_DATA.subdivisionsHeading;
-    $('subDesc').textContent = PROJECT_DATA.subdivisionsDesc;
-    $('subGrid').innerHTML = PROJECT_DATA.subdivisions.map(s => {
-      const pIdx = registerPhoto(s.image, `${s.name} — ${PROJECT_DATA.name}`);
-      return `
-        <article class="sub-card">
-          <div class="sub-img-wrap" onclick="openLightbox(${pIdx})">
-            <img src="${s.image}" alt="${s.name}" loading="lazy">
-            <span class="sub-status ${s.hot ? 'hot' : ''}">${s.status}</span>
-          </div>
-          <div class="sub-body">
-            <span class="sub-cat">${s.category}</span>
-            <h3>${s.name}</h3>
-            <p>${s.desc}</p>
-            <div class="sub-meta">
-              <span class="sub-price">${s.price}</span>
-              <button type="button" class="btn btn-outline btn-sm" onclick="focusPricing('${s.filterKey}')">Xem bảng giá</button>
-            </div>
-          </div>
-        </article>`;
-    }).join('');
-
-    // 5. Location
-    $('locHeading').textContent = PROJECT_DATA.location.heading;
-    $('locDesc').textContent = PROJECT_DATA.location.desc;
-    $('locAddr').textContent = '📍 ' + PROJECT_DATA.location.address;
-    $('locConnections').innerHTML = PROJECT_DATA.location.connections.map(c => `
-      <div class="conn-item"><span class="conn-badge">${c.time}</span><span>${c.place}</span></div>`).join('');
-    $('locMapImg').src = PROJECT_DATA.location.image;
-    const mapIdx = registerPhoto(PROJECT_DATA.location.image, `Bản đồ vị trí & kết nối ${PROJECT_DATA.name}`);
-    $('locMapFrame').onclick = () => openLightbox(mapIdx);
-
-    // 6. Interactive Layouts
-    let activeLayout = 0;
-    function renderLayouts() {
-      $('layoutTabs').innerHTML = PROJECT_DATA.layouts.map((l, i) => `
-        <button type="button" class="pill-tab ${i===activeLayout?'active':''}" onclick="activeLayout=${i};renderLayouts()">${l.tab}</button>`).join('');
-      const cur = PROJECT_DATA.layouts[activeLayout];
-      const lIdx = registerPhoto(cur.image, `${cur.title} — ${PROJECT_DATA.name}`);
-      $('layoutStage').innerHTML = `
-        <img src="${cur.image}" alt="${cur.title}" onclick="openLightbox(${lIdx})">
-        <div>
-          <span class="eyebrow-tag">${cur.area}</span>
-          <h3 style="font-size:1.25rem;font-weight:800;color:var(--re-primary);margin-bottom:8px;">${cur.title}</h3>
-          <p style="font-size:0.88rem;color:var(--muted);">${cur.desc}</p>
-          <ul class="spec-list">${cur.specs.map(sp => `<li><span class="spec-dot"></span><span>${sp}</span></li>`).join('')}</ul>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${cur.title}')">Nhận báo giá mẫu này</a>
-            <button type="button" class="btn btn-outline btn-sm" onclick="openLightbox(${lIdx})">Phóng to ảnh</button>
-          </div>
-        </div>`;
-    }
-    renderLayouts();
-
-    // 7. Utilities
-    let activeUtil = 0;
-    function renderUtilities() {
-      $('utilTabs').innerHTML = PROJECT_DATA.utilities.map((u, i) => `
-        <button type="button" class="pill-tab ${i===activeUtil?'active':''}" onclick="activeUtil=${i};renderUtilities()">${u.group}</button>`).join('');
-      const cur = PROJECT_DATA.utilities[activeUtil];
-      $('utilGrid').innerHTML = cur.items.map((it, idx) => `
-        <div class="util-item">
-          <span class="util-icon">0${idx+1}</span>
-          <div><strong>${it.title}</strong><span>${it.desc}</span></div>
-        </div>`).join('');
-      $('utilPhotoImg').src = cur.image;
-      $('utilPhotoImg').alt = cur.caption;
-      $('utilPhotoCap').textContent = cur.caption;
-      const uIdx = registerPhoto(cur.image, cur.caption);
-      $('utilPhotoBox').onclick = () => openLightbox(uIdx);
-    }
-    renderUtilities();
-
-    // 8. Pricing + Compare
-    $('pricingNotice').textContent = PROJECT_DATA.pricingNotice;
-    const categories = ['Tất cả', ...new Set(PROJECT_DATA.pricing.map(p => p.category))];
-    let activeFilter = 'Tất cả';
-    let comparedIds = [];
-
-    function focusPricing(cat) {
-      activeFilter = categories.includes(cat) ? cat : 'Tất cả';
-      renderPricing();
-      $('bang-gia').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function toggleCompare(id) {
-      if (comparedIds.includes(id)) comparedIds = comparedIds.filter(x => x !== id);
-      else {
-        if (comparedIds.length >= 3) { alert('Bạn có thể chọn tối đa 3 sản phẩm để so sánh cùng lúc.'); return; }
-        comparedIds.push(id);
-      }
-      renderPricing();
-      updateCompareBar();
-    }
-
-    function updateCompareBar() {
-      const bar = $('compareBar');
-      if (comparedIds.length) {
-        bar.classList.add('open');
-        $('compareBarText').textContent = `Đã chọn ${comparedIds.length}/3 sản phẩm để so sánh`;
-      } else bar.classList.remove('open');
-    }
-
-    function clearCompare() { comparedIds = []; renderPricing(); updateCompareBar(); }
-
-    function openCompareModal() {
-      const list = PROJECT_DATA.pricing.filter(p => comparedIds.includes(p.id));
-      $('compareGrid').innerHTML = list.map(p => `
-        <div class="compare-col">
-          <span class="status-chip" style="align-self:flex-start;">${p.status}</span>
-          <strong style="font-size:1rem;color:var(--re-primary);">${p.name}</strong>
-          <div><b>Loại hình:</b> ${p.category}</div>
-          <div><b>Diện tích &amp; kết cấu:</b> ${p.area}</div>
-          <div><b>Khung giá:</b> <span style="color:var(--re-accent);font-weight:800;">${p.price}</span></div>
-          <div><b>Chính sách:</b> ${p.policy}</div>
-        </div>`).join('');
-      $('compareModal').classList.add('open');
-    }
-
-    function requestComparedQuote() {
-      const names = PROJECT_DATA.pricing.filter(p => comparedIds.includes(p.id)).map(p => p.name).join(', ');
-      $('leadNote').value = `Nhờ gửi bảng giá so sánh chi tiết cho các sản phẩm: ${names}.`;
-      closeModal('compareModal');
-      $('dang-ky').scrollIntoView({ behavior: 'smooth' });
-      $('leadName').focus();
-    }
-
-    function renderPricing() {
-      $('pricingFilters').innerHTML = categories.map(c => `
-        <button type="button" class="pill-tab ${c===activeFilter?'active':''}" onclick="activeFilter='${c}';renderPricing()">${c}</button>`).join('');
-      const rows = PROJECT_DATA.pricing.filter(p => activeFilter === 'Tất cả' || p.category === activeFilter);
-      $('pricingBody').innerHTML = rows.map(p => {
-        const checked = comparedIds.includes(p.id);
-        return `
-          <tr>
-            <td><strong>${p.name}</strong><br><span style="font-size:0.78rem;color:var(--muted);">${p.category}</span></td>
-            <td>${p.area}</td>
-            <td><div class="price-strong">${p.price}</div><span class="status-chip ${p.statusWarn?'warn':''}">${p.status}</span></td>
-            <td>${p.policy}</td>
-            <td>
-              <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;">
-                <label class="compare-check"><input type="checkbox" ${checked?'checked':''} onchange="toggleCompare('${p.id}')"> So sánh</label>
-                <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${p.name}')">Nhận báo giá</a>
-              </div>
-            </td>
-          </tr>`;
-      }).join('');
-      $('pricingMobile').innerHTML = rows.map(p => {
-        const checked = comparedIds.includes(p.id);
-        return `
-          <div class="pricing-mcard">
-            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px;">
-              <strong style="color:var(--re-primary);">${p.name}</strong>
-              <span class="status-chip ${p.statusWarn?'warn':''}">${p.status}</span>
-            </div>
-            <div style="font-size:0.83rem;color:var(--muted);margin-bottom:6px;">${p.area}</div>
-            <div class="price-strong" style="margin-bottom:6px;">${p.price}</div>
-            <div style="font-size:0.82rem;margin-bottom:10px;">${p.policy}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <label class="compare-check"><input type="checkbox" ${checked?'checked':''} onchange="toggleCompare('${p.id}')"> So sánh</label>
-              <a href="#dang-ky" class="btn btn-accent btn-sm" onclick="prefillInterest('${p.name}')">Nhận báo giá</a>
-            </div>
-          </div>`;
-      }).join('');
-    }
-    renderPricing();
-
-    // 9. Payment Schedule + Loan Calculator
-    let activeSched = 0;
-    function renderSchedules() {
-      $('schedTabs').innerHTML = PROJECT_DATA.paymentSchedules.map((s, i) => `
-        <button type="button" class="pill-tab ${i===activeSched?'active':''}" onclick="activeSched=${i};renderSchedules()">${s.title}</button>`).join('');
-      $('schedSteps').innerHTML = PROJECT_DATA.paymentSchedules[activeSched].steps.map(st => `
-        <div class="sched-step">
-          <div class="pct">${st.pct}</div>
-          <div class="stage">${st.stage}</div>
-          <div class="note">${st.note}</div>
-        </div>`).join('');
-    }
-    renderSchedules();
-
-    $('calcPrice').min = PROJECT_DATA.loanDefaults.min;
-    $('calcPrice').max = PROJECT_DATA.loanDefaults.max;
-    $('calcPrice').value = PROJECT_DATA.loanDefaults.price;
-    $('policyList').innerHTML = PROJECT_DATA.policies.map(pol => `<li><span style="color:var(--re-accent);font-weight:800;">✓</span><span>${pol}</span></li>`).join('');
-
-    function recalcLoan() {
-      const priceB = Number($('calcPrice').value) || 0;
-      const pct = Number($('calcPercent').value) || 0;
-      const years = Math.max(1, Number($('calcYears').value) || 20);
-      const rateYear = Math.max(0, Number($('calcRate').value) || 0);
-      const method = $('calcMethod').value;
-      $('calcPriceLbl').textContent = priceB.toFixed(1).replace('.', ',') + ' tỷ';
-      const loanB = priceB * pct / 100;
-      const ownB = priceB - loanB;
-      const P = loanB * 1000; // triệu
-      const n = years * 12;
-      const r = rateYear / 100 / 12;
-      let firstMonth = 0, totalInt = 0, avgPrincipal = P / n;
-      if (method === 'reducing') {
-        firstMonth = avgPrincipal + P * r;
-        totalInt = r * P * (n + 1) / 2;
-        $('resMonthlySub').textContent = `Tháng đầu cao nhất, giảm dần về ${(avgPrincipal + avgPrincipal*r).toFixed(1)} triệu ở tháng cuối`;
-      } else {
-        firstMonth = r > 0 ? (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : avgPrincipal;
-        totalInt = firstMonth * n - P;
-        $('resMonthlySub').textContent = `Trả góp cố định suốt ${years} năm (sau giai đoạn hỗ trợ lãi suất 0%)`;
-      }
-      $('resMonthlyMain').textContent = firstMonth.toFixed(1).replace('.', ',') + ' triệu / tháng';
-      $('resOwn').textContent = ownB.toFixed(2).replace('.', ',') + ' tỷ';
-      $('resLoan').textContent = loanB.toFixed(2).replace('.', ',') + ' tỷ';
-      $('resPrincipal').textContent = avgPrincipal.toFixed(1).replace('.', ',') + ' tr';
-      $('resTotalInterest').textContent = (totalInt / 1000).toFixed(2).replace('.', ',') + ' tỷ';
-    }
-    recalcLoan();
-
-    function requestLoanSchedule() {
-      $('leadNote').value = `Nhờ gửi bảng tính dòng tiền chi tiết cho sản phẩm ${$('calcPriceLbl').textContent}, vay ${$('calcPercent').value}% trong ${$('calcYears').value} năm.`;
-      $('dang-ky').scrollIntoView({ behavior: 'smooth' });
-      $('leadName').focus();
-    }
-
-    // 10. Developer & Partners
-    $('devHeading').textContent = PROJECT_DATA.developer.heading;
-    $('devDesc').textContent = PROJECT_DATA.developer.desc;
-    $('partnerTags').innerHTML = PROJECT_DATA.developer.partners.map(pt => `
-      <div class="partner-pill"><strong>${pt.name}</strong><span>${pt.role}</span></div>`).join('');
-    $('devPhotoImg').src = PROJECT_DATA.developer.image;
-    const devIdx = registerPhoto(PROJECT_DATA.developer.image, PROJECT_DATA.developer.heading);
-    $('devPhotoBox').onclick = () => openLightbox(devIdx);
-
-    // 11. Legal Timeline & Gallery
-    $('legalSummary').textContent = PROJECT_DATA.legalSummary;
-    $('legalTimeline').innerHTML = PROJECT_DATA.timeline.map(t => `
-      <div class="timeline-card"><span class="timeline-time">${t.time}</span><h3>${t.title}</h3><p>${t.desc}</p></div>`).join('');
-    $('galleryGrid').innerHTML = PROJECT_DATA.gallery.map(g => {
-      const idx = registerPhoto(g.image, g.caption);
-      return `<div class="gallery-tile" onclick="openLightbox(${idx})"><img src="${g.image}" alt="${g.caption}" loading="lazy"><span>${g.caption}</span></div>`;
-    }).join('');
-
-    // 12. Contact & Footer
-    $('contactInfoList').innerHTML = `
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Chuyên viên phụ trách</div><strong>${PROJECT_DATA.consultant.name} — ${PROJECT_DATA.consultant.role}</strong></div>
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Hotline / Zalo 24/7</div><a href="${telHref}" style="font-size:1.1rem;font-weight:800;color:var(--re-accent-light);">${PROJECT_DATA.consultant.phoneDisplay}</a></div>
-      <div><div style="font-size:0.74rem;color:rgba(255,255,255,0.72);">Địa chỉ dự án &amp; Nhà mẫu</div><div>${PROJECT_DATA.location.address}</div></div>`;
-    $('ftrTitle').textContent = `${PROJECT_DATA.name} — ${PROJECT_DATA.developer.shortName}`;
-    $('ftrAddr').textContent = PROJECT_DATA.location.address;
-    $('ftrConsultant').textContent = `${PROJECT_DATA.consultant.name} (${PROJECT_DATA.consultant.phoneDisplay})`;
-
-    // Lightbox & Modals
-    let lbIndex = 0;
-    function openLightbox(idx) {
-      lbIndex = idx;
-      renderLightbox();
-      $('lightboxModal').classList.add('open');
-    }
-    function stepLightbox(d) {
-      lbIndex = (lbIndex + d + ALL_PHOTOS.length) % ALL_PHOTOS.length;
-      renderLightbox();
-    }
-    function renderLightbox() {
-      const p = ALL_PHOTOS[lbIndex];
-      $('lbImg').src = p.src;
-      $('lbCaption').textContent = p.caption;
-      $('lbCounter').textContent = `Hình ${lbIndex + 1} / ${ALL_PHOTOS.length}`;
-    }
-    function closeModal(id) { $(id).classList.remove('open'); }
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { closeModal('lightboxModal'); closeModal('compareModal'); }
-      if ($('lightboxModal').classList.contains('open')) {
-        if (e.key === 'ArrowRight') stepLightbox(1);
-        if (e.key === 'ArrowLeft') stepLightbox(-1);
-      }
-    });
-
-    function prefillInterest(label) {
-      const sel = $('leadInterest');
-      for (let i = 0; i < sel.options.length; i++) {
-        if (sel.options[i].value.toLowerCase().includes(label.toLowerCase().slice(0, 12))) { sel.selectedIndex = i; break; }
-      }
-      if (!$('leadNote').value) $('leadNote').value = `Quan tâm nhận bảng giá & mặt bằng: ${label}.`;
-    }
-
-    function submitLead(ev, source) {
-      ev.preventDefault();
-      const name = $(source === 'hero' ? 'heroName' : 'leadName').value.trim();
-      const phone = $(source === 'hero' ? 'heroPhone' : 'leadPhone').value.trim();
-      const interest = $(source === 'hero' ? 'heroInterest' : 'leadInterest').value;
-      const alertBox = $(source === 'hero' ? 'heroAlert' : 'bottomAlert');
-      if (!name || phone.replace(/\D/g, '').length < 9) {
-        alertBox.className = 'form-alert err';
-        alertBox.textContent = 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 9 số).';
-        return;
-      }
-      const code = PROJECT_DATA.monogram + '-' + String(Math.floor(1000 + Math.random() * 9000));
-      try {
-        const key = 'bestsell_re_demo_leads_' + PROJECT_DATA.slug;
-        const arr = JSON.parse(localStorage.getItem(key) || '[]');
-        arr.unshift({ code, name, phone, interest, at: new Date().toISOString() });
-        localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
-      } catch {}
-      alertBox.className = 'form-alert ok';
-      alertBox.textContent = `✓ Đã ghi nhận yêu cầu [${code}] của ${name}. Chuyên viên ${PROJECT_DATA.consultant.name} (${PROJECT_DATA.consultant.phoneDisplay}) sẽ gửi tài liệu qua Zalo trong ít phút.`;
-      ev.target.reset();
-    }
-  </script>
+  <script defer src="project-data.js"></script>
+  <script defer src="../namlong-re.js"></script>
 </body>
 </html>

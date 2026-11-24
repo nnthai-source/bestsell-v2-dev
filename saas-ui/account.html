@@ -41,7 +41,7 @@
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <span class="pill pill-live" id="accAuthBadge"><i class="fa-solid fa-shield-check"></i> Đang kiểm tra phiên…</span>
                         <a href="/auth" class="btn btn-secondary btn-sm" id="btnGoAuth"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập / Đăng ký</a>
-                        <button type="button" class="btn btn-danger-outline btn-sm" id="btnAccLogout" style="display:none;" onclick="logoutAccount()"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                        <button type="button" class="btn btn-danger-outline btn-sm" id="btnAccLogout" style="display:none;"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
                     </div>
                 </div>
 
@@ -62,7 +62,7 @@
                         <section class="card">
                             <h2 class="h3-card" style="margin:0 0 4px;">1. Hồ sơ tài khoản &amp; Tên hiển thị (Alias)</h2>
                             <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">User ID là bất biến. Alias hỗ trợ tiếng Việt có dấu, có thể trùng nhau và không dùng để đăng nhập.</p>
-                            <form onsubmit="saveAccountProfile(event)" style="display:flex;flex-direction:column;gap:11px;">
+                            <form id="profileForm" style="display:flex;flex-direction:column;gap:11px;">
                                 <div class="grid-2">
                                     <div>
                                         <label class="field-label" for="profUserId">User ID (bất biến)</label>
@@ -94,7 +94,7 @@
                             <details id="emailChangeDetails" class="acc-details">
                                 <summary><i class="fa-solid fa-envelope-open-text"></i> Đổi Email đăng nhập an toàn (Xác minh 2 bước)</summary>
                                 <p class="muted-text" style="font-size:0.76rem;margin:8px 0 10px;">Yêu cầu nhập mật khẩu hiện tại. Hệ thống gửi liên kết xác nhận 1 lần (30 phút) tới email mới và cảnh báo bảo mật tới email cũ; toàn bộ phiên cũ sẽ thu hồi sau khi đổi.</p>
-                                <form onsubmit="submitRequestEmailChange(event)" style="display:flex;flex-direction:column;gap:9px;">
+                                <form id="emailChangeForm" style="display:flex;flex-direction:column;gap:9px;">
                                     <div class="grid-2">
                                         <div>
                                             <label class="field-label" for="chgEmailNew">Email đăng nhập mới *</label>
@@ -130,7 +130,7 @@
                         <section class="card">
                             <h2 class="h3-card" style="margin:0 0 4px;">3. Đổi mật khẩu &amp; Bảo mật MFA</h2>
                             <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Tuyệt đối không hiển thị mật khẩu cũ. Đổi mật khẩu sẽ tự động đăng xuất toàn bộ thiết bị khác và gửi email cảnh báo.</p>
-                            <form onsubmit="submitChangePassword(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+                            <form id="changePasswordForm" style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
                                 <div>
                                     <label class="field-label" for="curPwd">Mật khẩu hiện tại *</label>
                                     <input type="password" id="curPwd" class="input" autocomplete="current-password" required>
@@ -163,7 +163,7 @@
 
                                 <!-- STATE A: NOT ENABLED -->
                                 <div id="mfaInactivePane" style="display:none;flex-direction:column;gap:10px;">
-                                    <button type="button" class="btn btn-primary btn-sm" id="btnStartTotpSetup" onclick="startTotpSetup()" style="align-self:flex-start;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnStartTotpSetup"  style="align-self:flex-start;">
                                         <i class="fa-solid fa-qrcode"></i> Thiết lập TOTP MFA (Authenticator)
                                     </button>
 
@@ -173,7 +173,7 @@
                                             <label class="field-label" style="font-size:0.74rem;">Khóa bí mật Base32 (Secret Key)</label>
                                             <div style="display:flex;gap:6px;flex-wrap:wrap;">
                                                 <input type="text" id="mfaSecretOut" class="input mono" readonly style="flex:1;min-width:160px;font-weight:700;letter-spacing:0.06em;">
-                                                <button type="button" class="btn btn-secondary btn-xs" onclick="copyTextField('mfaSecretOut')">Sao chép</button>
+                                                <button type="button" class="btn btn-secondary btn-xs" id="btnCopyMfaSecret">Sao chép</button>
                                             </div>
                                         </div>
                                         <div>
@@ -184,7 +184,7 @@
                                             <strong style="font-size:0.78rem;color:#9a3412;display:block;margin-bottom:6px;"><i class="fa-solid fa-triangle-exclamation"></i> Lưu ngay 6 mã dự phòng 1 lần (chỉ hiển thị duy nhất lúc này):</strong>
                                             <div id="mfaRecoveryGrid" class="mfa-codes"></div>
                                         </div>
-                                        <form onsubmit="confirmTotpEnable(event)" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #bfdbfe;padding-top:10px;">
+                                        <form id="confirmTotpForm" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #bfdbfe;padding-top:10px;">
                                             <label class="field-label" for="mfaEnableCode" style="font-size:0.78rem;">Bước 2: Nhập mã 6 số từ ứng dụng Authenticator để kích hoạt *</label>
                                             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                                                 <input type="text" id="mfaEnableCode" class="input mono" inputmode="numeric" maxlength="6" required placeholder="VD: 123456" style="flex:1;min-width:140px;letter-spacing:0.12em;font-weight:700;">
@@ -199,7 +199,7 @@
                                     <div style="font-size:0.8rem;color:#065f46;background:#ecfdf5;border:1px solid #86efac;border-radius:9px;padding:9px 11px;">
                                         <i class="fa-solid fa-circle-check"></i> Tài khoản đang yêu cầu mã 6 số Authenticator (hoặc mã dự phòng) ở Bước 2 mỗi lần đăng nhập.
                                     </div>
-                                    <form onsubmit="submitDisableTotp(event)" style="display:flex;flex-direction:column;gap:8px;">
+                                    <form id="disableTotpForm" style="display:flex;flex-direction:column;gap:8px;">
                                         <div class="grid-2">
                                             <div>
                                                 <label class="field-label" for="mfaDisablePwd">Mật khẩu hiện tại *</label>
@@ -220,7 +220,7 @@
                         <section class="card" id="staffInviteCard">
                             <h2 class="h3-card" style="margin:0 0 4px;">4. Mời nhân viên tham gia cửa hàng</h2>
                             <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Gửi email mời có liên kết 1 lần (72 giờ) gắn vai trò cụ thể cho cửa hàng đang mở.</p>
-                            <form id="inviteForm" onsubmit="submitStaffInvite(event)" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
+                            <form id="inviteForm" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
                                 <div class="grid-2">
                                     <div>
                                         <label class="field-label" for="invEmail">Email nhân viên *</label>
@@ -247,7 +247,7 @@
                         <section class="card">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                                 <h2 class="h3-card" style="margin:0;">5. Quản lý phiên đăng nhập</h2>
-                                <button type="button" class="btn btn-danger-outline btn-xs" onclick="revokeOtherSessions()"><i class="fa-solid fa-ban"></i> Đăng xuất thiết bị khác</button>
+                                <button type="button" class="btn btn-danger-outline btn-xs" id="btnRevokeOtherSessions"><i class="fa-solid fa-ban"></i> Đăng xuất thiết bị khác</button>
                             </div>
                             <div id="sessionsList" class="acc-list"></div>
                         </section>
@@ -256,7 +256,7 @@
                         <section class="card">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                                 <h2 class="h3-card" style="margin:0;">6. Nhật ký sự kiện bảo mật</h2>
-                                <button type="button" class="btn btn-secondary btn-xs" onclick="loadAuditLogs()"><i class="fa-solid fa-rotate"></i> Làm mới</button>
+                                <button type="button" class="btn btn-secondary btn-xs" id="btnRefreshAuditLogs"><i class="fa-solid fa-rotate"></i> Làm mới</button>
                             </div>
                             <div id="auditLogsList" class="acc-list" style="max-height:360px;overflow-y:auto;"></div>
                         </section>
@@ -269,318 +269,6 @@
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
-    <script>
-        window.renderWorkspaceShell({ active: 'account', mode: 'tenant', title: 'Tài khoản & Bảo mật' });
-
-        function esc(v) {
-            return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-        }
-
-        function setAlert(id, type, msg) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.className = 'acc-alert' + (type ? ' ' + type : '');
-            el.textContent = msg || '';
-        }
-
-        async function apiJson(path, method = 'GET', body = null) {
-            const opts = { method, credentials: 'same-origin', headers: {} };
-            if (body !== null) {
-                opts.headers['Content-Type'] = 'application/json';
-                opts.body = JSON.stringify(body);
-            }
-            const res = await fetch(path, opts);
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
-            return data;
-        }
-
-        let currentProfile = null;
-
-        async function loadAllAccountData() {
-            try {
-                const { profile } = await apiJson('/api/account/profile');
-                currentProfile = profile;
-                document.getElementById('accGuestGate').style.display = 'none';
-                document.getElementById('accAuthenticatedArea').style.display = 'block';
-                document.getElementById('btnAccLogout').style.display = 'inline-flex';
-                document.getElementById('accAuthBadge').className = 'pill pill-live';
-                document.getElementById('accAuthBadge').innerHTML = `<i class="fa-solid fa-shield-check"></i> ${esc(profile.alias || profile.email)} (${esc(profile.activeStore.role)})`;
-
-                const elUid = document.getElementById('profUserId');
-                const elEm = document.getElementById('profEmail');
-                elUid.value = profile.id;
-                elUid.title = profile.id;
-                elEm.value = profile.email;
-                elEm.title = profile.email;
-                document.getElementById('profAlias').value = profile.alias || '';
-                document.getElementById('profPhone').value = profile.phone || '';
-                document.getElementById('profOrg').value = profile.organizationName || '';
-                renderMfaState(profile);
-
-                const mems = profile.memberships || [];
-                document.getElementById('membershipsList').innerHTML = mems.map(m => {
-                    const isActive = m.storeId === profile.activeStore.storeId;
-                    return `<div class="acc-row" style="${isActive ? 'border-color:#2563eb;background:#eff6ff;' : ''}">
-                        <div>
-                            <strong style="font-size:0.86rem;">${esc(m.storeName)}</strong>
-                            <div class="muted-text mono" style="font-size:0.74rem;">${esc(m.storeId)} • Vai trò: <strong>${esc(m.role)}</strong></div>
-                        </div>
-                        ${isActive
-                            ? '<span class="pill pill-live" style="font-size:0.72rem;">Đang hoạt động</span>'
-                            : `<button type="button" class="btn btn-primary btn-xs" onclick="switchStore('${esc(m.storeId)}')">Chuyển sang</button>`}
-                    </div>`;
-                }).join('');
-
-                const canInvite = profile.activeStore.role === 'tenant_owner' || profile.activeStore.role === 'store_manager' || profile.activeStore.role === 'platform_admin';
-                document.getElementById('staffInviteCard').style.display = canInvite ? 'block' : 'none';
-
-                await Promise.all([
-                    loadSessions(),
-                    loadAuditLogs(),
-                    canInvite ? loadInvites() : Promise.resolve()
-                ]);
-            } catch {
-                currentProfile = null;
-                document.getElementById('accGuestGate').style.display = 'block';
-                document.getElementById('accAuthenticatedArea').style.display = 'none';
-                document.getElementById('btnAccLogout').style.display = 'none';
-                document.getElementById('accAuthBadge').className = 'pill pill-neutral';
-                document.getElementById('accAuthBadge').textContent = 'Chưa đăng nhập';
-            }
-        }
-
-        async function saveAccountProfile(e) {
-            e.preventDefault();
-            setAlert('msgProfile', '', '');
-            try {
-                const res = await apiJson('/api/account/profile', 'PATCH', {
-                    alias: document.getElementById('profAlias').value.trim(),
-                    phone: document.getElementById('profPhone').value.trim(),
-                    organizationName: document.getElementById('profOrg').value.trim()
-                });
-                setAlert('msgProfile', 'ok', res.message);
-                await loadAllAccountData();
-            } catch (err) {
-                setAlert('msgProfile', 'err', err.message);
-            }
-        }
-
-        async function switchStore(storeId) {
-            setAlert('msgSwitch', '', '');
-            try {
-                const res = await apiJson('/api/auth/switch-store', 'POST', { storeId });
-                setAlert('msgSwitch', 'ok', res.message);
-                await loadAllAccountData();
-            } catch (err) {
-                setAlert('msgSwitch', 'err', err.message);
-            }
-        }
-
-        async function submitChangePassword(e) {
-            e.preventDefault();
-            setAlert('msgPwd', '', '');
-            const p1 = document.getElementById('newPwd').value;
-            const p2 = document.getElementById('confirmNewPwd').value;
-            if (p1 !== p2) return setAlert('msgPwd', 'err', 'Mật khẩu xác nhận không khớp.');
-            try {
-                const res = await apiJson('/api/account/change-password', 'POST', {
-                    currentPassword: document.getElementById('curPwd').value,
-                    newPassword: p1
-                });
-                document.getElementById('curPwd').value = '';
-                document.getElementById('newPwd').value = '';
-                document.getElementById('confirmNewPwd').value = '';
-                setAlert('msgPwd', 'ok', res.message);
-                await Promise.all([loadSessions(), loadAuditLogs()]);
-            } catch (err) {
-                setAlert('msgPwd', 'err', err.message);
-            }
-        }
-
-        function renderMfaState(profile) {
-            const active = Boolean(profile.mfaEnabled && profile.mfaTotpConfigured);
-            const pill = document.getElementById('mfaStatusPill');
-            pill.className = active ? 'pill pill-live' : 'pill pill-neutral';
-            pill.textContent = active ? 'Đang bật TOTP MFA' : 'Chưa kích hoạt';
-            document.getElementById('mfaInactivePane').style.display = active ? 'none' : 'flex';
-            document.getElementById('mfaActivePane').style.display = active ? 'flex' : 'none';
-            if (active) {
-                document.getElementById('mfaSetupStep').style.display = 'none';
-            }
-        }
-
-        function copyTextField(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            navigator.clipboard?.writeText(el.value).catch(() => {});
-            window.showToast('Đã sao chép vào bộ nhớ tạm.');
-        }
-
-        async function submitRequestEmailChange(e) {
-            e.preventDefault();
-            setAlert('msgEmailChange', '', '');
-            try {
-                const res = await apiJson('/api/account/request-email-change', 'POST', {
-                    newEmail: document.getElementById('chgEmailNew').value.trim(),
-                    currentPassword: document.getElementById('chgEmailPwd').value
-                });
-                document.getElementById('chgEmailPwd').value = '';
-                setAlert('msgEmailChange', 'ok', res.message + ' (Kiểm tra hộp thư Staging tại /auth để bấm liên kết xác nhận)');
-                await loadAuditLogs();
-            } catch (err) {
-                setAlert('msgEmailChange', 'err', err.message);
-            }
-        }
-
-        async function startTotpSetup() {
-            setAlert('msgMfa', '', '');
-            try {
-                const res = await apiJson('/api/account/mfa/setup', 'POST', {});
-                document.getElementById('mfaSecretOut').value = res.secret;
-                document.getElementById('mfaUriOut').value = res.otpauthUri;
-                document.getElementById('mfaRecoveryGrid').innerHTML = (res.recoveryCodes || [])
-                    .map(c => `<div class="mfa-code-pill mono">${esc(c)}</div>`).join('');
-                document.getElementById('mfaSetupStep').style.display = 'flex';
-                setAlert('msgMfa', 'ok', res.message);
-                await loadAuditLogs();
-            } catch (err) {
-                setAlert('msgMfa', 'err', err.message);
-            }
-        }
-
-        async function confirmTotpEnable(e) {
-            e.preventDefault();
-            setAlert('msgMfa', '', '');
-            try {
-                const res = await apiJson('/api/account/mfa/verify-enable', 'POST', {
-                    code: document.getElementById('mfaEnableCode').value.trim()
-                });
-                document.getElementById('mfaEnableCode').value = '';
-                setAlert('msgMfa', 'ok', res.message);
-                await loadAllAccountData();
-            } catch (err) {
-                setAlert('msgMfa', 'err', err.message);
-            }
-        }
-
-        async function submitDisableTotp(e) {
-            e.preventDefault();
-            setAlert('msgMfa', '', '');
-            try {
-                const res = await apiJson('/api/account/mfa/disable', 'POST', {
-                    currentPassword: document.getElementById('mfaDisablePwd').value,
-                    code: document.getElementById('mfaDisableCode').value.trim()
-                });
-                document.getElementById('mfaDisablePwd').value = '';
-                document.getElementById('mfaDisableCode').value = '';
-                setAlert('msgMfa', 'ok', res.message);
-                await loadAllAccountData();
-            } catch (err) {
-                setAlert('msgMfa', 'err', err.message);
-            }
-        }
-
-        async function loadSessions() {
-            const box = document.getElementById('sessionsList');
-            try {
-                const { sessions } = await apiJson('/api/account/sessions');
-                box.innerHTML = sessions.map(s => `
-                    <div class="acc-row">
-                        <div style="min-width:0;flex:1;">
-                            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                                <strong style="font-size:0.82rem;">${esc(s.storeName)} (${esc(s.role)})</strong>
-                                ${s.isCurrent ? '<span class="pill pill-live" style="font-size:0.68rem;">Phiên hiện tại</span>' : ''}
-                            </div>
-                            <div class="muted-text mono" style="font-size:0.72rem;margin-top:2px;">IP: ${esc(s.ipAddress)} • ${esc(s.userAgent.slice(0, 70))}</div>
-                            <div class="muted-text mono" style="font-size:0.7rem;">Đăng nhập: ${esc(s.createdAt.slice(0, 19).replace('T', ' '))}</div>
-                        </div>
-                        ${!s.isCurrent ? `<button type="button" class="btn btn-danger-outline btn-xs" onclick="revokeOneSession('${esc(s.sessionId)}')">Thu hồi</button>` : ''}
-                    </div>
-                `).join('') || '<div class="muted-text">Chưa có phiên nào.</div>';
-            } catch (err) {
-                box.innerHTML = `<div class="muted-text">${esc(err.message)}</div>`;
-            }
-        }
-
-        async function revokeOneSession(sessionId) {
-            try {
-                await apiJson('/api/account/sessions/' + encodeURIComponent(sessionId), 'DELETE');
-                window.showToast('Đã thu hồi phiên đăng nhập.');
-                await Promise.all([loadSessions(), loadAuditLogs()]);
-            } catch (err) {
-                window.showToast(err.message, 'warn');
-            }
-        }
-
-        async function revokeOtherSessions() {
-            try {
-                const res = await apiJson('/api/account/sessions/revoke-others', 'POST', {});
-                window.showToast(res.message);
-                await Promise.all([loadSessions(), loadAuditLogs()]);
-            } catch (err) {
-                window.showToast(err.message, 'warn');
-            }
-        }
-
-        async function loadAuditLogs() {
-            const box = document.getElementById('auditLogsList');
-            try {
-                const { logs } = await apiJson('/api/account/audit-logs');
-                box.innerHTML = logs.map(l => `
-                    <div class="acc-row" style="padding:8px 10px;">
-                        <div style="min-width:0;flex:1;">
-                            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-                                <span class="pill pill-proto mono" style="font-size:0.68rem;">${esc(l.eventType)}</span>
-                                <span class="muted-text mono" style="font-size:0.7rem;">${esc(l.createdAt.slice(0, 19).replace('T', ' '))}</span>
-                            </div>
-                            <div class="muted-text mono" style="font-size:0.7rem;margin-top:3px;">IP: ${esc(l.ipAddress || '-')} • Store: ${esc(l.storeId || '-')}</div>
-                        </div>
-                    </div>
-                `).join('') || '<div class="muted-text">Chưa có sự kiện bảo mật nào.</div>';
-            } catch (err) {
-                box.innerHTML = `<div class="muted-text">${esc(err.message)}</div>`;
-            }
-        }
-
-        async function loadInvites() {
-            const box = document.getElementById('invitesList');
-            try {
-                const { invites } = await apiJson('/api/account/invites');
-                box.innerHTML = invites.slice(0, 8).map(inv => `
-                    <div class="acc-row" style="padding:8px 10px;">
-                        <div>
-                            <strong class="mono" style="font-size:0.8rem;">${esc(inv.email)}</strong>
-                            <div class="muted-text" style="font-size:0.74rem;">Vai trò: ${esc(inv.role)} • ${inv.usedAt ? 'Đã nhận lời mời' : 'Đang chờ xác nhận'}</div>
-                        </div>
-                        <span class="pill ${inv.usedAt ? 'pill-live' : 'pill-proto'}" style="font-size:0.68rem;">${inv.usedAt ? 'Đã tham gia' : 'Chờ nhận'}</span>
-                    </div>
-                `).join('') || '<div class="muted-text" style="font-size:0.78rem;">Chưa có lời mời nhân viên nào.</div>';
-            } catch {}
-        }
-
-        async function submitStaffInvite(e) {
-            e.preventDefault();
-            setAlert('msgInvite', '', '');
-            try {
-                const res = await apiJson('/api/account/invites', 'POST', {
-                    email: document.getElementById('invEmail').value.trim(),
-                    role: document.getElementById('invRole').value
-                });
-                document.getElementById('invEmail').value = '';
-                setAlert('msgInvite', 'ok', res.message + ' (Có thể xem liên kết mời trong Hộp thư Staging tại trang /auth)');
-                await Promise.all([loadInvites(), loadAuditLogs()]);
-            } catch (err) {
-                setAlert('msgInvite', 'err', err.message);
-            }
-        }
-
-        async function logoutAccount() {
-            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
-            window.location.href = '/auth';
-        }
-
-        loadAllAccountData();
-    </script>
+    <script src="js/account-page.js"></script>
 </body>
 </html>

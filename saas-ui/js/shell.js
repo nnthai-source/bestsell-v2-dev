@@ -112,17 +112,17 @@
                             </div>
                             ${document.body.classList.contains('home-redesign') ? `<nav class="home-compact-nav" aria-label="Primary navigation">${linksHtml}</nav>` : ''}
                             <div class="pub-actions">
-                                <button type="button" class="btn btn-ghost btn-sm hide-mobile" onclick="window.toggleThemeBar()">
+                                <button type="button" class="btn btn-ghost btn-sm hide-mobile" data-shell-act="toggle-theme">
                                     <i class="fa-solid fa-palette" style="color:var(--primary-accent);"></i> <span data-i18n="nav_theme_customize">Tùy chỉnh giao diện</span>
                                 </button>
                                 <div class="lang-switch" role="group" aria-label="Language switcher">
-                                    <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
-                                    <button type="button" class="lang-btn" data-lang="en" onclick="BestSellI18n.setLang('en')">EN</button>
+                                    <button type="button" class="lang-btn" data-lang="vi" data-shell-lang="vi">VI</button>
+                                    <button type="button" class="lang-btn" data-lang="en" data-shell-lang="en">EN</button>
                                 </div>
                                 <a href="auth.html" id="pubAuthActionBtn" class="btn btn-secondary btn-sm hide-mobile" data-i18n="nav_login">Đăng nhập</a>
                                 <span class="pill pill-proto hide-mobile" style="font-size:0.68rem;" data-i18n="status_interactive_proto">Nguyên mẫu tương tác</span>
                                 <a href="builder.html" class="btn btn-primary btn-sm hide-mobile"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="nav_start_ai">Thử AI Builder</span></a>
-                                <button type="button" class="mobile-menu-toggle" onclick="this.setAttribute('aria-expanded', String(document.getElementById('pubMobileDrawer').classList.toggle('open')))" aria-label="Menu" aria-controls="pubMobileDrawer" aria-expanded="false">
+                                <button type="button" class="mobile-menu-toggle" data-shell-act="toggle-pub-menu" aria-label="Menu" aria-controls="pubMobileDrawer" aria-expanded="false">
                                     <i class="fa-solid fa-bars"></i>
                                 </button>
                             </div>
@@ -142,23 +142,23 @@
                         <div class="container theme-customizer-inner">
                             <div class="theme-group">
                                 <strong style="color:var(--text-primary);"><i class="fa-solid fa-sliders"></i> Giao diện:</strong>
-                                <button type="button" class="theme-swatch ${curAccent === 'blue' ? 'active' : ''}" style="background:#2563eb;" title="Blue (Chuẩn)" onclick="window.setThemeAccent('blue', this)"></button>
-                                <button type="button" class="theme-swatch ${curAccent === 'emerald' ? 'active' : ''}" style="background:#059669;" title="Emerald" onclick="window.setThemeAccent('emerald', this)"></button>
-                                <button type="button" class="theme-swatch ${curAccent === 'indigo' ? 'active' : ''}" style="background:#4f46e5;" title="Indigo" onclick="window.setThemeAccent('indigo', this)"></button>
-                                <button type="button" class="theme-swatch ${curAccent === 'amber' ? 'active' : ''}" style="background:#d97706;" title="Amber" onclick="window.setThemeAccent('amber', this)"></button>
-                                <button type="button" class="theme-swatch ${curAccent === 'zinc' ? 'active' : ''}" style="background:#18181b;" title="Zinc (Tối giản)" onclick="window.setThemeAccent('zinc', this)"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'blue' ? 'active' : ''}" style="background:#2563eb;" title="Blue (Chuẩn)" data-shell-accent="blue"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'emerald' ? 'active' : ''}" style="background:#059669;" title="Emerald" data-shell-accent="emerald"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'indigo' ? 'active' : ''}" style="background:#4f46e5;" title="Indigo" data-shell-accent="indigo"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'amber' ? 'active' : ''}" style="background:#d97706;" title="Amber" data-shell-accent="amber"></button>
+                                <button type="button" class="theme-swatch ${curAccent === 'zinc' ? 'active' : ''}" style="background:#18181b;" title="Zinc (Tối giản)" data-shell-accent="zinc"></button>
                             </div>
                             <div class="theme-group">
                                 <span>Kiểu chữ:</span>
-                                <button type="button" class="theme-opt-chip ${curFont === 'sans' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('sans', this)">Modern Sans</button>
-                                <button type="button" class="theme-opt-chip ${curFont === 'serif' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('serif', this)">Editorial Serif</button>
-                                <button type="button" class="theme-opt-chip ${curFont === 'mono' ? 'active' : ''}" data-fg="font" onclick="window.setThemeFont('mono', this)">Tech Mono</button>
+                                <button type="button" class="theme-opt-chip ${curFont === 'sans' ? 'active' : ''}" data-fg="font" data-shell-font="sans">Modern Sans</button>
+                                <button type="button" class="theme-opt-chip ${curFont === 'serif' ? 'active' : ''}" data-fg="font" data-shell-font="serif">Editorial Serif</button>
+                                <button type="button" class="theme-opt-chip ${curFont === 'mono' ? 'active' : ''}" data-fg="font" data-shell-font="mono">Tech Mono</button>
                             </div>
                             <div class="theme-group">
                                 <span>Phong cách:</span>
-                                <button type="button" class="theme-opt-chip ${curStyle === 'minimal' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('minimal', this)">Minimal</button>
-                                <button type="button" class="theme-opt-chip ${curStyle === 'soft' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('soft', this)">Soft</button>
-                                <button type="button" class="theme-opt-chip ${curStyle === 'sharp' ? 'active' : ''}" data-fg="style" onclick="window.setThemeStyle('sharp', this)">Sharp</button>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'minimal' ? 'active' : ''}" data-fg="style" data-shell-style="minimal">Minimal</button>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'soft' ? 'active' : ''}" data-fg="style" data-shell-style="soft">Soft</button>
+                                <button type="button" class="theme-opt-chip ${curStyle === 'sharp' ? 'active' : ''}" data-fg="style" data-shell-style="sharp">Sharp</button>
                             </div>
                         </div>
                     </div>
@@ -177,10 +177,10 @@
                     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
                         <span style="font-size:0.75rem;color:var(--text-muted);">Màu chủ đạo:</span>
                         <div style="display:flex;gap:8px;">
-                            <button type="button" class="theme-swatch" style="background:#2563eb;" onclick="window.setThemeAccent('blue', this)"></button>
-                            <button type="button" class="theme-swatch" style="background:#059669;" onclick="window.setThemeAccent('emerald', this)"></button>
-                            <button type="button" class="theme-swatch" style="background:#4f46e5;" onclick="window.setThemeAccent('indigo', this)"></button>
-                            <button type="button" class="theme-swatch" style="background:#18181b;" onclick="window.setThemeAccent('zinc', this)"></button>
+                            <button type="button" class="theme-swatch" style="background:#2563eb;" data-shell-accent="blue"></button>
+                            <button type="button" class="theme-swatch" style="background:#059669;" data-shell-accent="emerald"></button>
+                            <button type="button" class="theme-swatch" style="background:#4f46e5;" data-shell-accent="indigo"></button>
+                            <button type="button" class="theme-swatch" style="background:#18181b;" data-shell-accent="zinc"></button>
                         </div>
                     </div>
                 </div>
@@ -282,7 +282,7 @@
 
         if (sidebarHost) {
             sidebarHost.innerHTML = `
-                <div class="ws-backdrop" id="wsBackdrop" onclick="toggleWsSidebar(false)"></div>
+                <div class="ws-backdrop" id="wsBackdrop" data-shell-sidebar="close"></div>
                 <aside class="ws-sidebar ${isPlatform ? 'platform-mode' : ''}" id="wsSidebar">
                     <div class="ws-sidebar-brand">
                         <a href="index.html" class="brand-mark" style="${isPlatform ? 'color:#ffffff;' : ''}">
@@ -355,7 +355,7 @@
             topbarHost.innerHTML = `
                 <header class="ws-topbar">
                     <div class="ws-topbar-left">
-                        <button type="button" class="btn btn-secondary btn-sm" style="display:none;" id="wsMenuBtn" onclick="toggleWsSidebar(true)">
+                        <button type="button" class="btn btn-secondary btn-sm" style="display:none;" id="wsMenuBtn" data-shell-sidebar="open">
                             <i class="fa-solid fa-bars"></i>
                         </button>
                         <div class="ws-breadcrumb">
@@ -374,15 +374,15 @@
                         <div id="wsTopbarAuthSlot" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                             ${isRealEstate ? '' : `
                             <span class="muted-text" style="font-size:0.75rem;">RBAC:</span>
-                            <select id="globalRoleSwitcher" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" onchange="handleRoleSwitch(this.value)">
+                            <select id="globalRoleSwitcher" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" data-shell-role-switch="1">
                                 ${roleOpts}
                             </select>
                             `}
                             <a href="auth.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
                         </div>
                         <div class="lang-switch">
-                            <button type="button" class="lang-btn" data-lang="vi" onclick="BestSellI18n.setLang('vi')">VI</button>
-                            <button type="button" class="lang-btn" data-lang="en" onclick="BestSellI18n.setLang('en')">EN</button>
+                            <button type="button" class="lang-btn" data-lang="vi" data-shell-lang="vi">VI</button>
+                            <button type="button" class="lang-btn" data-lang="en" data-shell-lang="en">EN</button>
                         </div>
                     </div>
                 </header>
@@ -453,7 +453,7 @@
                     <div style="font-size:0.74rem;margin-bottom:8px;${isPlatform ? 'color:#cbd5e1;' : 'color:var(--text-secondary);'}">
                         <strong>${escShell(u.storeName || u.storeId)}</strong> • ${escShell(roleLabel)}
                     </div>
-                    <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" onclick="window.bestSellShellLogout()">
+                    <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" data-shell-act="logout">
                         <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
                     </button>
                 `;
@@ -468,7 +468,7 @@
             const slot = document.getElementById('wsTopbarAuthSlot');
             if (slot) {
                 const storeControl = mems.length > 1
-                    ? `<select id="globalStoreSwitcher" class="select" style="width:auto;max-width:210px;padding:5px 10px;font-size:0.78rem;" title="Chuyển cửa hàng đang quản trị" onchange="window.bestSellSwitchStore(this.value)">
+                    ? `<select id="globalStoreSwitcher" class="select" style="width:auto;max-width:210px;padding:5px 10px;font-size:0.78rem;" title="Chuyển cửa hàng đang quản trị" data-shell-store-switch="1">
                         ${mems.map(m => `<option value="${escShell(m.storeId)}" ${m.storeId === u.storeId ? 'selected' : ''}>${escShell(m.storeName)} (${escShell(m.role)})</option>`).join('')}
                        </select>`
                     : `<span class="pill pill-neutral" style="font-size:0.74rem;" title="${escShell(u.storeId)}"><i class="fa-solid fa-store" style="margin-right:4px;"></i>${escShell(u.storeName || u.storeId)}</span>`;
@@ -536,4 +536,40 @@
     };
 
     window.addEventListener('bestsell:statechange', window.refreshCreditHeader);
+
+    // Delegated CSP-safe event handlers for shell controls (no inline onclick/onchange)
+    if (!window.__bestSellShellEventsBound) {
+        window.__bestSellShellEventsBound = true;
+        document.addEventListener('click', (e) => {
+            const el = e.target.closest('[data-shell-act],[data-shell-lang],[data-shell-accent],[data-shell-font],[data-shell-style],[data-shell-sidebar]');
+            if (!el) return;
+            const act = el.getAttribute('data-shell-act');
+            if (act === 'toggle-theme') { window.toggleThemeBar && window.toggleThemeBar(); return; }
+            if (act === 'toggle-pub-menu') {
+                const dr = document.getElementById('pubMobileDrawer');
+                if (dr) el.setAttribute('aria-expanded', String(dr.classList.toggle('open')));
+                return;
+            }
+            if (act === 'logout') { window.bestSellShellLogout && window.bestSellShellLogout(); return; }
+            const lang = el.getAttribute('data-shell-lang');
+            if (lang) { window.BestSellI18n && window.BestSellI18n.setLang(lang); return; }
+            const accent = el.getAttribute('data-shell-accent');
+            if (accent) { window.setThemeAccent && window.setThemeAccent(accent, el); return; }
+            const font = el.getAttribute('data-shell-font');
+            if (font) { window.setThemeFont && window.setThemeFont(font, el); return; }
+            const style = el.getAttribute('data-shell-style');
+            if (style) { window.setThemeStyle && window.setThemeStyle(style, el); return; }
+            const sb = el.getAttribute('data-shell-sidebar');
+            if (sb) { window.toggleWsSidebar && window.toggleWsSidebar(sb === 'open'); }
+        });
+        document.addEventListener('change', (e) => {
+            const el = e.target;
+            if (!el) return;
+            if (el.hasAttribute('data-shell-role-switch')) {
+                window.handleRoleSwitch && window.handleRoleSwitch(el.value);
+            } else if (el.hasAttribute('data-shell-store-switch')) {
+                window.bestSellSwitchStore && window.bestSellSwitchStore(el.value);
+            }
+        });
+    }
 })();

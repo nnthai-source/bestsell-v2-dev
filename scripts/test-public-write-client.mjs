@@ -62,8 +62,20 @@ await fallbackSend();
 assert.notEqual(fallbackKeys[2], fallbackKeys[3], 'A terminal conflict releases the key');
 assert.ok(!JSON.stringify([...fallbackStorage]).includes('private-number'));
 for (const demo of ['ecommerce','re-master']) {
-  const html = readFileSync(new URL('../saas-ui/demos/' + demo + '/index.html', import.meta.url), 'utf8');
-  for (const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(script[1]);
-  assert.ok(html.includes('BestSellPublicWrite.post'));
+  const htmlUrl = new URL('../saas-ui/demos/' + demo + '/index.html', import.meta.url);
+  const html = readFileSync(htmlUrl, 'utf8');
+  let combined = html;
+  for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    const attrs = script[1] || '';
+    const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
+    if (srcMatch && !/^https?:\/\//i.test(srcMatch[1])) {
+      const extCode = readFileSync(new URL(srcMatch[1], htmlUrl), 'utf8');
+      new vm.Script(extCode);
+      combined += '\n' + extCode;
+    } else if (script[2].trim()) {
+      new vm.Script(script[2]);
+    }
+  }
+  assert.ok(combined.includes('BestSellPublicWrite.post'));
 }
 console.log('PASS: lost response/reload retries, fresh intent, changed payload, in-flight lock and integrated HTML syntax');
