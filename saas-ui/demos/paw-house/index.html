@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Xem giá grooming theo cân nặng, chọn phòng khách sạn và đặt lịch đưa đón cho thú cưng tại Paw House.">
+  <title>Paw House – Grooming, khách sạn và Pet Shop</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header"><div class="wrap header-inner">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><ellipse cx="7.5" cy="12" rx="3.2" ry="4.5" transform="rotate(-24 7.5 12)"/><ellipse cx="13.8" cy="7.5" rx="3" ry="4.4"/><ellipse cx="20.2" cy="8.3" rx="3" ry="4.4" transform="rotate(16 20 8)"/><ellipse cx="25.3" cy="14" rx="3" ry="4.4" transform="rotate(29 25 14)"/><path d="M7 23c.5-3.2 6-8 9-8s8.5 4.8 9 8c.7 5.1-4.2 4.8-6.3 3.8a6.5 6.5 0 0 0-5.4 0C11.2 27.8 6.3 28.1 7 23Z"/></g></svg>Paw House</a>
+    <nav aria-label="Điều hướng chính"><a href="#tinh-gia">Tính giá nhanh</a><a href="#spa">Gói Spa</a><a href="#hotel">Khách sạn Pet</a><a href="#shop">Pet Shop</a></nav>
+    <button class="button outline" type="button" data-book>Giỏ &amp; Lịch hẹn <span class="count" data-count>0</span></button>
+  </div></header>
+  <main id="top">
+    <section class="wrap hero">
+      <div class="hero-copy"><p class="eyebrow">PET SPA · PET HOTEL · PET TAXI</p>
+        <h1>Một ngày vui<br>cho bé cưng<span>.</span></h1>
+        <p>Tắm tỉa, nghỉ dưỡng và đưa đón tận nơi. Chọn thông tin của bé để xem giá trước khi đặt lịch.</p>
+        <form id="tinh-gia" class="calculator">
+          <fieldset><legend>Bé nhà bạn là</legend><div class="choices species">
+            <label><input type="radio" name="species" value="dog" checked><span>🐶 Cún</span></label>
+            <label><input type="radio" name="species" value="cat"><span>🐱 Mèo</span></label>
+          </div></fieldset>
+          <fieldset><legend>Cân nặng</legend><div class="choices">
+            <label><input type="radio" name="weight" value="0" checked><span>&lt; 5 kg</span></label>
+            <label><input type="radio" name="weight" value="1"><span>5–10 kg</span></label>
+            <label><input type="radio" name="weight" value="2"><span>10–20 kg</span></label>
+            <label><input type="radio" name="weight" value="3"><span>&gt; 20 kg</span></label>
+          </div></fieldset>
+          <fieldset><legend>Độ dài lông</legend><div class="choices">
+            <label><input type="radio" name="coat" value="short" checked><span>Lông ngắn</span></label>
+            <label><input type="radio" name="coat" value="long"><span>Lông dài – cần gỡ rối</span></label>
+          </div></fieldset>
+          <a class="button primary" href="#spa">Xem gói và giá của bé <span aria-hidden="true">↓</span></a>
+        </form>
+      </div>
+      <div class="hero-visual"><img src="hero.jpg" alt="Cún Poodle và mèo Anh lông ngắn trong không gian spa Paw House" width="1536" height="1024"><div class="image-note"><span aria-hidden="true">✿</span><div><strong>Mỗi bé một lịch riêng</strong><small>Dụng cụ khử khuẩn sau từng lượt</small></div></div></div>
+    </section>
+    <section id="spa" class="section wrap">
+      <div class="section-heading"><div><p class="eyebrow">CHĂM SÓC THEO TỪNG BÉ</p><h2>Gói Spa &amp; Grooming</h2></div><p id="price-profile" class="profile-chip" aria-live="polite"></p></div>
+      <div class="cards" id="spa-list"></div>
+      <div class="addons"><div><h3>Chăm sóc thêm</h3><p>Cộng vào thời gian và tổng chi phí dự kiến.</p></div><div class="addon-grid" id="addon-list"></div></div>
+    </section>
+    <section id="hotel" class="hotel-section"><div class="wrap section">
+      <div class="section-heading"><div><p class="eyebrow">PAW HOUSE PET HOTEL</p><h2>Phòng nghỉ cho bé</h2></div><p class="muted">Giảm 10% khi đặt từ 4 đêm.</p></div>
+      <div class="room-grid" id="room-list"></div>
+      <div class="stay-controls"><label>Số đêm <input id="stay-nights" type="number" value="1" min="1" max="30" required></label><div><strong id="stay-price"></strong><small id="stay-saving"></small></div><button class="button mint" id="stay-add" type="button">Thêm phòng vào lịch</button></div>
+    </div></section>
+    <section id="shop" class="section wrap">
+      <div class="section-heading"><div><p class="eyebrow">PAW HOUSE PET SHOP</p><h2>Món quen của bé</h2></div><div class="choices" id="shop-filters" aria-label="Lọc sản phẩm">
+        <label><input type="radio" name="shopFilter" value="dog" checked><span>Cho Chó</span></label>
+        <label><input type="radio" name="shopFilter" value="cat"><span>Cho Mèo</span></label>
+      </div></div>
+      <div class="cards shop-grid" id="shop-list"></div>
+      <div class="shop-options"><label><input type="checkbox" id="ship-with-taxi"> Giao chung chuyến Pet Taxi khi trả bé</label><label><input type="checkbox" id="shop-subscription"> Giao định kỳ mỗi tháng <strong>−10%</strong></label></div>
+    </section>
+    <section class="reviews-section"><div class="section wrap">
+      <div class="section-heading"><div><p class="eyebrow">SEN KỂ CHUYỆN</p><h2>Khách nhí vừa làm đẹp</h2></div></div>
+      <div class="cards reviews">
+        <article class="card"><p class="stars" aria-label="5 trên 5 sao">★★★★★</p><blockquote>“Bông sợ máy sấy nhưng chị thợ cho bé làm quen từ từ, lúc về vẫn vui vẻ.”</blockquote><strong>Bông · Poodle</strong><small>Tắm + Cắt tỉa tạo kiểu</small></article>
+        <article class="card"><p class="stars" aria-label="5 trên 5 sao">★★★★★</p><blockquote>“Bé bíu chủ mà đi tắm lần này hợp tác, lông về nhà vẫn mềm thơm.”</blockquote><strong>Mướp · Mèo Anh lông ngắn</strong><small>Tắm vệ sinh 7 bước</small></article>
+        <article class="card"><p class="stars" aria-label="5 trên 5 sao">★★★★★</p><blockquote>“Mo được đón đúng giờ. Mình kịp họp xong thì bé đã về đến nhà.”</blockquote><strong>Mo · Corgi</strong><small>Spa thư giãn phục hồi lông</small></article>
+        <article class="card"><p class="stars" aria-label="5 trên 5 sao">★★★★★</p><blockquote>“Xem camera thấy Bơ ăn ngủ đúng cữ nên cả nhà yên tâm đi chơi.”</blockquote><strong>Bơ · Golden Retriever</strong><small>Phòng VIP có camera</small></article>
+      </div>
+      <div class="hygiene"><h3>Quy trình khử khuẩn</h3><ol><li>Dụng cụ được vệ sinh và khử khuẩn trước từng lịch.</li><li>Mỗi bé dùng khăn sạch riêng trong suốt buổi chăm sóc.</li><li>Bàn, bồn và phòng lưu trú được làm sạch khi bé rời khu vực.</li></ol></div>
+    </div></section>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><div><strong>Paw House</strong><p>Dữ liệu, lịch hẹn và giá trên trang dùng để minh họa mẫu.</p></div><a href="../../templates.html#demo-theo-nganh">Về Kho mẫu BestSell ↗</a></div></footer>
+  <div class="mobile-book"><div><strong id="mobile-name">Lịch của bé</strong><span id="mobile-total">0 ₫</span></div><button class="button primary" type="button" data-book>Đặt lịch cho bé</button></div>
+  <dialog id="booking" aria-labelledby="booking-title">
+    <div class="dialog-top"><div><p class="eyebrow">PAW HOUSE</p><h2 id="booking-title">Lịch hẹn cho bé</h2></div><button class="close-button" type="button" id="close-booking" aria-label="Đóng">×</button></div>
+    <form id="booking-form">
+      <section class="order-panel" aria-labelledby="order-title"><h3 id="order-title">Chi tiết đơn</h3><div id="order-lines"></div><div class="summary"><span>Tổng dự kiến</span><strong id="order-total"></strong></div></section>
+      <label class="field">Pet Taxi<select id="taxi"><option value="none">Không cần – tự đưa bé</option><option value="oneway">Đón 1 chiều (+40.000 ₫)</option><option value="roundtrip">Đưa đón 2 chiều (+70.000 ₫)</option></select></label>
+      <label class="field" id="taxi-location" hidden>Địa chỉ đón/trả bé<input name="taxiAddress" id="taxi-address" maxlength="180" placeholder="Nhập địa chỉ mẫu" disabled></label>
+      <p id="taxi-note" class="muted" hidden></p>
+      <h3>Hồ sơ bé cưng</h3>
+      <div class="form-grid">
+        <label class="field">Tên bé<input name="pet" required maxlength="60" placeholder="Ví dụ Bông"></label>
+        <label class="field">Giống<input name="breed" required maxlength="80" placeholder="Ví dụ Poodle"></label>
+        <label class="field">Cân nặng<select name="weight" id="booking-weight"><option value="0">&lt; 5 kg</option><option value="1">5–10 kg</option><option value="2">10–20 kg</option><option value="3">&gt; 20 kg</option></select></label>
+        <label class="field">SĐT chủ nuôi<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="22" placeholder="09xx xxx xxx"></label>
+      </div>
+      <label class="check-row"><input type="checkbox" name="vaccinated"> Bé đã tiêm phòng đầy đủ</label>
+      <fieldset class="behavior"><legend>Lưu ý tính cách</legend><div id="behavior-list" class="addon-grid">
+        <label><input type="checkbox" name="behavior" value="Nhát người lạ"> Nhát người lạ</label><label><input type="checkbox" name="behavior" value="Sợ máy sấy"> Sợ máy sấy</label><label><input type="checkbox" name="behavior" value="Da nhạy cảm"> Da nhạy cảm</label><label><input type="checkbox" name="behavior" value="Dễ say xe"> Dễ say xe</label>
+      </div></fieldset>
+      <div class="form-grid"><label class="field">Ngày đón / nhận bé<input id="booking-date" name="date" type="date" required></label><label class="field">Giờ đón / nhận bé<select id="booking-time" name="time" required></select></label></div>
+      <p id="booking-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button outline" id="last-ticket" type="button" hidden>Xem thẻ hẹn gần nhất</button><button class="button primary" type="submit">Xác nhận lịch hẹn</button></div>
+    </form>
+    <section id="ticket" hidden aria-label="Thẻ hẹn Paw House"></section>
+  </dialog>
+  <div id="feedback" class="toast" role="status" hidden></div>
+</body>
+</html>

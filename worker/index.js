@@ -3700,6 +3700,7 @@ function isSafeStudioImageUrl(val) {
     if (!trimmed) return true;
     if (/^\/api\/public\/media\/[a-f0-9]{32}$/.test(trimmed)) return true;
     if (/^(?:\/)?assets\/[a-zA-Z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..')) return true;
+    if (/^(?:\/saas-ui\/|\/)?demos\/[a-zA-Z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..')) return true;
     try {
         const u = new URL(trimmed);
         return u.protocol === 'https:';
@@ -3725,6 +3726,114 @@ function validateBlocks(blocks) {
     return true;
 }
 
+function isDarkStudioBg(hex) {
+    const clean = String(hex || '').replace('#', '');
+    if (!/^[a-f0-9]{6}$/i.test(clean)) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 125;
+}
+
+function safeStudioAccent(val) {
+    return typeof val === 'string' && /^#[a-f0-9]{6}$/i.test(val) ? val : '#2563eb';
+}
+
+function normalizeStudioImg(raw) {
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (!trimmed || !isSafeStudioImageUrl(trimmed)) return '';
+    if (trimmed.startsWith('assets/')) return '/' + trimmed;
+    if (trimmed.startsWith('demos/')) return '/saas-ui/' + trimmed;
+    if (trimmed.startsWith('/demos/')) return '/saas-ui' + trimmed;
+    return trimmed;
+}
+
+const PUB_ALLOWED_VIDEO_HOSTS = new Set([
+    'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be',
+    'www.youtube-nocookie.com', 'vimeo.com', 'player.vimeo.com'
+]);
+const PUB_ALLOWED_TOUR_HOSTS = new Set([
+    'my.matterport.com', 'kuula.co', 'www.google.com', 'maps.google.com'
+]);
+
+function normalizePubLocalAsset(raw) {
+    const val = typeof raw === 'string' ? raw.trim() : '';
+    if (!val || val.length > 500 || val.includes('..') || val.includes('\\')) return '';
+    if (/^\/api\/public\/media\/[a-f0-9]{32}$/.test(val)) return val;
+    if (/^assets\/[a-zA-Z0-9._/-]+$/.test(val)) return '/' + val;
+    if (/^\/assets\/[a-zA-Z0-9._/-]+$/.test(val)) return val;
+    if (/^demos\/[a-zA-Z0-9._/-]+$/.test(val)) return '/saas-ui/' + val;
+    if (/^\/(?:saas-ui\/)?demos\/[a-zA-Z0-9._/-]+$/.test(val)) {
+        return val.startsWith('/saas-ui/') ? val : '/saas-ui' + val;
+    }
+    return '';
+}
+
+function sanitizePublishedMediaUrl(raw, kind) {
+    const val = typeof raw === 'string' ? raw.trim() : '';
+    if (!val || val.length > 600) return { ok: false, safeUrl: '', host: '', mode: 'blocked', isExternal: false };
+    if (/^(javascript|vbscript|file|data):/i.test(val)) {
+        return { ok: false, safeUrl: '', host: '', mode: 'blocked', isExternal: false };
+    }
+    if (kind === 'link' && /^#[a-zA-Z0-9_-]+$/.test(val)) {
+        return { ok: true, safeUrl: val === '#form' ? '#section-form' : val, host: 'local-anchor', mode: 'anchor', isExternal: false };
+    }
+    const localAsset = normalizePubLocalAsset(val);
+    if (localAsset) {
+        if (kind === 'video' || kind === 'mp4') {
+            if (/\.(mp4|webm|ogg)$/i.test(localAsset) || /^\/api\/public\/media\//.test(localAsset)) {
+                return { ok: true, safeUrl: localAsset, host: 'self', mode: 'mp4', isExternal: false };
+            }
+            return { ok: false, safeUrl: '', host: 'self', mode: 'blocked', isExternal: false };
+        }
+        if (kind === 'doc') {
+            if (/\.(pdf|jpg|jpeg|png|webp|html?)$/i.test(localAsset) || /^\/api\/public\/media\//.test(localAsset)) {
+                return { ok: true, safeUrl: localAsset, host: 'self', mode: 'local', isExternal: false };
+            }
+            return { ok: false, safeUrl: '', host: 'self', mode: 'blocked', isExternal: false };
+        }
+        return { ok: true, safeUrl: localAsset, host: 'self', mode: 'local', isExternal: false };
+    }
+    let parsed;
+    try { parsed = new URL(val); } catch {
+        return { ok: false, safeUrl: '', host: '', mode: 'blocked', isExternal: false };
+    }
+    if (parsed.protocol !== 'https:') {
+        return { ok: false, safeUrl: '', host: parsed.hostname.toLowerCase(), mode: 'blocked', isExternal: true };
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (kind === 'doc' || kind === 'link') {
+        return { ok: true, safeUrl: parsed.href, host, mode: 'external', isExternal: true };
+    }
+    if (kind === 'video') {
+        if (!PUB_ALLOWED_VIDEO_HOSTS.has(host)) {
+            return { ok: false, safeUrl: '', host, mode: 'blocked', isExternal: true };
+        }
+        return { ok: true, safeUrl: parsed.href, host, mode: 'external', isExternal: true };
+    }
+    if (kind === 'tour') {
+        if (!PUB_ALLOWED_TOUR_HOSTS.has(host)) {
+            return { ok: false, safeUrl: '', host, mode: 'blocked', isExternal: true };
+        }
+        if ((host === 'www.google.com' || host === 'maps.google.com') && !parsed.pathname.startsWith('/maps/embed')) {
+            return { ok: false, safeUrl: '', host, mode: 'blocked', isExternal: true };
+        }
+        return { ok: true, safeUrl: parsed.href, host, mode: 'external', isExternal: true };
+    }
+    return { ok: false, safeUrl: '', host, mode: 'blocked', isExternal: true };
+}
+
+function detectPublishedDocFormat(url, declaredType) {
+    const clean = String(url || '').trim().split(/[?#]/)[0].toLowerCase();
+    if (/\.pdf$/.test(clean)) return { badge: 'PDF', fullLabel: 'Tài liệu PDF', isSampleImage: false, viewBtn: 'Xem PDF', dlBtn: 'Tải PDF' };
+    if (/\.(jpg|jpeg)$/.test(clean)) return { badge: 'JPG', fullLabel: 'JPG · Ảnh minh họa', isSampleImage: true, viewBtn: 'Xem ảnh (JPG)', dlBtn: 'Tải JPG' };
+    if (/\.png$/.test(clean)) return { badge: 'PNG', fullLabel: 'PNG · Ảnh minh họa', isSampleImage: true, viewBtn: 'Xem ảnh (PNG)', dlBtn: 'Tải PNG' };
+    if (/\.webp$/.test(clean)) return { badge: 'WEBP', fullLabel: 'WEBP · Ảnh minh họa', isSampleImage: true, viewBtn: 'Xem ảnh (WEBP)', dlBtn: 'Tải WEBP' };
+    if (/\.html?$/.test(clean)) return { badge: 'HTML', fullLabel: 'Tài liệu HTML', isSampleImage: false, viewBtn: 'Xem HTML', dlBtn: 'Tải HTML' };
+    const fb = String(declaredType || 'LINK').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'LINK';
+    return { badge: fb, fullLabel: fb === 'PDF' ? 'Tài liệu PDF' : `Tài liệu (${fb})`, isSampleImage: false, viewBtn: 'Xem tài liệu', dlBtn: `Tải (${fb})` };
+}
+
 function renderPage(blocks, activePage, publishedFiles, store) {
     const links = [];
     for (const [key, label] of pageLabels) {
@@ -3734,39 +3843,751 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
     }
     const navigation = links.length > 1
-        ? '<nav class="content" aria-label="Điều hướng website">' + links.join('') + '</nav>'
+        ? '<nav class="site-pages-nav"><div class="content">' + links.join('') + '</div></nav>'
         : '';
     const heroIndex = blocks.findIndex(block => block.type === 'hero');
     const mainHeading = heroIndex === -1 ? 0 : heroIndex;
     const title = blocks[mainHeading]?.heading || 'BestSell';
     const sections = blocks.map((block, index) => {
-        const dark = block.bg.toLowerCase() === '#09090b';
+        const dark = isDarkStudioBg(block.bg);
+        const accent = safeStudioAccent(block.accent);
         const compactHeader = navigation && block.type === 'header';
         const heading = index === mainHeading ? 'h1' : compactHeader ? 'p' : 'h2';
-        const rawImg = typeof block.image === 'string' ? block.image.trim() : '';
-        const imgSrc = rawImg && isSafeStudioImageUrl(rawImg)
-            ? (rawImg.startsWith('assets/') ? '/' + rawImg : rawImg)
+        const imgSrc = normalizeStudioImg(block.image);
+        const textColor = dark ? '#ffffff' : '#0f172a';
+        const subColor = dark ? '#cbd5e1' : '#475569';
+        const badgeHtml = typeof block.badge === 'string' && block.badge.trim()
+            ? `<div class="eyebrow" style="${dark || (block.type === 'hero' && imgSrc) ? 'background:rgba(255,255,255,0.14);color:#fde68a;border-color:rgba(255,255,255,0.24)' : `background:${accent}18;color:${accent};border-color:${accent}33`}">${escapeHtml(block.badge)}</div>`
             : '';
-        return `<section style="background:${block.bg};color:${dark ? '#fff' : '#09090b'};padding-block:${block.pad}">
+
+        if (block.type === 'header') {
+            const navItems = String(block.subtitle || '').split(/[•|,]/).map(s => s.trim()).filter(Boolean).slice(0, 6);
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content nav-row">
+                    <div class="brand-name"><span class="brand-dot" style="background:${accent}">${escapeHtml((block.heading || 'B').trim().charAt(0).toUpperCase())}</span>${escapeHtml(block.heading)}</div>
+                    ${!compactHeader && navItems.length ? `<div class="nav-links">${navItems.map(n => `<span>${escapeHtml(n)}</span>`).join('')}</div>` : ''}
+                    ${!compactHeader && block.cta ? `<span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'hero') {
+            const metrics = Array.isArray(block.metrics) ? block.metrics.slice(0, 4) : [];
+            return `<section class="hero-sec" style="background:${block.bg};color:${imgSrc || dark ? '#ffffff' : '#0f172a'};padding-block:${block.pad}">
+                ${imgSrc ? `<img class="hero-bg" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}"><div class="hero-scrim"></div>` : ''}
+                <div class="content hero-inner">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p class="lead">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="hero-actions">
+                        ${block.cta ? `<span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span>` : ''}
+                        ${typeof block.secondaryCta === 'string' && block.secondaryCta.trim() ? `<span class="cta-ghost">${escapeHtml(block.secondaryCta)}</span>` : ''}
+                    </div>
+                    ${metrics.length ? `<div class="metrics-strip">${metrics.map(m => `<div><strong>${escapeHtml(m?.v || '')}</strong><span>${escapeHtml(m?.l || '')}</span></div>`).join('')}</div>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'ecommerce' && Array.isArray(block.items) && block.items.length) {
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-3">${block.items.slice(0, 6).map(it => {
+                        const cardImg = normalizeStudioImg(it?.image);
+                        return `<article class="listing-card">
+                            ${cardImg ? `<div class="listing-img"><img src="${escapeHtml(cardImg)}" alt="${escapeHtml(it?.title || '')}">${it?.tag ? `<span class="listing-tag" style="background:${accent}">${escapeHtml(it.tag)}</span>` : ''}</div>` : ''}
+                            <div class="listing-body">
+                                <h3>${escapeHtml(it?.title || '')}</h3>
+                                <div class="listing-price" style="color:${accent}">${escapeHtml(it?.price || '')}</div>
+                                <p>${escapeHtml(it?.meta || '')}</p>
+                            </div>
+                        </article>`;
+                    }).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'features' && Array.isArray(block.items) && block.items.length) {
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-4">${block.items.slice(0, 8).map(it => `<div class="feat-card"><h3>${escapeHtml(it?.title || '')}</h3><p>${escapeHtml(it?.desc || '')}</p></div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'gallery' && Array.isArray(block.items) && block.items.length) {
+            const layout = ['grid', 'masonry', 'carousel'].includes(block.layout) ? block.layout : 'grid';
+            const items = block.items.slice(0, 30).map((it, idx) => {
+                const gImg = normalizeStudioImg(it?.image);
+                if (!gImg) return null;
+                return {
+                    image: gImg,
+                    title: String(it?.title || `Ảnh #${idx + 1}`),
+                    caption: String(it?.caption || it?.title || ''),
+                    category: String(it?.category || '').trim()
+                };
+            }).filter(Boolean);
+            const cats = Array.from(new Set(items.map(it => it.category).filter(Boolean)));
+            const activeCat = (typeof block.activeCategory === 'string' && block.activeCategory !== 'all' && cats.includes(block.activeCategory))
+                ? block.activeCategory
+                : 'all';
+            const cardsHtml = items.map(it => {
+                const hidden = activeCat !== 'all' && it.category !== activeCat;
+                return `<a class="pub-gal-card" href="${escapeHtml(it.image)}" target="_blank" rel="noopener noreferrer" data-pub-gal-item data-cat="${escapeHtml(it.category)}" data-title="${escapeHtml(it.title)}" data-caption="${escapeHtml(it.caption)}" data-src="${escapeHtml(it.image)}"${hidden ? ' hidden' : ''}>
+                    <img src="${escapeHtml(it.image)}" alt="${escapeHtml(it.title)}" loading="lazy">
+                    ${it.category ? `<span class="pub-gal-badge">${escapeHtml(it.category)}</span>` : ''}
+                    <span class="pub-gal-zoom" aria-hidden="true">+</span>
+                    <span class="pub-gal-cap">${escapeHtml(it.title)}</span>
+                </a>`;
+            }).join('');
+            const bodyHtml = layout === 'masonry'
+                ? `<div class="pub-gal-masonry">${cardsHtml}</div>`
+                : (layout === 'carousel'
+                    ? `<div class="pub-gal-carousel-wrap">
+                           <div class="pub-carousel-nav">
+                               <button type="button" class="pub-carousel-btn" data-pub-carousel-dir="-1" aria-label="Cuộn ảnh sang trái">‹</button>
+                               <button type="button" class="pub-carousel-btn" data-pub-carousel-dir="1" aria-label="Cuộn ảnh sang phải">›</button>
+                           </div>
+                           <div class="pub-gal-carousel" data-pub-carousel>${cardsHtml}</div>
+                       </div>`
+                    : `<div class="pub-gal-grid">${cardsHtml}</div>`);
+            return `<section data-block-type="gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-gallery data-layout="${layout}">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    ${cats.length > 1 ? `<div class="pub-chip-bar" role="tablist" aria-label="Lọc nhóm ảnh">
+                        <button type="button" role="tab" aria-selected="${activeCat === 'all'}" class="pub-chip${activeCat === 'all' ? ' active' : ''}" data-pub-gal-cat="all">Tất cả (${items.length})</button>
+                        ${cats.map(cat => `<button type="button" role="tab" aria-selected="${activeCat === cat}" class="pub-chip${activeCat === cat ? ' active' : ''}" data-pub-gal-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join('')}
+                    </div>` : ''}
+                    ${bodyHtml}
+                    ${block.cta ? `<p style="margin-top:1rem"><a href="#section-form" class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</a></p>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'video_gallery') {
+            const layout = ['featured', 'grid'].includes(block.layout) ? block.layout : 'featured';
+            const rawVids = Array.isArray(block.videos) && block.videos.length ? block.videos.slice(0, 12) : [];
+            const vids = rawVids.map((v, i) => {
+                const vc = sanitizePublishedMediaUrl(v?.url, 'video');
+                return {
+                    title: String(v?.title || `Video minh họa #${i + 1}`),
+                    category: String(v?.category || 'Video minh họa'),
+                    duration: String(v?.duration || '').trim(),
+                    poster: normalizeStudioImg(v?.poster) || '/assets/images/re_en_emerald_marina_hero.jpg',
+                    check: vc
+                };
+            });
+            const activeIdx = Math.max(0, Math.min(Math.max(0, vids.length - 1), Number.isInteger(block.activeVideoIdx) ? block.activeVideoIdx : 0));
+            const renderVideoCard = (v, isMain) => {
+                const vc = v.check;
+                const mediaSlot = (vc.ok && vc.mode === 'mp4')
+                    ? `<div class="pub-video-poster" ${isMain ? 'data-pub-vid-stage' : ''}>
+                           <img ${isMain ? 'data-pub-vid-poster' : ''} src="${escapeHtml(v.poster)}" alt="${escapeHtml(v.title)}" loading="lazy">
+                           <button type="button" class="pub-play-btn" data-pub-mp4-trigger data-mp4-src="${escapeHtml(vc.safeUrl)}" data-mp4-poster="${escapeHtml(v.poster)}" aria-label="Phát video ${escapeHtml(v.title)}">▶</button>
+                           ${v.duration || isMain ? `<span class="pub-dur" ${isMain ? 'data-pub-vid-dur' : ''}${v.duration ? '' : ' hidden'}>${escapeHtml(v.duration)}</span>` : ''}
+                       </div>`
+                    : `<div class="pub-video-poster" ${isMain ? 'data-pub-vid-stage' : ''}>
+                           <img ${isMain ? 'data-pub-vid-poster' : ''} src="${escapeHtml(v.poster)}" alt="${escapeHtml(v.title)}" loading="lazy">
+                           ${v.duration || isMain ? `<span class="pub-dur" ${isMain ? 'data-pub-vid-dur' : ''}${v.duration ? '' : ' hidden'}>${escapeHtml(v.duration)}</span>` : ''}
+                       </div>`;
+                const actionSlot = !vc.ok
+                    ? `<span ${isMain ? 'data-pub-vid-action' : ''} class="pub-bad-note">Nguồn ngoài danh sách cho phép</span>`
+                    : (vc.mode === 'mp4'
+                        ? `<button type="button" ${isMain ? 'data-pub-vid-action' : ''} class="cta-btn pub-btn-sm" data-pub-mp4-trigger data-mp4-src="${escapeHtml(vc.safeUrl)}" data-mp4-poster="${escapeHtml(v.poster)}" style="background:${accent};border:none;cursor:pointer">▶ Phát MP4 nội bộ</button>`
+                        : `<a ${isMain ? 'data-pub-vid-action' : ''} class="cta-btn pub-btn-sm" href="${escapeHtml(vc.safeUrl)}" target="_blank" rel="noopener noreferrer" style="background:${accent}">Mở ở trang nguồn (${escapeHtml(vc.host)}) →</a>`);
+                return `<article class="pub-video-card">
+                    ${mediaSlot}
+                    <div class="pub-video-meta">
+                        <span ${isMain ? 'data-pub-vid-meta' : ''} class="pub-meta-tag" style="color:${accent}">${escapeHtml(v.category)} · ${vc.ok ? escapeHtml(vc.host) : 'Cần kiểm tra URL'}</span>
+                        <h3 ${isMain ? 'data-pub-vid-title' : ''}>${escapeHtml(v.title)}</h3>
+                        <div class="pub-action-slot" ${isMain ? 'data-pub-vid-action-wrap' : ''}>${actionSlot}</div>
+                    </div>
+                </article>`;
+            };
+            const mainVid = vids[activeIdx];
+            const innerHtml = !vids.length
+                ? `<p style="color:${subColor}">Chưa có video trong khối này.</p>`
+                : (layout === 'grid'
+                    ? `<div class="pub-video-grid-2">${vids.map(v => renderVideoCard(v, false)).join('')}</div>`
+                    : `<div class="pub-video-featured">
+                           ${renderVideoCard(mainVid, true)}
+                           <div class="pub-video-list">
+                               ${vids.map((v, i) => `<button type="button" class="pub-video-item${i === activeIdx ? ' active' : ''}" data-pub-vid-select="${i}" data-title="${escapeHtml(v.title)}" data-cat="${escapeHtml(v.category)}" data-dur="${escapeHtml(v.duration)}" data-poster="${escapeHtml(v.poster)}" data-mode="${escapeHtml(v.check.mode)}" data-url="${escapeHtml(v.check.safeUrl)}" data-host="${escapeHtml(v.check.host)}">
+                                   <span class="pub-video-thumb"><img src="${escapeHtml(v.poster)}" alt="${escapeHtml(v.title)}" loading="lazy"></span>
+                                   <span class="pub-video-item-txt"><small style="color:${accent}">${escapeHtml(v.category)}</small><strong>${escapeHtml(v.title)}</strong></span>
+                               </button>`).join('')}
+                           </div>
+                       </div>`);
+            return `<section data-block-type="video_gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-video-gallery data-accent="${escapeHtml(accent)}">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    ${innerHtml}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'short_video') {
+            const rawShorts = Array.isArray(block.shorts) && block.shorts.length ? block.shorts.slice(0, 12) : [];
+            const shortsHtml = rawShorts.map((s, i) => {
+                const sc = sanitizePublishedMediaUrl(s?.url, 'video');
+                const ctaCheck = sanitizePublishedMediaUrl(s?.ctaUrl || '#section-form', 'link');
+                const ctaHref = ctaCheck.ok ? ctaCheck.safeUrl : '#section-form';
+                const poster = normalizeStudioImg(s?.poster) || '/assets/images/re_mega_condo_balcony_view.jpg';
+                const titleStr = String(s?.title || `Clip minh họa #${i + 1}`);
+                const tagStr = String(s?.tag || 'Clip minh họa');
+                const durStr = String(s?.duration || '').trim();
+                const ctaText = String(s?.ctaText || 'Xem chi tiết');
+                const posterBox = (sc.ok && sc.mode === 'mp4')
+                    ? `<div class="pub-short-poster" data-pub-mp4-container>
+                           <img src="${escapeHtml(poster)}" alt="${escapeHtml(titleStr)}" loading="lazy">
+                           <span class="pub-gal-badge">${escapeHtml(tagStr)}</span>
+                           ${durStr ? `<span class="pub-dur">${escapeHtml(durStr)}</span>` : ''}
+                           <button type="button" class="pub-play-btn" data-pub-mp4-trigger data-mp4-src="${escapeHtml(sc.safeUrl)}" data-mp4-poster="${escapeHtml(poster)}" aria-label="Phát clip ${escapeHtml(titleStr)}">▶</button>
+                           <div class="pub-short-overlay"><strong>${escapeHtml(titleStr)}</strong><span class="pub-short-pill">MP4 nội bộ · Bấm để phát</span></div>
+                       </div>`
+                    : (sc.ok
+                        ? `<a class="pub-short-poster" href="${escapeHtml(sc.safeUrl)}" target="_blank" rel="noopener noreferrer">
+                               <img src="${escapeHtml(poster)}" alt="${escapeHtml(titleStr)}" loading="lazy">
+                               <span class="pub-gal-badge">${escapeHtml(tagStr)}</span>
+                               ${durStr ? `<span class="pub-dur">${escapeHtml(durStr)}</span>` : ''}
+                               <div class="pub-short-overlay"><strong>${escapeHtml(titleStr)}</strong><span class="pub-short-pill">Mở ở trang nguồn (${escapeHtml(sc.host)}) →</span></div>
+                           </a>`
+                        : `<div class="pub-short-poster"><img src="${escapeHtml(poster)}" alt="${escapeHtml(titleStr)}" loading="lazy"><div class="pub-short-overlay"><strong>${escapeHtml(titleStr)}</strong><span class="pub-bad-note">Nguồn ngoài allowlist</span></div></div>`);
+                return `<article class="pub-short-card">
+                    ${posterBox}
+                    <a class="pub-short-cta" href="${escapeHtml(ctaHref)}"${ctaCheck.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}><span>${escapeHtml(ctaText)}</span><span style="color:${accent}">→</span></a>
+                </article>`;
+            }).join('');
+            return `<section data-block-type="short_video" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-short-video>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="pub-shorts-rail" aria-label="Danh sách video ngắn 9:16">${shortsHtml}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'document_library') {
+            const rawDocs = Array.isArray(block.documents) && block.documents.length ? block.documents.slice(0, 12) : [
+                { title: 'Brochure tổng quan dự án (PDF mẫu thật)', fileType: 'PDF', fileSize: '5 KB', desc: 'Brochure định dạng PDF thật để thử Xem và Tải về.', url: 'assets/docs/bestsell-brochure-sample.pdf' }
+            ];
+            const docsHtml = rawDocs.map((d, i) => {
+                const dc = sanitizePublishedMediaUrl(d?.url, 'doc');
+                const fmt = detectPublishedDocFormat(d?.url, d?.fileType);
+                const sizeStr = String(d?.fileSize || '').trim();
+                const metaLine = sizeStr ? `${fmt.fullLabel} · ${sizeStr}` : fmt.fullLabel;
+                return `<article class="pub-doc-card">
+                    <div class="pub-doc-head">
+                        <span class="pub-doc-badge${fmt.isSampleImage ? ' is-img' : ''}" aria-hidden="true">${escapeHtml(fmt.badge)}</span>
+                        <div class="pub-doc-title-wrap">
+                            <h3>${escapeHtml(d?.title || `Tài liệu #${i + 1}`)}</h3>
+                            <span>${escapeHtml(metaLine)}</span>
+                        </div>
+                    </div>
+                    ${d?.desc ? `<p class="pub-doc-desc">${escapeHtml(d.desc)}</p>` : ''}
+                    <div class="pub-doc-actions">
+                        ${dc.ok
+                            ? `<a class="pub-btn-sec" href="${escapeHtml(dc.safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fmt.viewBtn)}</a>
+                               <a class="cta-btn pub-btn-sm" href="${escapeHtml(dc.safeUrl)}" target="_blank" rel="noopener noreferrer" download style="background:${accent}">${escapeHtml(fmt.dlBtn)}</a>`
+                            : `<span class="pub-bad-note">Đã chặn URL tài liệu không hợp lệ</span>`}
+                    </div>
+                </article>`;
+            }).join('');
+            return `<section data-block-type="document_library" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-doc-lib>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="pub-doc-grid">${docsHtml}</div>
+                    ${block.leadGateEnabled ? `<div class="pub-info-note"><strong>Lưu ý cổng nhận file:</strong> Cổng thu SĐT trước khi tải chỉ kích hoạt khi có backend hỗ trợ; tài liệu hiện mở trực tiếp bằng liên kết an toàn phía trên.</div>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'virtual_tour_360') {
+            const rawScenes = Array.isArray(block.scenes) && block.scenes.length ? block.scenes.slice(0, 12) : [];
+            const scenes = rawScenes.map((sc, i) => ({
+                label: String(sc?.label || `Không gian #${i + 1}`),
+                tag: String(sc?.tag || '360°'),
+                previewImage: normalizeStudioImg(sc?.previewImage) || '/assets/images/re_en_emerald_interior.jpg',
+                check: sanitizePublishedMediaUrl(sc?.embedUrl, 'tour')
+            }));
+            const activeIdx = Math.max(0, Math.min(Math.max(0, scenes.length - 1), Number.isInteger(block.activeSceneIdx) ? block.activeSceneIdx : 0));
+            const cur = scenes[activeIdx];
+            return `<section data-block-type="virtual_tour_360" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-tour>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    ${scenes.length > 1 ? `<div class="pub-chip-bar" role="tablist" aria-label="Chọn cảnh Tour 360">
+                        ${scenes.map((sc, i) => `<button type="button" role="tab" aria-selected="${i === activeIdx}" class="pub-chip${i === activeIdx ? ' active' : ''}" data-pub-tour-scene="${i}" data-label="${escapeHtml(sc.label)}" data-tag="${escapeHtml(sc.tag)}" data-img="${escapeHtml(sc.previewImage)}" data-url="${escapeHtml(sc.check.safeUrl)}" data-host="${escapeHtml(sc.check.host)}" data-ok="${sc.check.ok ? '1' : '0'}">${escapeHtml(sc.label)}</button>`).join('')}
+                    </div>` : ''}
+                    ${cur ? `<div class="pub-tour-stage">
+                        <img data-pub-tour-img src="${escapeHtml(cur.previewImage)}" alt="${escapeHtml(cur.label)}" loading="lazy">
+                        <div class="pub-tour-hud">
+                            <span class="pub-tour-badge" data-pub-tour-badge>${escapeHtml(cur.tag)} · ${cur.check.ok ? escapeHtml(cur.check.host) : 'Nguồn cần allowlist HTTPS'}</span>
+                            <div class="pub-tour-foot">
+                                <div>
+                                    <strong data-pub-tour-title>${escapeHtml(cur.label)}</strong>
+                                    <p>Tôn trọng CSP hiện hành (default-src 'self') — mở trực tiếp tại trang nguồn 360°.</p>
+                                </div>
+                                ${cur.check.ok
+                                    ? `<a data-pub-tour-link class="cta-btn pub-btn-sm" href="${escapeHtml(cur.check.safeUrl)}" target="_blank" rel="noopener noreferrer" style="background:${accent}">Mở ở trang nguồn (${escapeHtml(cur.check.host)}) →</a>`
+                                    : `<span data-pub-tour-link class="pub-bad-note">Nguồn ngoài allowlist</span>`}
+                            </div>
+                        </div>
+                    </div>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'before_after') {
+            const rawPairs = Array.isArray(block.pairs) && block.pairs.length ? block.pairs.slice(0, 10) : [];
+            const pairs = rawPairs.map((pr, i) => ({
+                title: String(pr?.title || `Cặp so sánh #${i + 1}`),
+                beforeLabel: String(pr?.beforeLabel || 'Trước'),
+                afterLabel: String(pr?.afterLabel || 'Sau'),
+                beforeImage: normalizeStudioImg(pr?.beforeImage) || '/assets/images/re_ext_milestone_foundation_news.jpg',
+                afterImage: normalizeStudioImg(pr?.afterImage) || '/assets/images/re_en_emerald_interior.jpg',
+                split: Math.max(5, Math.min(95, Number(pr?.split) || 50))
+            }));
+            const activeIdx = Math.max(0, Math.min(Math.max(0, pairs.length - 1), Number.isInteger(block.activePairIdx) ? block.activePairIdx : 0));
+            const cur = pairs[activeIdx];
+            return `<section data-block-type="before_after" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-pub-ba>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    ${pairs.length > 1 ? `<div class="pub-chip-bar" role="tablist" aria-label="Chọn cặp so sánh Trước Sau">
+                        ${pairs.map((pr, i) => `<button type="button" role="tab" aria-selected="${i === activeIdx}" class="pub-chip${i === activeIdx ? ' active' : ''}" data-pub-ba-pair="${i}" data-before-img="${escapeHtml(pr.beforeImage)}" data-after-img="${escapeHtml(pr.afterImage)}" data-before-lbl="${escapeHtml(pr.beforeLabel)}" data-after-lbl="${escapeHtml(pr.afterLabel)}" data-split="${pr.split}">${escapeHtml(pr.title)}</button>`).join('')}
+                    </div>` : ''}
+                    ${cur ? `<div class="pub-ba-stage" data-pub-ba-stage tabindex="0" role="group" aria-label="Kéo trực tiếp bằng cảm ứng, chuột hoặc phím mũi tên để so sánh Trước và Sau">
+                        <img class="pub-ba-img" data-pub-ba-after-img src="${escapeHtml(cur.afterImage)}" alt="${escapeHtml(cur.afterLabel)}" loading="lazy" draggable="false">
+                        <div class="pub-ba-before" data-pub-ba-before style="clip-path:inset(0 ${100 - cur.split}% 0 0)">
+                            <img class="pub-ba-img" data-pub-ba-before-img src="${escapeHtml(cur.beforeImage)}" alt="${escapeHtml(cur.beforeLabel)}" loading="lazy" draggable="false">
+                        </div>
+                        <div class="pub-ba-divider" data-pub-ba-divider style="left:${cur.split}%"><span class="pub-ba-knob" aria-hidden="true">↔</span></div>
+                        <span class="pub-ba-tag left" data-pub-ba-before-lbl>${escapeHtml(cur.beforeLabel)}</span>
+                        <span class="pub-ba-tag right" data-pub-ba-after-lbl>${escapeHtml(cur.afterLabel)}</span>
+                    </div>
+                    <div class="pub-ba-controls">
+                        <label>Tỷ lệ so sánh (<strong data-pub-ba-pct>${cur.split}%</strong>):</label>
+                        <input type="range" min="5" max="95" value="${cur.split}" data-pub-ba-range aria-label="Thanh trượt so sánh Trước và Sau" style="accent-color:${accent}">
+                    </div>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'stats') {
+            const metrics = Array.isArray(block.metrics) && block.metrics.length ? block.metrics.slice(0, 6) : [
+                { v: '100%', l: 'Pháp lý & quy trình minh bạch' },
+                { v: '24/7', l: 'Đội ngũ tư vấn đồng hành' },
+                { v: '4.9 ★', l: 'Đánh giá từ khách hàng' },
+                { v: '15 Phút', l: 'Phản hồi báo giá chi tiết' }
+            ];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    ${imgSrc ? `<img class="block-img" style="max-height:300px" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
+                    <div class="card-grid-4">${metrics.map(m => `<div class="feat-card" style="text-align:center"><div class="listing-price" style="color:${accent};font-size:1.45rem">${escapeHtml(m?.v || '')}</div><p style="font-weight:600">${escapeHtml(m?.l || '')}</p></div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'pricing') {
+            const items = Array.isArray(block.items) && block.items.length ? block.items.slice(0, 6) : [
+                { title: 'Gói Cơ bản', price: '990.000đ', meta: 'Đầy đủ tính năng khởi tạo nhanh', tag: 'Tiết kiệm', cta: 'Chọn gói' },
+                { title: 'Gói Chuyên nghiệp', price: '2.490.000đ', meta: 'Ưu tiên hỗ trợ & tùy biến thương hiệu', tag: 'Khuyên dùng', cta: 'Đăng ký ngay' },
+                { title: 'Gói Doanh nghiệp', price: 'Liên hệ', meta: 'Giải pháp may đo riêng theo quy mô', tag: 'Enterprise', cta: 'Nhận báo giá' }
+            ];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-3">${items.map((it, idx) => `<div class="feat-card" style="background:#fff;display:flex;flex-direction:column;gap:.55rem;${idx === 1 ? `border-color:${accent};box-shadow:0 10px 24px rgba(15,23,42,.1)` : ''}">
+                        ${it?.tag ? `<span class="eyebrow" style="margin:0;align-self:flex-start;background:${accent}18;color:${accent};border-color:${accent}33">${escapeHtml(it.tag)}</span>` : ''}
+                        <h3>${escapeHtml(it?.title || '')}</h3>
+                        <div class="listing-price" style="color:${accent};font-size:1.3rem">${escapeHtml(it?.price || '')}</div>
+                        <p style="flex:1">${escapeHtml(it?.meta || '')}</p>
+                        <a href="#section-form" class="cta-btn" style="background:${idx === 1 ? accent : '#0f172a'};text-align:center">${escapeHtml(it?.cta || block.cta || 'Chọn gói')}</a>
+                    </div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'testimonials') {
+            const items = Array.isArray(block.items) && block.items.length ? block.items.slice(0, 6) : [
+                { name: 'Chị Minh Anh', role: 'Khách hàng xác thực', quote: 'Quy trình tư vấn minh bạch, hình ảnh thực tế và tiến độ đúng như cam kết.' },
+                { name: 'Anh Quốc Bảo', role: 'Nhà đầu tư', quote: 'Thông tin bảng giá và phương án tài chính rõ ràng, giúp gia đình chốt quyết định rất nhanh.' },
+                { name: 'Chị Thu Hằng', role: 'Cư dân', quote: 'Môi trường sống xanh, tiện ích đầy đủ và đội ngũ hỗ trợ tận tâm.' }
+            ];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-3">${items.map(it => `<div class="feat-card" style="background:#fff">
+                        <div style="color:${accent};font-size:.9rem;margin-bottom:.4rem">★★★★★</div>
+                        <p style="font-style:italic;margin-bottom:.7rem">“${escapeHtml(it?.quote || it?.desc || '')}”</p>
+                        <strong style="display:block;font-size:.92rem">${escapeHtml(it?.name || it?.title || '')}</strong>
+                        ${it?.role ? `<span style="font-size:.78rem;color:#64748b">${escapeHtml(it.role)}</span>` : ''}
+                    </div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'faq') {
+            const qs = String(block.subtitle || '').split('•').map(s => s.trim()).filter(Boolean);
+            const list = qs.length >= 2 ? qs : [
+                'Chính sách giá và ưu đãi thanh toán hiện tại áp dụng đến khi nào?',
+                'Tôi có thể đặt lịch xem thực tế / nhận mẫu thử trước khi quyết định không?',
+                'Quy trình hỗ trợ, bảo hành và xuất hóa đơn được thực hiện như thế nào?'
+            ];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    <div style="display:grid;gap:.65rem;margin-top:1rem">${list.map(q => `<details style="background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:.85rem 1rem"><summary style="cursor:pointer;font-weight:700;font-size:.94rem">${escapeHtml(q)}</summary><p style="margin:.6rem 0 0;font-size:.88rem;color:#475569">Vui lòng để lại thông tin tại biểu mẫu bên dưới để chuyên viên phụ trách gửi tài liệu chi tiết trong 15 phút.</p></details>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'loan') {
+            const def = block.loanDefaults || { priceBillion: 4.85, downPercent: 30, ratePercent: 7.5, years: 20 };
+            const price = Math.max(1, Number(def.priceBillion) || 4.85);
+            const downPct = Math.min(70, Math.max(20, Number(def.downPercent) || 30));
+            const loanPct = Math.min(80, Math.max(30, 100 - downPct));
+            const rateYr = Math.min(20, Math.max(0, Number(def.ratePercent) || 7.5));
+            const yrs = Math.min(30, Math.max(5, Number(def.years) || 20));
+            const loanAmt = price * (loanPct / 100);
+            const ownAmt = price - loanAmt;
+            const months = yrs * 12;
+            const r = (rateYr / 100) / 12;
+            const avgPrincipalM = (loanAmt * 1000) / months;
+            const firstMonthM = avgPrincipalM + (loanAmt * 1000) * r;
+            const lastMonthM = avgPrincipalM + avgPrincipalM * r;
+            const totalInterestB = (loanAmt * r * (months + 1)) / 2;
+            return `<section id="section-loan" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-loan-calc>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="loan-grid">
+                        <div class="loan-controls-stack">
+                            <div class="loan-slider-group">
+                                <div class="loan-slider-head">
+                                    <label>Giá trị bất động sản (tỷ VNĐ)</label>
+                                    <strong data-loan-lbl="price" style="color:${accent}">${price.toFixed(1).replace('.', ',')} tỷ VNĐ</strong>
+                                </div>
+                                <input type="range" min="1" max="50" step="0.1" value="${price.toFixed(1)}" data-loan-field="price" style="accent-color:${accent}">
+                                <div class="loan-range-scale"><span>1 tỷ</span><span>25 tỷ</span><span>50 tỷ</span></div>
+                            </div>
+                            <div class="loan-slider-group">
+                                <div class="loan-slider-head">
+                                    <label>Tỷ lệ vay ngân hàng (%)</label>
+                                    <strong data-loan-lbl="ratio" style="color:${accent}">${loanPct}% (Trả trước ${100 - loanPct}%)</strong>
+                                </div>
+                                <input type="range" min="30" max="80" step="5" value="${loanPct}" data-loan-field="ratio" style="accent-color:${accent}">
+                                <div class="loan-range-scale"><span>Vay 30%</span><span>55%</span><span>Vay 80%</span></div>
+                            </div>
+                            <div class="loan-subgrid">
+                                <div class="loan-field">
+                                    <label>Thời hạn vay (năm)</label>
+                                    <select data-loan-field="years">
+                                        ${[5, 10, 15, 20, 25, 30].map(y => `<option value="${y}"${y === yrs ? ' selected' : ''}>${y} năm</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="loan-field">
+                                    <label>Lãi suất ước tính (%/năm)</label>
+                                    <input type="number" step="0.1" min="0" max="20" value="${rateYr.toFixed(1)}" data-loan-field="rate">
+                                </div>
+                                <div class="loan-field loan-field-full">
+                                    <label>Phương thức trả nợ</label>
+                                    <select data-loan-field="method">
+                                        <option value="reducing" selected>Dư nợ giảm dần (phổ biến nhất)</option>
+                                        <option value="equal">Trả góp đều hàng tháng</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="loan-result" style="background:#0f2440;color:#fff">
+                            <div>
+                                <div style="font-size:.74rem;opacity:.8;text-transform:uppercase;letter-spacing:.06em">Kết quả dự tính hàng tháng</div>
+                                <strong class="loan-monthly" data-loan-out="monthly" style="color:${accent}">${firstMonthM.toFixed(1).replace('.', ',')} triệu / tháng</strong>
+                                <div data-loan-out="monthlySub" style="font-size:.8rem;color:rgba(255,255,255,.78);margin-top:.25rem">Tháng đầu • giảm dần còn ${lastMonthM.toFixed(1).replace('.', ',')} triệu ở tháng cuối</div>
+                            </div>
+                            <div class="loan-kpi-grid">
+                                <div class="loan-kpi"><span>Vốn tự có ban đầu</span><strong data-loan-out="own">${ownAmt.toFixed(2).replace('.', ',')} tỷ</strong></div>
+                                <div class="loan-kpi"><span>Số tiền ngân hàng vay</span><strong data-loan-out="loan">${loanAmt.toFixed(2).replace('.', ',')} tỷ</strong></div>
+                                <div class="loan-kpi"><span>Gốc trả hàng tháng (TB)</span><strong data-loan-out="principal">${avgPrincipalM.toFixed(1).replace('.', ',')} tr</strong></div>
+                                <div class="loan-kpi"><span>Tổng lãi dự kiến</span><strong data-loan-out="interest">${totalInterestB.toFixed(2).replace('.', ',')} tỷ</strong></div>
+                            </div>
+                            ${block.cta ? `<a href="#section-form" class="cta-btn" style="background:${accent};text-align:center">${escapeHtml(block.cta)}</a>` : ''}
+                            <div style="font-size:.72rem;color:rgba(255,255,255,.68)">* Ước tính theo thông số đã kéo chọn; lịch trả gốc &amp; lãi thực tế theo thỏa thuận ngân hàng.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'floorplan' && Array.isArray(block.plans) && block.plans.length) {
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-3">${block.plans.slice(0, 6).map(p => {
+                        const pImg = normalizeStudioImg(p?.image);
+                        return `<article class="listing-card">
+                            ${pImg ? `<div class="listing-img"><img src="${escapeHtml(pImg)}" alt="${escapeHtml(p?.title || '')}"><span class="listing-tag" style="background:${accent}">${escapeHtml(p?.area || '')}</span></div>` : ''}
+                            <div class="listing-body">
+                                <h3>${escapeHtml(p?.title || '')}</h3>
+                                <div class="listing-price" style="color:${accent}">${escapeHtml(p?.price || '')}</div>
+                                <p>${escapeHtml(p?.specs || '')}</p>
+                            </div>
+                        </article>`;
+                    }).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'location') {
+            const distances = Array.isArray(block.distances) ? block.distances.slice(0, 6) : [];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content form-split">
+                    ${imgSrc ? `<img class="block-img" style="margin:0;height:260px" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
+                    <div>
+                        ${badgeHtml}
+                        <${heading}>${escapeHtml(block.heading)}</${heading}>
+                        ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                        ${distances.length ? `<ul class="bullet-list">${distances.map(d => `<li><strong style="color:${accent}">${escapeHtml(d?.time || '')}</strong> — ${escapeHtml(d?.place || '')}</li>`).join('')}</ul>` : ''}
+                    </div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'api_code' && Array.isArray(block.snippets) && block.snippets.length) {
+            const first = block.snippets[0];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <pre style="background:#020617;color:#e2e8f0;padding:1rem;border-radius:10px;overflow-x:auto;font-size:.86rem">${escapeHtml(first?.code || '')}</pre>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'booking') {
+            const slots = Array.isArray(block.slots) ? block.slots.slice(0, 8) : ['09:30', '11:00', '13:30', '15:00'];
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content" data-booking-group>
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0">${slots.map((s, idx) => `<button type="button" class="slot-btn${idx === 1 ? ' active' : ''}" data-slot-btn="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('')}</div>
+                    <div style="font-size:.86rem;margin-bottom:.8rem;color:${subColor}">Khung giờ đang chọn: <strong data-slot-selected style="color:${accent}">${escapeHtml(slots[1] || slots[0])}</strong></div>
+                    ${block.cta ? `<a href="#section-form" class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</a>` : ''}
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'case_study' && Array.isArray(block.cases) && block.cases.length) {
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-3">${block.cases.slice(0, 6).map(c => `<div class="feat-card"><div class="listing-price" style="color:${accent}">${escapeHtml(c?.metric || '')}</div><h3>${escapeHtml(c?.client || '')}</h3><p>${escapeHtml(c?.detail || '')}</p></div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'workflow' && Array.isArray(block.steps) && block.steps.length) {
+            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content">
+                    ${badgeHtml}
+                    <${heading}>${escapeHtml(block.heading)}</${heading}>
+                    ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                    <div class="card-grid-4">${block.steps.slice(0, 6).map(s => `<div class="feat-card"><div class="listing-price" style="color:${accent}">${escapeHtml(s?.step || '')}</div><h3>${escapeHtml(s?.title || '')}</h3><p>${escapeHtml(s?.desc || '')}</p></div>`).join('')}</div>
+                </div>
+            </section>`;
+        }
+
+        if (block.type === 'form') {
+            const bullets = Array.isArray(block.bullets) ? block.bullets.slice(0, 5) : [];
+            const fields = Array.isArray(block.fields) && block.fields.length ? block.fields.slice(0, 4) : ['Họ và tên', 'Số điện thoại / Zalo', 'Nhu cầu quan tâm'];
+            return `<section id="section-form" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+                <div class="content form-split">
+                    <div>
+                        ${badgeHtml}
+                        <${heading}>${escapeHtml(block.heading)}</${heading}>
+                        ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
+                        ${bullets.length ? `<ul class="bullet-list">${bullets.map(bl => `<li>✓ ${escapeHtml(bl)}</li>`).join('')}</ul>` : ''}
+                    </div>
+                    <form class="form-card" data-published-form>
+                        <strong>Đăng ký nhận tư vấn</strong>
+                        ${fields.map((f, idx) => `<input class="real-input" type="${idx === 1 ? 'tel' : 'text'}" required placeholder="${escapeHtml(f)}" aria-label="${escapeHtml(f)}">`).join('')}
+                        <button type="submit" class="cta-btn" style="background:${accent};border:none;cursor:pointer;text-align:center">${escapeHtml(block.cta || 'Gửi thông tin ngay')}</button>
+                        <div class="form-status" data-form-status hidden></div>
+                    </form>
+                </div>
+            </section>`;
+        }
+
+        return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
             <div class="content">
+                ${badgeHtml}
                 <${heading}>${escapeHtml(block.heading)}</${heading}>
-                ${!compactHeader && block.subtitle ? `<p>${escapeHtml(block.subtitle)}</p>` : ''}
+                ${!compactHeader && block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
                 ${!compactHeader && imgSrc ? `<img class="block-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
-                ${!compactHeader && block.cta ? `<p class="cta-label">${escapeHtml(block.cta)}</p>` : ''}
+                ${!compactHeader && block.cta ? `<p class="cta-label"><span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span></p>` : ''}
             </div>
         </section>`;
     }).join('');
     return `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><style>
-*{box-sizing:border-box}body{margin:0;font:1rem/1.55 system-ui,sans-serif}section{border-bottom:1px solid #e2e8f0}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.6 system-ui,-apple-system,sans-serif;color:#0f172a}section{border-bottom:1px solid rgba(148,163,184,0.22)}
 .content{max-width:72rem;margin:auto;padding-inline:clamp(1rem,5vw,3rem);overflow-wrap:anywhere}
-h1,h2,p{margin:0 0 .65rem}h1{font-size:clamp(1.8rem,4vw,3rem)}
+h1,h2,h3,p{margin:0 0 .7rem}h1{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.15;font-weight:900}h2{font-size:clamp(1.35rem,2.6vw,2rem);font-weight:800;line-height:1.25}
+.eyebrow{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:.28rem .7rem;border-radius:999px;border:1px solid;margin-bottom:.75rem}
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.brand-name{display:inline-flex;align-items:center;gap:.55rem;font-weight:900;letter-spacing:.03em}.brand-dot{width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:.82rem}.nav-links{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.88rem;opacity:.9}
+.hero-sec{position:relative;overflow:hidden}.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero-scrim{position:absolute;inset:0;background:linear-gradient(95deg,rgba(15,23,42,.88),rgba(15,23,42,.64) 60%,rgba(15,23,42,.36))}.hero-inner{position:relative;z-index:2}.lead{max-width:42rem;font-size:1.05rem;opacity:.92}
+.hero-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.1rem}.cta-btn{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none}.cta-ghost{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;border:1.5px solid rgba(255,255,255,.45);color:#fff;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.12)}
+.metrics-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-top:1.6rem;padding:1rem 1.2rem;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}.metrics-strip strong{display:block;font-size:1.25rem;font-weight:900}.metrics-strip span{font-size:.8rem;opacity:.86}
+.card-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}.card-grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-top:1.2rem}
+.listing-card{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.06)}.listing-img{position:relative;height:185px}.listing-img img{width:100%;height:100%;object-fit:cover;display:block}.listing-tag{position:absolute;top:10px;left:10px;color:#fff;font-size:.72rem;font-weight:800;padding:.2rem .6rem;border-radius:999px}.listing-body{padding:1rem}.listing-body h3{font-size:1rem;font-weight:800;margin-bottom:.3rem}.listing-price{font-size:1.1rem;font-weight:900;margin-bottom:.3rem}.listing-body p{font-size:.86rem;color:#64748b;margin:0}
+.feat-card{background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;padding:1.1rem}.feat-card h3{font-size:.98rem;font-weight:800}.feat-card p{font-size:.86rem;color:#475569;margin:0}
+.gal-card{margin:0;position:relative;height:210px;border-radius:12px;overflow:hidden}.gal-card img{width:100%;height:100%;object-fit:cover;display:block}.gal-card figcaption{position:absolute;inset:auto 0 0 0;padding:1.4rem .9rem .75rem;background:linear-gradient(180deg,transparent,rgba(15,23,42,.86));color:#fff;font-size:.86rem;font-weight:700}
+.form-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;align-items:center}.bullet-list{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.5rem;font-size:.92rem}.form-card{background:#fff;color:#0f172a;padding:1.25rem;border-radius:12px;display:grid;gap:.7rem;box-shadow:0 12px 28px rgba(15,23,42,.16)}.mock-input{background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:.65rem .8rem;font-size:.86rem;color:#64748b}
 .block-img{width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:0 0 1rem;display:block}
-nav{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding-block:.75rem;border-bottom:1px solid #e2e8f0}
-nav a{display:inline-flex;align-items:center;min-height:44px;color:#1d4ed8;padding:.35rem .25rem}nav a[aria-current=page]{color:#09090b;font-weight:700;text-decoration:none}
-.cta-label{font-weight:600}
-</style></head><body>${navigation}<main>${sections}</main></body></html>`;
+.site-pages-nav{border-bottom:1px solid #e2e8f0;background:#fff}.site-pages-nav .content{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding-block:.6rem}
+.site-pages-nav a{display:inline-flex;align-items:center;min-height:40px;color:#1d4ed8;padding:.25rem}.site-pages-nav a[aria-current=page]{color:#09090b;font-weight:700;text-decoration:none}
+.cta-label{margin-top:.6rem}
+.loan-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:1.25rem;align-items:stretch;margin-top:1.2rem}
+.loan-controls-stack{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;padding:1.25rem;display:flex;flex-direction:column;gap:1rem;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+.loan-slider-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.35rem;font-size:.84rem;font-weight:700;color:#334155}
+.loan-slider-group input[type=range]{width:100%;height:6px;cursor:pointer}
+.loan-range-scale{display:flex;justify-content:space-between;font-size:.72rem;color:#94a3b8;margin-top:.2rem}
+.loan-subgrid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.loan-field-full{grid-column:1 / -1}
+.loan-field label{display:block;font-size:.78rem;font-weight:700;color:#475569;margin-bottom:.35rem}
+.loan-field input,.loan-field select{width:100%;padding:.6rem .75rem;border:1px solid #cbd5e1;border-radius:8px;font-size:.9rem;font-weight:700;color:#0f172a;background:#f8fafc;font-family:inherit}
+.loan-result{border-radius:14px;padding:1.35rem;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;box-shadow:0 14px 32px rgba(15,23,42,.18)}
+.loan-monthly{display:block;font-size:1.85rem;font-weight:900;line-height:1.15;margin-top:.25rem}
+.loan-kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.loan-kpi{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:.75rem .85rem}
+.loan-kpi span{display:block;font-size:.72rem;color:rgba(255,255,255,.76);margin-bottom:.2rem}
+.loan-kpi strong{font-size:1.02rem;font-weight:800;color:#fff}
+.real-input{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:.68rem .85rem;font-size:.9rem;color:#0f172a;font-family:inherit}
+.form-status{padding:.65rem .8rem;border-radius:8px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:.84rem;font-weight:700}
+.slot-btn{padding:.55rem 1rem;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;cursor:pointer;font-family:inherit}
+.slot-btn.active{background:#0f2440;color:#fff;border-color:#0f2440}
+.pub-chip-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin:.9rem 0 1rem}
+.pub-chip{padding:.42rem .9rem;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:.82rem;font-weight:700;cursor:pointer;font-family:inherit;min-height:36px}
+.pub-chip.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.pub-gal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.pub-gal-masonry{column-count:3;column-gap:1rem;margin-top:1rem}
+.pub-gal-masonry .pub-gal-card{display:block;break-inside:avoid;margin-bottom:1rem;height:auto}
+.pub-gal-masonry .pub-gal-card img{height:auto;aspect-ratio:4/3}
+.pub-gal-masonry .pub-gal-card:nth-child(2n) img{aspect-ratio:3/4}
+.pub-gal-carousel-wrap{position:relative;margin-top:1rem}
+.pub-carousel-nav{display:flex;justify-content:flex-end;gap:.45rem;margin-bottom:.65rem}
+.pub-carousel-btn{width:36px;height:36px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:1.15rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pub-gal-carousel{display:flex;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:.5rem}
+.pub-gal-carousel .pub-gal-card{flex:0 0 280px;scroll-snap-align:start;height:210px}
+.pub-gal-card{position:relative;display:block;height:215px;border-radius:12px;overflow:hidden;text-decoration:none;color:#fff;background:#0f172a}
+.pub-gal-card[hidden]{display:none}
+.pub-gal-card img{width:100%;height:100%;object-fit:cover;display:block}
+.pub-gal-badge{position:absolute;top:10px;left:10px;padding:.2rem .58rem;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:.7rem;font-weight:700}
+.pub-gal-zoom{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:rgba(15,23,42,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem}
+.pub-gal-cap{position:absolute;inset:auto 0 0 0;padding:1.4rem .85rem .7rem;background:linear-gradient(180deg,transparent,rgba(15,23,42,.88));font-size:.84rem;font-weight:700;line-height:1.35}
+.pub-video-featured{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:1rem;margin-top:1rem;align-items:start}
+.pub-video-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.pub-video-card{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.pub-video-poster{position:relative;aspect-ratio:16/9;background:#020617;overflow:hidden}
+.pub-video-poster img,.pub-video-poster video{width:100%;height:100%;object-fit:cover;display:block}
+.pub-play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(15,23,42,.78);color:#fff;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.pub-dur{position:absolute;right:10px;bottom:10px;padding:.18rem .5rem;border-radius:6px;background:rgba(2,6,23,.82);color:#fff;font-size:.72rem;font-weight:700}
+.pub-video-meta{padding:1rem;display:flex;flex-direction:column;gap:.45rem}
+.pub-video-meta h3{font-size:1rem;font-weight:800;line-height:1.35;margin:0}
+.pub-meta-tag{font-size:.75rem;font-weight:700}
+.pub-action-slot{margin-top:.25rem}
+.pub-video-list{display:flex;flex-direction:column;gap:.65rem}
+.pub-video-item{display:flex;gap:.75rem;align-items:center;text-align:left;padding:.55rem;border-radius:10px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;cursor:pointer;font-family:inherit;width:100%}
+.pub-video-item.active{border-color:#2563eb;background:#eff6ff}
+.pub-video-thumb{flex:0 0 92px;height:58px;border-radius:7px;overflow:hidden;background:#0f172a;display:block}
+.pub-video-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pub-video-item-txt{min-width:0;display:flex;flex-direction:column;gap:.2rem}
+.pub-video-item-txt small{font-size:.7rem;font-weight:700}
+.pub-video-item-txt strong{font-size:.84rem;line-height:1.35}
+.pub-shorts-rail{display:flex;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:.65rem;margin-top:1rem}
+.pub-short-card{flex:0 0 210px;scroll-snap-align:start;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 18px rgba(15,23,42,.08)}
+.pub-short-poster{position:relative;aspect-ratio:9/16;background:#020617;overflow:hidden;display:block;text-decoration:none;color:#fff}
+.pub-short-poster img,.pub-short-poster video{width:100%;height:100%;object-fit:cover;display:block}
+.pub-short-overlay{position:absolute;inset:auto 0 0 0;padding:2rem .75rem .75rem;background:linear-gradient(180deg,transparent,rgba(2,6,23,.92));display:flex;flex-direction:column;gap:.4rem}
+.pub-short-overlay strong{font-size:.84rem;line-height:1.3}
+.pub-short-pill{display:inline-block;align-self:flex-start;padding:.24rem .6rem;border-radius:999px;background:rgba(37,99,235,.92);color:#fff;font-size:.7rem;font-weight:700}
+.pub-short-cta{display:flex;justify-content:space-between;align-items:center;padding:.7rem .85rem;font-size:.82rem;font-weight:800;color:#0f172a;text-decoration:none;border-top:1px solid #e2e8f0;background:#f8fafc}
+.pub-doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1rem}
+.pub-doc-card{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;padding:1.05rem;display:flex;flex-direction:column;gap:.65rem;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+.pub-doc-head{display:flex;gap:.75rem;align-items:flex-start}
+.pub-doc-badge{flex:0 0 42px;height:42px;border-radius:10px;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:.74rem;display:inline-flex;align-items:center;justify-content:center}
+.pub-doc-badge.is-img{background:#dbeafe;color:#1d4ed8}
+.pub-doc-title-wrap{min-width:0;flex:1}
+.pub-doc-title-wrap h3{font-size:.94rem;font-weight:800;line-height:1.35;margin:0 0 .2rem}
+.pub-doc-title-wrap span{font-size:.75rem;color:#64748b;font-weight:700}
+.pub-doc-desc{font-size:.82rem;color:#475569;margin:0;line-height:1.5;flex:1}
+.pub-doc-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.2rem}
+.pub-btn-sec{display:inline-flex;align-items:center;justify-content:center;padding:.45rem .85rem;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:.82rem;font-weight:700;text-decoration:none}
+.pub-btn-sm{padding:.48rem .9rem;font-size:.82rem}
+.pub-info-note{margin-top:.9rem;padding:.75rem .95rem;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#78350f;font-size:.82rem}
+.pub-bad-note{display:inline-block;font-size:.78rem;font-weight:700;color:#dc2626}
+.pub-tour-stage{position:relative;height:360px;border-radius:14px;overflow:hidden;background:#020617;margin-top:.85rem}
+.pub-tour-stage img{width:100%;height:100%;object-fit:cover;display:block}
+.pub-tour-hud{position:absolute;inset:0;padding:1.1rem;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,rgba(2,6,23,.45),rgba(2,6,23,.18) 45%,rgba(2,6,23,.88));color:#fff}
+.pub-tour-badge{align-self:flex-start;padding:.3rem .75rem;border-radius:999px;background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.22);font-size:.76rem;font-weight:700}
+.pub-tour-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+.pub-tour-foot strong{display:block;font-size:1.1rem;font-weight:800;margin-bottom:.2rem}
+.pub-tour-foot p{margin:0;font-size:.82rem;color:#cbd5e1}
+.pub-ba-stage{position:relative;aspect-ratio:16/9;max-height:440px;width:100%;border-radius:14px;overflow:hidden;background:#0f172a;margin-top:.85rem;touch-action:pan-y;user-select:none;cursor:ew-resize}
+.pub-ba-stage:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.pub-ba-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pub-ba-before{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pub-ba-divider{position:absolute;top:0;bottom:0;width:3px;background:#fff;transform:translateX(-50%);box-shadow:0 0 12px rgba(0,0,0,.45);pointer-events:none}
+.pub-ba-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:#0f172a;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.pub-ba-tag{position:absolute;top:12px;padding:.24rem .68rem;border-radius:999px;background:rgba(15,23,42,.8);color:#fff;font-size:.74rem;font-weight:700;pointer-events:none}
+.pub-ba-tag.left{left:12px}.pub-ba-tag.right{right:12px}
+.pub-ba-controls{display:flex;align-items:center;gap:.85rem;margin-top:.75rem;flex-wrap:wrap}
+.pub-ba-controls label{font-size:.84rem;font-weight:700}
+.pub-ba-controls input[type=range]{flex:1;min-width:180px;height:8px;cursor:pointer}
+.pub-lb-bg{position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.86);display:none;align-items:center;justify-content:center;padding:1rem}
+.pub-lb-bg.open{display:flex}
+.pub-lb-box{width:100%;max-width:920px;background:#0f172a;color:#fff;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.pub-lb-box img{width:100%;max-height:70vh;object-fit:contain;background:#020617;display:block}
+.pub-lb-bar{display:flex;justify-content:space-between;align-items:center;gap:.85rem;flex-wrap:wrap;padding:.9rem 1.1rem}
+.pub-lb-meta{font-size:.76rem;color:#93c5fd;font-weight:700;margin-bottom:.15rem}
+.pub-lb-btns{display:flex;gap:.5rem;flex-wrap:wrap}
+.pub-lb-btns button{padding:.45rem .85rem;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;font-weight:700;cursor:pointer;font-family:inherit}
+.pub-lb-btns button[data-pub-lb-close]{background:#2563eb;border-color:#2563eb}
+@media(max-width:860px){.pub-gal-grid,.pub-video-featured,.pub-video-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.pub-video-featured{grid-template-columns:1fr}.pub-gal-masonry{column-count:2}}
+@media(max-width:760px){.loan-grid,.loan-subgrid,.loan-kpi-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.pub-gal-grid,.pub-video-grid-2{grid-template-columns:1fr}.pub-gal-masonry{column-count:1}.pub-gal-carousel .pub-gal-card{flex:0 0 82vw}.pub-short-card{flex:0 0 176px}.pub-tour-stage{height:290px}}
+</style></head><body>${navigation}<main>${sections}</main>${blocks.some(b => b.type === 'gallery') ? `<div class="pub-lb-bg" id="pubLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to"><div class="pub-lb-box"><img id="pubLbImg" src="" alt=""><div class="pub-lb-bar"><div><div class="pub-lb-meta" id="pubLbMeta"></div><strong id="pubLbCap"></strong></div><div class="pub-lb-btns"><button type="button" data-pub-lb-prev aria-label="Ảnh trước">‹ Trước</button><button type="button" data-pub-lb-next aria-label="Ảnh sau">Sau ›</button><button type="button" data-pub-lb-close aria-label="Đóng">✕ Đóng</button></div></div></div></div>` : ''}<script defer src="/saas-ui/js/published-site.js"></script></body></html>`;
 }
 
 

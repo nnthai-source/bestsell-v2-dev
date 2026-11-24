@@ -100,6 +100,7 @@
             }
         }
     </style>
+<link rel="stylesheet" href="css/customer-overview.css">
 </head>
 <body>
     <div class="ws-layout">
@@ -110,7 +111,7 @@
             <main class="ws-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h1 class="h1-page">Tenant Admin Dashboard</h1>
+                        <h1 class="h1-page">Không gian website của bạn</h1>
                         <p class="muted-text">Quản trị toàn bộ website, tên miền, landing page, module, nhân sự và cấu hình thanh toán của cửa hàng.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -119,11 +120,13 @@
                     </div>
                 </div>
 
+                <section id="customerOverview" aria-label="Tổng quan website và công việc của bạn"></section>
+                <div class="co-legacy" role="note">Khu thiết kế chức năng bên dưới sử dụng một phần dữ liệu mô phỏng. Thống kê máy chủ thật nằm trong Tổng quan phía trên; danh sách đơn trong tab Đơn hàng đọc từ máy chủ.</div>
                 <!-- Dynamic RBAC Role Banner -->
                 <div class="notice-bar notice-info" id="rbacSummaryBanner"></div>
 
-                <!-- Quick KPI Row -->
-                <div class="grid-4">
+                <!-- Legacy design counters are intentionally excluded from live overview. -->
+                <div class="grid-4 co-hidden" aria-hidden="true">
                     <div class="card">
                         <div class="muted-text" style="font-size:0.78rem;">Website đang quản lý</div>
                         <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiSitesCount">2 / 3</div>
@@ -345,6 +348,8 @@
         </div>
     </div>
 
+    <script src="js/customer-model.js"></script>
+    <script src="js/customer-overview.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
@@ -770,6 +775,7 @@
                     throw new Error(data.error || ('Đăng nhập thất bại (' + resp.status + ')'));
                 }
                 stagingAuthUser = data.user;
+                window.dispatchEvent(new Event('bestsell:session-changed'));
                 document.getElementById('ownerLoginPassword').value = '';
                 renderStagingAuthState();
                 if (stagingAuthUser.role !== 'sales_agent') {
@@ -794,6 +800,7 @@
                 await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
             } catch { }
             stagingAuthUser = null;
+            window.dispatchEvent(new Event('bestsell:session-changed'));
             document.getElementById('stagingOrdersList').innerHTML = '';
             document.getElementById('ordersAccessError').style.display = 'none';
             renderStagingAuthState();
@@ -967,6 +974,7 @@
             const params = new URLSearchParams(window.location.search);
             if (params.get('tab') === 'orders' || window.location.hash === '#orders') {
                 switchTenantTab('orders', document.getElementById('tabBtnOrders'));
+                document.getElementById('tenant-orders')?.scrollIntoView({block:'start'});
             }
         })();
     </script>

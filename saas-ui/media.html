@@ -698,6 +698,11 @@
             document.getElementById('lightboxModal').classList.remove('open');
         }
 
+        function resetMediaFilters() {
+            for (const id of ['fSlot','fIndustry','fProject']) { const el=document.getElementById(id); if(el)el.value='all'; }
+            document.getElementById('fSearch').value='';
+            renderGrid();
+        }
         function renderGrid() {
             const en = lang === 'en';
             const slotVal = document.getElementById('fSlot').value || 'all';
@@ -741,6 +746,7 @@
                     ${activeTab === 'shop' && !currentUser
                         ? 'Hãy đăng nhập Chủ shop để xem và quản lý kho ảnh máy chủ, hoặc chuyển sang tab Kho ảnh mẫu BestSell.'
                         : 'Chưa có ảnh khớp bộ lọc này. Thử chọn "Tất cả vùng" / "Tất cả lĩnh vực" hoặc tải ảnh mới lên.'}
+                    <div style="margin-top:14px;"><button type="button" class="btn btn-secondary btn-sm" onclick="resetMediaFilters()">${en ? 'Clear filters · Show all' : 'Bỏ lọc · Xem tất cả'}</button></div>
                 </div>`;
                 return;
             }

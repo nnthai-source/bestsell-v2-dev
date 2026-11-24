@@ -173,6 +173,15 @@
         @media (max-width: 900px) {
             .swatch-grid, .toggle-grid, .preset-grid { grid-template-columns: 1fr; }
         }
+        .sticky-publish-short { display:none; }
+        @media (max-width:480px) {
+            #studioStickySaveBar { padding:8px; gap:0; bottom:8px; border-radius:10px; }
+            #studioStickySaveBar > div:first-child { display:none; }
+            #studioStickySaveBar > div:last-child { display:grid !important; grid-template-columns:1fr 1fr; width:100%; min-width:0; }
+            #studioStickySaveBar button { min-height:44px; min-width:0; padding:8px 6px; font-size:0.78rem; white-space:nowrap; }
+            .sticky-publish-long { display:none; }
+            .sticky-publish-short { display:inline; }
+        }
             #leadsListBox form { display:grid; gap:8px; margin:12px 0; min-width:0; }
         #leadsListBox form button { justify-self:start; }
         #leadsListBox :is(input,textarea,select) { width:100%; min-width:0; }
@@ -231,6 +240,7 @@
         }
 </style>
 <link rel="stylesheet" href="css/publish-journey.css">
+<link rel="stylesheet" href="css/customer-overview.css">
 </head>
 <body>
     <div class="ws-layout">
@@ -708,7 +718,7 @@
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <button type="button" class="btn btn-secondary btn-sm" data-server-action disabled onclick="saveCurrentDraft()"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
-                        <button type="button" class="btn btn-primary btn-sm" data-server-action disabled onclick="publishCurrentProject()"><i class="fa-solid fa-rocket"></i> Lưu &amp; Xuất bản ra web</button>
+                        <button type="button" class="btn btn-primary btn-sm" data-server-action disabled onclick="publishCurrentProject()"><i class="fa-solid fa-rocket"></i> <span class="sticky-publish-long">Lưu &amp; Xuất bản ra web</span><span class="sticky-publish-short">Xuất bản</span></button>
                     </div>
                 </div>
             </main>
@@ -844,6 +854,8 @@
         </div>
     </div>
 
+    <script src="js/customer-model.js"></script>
+    <script src="js/customer-overview.js"></script>
     <script src="js/publish-journey.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
@@ -3479,10 +3491,20 @@
         }
         propertyJourney = window.BestSellJourney.mount(document.getElementById('publishJourney'), {
             key: () => workingProj.slug,
-            content: () => ({project: workingProj, fields: [...document.querySelectorAll('[id^="f"]')].filter(el => /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)).map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value])}),
+            content: () => { collectFieldsIntoWorking(); return workingProj; },
+            project: () => ({slug:workingProj.slug,id:serverProjectIds.get(workingProj.slug)}),
             ready: () => Boolean(workingProj?.projectName),
-            action: async (action) => {
+            action: async (action, serverContent) => {
                 if (action === 'choose') { document.getElementById('projSelectDropdown').focus(); return; }
+                if (action === 'edit') {
+                    switchTab('brand',document.querySelector('.tabs-bar .tab-btn'));
+                    document.getElementById('fProjectName').scrollIntoView({behavior:'smooth',block:'center'});
+                    document.getElementById('fProjectName').focus(); return;
+                }
+                if (action === 'restore' && serverContent?.slug === workingProj.slug) {
+                    workingProj = window.ReMasterStore.saveDraft(activeSlug, serverContent);
+                    bindAllFields(); renderProjectSwitcher(); propertyJourney.refresh(); return;
+                }
                 if (action === 'preview' || action === 'public') {
                     const meta = serverProjectMeta.get(workingProj.slug);
                     const url = action === 'public' && meta?.publishedAt ? '/' + encodeURIComponent(workingProj.slug) : 'demos/re-master/index.html?project=' + encodeURIComponent(workingProj.slug) + '&preview=1';

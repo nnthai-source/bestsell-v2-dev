@@ -1,28 +1,68 @@
-(function(){
-'use strict';
-window.BestSellJourney={mount(host,adapter){
- const sessions=new Map();let live;
- const labels=['Chọn mẫu','Sửa nội dung','Lưu nháp','Xem trước','Xuất bản'];
- function session(){const key=adapter.key();if(!sessions.has(key))sessions.set(key,{saved:null,preview:null,published:null,initial:JSON.stringify(adapter.content())});return sessions.get(key);}
- function signature(){return JSON.stringify(adapter.content());}
- function render(){
-  const s=session(),sig=signature();live={key:adapter.key(),sig};
-  const chosen=adapter.ready(),saved=s.saved===sig,preview=s.preview===sig,published=s.published===sig;
-  const done=[chosen,saved||published,saved,preview,published];
-  let next=!chosen?0:published?5:!saved?1:!preview?3:4;
-  const current=next===1 && sig!==s.initial?2:next;
-  host.replaceChildren();host.className='publish-journey';
-  const header=document.createElement('div');header.className='pj-heading';
-  const title=document.createElement('h2');title.textContent='Từ ý tưởng đến website của bạn';
-  const position=document.createElement('span');position.className='pj-position';position.textContent=next===5?'Trang đã xuất bản trong phiên này':'Bước '+(current+1)+'/5 · '+labels[current];header.append(title,position);host.append(header);
-  const steps=document.createElement('ol');steps.className='pj-steps';steps.setAttribute('aria-label','Các bước tạo và xuất bản website');
-  labels.forEach((label,i)=>{const li=document.createElement('li');li.className='pj-step';li.dataset.state=done[i]?'done':'pending';if(i===current&&next!==5)li.setAttribute('aria-current','step');const icon=document.createElement('span');icon.className='pj-number';icon.textContent=done[i]?'✓':String(i+1);icon.setAttribute('aria-hidden','true');const text=document.createElement('div');text.textContent=label;const status=document.createElement('small');status.textContent=done[i]?(i===3?'Đã mở xem trước':'Đã xong trong phiên này'):i===current?'Đang thực hiện':'Chưa hoàn tất';text.append(status);li.append(icon,text);steps.append(li);});host.append(steps);
-  const row=document.createElement('div');row.className='pj-next';const hint=document.createElement('p');hint.setAttribute('role','status');
-  hint.textContent=next===0?'Chọn mẫu để bắt đầu, sau đó thay nội dung bằng thông tin của bạn.':next===1?'Sửa nội dung bên dưới rồi lưu nháp. Lưu nháp chưa làm thay đổi trang khách đang xem.':next===3?'Đã lưu bản nháp. Mở xem trước để kiểm tra hình ảnh, nội dung và nút liên hệ.':next===4?'Đã mở xem trước. Khi nội dung đã đúng, bấm xuất bản để khách truy cập được.':'Đã có bản xuất bản. Nếu bạn sửa tiếp, hãy lưu và xuất bản lại để cập nhật cho khách.';
-  const button=document.createElement('button');button.type='button';button.className='btn btn-primary btn-sm';button.textContent=next===0?'Chọn mẫu':next===1?'Lưu bản nháp':next===3?'Mở xem trước':next===4?'Xuất bản trang':'Mở trang đã xuất bản';button.addEventListener('click',async()=>{button.disabled=true;try{await adapter.action(next===0?'choose':next===1?'save':next===3?'preview':next===4?'publish':'public');}finally{button.disabled=false;}});row.append(hint,button);host.append(row);
-  const note=document.createElement('p');note.className='pj-note';note.textContent='Tiến độ tính cho nội dung đang sửa trong phiên này. Tên miền riêng là bước tùy chọn sau xuất bản; chưa tự kết nối DNS.';host.append(note);
- }
- function mark(kind,token){if(!token||!sessions.has(token.key))return; sessions.get(token.key)[kind]=token.sig;render();}
- render();return {refresh:render,capture:()=>{session();return {key:adapter.key(),sig:signature()};},mark};
-}};
+(function () {
+    'use strict';
+    const M = window.BestSellCustomerModel;
+    const C = window.BestSellCustomer;
+    window.BestSellJourney = { mount(host, adapter) {
+        let evidence = null, version = 0, key = adapter.key(), controller, autoPreviewDone = false;
+        const completed = new Map();
+        function content() { return adapter.content(); }
+        function capture() { return { key: adapter.key(), sig: JSON.stringify(content()), scope: evidence?.scope || '' }; }
+        function render() {
+            const value = content();
+            const data = evidence;
+            const isCurrent = data && key === adapter.key();
+            const memory = completed.get(adapter.key()) || {};
+            const fingerprint = M.fingerprint(value);
+            const saved = isCurrent && !!data.authenticated && ((data.saved && M.fingerprint(data.content) === fingerprint) || memory.saved === fingerprint);
+            const published = isCurrent && !!data.authenticated && ((data.isPublished && M.fingerprint(data.publishedContent) === fingerprint) || memory.published === fingerprint);
+            const opened = isCurrent && !!data.authenticated && C.readPreview(data.scope, value);
+            const chosen = !!adapter.ready();
+            const state = M.progress({authenticated: isCurrent && data.authenticated, content:value, selected:chosen, saved, preview:opened, published});
+            C.drawPath(host, {state, content:value, compact:true, scope:isCurrent ? data.scope : '',
+                notice: !data ? 'Đang kiểm tra bản lưu trên máy chủ…' : !data.authenticated ? (data.authStatus === 0 ? 'Chưa kiểm tra được phiên đăng nhập. Không có bước lưu/xuất bản nào được xác nhận.' : 'Bạn đang xem thử. Đăng nhập để lưu website trên máy chủ.') : data.isPublished && !published ? 'Có bản đã xuất bản; các thay đổi đang sửa chưa được đưa lên trang khách xem.' : 'Bản lưu và xuất bản được kiểm tra trên máy chủ. Xem thử chỉ ghi nhận trên thiết bị này.',
+                onAction: async action => {
+                    if (action === 'account') { location.href='auth.html'; return; }
+                    if (action === 'public' && data?.publicUrl) { window.open(data.publicUrl,'_blank','noopener'); return; }
+                    await adapter.action(action);
+                }
+            });
+        }
+        async function hydrate() {
+            const turn = ++version; controller?.abort(); controller = new AbortController();
+            key = adapter.key(); const requestedKey = key, initialFingerprint = M.fingerprint(content());
+            try {
+                const project = adapter.project?.();
+                const data = await C.load(project ? {mode:'realestate',slug:project.slug,projectId:project.id} : {mode:'retail',page:requestedKey}, controller.signal);
+                if (turn !== version || requestedKey !== adapter.key()) return;
+                const oldScope = evidence?.scope;
+                if (oldScope && oldScope !== data.scope) completed.clear();
+                evidence = data; render();
+                const entry = new URLSearchParams(location.search).get('journey');
+                if (!autoPreviewDone && ['preview','continue'].includes(entry) && data.saved) {
+                    autoPreviewDone = true;
+                    if (initialFingerprint !== M.fingerprint(content())) return;
+                    await adapter.action('restore', data.content);
+                    if (entry === 'preview' && turn === version && requestedKey === adapter.key()) await adapter.action('preview');
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError' && turn === version) { evidence={authenticated:false,authStatus:0}; render(); }
+            }
+        }
+        function refresh() {
+            if (key !== adapter.key()) { evidence=null; key=adapter.key(); void hydrate(); }
+            render();
+        }
+        function mark(kind, token) {
+            if (!token || token.key !== adapter.key()) return;
+            if (!evidence?.authenticated || !token.scope || token.scope !== evidence.scope) { void hydrate(); return; }
+            const fingerprint = M.fingerprint(JSON.parse(token.sig));
+            if (kind === 'preview') C.rememberPreview(evidence.scope, JSON.parse(token.sig));
+            else { const row=completed.get(token.key)||{}; row[kind]=fingerprint;completed.set(token.key,row); }
+            render(); if (kind !== 'preview') void hydrate();
+        }
+        window.addEventListener('focus', hydrate);
+        window.addEventListener('bestsell:session-changed', () => {completed.clear();evidence=null;render();void hydrate();});
+        render(); void hydrate();
+        return {capture,refresh,mark};
+    }};
 })();

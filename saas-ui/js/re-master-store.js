@@ -130,6 +130,11 @@
     ];
 
     const IMAGE_LIBRARY = [
+        {"label":"Căn bếp trước cải tạo","labelEn":"Kitchen Before Renovation","path":"assets/images/international/home-services-before.jpg","industry":"services-wellness","slot":"gallery","ratio":"4:3","source":"ImageGen"},
+        {"label":"Bếp cải tạo với nội thất gỗ","labelEn":"Renovated Oak Kitchen","path":"assets/images/international/home-services.jpg","industry":"services-wellness","slot":"hero","ratio":"4:3","source":"ImageGen"},
+        {"label":"Bộ chai nước hoa trên đá","labelEn":"Fragrance Collection on Stone","path":"assets/images/international/fragrance.jpg","industry":"retail-fnb","slot":"hero","ratio":"4:3","source":"ImageGen"},
+        {"label":"Biệt thự nghỉ dưỡng nhìn ra biển","labelEn":"Coastal Boutique Villa","path":"assets/images/international/boutique-stay.jpg","industry":"re-resort","slot":"hero","ratio":"4:3","source":"ImageGen"},
+        {"label":"Sản phẩm mây tre và gốm thủ công","labelEn":"Handwoven Rattan and Ceramics","path":"assets/images/international/export-catalog.jpg","industry":"general","slot":"hero","ratio":"4:3","source":"ImageGen"},
         // --- 1. BĐS CHUNG CƯ / CĂN HỘ CAO TẦNG (re-condo) ---
         { label: 'Tháp đôi căn hộ ven sông & bến du thuyền', labelEn: 'Waterfront Twin Condo Towers & Marina', path: 'assets/images/re_en_emerald_marina_hero.jpg', industry: 're-condo', slot: 'hero', ratio: '16:9' },
         { label: 'Tổ hợp cao ốc căn hộ biểu tượng khu Đông', labelEn: 'Iconic High-Rise Luxury Condo Skyline', path: 'assets/images/tpl_re_5_hero.jpg', industry: 're-condo', slot: 'hero', ratio: '16:9' },

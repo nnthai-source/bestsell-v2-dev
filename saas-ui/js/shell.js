@@ -475,8 +475,8 @@
                 const mfaIcon = u.mfaEnabled ? '<i class="fa-solid fa-shield-halved" style="color:#059669;" title="TOTP MFA đang bật"></i>' : '<i class="fa-solid fa-circle-user" style="color:#2563eb;"></i>';
                 slot.innerHTML = `
                     ${storeControl}
-                    <a href="account.html" class="btn btn-secondary btn-xs" title="${escShell(u.email)} — ${escShell(roleLabel)}" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                        ${mfaIcon} ${escShell(displayAlias.slice(0, 20))}
+                    <a href="account.html" class="btn btn-secondary btn-xs" title="${escShell(u.email)} — ${escShell(roleLabel)}" style="display:inline-flex;align-items:center;gap:6px;max-width:230px;">
+                        ${mfaIcon} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escShell(displayAlias)}</span>
                     </a>
                 `;
             }

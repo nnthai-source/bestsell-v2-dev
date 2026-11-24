@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quản trị Spa &amp; Tùy biến đặt lịch · BestSell</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Lora:wght@500;600;700&amp;display=swap">
+  <style>
+    :root {
+      --ink: #1e352f;
+      --muted: #526761;
+      --green: #3d6356;
+      --green-dark: #29463c;
+      --sand: #c69f6b;
+      --cream: #f7f3ec;
+      --paper: #fffdf9;
+      --line: #d9d5c8;
+      --soft: #eef2ea;
+      --danger: #a63a2b;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font: 15px/1.55 "Be Vietnam Pro", -apple-system, "Segoe UI", system-ui, sans-serif;
+    }
+    h1, h2, h3, .brand-title {
+      font-family: Lora, "Times New Roman", serif;
+      line-height: 1.2;
+      margin: 0;
+    }
+    a { color: inherit; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, .btn {
+      cursor: pointer;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid #c3c9bb;
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: border-color .15s, background .15s;
+    }
+    button:hover, .btn:hover { border-color: var(--green); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-soft { background: var(--soft); border-color: #c8d5c7; color: var(--ink); }
+    .btn-danger { background: #fff5f3; border-color: #e4b4ac; color: var(--danger); }
+    .btn-sm { min-height: 44px; padding: 7px 12px; font-size: 13px; }
+    :focus-visible { outline: 3px solid var(--sand); outline-offset: 2px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 253, 249, .96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px clamp(12px, 3vw, 28px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+    .brand-title { font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #c9d5c8;
+      background: var(--soft);
+      color: var(--ink);
+    }
+    .pill.draft { background: #fdf3e1; border-color: #e4c58e; color: #7a4c0e; }
+    .pill.live { background: #e4f1e8; border-color: #9ec4aa; color: #1d4d35; }
+    .pill.off { background: #f2ece7; border-color: #d6ccc2; color: #6c5e54; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Workspace layout */
+    .workspace {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px clamp(12px, 3vw, 28px) 60px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .editor-col { min-width: 0; display: grid; gap: 14px; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 8px;
+    }
+    .tab-btn {
+      flex: 1 1 auto;
+      min-height: 44px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--green);
+      color: #ffffff;
+      border-color: var(--green);
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: clamp(14px, 2.5vw, 22px);
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+    .panel[hidden] { display: none; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid #ece7db;
+      padding-bottom: 12px;
+    }
+    .panel-head h2 { font-size: clamp(20px, 2.4vw, 24px); }
+    .hint { margin: 0; font-size: 13px; color: var(--muted); }
+    .info-strip {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f3f7f2;
+      border: 1px solid #cedbcc;
+      font-size: 13px;
+      color: var(--ink);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    label.field { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink); min-width: 0; }
+    input[type="text"], input[type="number"], input[type="time"], input[type="tel"], select, textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 11px;
+      border: 1px solid #b8c2b5;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      font-weight: 400;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    /* Swatches & multi-select chips */
+    .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+    .swatch {
+      justify-content: flex-start;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .swatch[aria-pressed="true"] {
+      border-color: var(--green);
+      background: var(--soft);
+      box-shadow: inset 0 0 0 1px var(--green);
+    }
+    .dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 1px solid #0002; }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+    }
+    .chip-btn[aria-pressed="true"] {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .color-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .color-btn {
+      width: 36px;
+      min-height: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+    .color-btn[aria-pressed="true"] {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px #ffffff inset;
+    }
+
+    /* Staff roster summary list */
+    .roster-list { display: grid; gap: 8px; }
+    .roster-row {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .roster-row.selected {
+      border-color: var(--green);
+      background: #f3f7f2;
+      box-shadow: inset 0 0 0 1px var(--green);
+    }
+    .roster-row.paused { opacity: .72; background: #f4f2ec; }
+    .roster-main { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 220px; }
+    .roster-meta { min-width: 0; display: grid; gap: 4px; }
+    .roster-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+    .roster-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    /* Item editor cards */
+    .item-list { display: grid; gap: 12px; }
+    .item-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fcfaf5;
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    .item-card.paused { opacity: .74; background: #f3f1eb; }
+    .item-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .avatar-dot { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #0002; flex-shrink: 0; }
+    .check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green); }
+
+    .branch-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fcfaf5;
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    /* Operations tab */
+    .stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat-box {
+      background: var(--soft);
+      border: 1px solid #cdd8cb;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-box small { display: block; color: var(--muted); font-size: 12px; }
+    .stat-box strong { font-size: 22px; color: var(--green); }
+    .status-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .status-pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: #e8efe8;
+      color: var(--ink);
+    }
+    .status-pill.pending { background: #fdf3e1; color: #7a4c0e; }
+    .status-pill.confirmed { background: #e1f0fa; color: #194f70; }
+    .status-pill.done { background: #e0f3e6; color: #1a5837; }
+    .status-pill.cancelled { background: #fdebe8; color: var(--danger); }
+
+    /* Alerts & Toast */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #e4b4ac;
+      background: #fff5f3;
+      color: var(--danger);
+      font-size: 13px;
+    }
+    .alert-box[hidden] { display: none; }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+      max-width: min(380px, calc(100vw - 32px));
+    }
+    .toast[hidden] { display: none; }
+
+    /* Live preview column */
+    .preview-col {
+      position: sticky;
+      top: 84px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      display: grid;
+    }
+    .preview-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #faf6ee;
+    }
+    .preview-frame-wrap {
+      background: #e8e2d6;
+      padding: 10px;
+      display: flex;
+      justify-content: center;
+    }
+    .preview-frame {
+      width: 100%;
+      height: calc(100dvh - 180px);
+      min-height: 520px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #ffffff;
+      transition: width .2s ease;
+    }
+    .preview-frame.mobile { width: 375px; max-width: 100%; }
+
+    .foot-bar {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 1fr; }
+      .preview-col { position: static; }
+      .preview-frame { height: 540px; }
+    }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3, .stat-row, .branch-card { grid-template-columns: 1fr; }
+      .top-actions { width: 100%; }
+      .top-actions > * { flex: 1 1 calc(50% - 4px); }
+      .tab-btn { flex: 1 1 calc(50% - 6px); font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">Quản trị <span id="topBrandName">An Nhiên Spa</span></span>
+        <span id="publishPill" class="pill draft">Chưa xuất bản thay đổi</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="btnSaveDraft" class="btn-soft">Lưu nháp</button>
+        <a id="btnOpenPreview" class="btn" href="index.html?preview=1" target="_blank" rel="noopener">Xem thử nháp ↗</a>
+        <button type="button" id="btnPublish" class="btn-primary">Xuất bản lên web</button>
+        <a class="btn" href="index.html">Trang khách</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-col" aria-label="Cấu hình cửa hàng Spa">
+      <div id="validationBox" class="alert-box" role="alert" hidden></div>
+
+      <nav class="tabs" role="tablist" aria-label="Nhóm tùy biến">
+        <button type="button" class="tab-btn" role="tab" data-tab="brand" aria-selected="true">1. Thương hiệu</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="schedule" aria-selected="false">2. Chi nhánh &amp; Giờ</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="staff" aria-selected="false">3. Nhân viên (KTV)</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="services" aria-selected="false">4. Dịch vụ &amp; Giá</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="ops" aria-selected="false">5. Sổ lịch &amp; Voucher</button>
+      </nav>
+
+      <!-- TAB 1: BRAND -->
+      <section class="panel" id="tab-brand" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2>Thương hiệu &amp; Nội dung mặt tiền</h2>
+            <p class="hint">Đổi tên spa, tiêu đề, màu chủ đạo và 4 gợi ý đầu trang — cập nhật trực tiếp lên website khách xem.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label class="field">Tên Spa hiển thị *<input type="text" id="brandName" maxlength="60"></label>
+          <label class="field">Hotline / Zalo hỗ trợ<input type="tel" id="brandHotline" maxlength="30" placeholder="VD: 0909 123 456"></label>
+        </div>
+        <label class="field">Dòng giới thiệu ngắn trên Hero<input type="text" id="brandEyebrow" maxlength="80"></label>
+        <div class="grid-2">
+          <label class="field">Tiêu đề chính Hero (xuống dòng được)<textarea id="brandHeroTitle" maxlength="100"></textarea></label>
+          <label class="field">Mô tả Hero<textarea id="brandHeroDesc" maxlength="260"></textarea></label>
+        </div>
+        <label class="field">Câu hỏi chọn nhu cầu đầu trang<input type="text" id="brandNeedQ" maxlength="100"></label>
+        <div>
+          <span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Bảng màu thương hiệu</span>
+          <div id="themeSwatches" class="swatches"></div>
+        </div>
+        <div>
+          <span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">4 thẻ gợi ý nhanh đầu trang</span>
+          <div id="needsEditor" class="grid-2"></div>
+        </div>
+        <div>
+          <span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Câu hỏi thường gặp (Trước buổi hẹn)</span>
+          <div id="faqEditor" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCHEDULE & BRANCHES -->
+      <section class="panel" id="tab-schedule" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Chi nhánh, Phòng &amp; Giờ hoạt động</h2>
+            <p class="hint">Trang đặt lịch tự động tính chỗ trống theo giờ mở–đóng cửa, giờ nghỉ trưa, ngày mở cửa và số Phòng đơn / Phòng đôi thật của từng chi nhánh.</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <label class="field">Giờ mở cửa<input type="time" id="schedOpen" step="900"></label>
+          <label class="field">Giờ đóng cửa<input type="time" id="schedClose" step="900"></label>
+          <label class="field">Bước nhảy khung giờ
+            <select id="schedStep">
+              <option value="30">Mỗi 30 phút</option>
+              <option value="15">Mỗi 15 phút</option>
+            </select>
+          </label>
+        </div>
+        <div>
+          <label class="check-row"><input type="checkbox" id="schedBreakEnabled"> Có khung giờ nghỉ trưa (khóa giờ đặt trong khoảng này)</label>
+          <div id="breakFields" class="grid-2" style="margin-top:8px;">
+            <label class="field">Bắt đầu nghỉ trưa<input type="time" id="schedBreakStart" step="900"></label>
+            <label class="field">Kết thúc nghỉ trưa<input type="time" id="schedBreakEnd" step="900"></label>
+          </div>
+        </div>
+        <div>
+          <span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Ngày mở cửa trong tuần</span>
+          <div id="openDaysChips" class="chip-group"></div>
+        </div>
+        <div>
+          <div class="item-top" style="margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:700;">Danh sách chi nhánh &amp; Số lượng phòng</span>
+            <button type="button" id="btnAddBranch" class="btn-soft btn-sm">+ Thêm chi nhánh</button>
+          </div>
+          <div id="branchesEditor" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STAFF ROSTER + MULTI-SKILL EDITOR -->
+      <section class="panel" id="tab-staff" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Danh sách Nhân viên &amp; Chuyên môn (KTV)</h2>
+            <p class="hint">Một nhân viên có thể đảm nhận <strong>nhiều chuyên môn</strong>, làm ở <strong>nhiều chi nhánh</strong> và có lịch trực riêng. Trang đặt lịch chỉ hiện KTV có đủ chuyên môn &amp; đúng chi nhánh khách chọn.</p>
+          </div>
+          <button type="button" id="btnAddStaff" class="btn-primary btn-sm">+ Thêm nhân viên</button>
+        </div>
+        <div class="info-strip">
+          <span><strong>Nguồn nhân sự dùng chung:</strong> Trong BestSell, nhân viên quản lý tại <a href="../../tenant-admin.html" style="font-weight:700;text-decoration:underline;">Quản trị nhân sự cửa hàng</a> và gắn chuyên môn nhận lịch ngay tại đây.</span>
+          <span id="staffSummaryPill" class="pill live">4 / 4 đang làm việc</span>
+        </div>
+        <div>
+          <span style="display:block;font-size:13px;font-weight:700;margin-bottom:8px;">Danh sách toàn bộ nhân viên (bấm "Chỉnh sửa" để gán nhiều chuyên môn &amp; lịch trực)</span>
+          <div id="staffRoster" class="roster-list"></div>
+        </div>
+        <div id="staffDetailHost"></div>
+      </section>
+
+      <!-- TAB 4: SERVICES & PRICING -->
+      <section class="panel" id="tab-services" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Dịch vụ, Gói 5/10 buổi &amp; Bán kèm</h2>
+            <p class="hint">Tùy chỉnh mức giảm gói liệu trình, mệnh giá E-Voucher và toàn bộ menu dịch vụ.</p>
+          </div>
+          <button type="button" id="btnAddService" class="btn-primary btn-sm">+ Thêm dịch vụ</button>
+        </div>
+        <div class="grid-3">
+          <label class="field">Giảm gói 5 buổi (%)<input type="number" id="pack5Discount" min="0" max="80" step="1"></label>
+          <label class="field">Giảm gói 10 buổi (%)<input type="number" id="pack10Discount" min="0" max="80" step="1"></label>
+          <label class="field">Mệnh giá E-Voucher (₫)<input type="number" id="voucherPrice" min="50000" max="20000000" step="50000"></label>
+        </div>
+        <div id="servicesEditor" class="item-list"></div>
+        <div style="border-top:1px solid #ece7db;padding-top:14px;">
+          <div class="item-top" style="margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:700;">Mỹ phẩm &amp; Quà tặng bán kèm</span>
+            <button type="button" id="btnAddProduct" class="btn-soft btn-sm">+ Thêm sản phẩm</button>
+          </div>
+          <div id="productsEditor" class="item-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: OPERATIONS -->
+      <section class="panel" id="tab-ops" role="tabpanel" hidden>
+        <div class="panel-head">
+          <div>
+            <h2>Sổ lịch hẹn, Phân công KTV &amp; E-Voucher</h2>
+            <p class="hint">Đọc trực tiếp lịch khách đặt mẫu trên trình duyệt này. Chủ spa có thể duyệt lịch và đổi/gán KTV 1 &amp; KTV 2 (phòng đôi) ngay tại đây.</p>
+          </div>
+          <button type="button" id="btnRefreshOps" class="btn-soft btn-sm">Tải lại sổ</button>
+        </div>
+        <div class="stat-row" id="opsStats"></div>
+        <div>
+          <h3 style="font-size:18px;margin-bottom:10px;">Phiếu hẹn từ trang khách</h3>
+          <div id="opsBookings" class="item-list"></div>
+        </div>
+        <div>
+          <h3 style="font-size:18px;margin-bottom:10px;">Thẻ E-Voucher quà tặng</h3>
+          <div id="opsVouchers" class="item-list"></div>
+        </div>
+      </section>
+
+      <div class="foot-bar">
+        <span>Dữ liệu cấu hình lưu cục bộ trên trình duyệt (`localStorage`) để trải nghiệm luồng Quản trị ↔ Trang khách.</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btnResetDefault" class="btn-danger btn-sm">Khôi phục mẫu gốc</button>
+          <a class="btn btn-sm" href="../../templates.html">← Kho mẫu BestSell</a>
+        </div>
+      </div>
+    </section>
+
+    <aside class="preview-col" aria-label="Xem trước trực tiếp">
+      <div class="preview-head">
+        <strong style="font-size:14px;">Xem trước bản nháp</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btnPrevDesk" class="btn-sm" aria-pressed="true">Desktop</button>
+          <button type="button" id="btnPrevMob" class="btn-sm" aria-pressed="false">Mobile</button>
+          <button type="button" id="btnReloadPrev" class="btn-soft btn-sm">Tải lại</button>
+        </div>
+      </div>
+      <div class="preview-frame-wrap">
+        <iframe id="previewFrame" class="preview-frame" src="index.html?preview=1" title="Xem trước trang khách An Nhiên Spa"></iframe>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="config-shared.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const C = window.AnNhienConfig;
+      const $ = id => document.getElementById(id);
+      const safe = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      const money = n => Number(n || 0).toLocaleString('vi-VN') + '\u00a0₫';
+      const DAY_LABELS = [
+        { d: 1, label: 'T2' }, { d: 2, label: 'T3' }, { d: 3, label: 'T4' },
+        { d: 4, label: 'T5' }, { d: 5, label: 'T6' }, { d: 6, label: 'T7' }, { d: 0, label: 'CN' }
+      ];
+      const AVATAR_COLORS = ['#b9c8ac', '#e5c6af', '#c1c9d1', '#d5c0b4', '#d8cfa6', '#b7cfd4'];
+      const STATUS_LABELS = {
+        pending: 'Chờ xác nhận',
+        confirmed: 'Đã xác nhận',
+        done: 'Hoàn tất',
+        cancelled: 'Đã hủy'
+      };
+
+      let draft = C.loadDraft();
+      let selectedStaffIdx = 0;
+      let dirty = false;
+      let autoSaveTimer = null;
+      let toastTimer = null;
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+      }
+
+      function updatePublishPill() {
+        $('topBrandName').textContent = draft.brand.name || 'Spa của bạn';
+        const live = localStorage.getItem(C.LIVE_KEY);
+        const pill = $('publishPill');
+        if (dirty) {
+          pill.textContent = 'Bản nháp chưa xuất bản';
+          pill.className = 'pill draft';
+        } else if (live) {
+          pill.textContent = 'Đã xuất bản lên trang khách';
+          pill.className = 'pill live';
+        } else {
+          pill.textContent = 'Đang dùng cấu hình mẫu gốc';
+          pill.className = 'pill';
+        }
+      }
+
+      function showErrors(errors) {
+        const box = $('validationBox');
+        if (!errors.length) {
+          box.hidden = true;
+          box.innerHTML = '';
+          return true;
+        }
+        box.innerHTML = '<strong>Cần chỉnh trước khi xuất bản:</strong><ul style="margin:6px 0 0;padding-left:18px;">' +
+          errors.map(e => '<li>' + safe(e) + '</li>').join('') + '</ul>';
+        box.hidden = false;
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return false;
+      }
+
+      function reloadPreview() {
+        const frame = $('previewFrame');
+        frame.src = 'index.html?preview=1&t=' + Date.now();
+      }
+
+      function markDirty(refreshIframe = true) {
+        dirty = true;
+        updatePublishPill();
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+          C.saveDraft(draft);
+          if (refreshIframe) reloadPreview();
+        }, 420);
+      }
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+          document.querySelectorAll('.panel').forEach(p => { p.hidden = p.id !== 'tab-' + target; });
+          if (target === 'staff') renderStaff();
+          if (target === 'ops') renderOps();
+        });
+      });
+
+      // Render Tab 1: Brand
+      function renderBrand() {
+        $('brandName').value = draft.brand.name;
+        $('brandHotline').value = draft.brand.hotline;
+        $('brandEyebrow').value = draft.brand.eyebrow;
+        $('brandHeroTitle').value = draft.brand.heroTitle;
+        $('brandHeroDesc').value = draft.brand.heroDesc;
+        $('brandNeedQ').value = draft.brand.needQuestion;
+
+        $('themeSwatches').innerHTML = Object.entries(C.THEMES).map(([key, t]) =>
+          '<button type="button" class="swatch" data-theme="' + key + '" aria-pressed="' + (draft.brand.theme === key) + '">' +
+          '<span class="dot" style="background:' + t.green + '"></span><span>' + safe(t.label) + '</span></button>'
+        ).join('');
+        $('themeSwatches').querySelectorAll('[data-theme]').forEach(btn => {
+          btn.onclick = () => {
+            draft.brand.theme = btn.dataset.theme;
+            renderBrand();
+            markDirty();
+          };
+        });
+
+        $('needsEditor').innerHTML = draft.needs.map((n, i) =>
+          '<label class="field">Gợi ý #' + (i + 1) + '<input type="text" data-need-idx="' + i + '" maxlength="50" value="' + safe(n) + '"></label>'
+        ).join('');
+        $('needsEditor').querySelectorAll('[data-need-idx]').forEach(inp => {
+          inp.oninput = () => {
+            draft.needs[Number(inp.dataset.needIdx)] = inp.value;
+            markDirty();
+          };
+        });
+
+        $('faqEditor').innerHTML = draft.faqs.map((f, i) =>
+          '<div class="item-card">' +
+          '<label class="field">Câu hỏi #' + (i + 1) + '<input type="text" data-faq-q="' + i + '" maxlength="120" value="' + safe(f.q) + '"></label>' +
+          '<label class="field">Trả lời<textarea data-faq-a="' + i + '" maxlength="320">' + safe(f.a) + '</textarea></label>' +
+          '</div>'
+        ).join('');
+        $('faqEditor').querySelectorAll('[data-faq-q]').forEach(inp => {
+          inp.oninput = () => { draft.faqs[Number(inp.dataset.faqQ)].q = inp.value; markDirty(); };
+        });
+        $('faqEditor').querySelectorAll('[data-faq-a]').forEach(inp => {
+          inp.oninput = () => { draft.faqs[Number(inp.dataset.faqA)].a = inp.value; markDirty(); };
+        });
+      }
+
+      ['brandName', 'brandHotline', 'brandEyebrow', 'brandHeroTitle', 'brandHeroDesc', 'brandNeedQ'].forEach(id => {
+        $(id).addEventListener('input', () => {
+          const map = {
+            brandName: 'name', brandHotline: 'hotline', brandEyebrow: 'eyebrow',
+            brandHeroTitle: 'heroTitle', brandHeroDesc: 'heroDesc', brandNeedQ: 'needQuestion'
+          };
+          const prevName = draft.brand.name;
+          draft.brand[map[id]] = $(id).value;
+          if (id === 'brandName') {
+            const nextName = $(id).value.trim();
+            if (nextName && prevName) {
+              const prevUpper = prevName.toUpperCase();
+              if (draft.brand.eyebrow.toUpperCase().startsWith(prevUpper)) {
+                draft.brand.eyebrow = nextName.toUpperCase() + draft.brand.eyebrow.slice(prevUpper.length);
+                $('brandEyebrow').value = draft.brand.eyebrow;
+              }
+              draft.products.forEach(p => {
+                if (p.isVoucher && (p.name === 'E-Voucher An Nhiên' || p.name === 'E-Voucher ' + prevName)) {
+                  p.name = 'E-Voucher ' + nextName;
+                }
+              });
+            }
+          }
+          markDirty();
+        });
+      });
+
+      // Render Tab 2: Schedule & Branches (with Single / Couple Room counts!)
+      function renderSchedule() {
+        $('schedOpen').value = C.formatTime(draft.schedule.openMinutes);
+        $('schedClose').value = C.formatTime(draft.schedule.closeMinutes);
+        $('schedStep').value = String(draft.schedule.stepMinutes);
+        $('schedBreakEnabled').checked = Boolean(draft.schedule.breakEnabled);
+        $('schedBreakStart').value = C.formatTime(draft.schedule.breakStart);
+        $('schedBreakEnd').value = C.formatTime(draft.schedule.breakEnd);
+        $('breakFields').style.display = draft.schedule.breakEnabled ? 'grid' : 'none';
+
+        $('openDaysChips').innerHTML = DAY_LABELS.map(({ d, label }) => {
+          const on = draft.schedule.openDays.includes(d);
+          return '<button type="button" class="chip-btn" data-open-day="' + d + '" aria-pressed="' + on + '">' + label + '</button>';
+        }).join('');
+        $('openDaysChips').querySelectorAll('[data-open-day]').forEach(btn => {
+          btn.onclick = () => {
+            const d = Number(btn.dataset.openDay);
+            if (draft.schedule.openDays.includes(d)) {
+              draft.schedule.openDays = draft.schedule.openDays.filter(x => x !== d);
+            } else {
+              draft.schedule.openDays = [...draft.schedule.openDays, d].sort((a, b) => a - b);
+            }
+            renderSchedule();
+            markDirty();
+          };
+        });
+
+        $('branchesEditor').innerHTML = draft.schedule.branches.map((b, i) =>
+          '<div class="branch-card">' +
+          '<label class="field">Tên chi nhánh #' + (i + 1) + '<input type="text" data-branch-field="' + i + ':name" maxlength="60" value="' + safe(b.name) + '"></label>' +
+          '<label class="field">Số phòng đơn<input type="number" data-branch-field="' + i + ':singleRooms" min="1" max="30" value="' + Number(b.singleRooms || 1) + '"></label>' +
+          '<label class="field">Số phòng đôi<input type="number" data-branch-field="' + i + ':coupleRooms" min="0" max="20" value="' + Number(b.coupleRooms ?? 1) + '"></label>' +
+          '<button type="button" class="btn-danger btn-sm" data-branch-del="' + i + '" ' + (draft.schedule.branches.length <= 1 ? 'disabled' : '') + '>Xóa</button>' +
+          '</div>'
+        ).join('');
+        $('branchesEditor').querySelectorAll('[data-branch-field]').forEach(inp => {
+          inp.oninput = () => {
+            const [idx, field] = inp.dataset.branchField.split(':');
+            const b = draft.schedule.branches[Number(idx)];
+            b[field] = field === 'name' ? inp.value : Math.max(field === 'singleRooms' ? 1 : 0, Number(inp.value) || 0);
+            markDirty();
+          };
+        });
+        $('branchesEditor').querySelectorAll('[data-branch-del]').forEach(btn => {
+          btn.onclick = () => {
+            const delIdx = Number(btn.dataset.branchDel);
+            if (draft.schedule.branches.length <= 1) return;
+            draft.schedule.branches.splice(delIdx, 1);
+            // Remap staff branch assignments cleanly
+            draft.staff.forEach(s => {
+              s.branches = (s.branches || [])
+                .filter(bi => bi !== delIdx)
+                .map(bi => bi > delIdx ? bi - 1 : bi);
+              if (!s.branches.length) s.branches = [0];
+            });
+            renderSchedule();
+            renderStaff();
+            markDirty();
+          };
+        });
+      }
+
+      $('schedOpen').addEventListener('change', () => { draft.schedule.openMinutes = C.parseTime($('schedOpen').value, 540); markDirty(); });
+      $('schedClose').addEventListener('change', () => { draft.schedule.closeMinutes = C.parseTime($('schedClose').value, 1200); markDirty(); });
+      $('schedStep').addEventListener('change', () => { draft.schedule.stepMinutes = Number($('schedStep').value) === 15 ? 15 : 30; markDirty(); });
+      $('schedBreakEnabled').addEventListener('change', () => { draft.schedule.breakEnabled = $('schedBreakEnabled').checked; renderSchedule(); markDirty(); });
+      $('schedBreakStart').addEventListener('change', () => { draft.schedule.breakStart = C.parseTime($('schedBreakStart').value, 720); markDirty(); });
+      $('schedBreakEnd').addEventListener('change', () => { draft.schedule.breakEnd = C.parseTime($('schedBreakEnd').value, 780); markDirty(); });
+      $('btnAddBranch').addEventListener('click', () => {
+        const newIdx = draft.schedule.branches.length;
+        draft.schedule.branches.push({ name: 'Chi nhánh ' + (newIdx + 1), singleRooms: 2, coupleRooms: 1 });
+        draft.staff.forEach(s => {
+          if (!Array.isArray(s.branches)) s.branches = [];
+          if (!s.branches.includes(newIdx)) s.branches.push(newIdx);
+        });
+        renderSchedule();
+        renderStaff();
+        markDirty();
+      });
+
+      // Render Tab 3: Staff Roster + Multi-Skill & Multi-Branch Detail Editor
+      function countStaffBookings(staffIndex) {
+        const b = C.readBookings();
+        return b.history.filter(r => r.status !== 'cancelled' && Array.isArray(r.crew) && r.crew.includes(staffIndex)).length;
+      }
+
+      function renderStaff() {
+        if (selectedStaffIdx >= draft.staff.length) selectedStaffIdx = Math.max(0, draft.staff.length - 1);
+        const activeCount = draft.staff.filter(s => s.active !== false).length;
+        $('staffSummaryPill').textContent = activeCount + ' / ' + draft.staff.length + ' đang làm việc';
+        $('staffSummaryPill').className = 'pill ' + (activeCount ? 'live' : 'draft');
+
+        $('staffRoster').innerHTML = draft.staff.map((s, i) => {
+          const skillTags = (s.skills || []).map(sk => '<span class="pill">' + safe(draft.categories[sk] || ('Nhóm ' + (sk + 1))) + '</span>').join('') || '<span class="pill draft">Chưa chọn chuyên môn</span>';
+          const branchNames = (s.branches || []).map(bi => draft.schedule.branches[bi]?.name).filter(Boolean);
+          const branchText = branchNames.length === draft.schedule.branches.length ? 'Tất cả chi nhánh' : (branchNames.join(', ') || 'Chưa gán chi nhánh');
+          const bookedCount = countStaffBookings(i);
+          return '<div class="roster-row ' + (i === selectedStaffIdx ? 'selected' : '') + ' ' + (s.active ? '' : 'paused') + '">' +
+            '<div class="roster-main">' +
+              '<span class="avatar-dot" style="background:' + safe(s.color) + '"></span>' +
+              '<div class="roster-meta">' +
+                '<div class="item-title"><span>' + safe(s.name || 'Chuyên viên mới') + '</span>' +
+                  '<span class="pill ' + (s.active ? 'live' : 'off') + '">' + (s.active ? 'Đang làm' : 'Tạm nghỉ') + '</span>' +
+                  (bookedCount ? '<span class="pill">' + bookedCount + ' lịch</span>' : '') +
+                '</div>' +
+                '<div class="roster-tags">' + skillTags + '</div>' +
+                '<span class="hint">' + safe(branchText) + ' · ' + Number(s.years || 1) + ' năm KN' + (s.specialty ? ' · ' + safe(s.specialty) : '') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="roster-actions">' +
+              '<button type="button" class="btn-sm ' + (i === selectedStaffIdx ? 'btn-primary' : 'btn-soft') + '" data-staff-select="' + i + '">' + (i === selectedStaffIdx ? 'Đang chỉnh sửa' : 'Chỉnh sửa') + '</button>' +
+              '<button type="button" class="btn-sm" data-staff-toggle="' + i + '">' + (s.active ? 'Cho nghỉ' : 'Mở lại') + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        $('staffRoster').querySelectorAll('[data-staff-select]').forEach(btn => {
+          btn.onclick = () => {
+            selectedStaffIdx = Number(btn.dataset.staffSelect);
+            renderStaff();
+          };
+        });
+        $('staffRoster').querySelectorAll('[data-staff-toggle]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.staffToggle);
+            draft.staff[idx].active = !draft.staff[idx].active;
+            renderStaff();
+            markDirty();
+          };
+        });
+
+        const s = draft.staff[selectedStaffIdx];
+        if (!s) {
+          $('staffDetailHost').innerHTML = '';
+          return;
+        }
+        const bookedCount = countStaffBookings(selectedStaffIdx);
+        const skillChips = draft.categories.map((cat, ci) => {
+          const on = (s.skills || []).includes(ci);
+          return '<button type="button" class="chip-btn" data-ed-skill="' + ci + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '+ ') + safe(cat) + '</button>';
+        }).join('');
+        const branchChips = draft.schedule.branches.map((b, bi) => {
+          const on = (s.branches || []).includes(bi);
+          return '<button type="button" class="chip-btn" data-ed-branch="' + bi + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '+ ') + safe(b.name) + '</button>';
+        }).join('');
+        const dayChips = DAY_LABELS.map(({ d, label }) => {
+          const on = (s.days || []).includes(d);
+          return '<button type="button" class="chip-btn" data-ed-day="' + d + '" aria-pressed="' + on + '">' + label + '</button>';
+        }).join('');
+        const colorBtns = AVATAR_COLORS.map(hex =>
+          '<button type="button" class="color-btn" data-ed-color="' + hex + '" aria-label="Chọn màu ' + hex + '" aria-pressed="' + (s.color === hex) + '" style="background:' + hex + '"></button>'
+        ).join('');
+
+        $('staffDetailHost').innerHTML = '<article class="item-card ' + (s.active ? '' : 'paused') + '" aria-label="Chi tiết nhân viên đang chọn">' +
+          '<div class="item-top">' +
+            '<div class="item-title"><span class="avatar-dot" style="background:' + safe(s.color) + '"></span><span>Chi tiết: ' + safe(s.name || 'Chuyên viên mới') + '</span></div>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              '<label class="check-row"><input type="checkbox" id="edStaffActive" ' + (s.active ? 'checked' : '') + '>' + (s.active ? 'Đang làm việc' : 'Tạm nghỉ phép') + '</label>' +
+              '<button type="button" class="btn-danger btn-sm" id="edStaffDel" ' + (draft.staff.length <= 1 ? 'disabled' : '') + '>Xóa nhân viên</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="grid-3">' +
+            '<label class="field">Họ tên nhân viên *<input type="text" id="edStaffName" maxlength="40" value="' + safe(s.name) + '"></label>' +
+            '<label class="field">Số năm kinh nghiệm<input type="number" id="edStaffYears" min="1" max="40" value="' + Number(s.years || 1) + '"></label>' +
+            '<label class="field">Thế mạnh / Ghi chú ngắn<input type="text" id="edStaffSpec" maxlength="80" value="' + safe(s.specialty) + '" placeholder="VD: Giãn cơ vai gáy, đá ấm..."></label>' +
+          '</div>' +
+          '<div><span style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Chuyên môn đảm nhận (chọn nhiều) *</span><div class="chip-group">' + skillChips + '</div></div>' +
+          '<div><span style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Chi nhánh làm việc (chọn nhiều) *</span><div class="chip-group">' + branchChips + '</div></div>' +
+          '<div><span style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Ngày trực trong tuần *</span><div class="chip-group">' + dayChips + '</div></div>' +
+          '<div><span style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;">Màu đại diện</span><div class="color-row">' + colorBtns + '</div></div>' +
+        '</article>';
+
+        $('edStaffName').oninput = () => {
+          s.name = $('edStaffName').value;
+          const activeRowTitle = $('staffRoster').querySelectorAll('.roster-row')[selectedStaffIdx]?.querySelector('.item-title span:first-child');
+          const detailTitle = $('staffDetailHost').querySelector('.item-title span:nth-child(2)');
+          if (activeRowTitle) activeRowTitle.textContent = s.name || 'Chuyên viên mới';
+          if (detailTitle) detailTitle.textContent = 'Chi tiết: ' + (s.name || 'Chuyên viên mới');
+          markDirty();
+        };
+        $('edStaffYears').oninput = () => { s.years = Math.max(1, Number($('edStaffYears').value) || 1); markDirty(); };
+        $('edStaffSpec').oninput = () => { s.specialty = $('edStaffSpec').value; markDirty(); };
+        $('edStaffActive').onchange = () => { s.active = $('edStaffActive').checked; renderStaff(); markDirty(); };
+        $('staffDetailHost').querySelectorAll('[data-ed-skill]').forEach(btn => {
+          btn.onclick = () => {
+            const ci = Number(btn.dataset.edSkill);
+            const cur = s.skills || [];
+            s.skills = cur.includes(ci) ? cur.filter(x => x !== ci) : [...cur, ci].sort((a, b) => a - b);
+            renderStaff();
+            markDirty();
+          };
+        });
+        $('staffDetailHost').querySelectorAll('[data-ed-branch]').forEach(btn => {
+          btn.onclick = () => {
+            const bi = Number(btn.dataset.edBranch);
+            const cur = s.branches || [];
+            s.branches = cur.includes(bi) ? cur.filter(x => x !== bi) : [...cur, bi].sort((a, b) => a - b);
+            renderStaff();
+            markDirty();
+          };
+        });
+        $('staffDetailHost').querySelectorAll('[data-ed-day]').forEach(btn => {
+          btn.onclick = () => {
+            const d = Number(btn.dataset.edDay);
+            const cur = s.days || [];
+            s.days = cur.includes(d) ? cur.filter(x => x !== d) : [...cur, d].sort((a, b) => a - b);
+            renderStaff();
+            markDirty();
+          };
+        });
+        $('staffDetailHost').querySelectorAll('[data-ed-color]').forEach(btn => {
+          btn.onclick = () => { s.color = btn.dataset.edColor; renderStaff(); markDirty(); };
+        });
+        $('edStaffDel').onclick = () => {
+          if (draft.staff.length <= 1) return;
+          if (bookedCount > 0 && !confirm('KTV ' + s.name + ' đang có ' + bookedCount + ' lịch hẹn mẫu. Bạn có chắc muốn xóa không? (Phiếu hẹn cũ vẫn giữ nguyên tên).')) {
+            return;
+          }
+          draft.staff.splice(selectedStaffIdx, 1);
+          selectedStaffIdx = Math.max(0, selectedStaffIdx - 1);
+          renderStaff();
+          markDirty();
+        };
+      }
+
+      $('btnAddStaff').addEventListener('click', () => {
+        const idx = draft.staff.length;
+        draft.staff.push({
+          id: 'st-' + Date.now().toString(36),
+          name: 'Chuyên viên ' + (idx + 1),
+          skills: [0, 2],
+          specialty: 'Dưỡng sinh · Thư giãn',
+          years: 3,
+          color: AVATAR_COLORS[idx % AVATAR_COLORS.length],
+          active: true,
+          days: [0, 1, 2, 3, 4, 5, 6],
+          branches: draft.schedule.branches.map((_, bi) => bi)
+        });
+        selectedStaffIdx = idx;
+        renderStaff();
+        markDirty();
+        $('edStaffName')?.focus();
+      });
+
+      // Render Tab 4: Services & Products
+      function renderServices() {
+        $('pack5Discount').value = draft.pricing.pack5Discount;
+        $('pack10Discount').value = draft.pricing.pack10Discount;
+        $('voucherPrice').value = draft.pricing.voucherPrice;
+
+        $('servicesEditor').innerHTML = draft.services.map((s, i) =>
+          '<article class="item-card ' + (s.active ? '' : 'paused') + '">' +
+            '<div class="item-top">' +
+              '<div class="item-title"><span>' + safe(s.name || 'Dịch vụ mới') + '</span><span class="pill">' + money(s.price) + ' · ' + s.minutes + 'p</span></div>' +
+              '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+                '<label class="check-row"><input type="checkbox" data-svc-couple="' + i + '" ' + (s.couple ? 'checked' : '') + '>Combo đôi (2 người)</label>' +
+                '<label class="check-row"><input type="checkbox" data-svc-active="' + i + '" ' + (s.active ? 'checked' : '') + '>' + (s.active ? 'Đang mở' : 'Đang ẩn') + '</label>' +
+                '<button type="button" class="btn-danger btn-sm" data-svc-del="' + i + '" ' + (draft.services.length <= 1 ? 'disabled' : '') + '>Xóa</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid-3">' +
+              '<label class="field">Tên liệu trình *<input type="text" data-svc-field="' + i + ':name" maxlength="60" value="' + safe(s.name) + '"></label>' +
+              '<label class="field">Giá buổi lẻ (₫)<input type="number" data-svc-field="' + i + ':price" min="50000" step="10000" value="' + Number(s.price) + '"></label>' +
+              '<label class="field">Thời lượng (phút)<input type="number" data-svc-field="' + i + ':minutes" min="15" max="240" step="15" value="' + Number(s.minutes) + '"></label>' +
+            '</div>' +
+            '<div class="grid-2">' +
+              '<label class="field">Nhóm menu (khớp chuyên môn KTV)<select data-svc-field="' + i + ':cat">' + draft.categories.map((c, ci) => '<option value="' + ci + '" ' + (s.cat === ci ? 'selected' : '') + '>' + safe(c) + '</option>').join('') + '</select></label>' +
+              '<label class="field">Mô tả ngắn<input type="text" data-svc-field="' + i + ':desc" maxlength="160" value="' + safe(s.desc) + '"></label>' +
+            '</div>' +
+          '</article>'
+        ).join('');
+
+        $('servicesEditor').querySelectorAll('[data-svc-field]').forEach(inp => {
+          const ev = inp.tagName === 'SELECT' ? 'change' : 'input';
+          inp.addEventListener(ev, () => {
+            const [idx, field] = inp.dataset.svcField.split(':');
+            const s = draft.services[Number(idx)];
+            s[field] = ['price', 'minutes', 'cat'].includes(field) ? Number(inp.value) : inp.value;
+            const card = inp.closest('.item-card');
+            if (card) {
+              const titleEl = card.querySelector('.item-title > span:first-child');
+              const pillEl = card.querySelector('.item-title .pill');
+              if (titleEl) titleEl.textContent = s.name || 'Dịch vụ mới';
+              if (pillEl) pillEl.textContent = money(s.price) + ' · ' + s.minutes + 'p';
+            }
+            markDirty();
+          });
+        });
+        $('servicesEditor').querySelectorAll('[data-svc-active]').forEach(chk => {
+          chk.onchange = () => { draft.services[Number(chk.dataset.svcActive)].active = chk.checked; renderServices(); markDirty(); };
+        });
+        $('servicesEditor').querySelectorAll('[data-svc-couple]').forEach(chk => {
+          chk.onchange = () => {
+            const s = draft.services[Number(chk.dataset.svcCouple)];
+            s.couple = chk.checked;
+            if (s.couple) s.need = 3;
+            markDirty();
+          };
+        });
+        $('servicesEditor').querySelectorAll('[data-svc-del]').forEach(btn => {
+          btn.onclick = () => {
+            if (draft.services.length <= 1) return;
+            draft.services.splice(Number(btn.dataset.svcDel), 1);
+            renderServices();
+            markDirty();
+          };
+        });
+
+        $('productsEditor').innerHTML = draft.products.map((p, i) =>
+          '<div class="item-card">' +
+            '<div class="grid-3">' +
+              '<label class="field">Tên sản phẩm / Quà tặng<input type="text" data-prod-field="' + i + ':name" maxlength="60" value="' + safe(p.name) + '"></label>' +
+              '<label class="field">Giá bán (₫)<input type="number" data-prod-field="' + i + ':price" min="10000" step="10000" value="' + Number(p.isVoucher ? draft.pricing.voucherPrice : p.price) + '" ' + (p.isVoucher ? 'disabled' : '') + '></label>' +
+              '<div style="display:flex;align-items:end;gap:8px;">' +
+                '<label class="field" style="flex:1;">Hình thức<input type="text" data-prod-field="' + i + ':mode" maxlength="50" value="' + safe(p.mode) + '"></label>' +
+                (p.isVoucher ? '' : '<button type="button" class="btn-danger btn-sm" data-prod-del="' + i + '">Xóa</button>') +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+
+        $('productsEditor').querySelectorAll('[data-prod-field]').forEach(inp => {
+          inp.oninput = () => {
+            const [idx, field] = inp.dataset.prodField.split(':');
+            const p = draft.products[Number(idx)];
+            p[field] = field === 'price' ? Math.max(10000, Number(inp.value) || 10000) : inp.value;
+            markDirty();
+          };
+        });
+        $('productsEditor').querySelectorAll('[data-prod-del]').forEach(btn => {
+          btn.onclick = () => {
+            draft.products.splice(Number(btn.dataset.prodDel), 1);
+            renderServices();
+            markDirty();
+          };
+        });
+      }
+
+      $('pack5Discount').addEventListener('input', () => { draft.pricing.pack5Discount = Math.min(80, Math.max(0, Number($('pack5Discount').value) || 0)); markDirty(); });
+      $('pack10Discount').addEventListener('input', () => { draft.pricing.pack10Discount = Math.min(80, Math.max(0, Number($('pack10Discount').value) || 0)); markDirty(); });
+      $('voucherPrice').addEventListener('input', () => {
+        const val = Math.max(50000, Number($('voucherPrice').value) || 500000);
+        draft.pricing.voucherPrice = val;
+        draft.products.forEach(p => { if (p.isVoucher) p.price = val; });
+        markDirty();
+      });
+      $('btnAddService').addEventListener('click', () => {
+        draft.services.push({
+          id: 'sv-' + Date.now().toString(36),
+          name: 'Liệu trình mới',
+          cat: 0,
+          minutes: 60,
+          price: 380000,
+          need: 0,
+          desc: 'Chăm sóc thư giãn theo nhu cầu khách hàng.',
+          rating: '5,0',
+          couple: false,
+          active: true
+        });
+        renderServices();
+        markDirty();
+      });
+      $('btnAddProduct').addEventListener('click', () => {
+        draft.products.unshift({
+          id: 'pr-' + Date.now().toString(36),
+          name: 'Sản phẩm chăm sóc mới',
+          price: 220000,
+          mode: 'Nhận tại spa',
+          isVoucher: false
+        });
+        renderServices();
+        markDirty();
+      });
+
+      // Render Tab 5: Operations (Live Bookings, KTV 1 & KTV 2 Assignment & Vouchers)
+      function renderOps() {
+        const store = C.readBookings();
+        const activePasses = store.history.reduce((n, r) => n + (Array.isArray(r.packages) ? r.packages.length : 0), 0);
+        $('opsStats').innerHTML =
+          '<div class="stat-box"><small>Phiếu hẹn mẫu</small><strong>' + store.history.length + '</strong></div>' +
+          '<div class="stat-box"><small>Thẻ liệu trình (5/10 buổi)</small><strong>' + activePasses + '</strong></div>' +
+          '<div class="stat-box"><small>E-Voucher đã tạo</small><strong>' + store.vouchers.length + '</strong></div>';
+
+        const staffOpts = (selectedName) => draft.staff.map(s =>
+          '<option value="' + safe(s.name) + '" ' + (s.name === selectedName ? 'selected' : '') + '>' + safe(s.name) + (s.active ? '' : ' (nghỉ)') + '</option>'
+        ).join('');
+
+        if (!store.history.length) {
+          $('opsBookings').innerHTML = '<div class="item-card"><p class="hint">Chưa có lịch hẹn nào trên thiết bị này. Hãy thử đặt 1 lịch trên khung Xem trước hoặc Trang khách rồi bấm "Tải lại sổ".</p></div>';
+        } else {
+          $('opsBookings').innerHTML = store.history.map((r, idx) => {
+            const st = r.status || 'pending';
+            const branchName = r.branchName || draft.schedule.branches[r.branch]?.name || ('Chi nhánh #' + ((r.branch || 0) + 1));
+            const crewNames = Array.isArray(r.crewNames) && r.crewNames.length
+              ? r.crewNames
+              : (Array.isArray(r.crew) ? r.crew.map(ci => draft.staff[ci]?.name || ('KTV #' + (ci + 1))) : []);
+            const isCoupleRoom = r.room === 'Phòng đôi Couple';
+            const itemsList = [...(r.items || []), ...(r.goods || [])];
+            return '<article class="item-card">' +
+              '<div class="item-top">' +
+                '<div class="item-title"><span>' + safe(r.code) + '</span><span class="status-pill ' + safe(st) + '">' + safe(STATUS_LABELS[st] || st) + '</span></div>' +
+                '<strong>' + money(r.total) + '</strong>' +
+              '</div>' +
+              '<p class="hint">' + safe(r.day) + ' · ' + C.formatTime(r.start) + ' – ' + C.formatTime(r.end) + ' · ' + safe(branchName) + ' · ' + safe(r.room) + '</p>' +
+              '<div class="grid-2">' +
+                '<label class="field">Phân công KTV 1<select data-bk-crew="' + idx + ':0">' + staffOpts(crewNames[0] || '') + '</select></label>' +
+                (isCoupleRoom ? '<label class="field">Phân công KTV 2 (Phòng đôi)<select data-bk-crew="' + idx + ':1">' + staffOpts(crewNames[1] || '') + '</select></label>' : '') +
+              '</div>' +
+              '<ul style="margin:0;padding-left:18px;font-size:13px;">' + itemsList.map(it => '<li>' + safe(it) + '</li>').join('') + '</ul>' +
+              '<div class="status-bar">' +
+                '<button type="button" class="btn-sm" data-bk-st="' + idx + ':confirmed">Xác nhận</button>' +
+                '<button type="button" class="btn-sm btn-soft" data-bk-st="' + idx + ':done">Hoàn tất</button>' +
+                '<button type="button" class="btn-sm btn-danger" data-bk-st="' + idx + ':cancelled">Hủy lịch</button>' +
+              '</div>' +
+            '</article>';
+          }).join('');
+
+          $('opsBookings').querySelectorAll('[data-bk-crew]').forEach(sel => {
+            sel.onchange = () => {
+              const [idx, slot] = sel.dataset.bkCrew.split(':').map(Number);
+              const cur = C.readBookings();
+              const rec = cur.history[idx];
+              if (!rec) return;
+              if (!Array.isArray(rec.crewNames)) rec.crewNames = [];
+              rec.crewNames[slot] = sel.value;
+              const staffIdx = draft.staff.findIndex(st => st.name === sel.value);
+              if (staffIdx >= 0) {
+                if (!Array.isArray(rec.crew)) rec.crew = [];
+                rec.crew[slot] = staffIdx;
+              }
+              C.saveBookings(cur);
+              toast('Đã cập nhật phân công KTV cho phiếu ' + rec.code + '.');
+            };
+          });
+
+          $('opsBookings').querySelectorAll('[data-bk-st]').forEach(btn => {
+            btn.onclick = () => {
+              const [idx, nextStatus] = btn.dataset.bkSt.split(':');
+              const cur = C.readBookings();
+              if (!cur.history[Number(idx)]) return;
+              cur.history[Number(idx)].status = nextStatus;
+              C.saveBookings(cur);
+              renderOps();
+              toast('Đã cập nhật trạng thái phiếu ' + cur.history[Number(idx)].code + '.');
+            };
+          });
+        }
+
+        if (!store.vouchers.length) {
+          $('opsVouchers').innerHTML = '<div class="item-card"><p class="hint">Chưa có thẻ E-Voucher quà tặng nào.</p></div>';
+        } else {
+          $('opsVouchers').innerHTML = store.vouchers.map((v, idx) => {
+            const vst = v.status || 'pending';
+            const vLabel = vst === 'active' ? 'Đã kích hoạt' : vst === 'used' ? 'Đã sử dụng' : 'Chờ xác nhận thanh toán';
+            return '<article class="item-card">' +
+              '<div class="item-top">' +
+                '<div class="item-title"><span>' + safe(v.code) + '</span><span class="status-pill ' + (vst === 'active' ? 'confirmed' : vst === 'used' ? 'done' : 'pending') + '">' + vLabel + '</span></div>' +
+                '<strong>' + money(v.amount || draft.pricing.voucherPrice) + '</strong>' +
+              '</div>' +
+              '<div class="status-bar">' +
+                '<button type="button" class="btn-sm" data-vc-st="' + idx + ':active">Kích hoạt mã</button>' +
+                '<button type="button" class="btn-sm btn-soft" data-vc-st="' + idx + ':used">Đánh dấu đã dùng</button>' +
+              '</div>' +
+            '</article>';
+          }).join('');
+          $('opsVouchers').querySelectorAll('[data-vc-st]').forEach(btn => {
+            btn.onclick = () => {
+              const [idx, nextStatus] = btn.dataset.vcSt.split(':');
+              const cur = C.readBookings();
+              if (!cur.vouchers[Number(idx)]) return;
+              cur.vouchers[Number(idx)].status = nextStatus;
+              C.saveBookings(cur);
+              renderOps();
+              toast('Đã cập nhật E-Voucher ' + cur.vouchers[Number(idx)].code + '.');
+            };
+          });
+        }
+      }
+
+      $('btnRefreshOps').addEventListener('click', () => { renderOps(); toast('Đã tải lại sổ lịch hẹn.'); });
+
+      // Top Actions
+      $('btnSaveDraft').addEventListener('click', () => {
+        const errors = C.validate(draft);
+        showErrors(errors);
+        draft = C.saveDraft(draft);
+        dirty = true;
+        updatePublishPill();
+        reloadPreview();
+        toast('Đã lưu bản nháp và làm mới khung xem trước.');
+      });
+
+      $('btnPublish').addEventListener('click', () => {
+        const errors = C.validate(draft);
+        if (!showErrors(errors)) {
+          toast('Vui lòng kiểm tra các lỗi cấu hình trước khi xuất bản.');
+          return;
+        }
+        draft = C.publishLive(draft);
+        dirty = false;
+        renderAll();
+        reloadPreview();
+        toast('Đã xuất bản! Trang khách An Nhiên Spa đã cập nhật ngay.');
+      });
+
+      $('btnResetDefault').addEventListener('click', () => {
+        if (!confirm('Khôi phục toàn bộ cấu hình về mẫu An Nhiên Spa mặc định?')) return;
+        draft = C.resetAll();
+        selectedStaffIdx = 0;
+        dirty = false;
+        showErrors([]);
+        renderAll();
+        reloadPreview();
+        toast('Đã khôi phục cấu hình mặc định của An Nhiên Spa.');
+      });
+
+      // Preview controls
+      $('btnPrevDesk').addEventListener('click', () => {
+        $('previewFrame').classList.remove('mobile');
+        $('btnPrevDesk').setAttribute('aria-pressed', 'true');
+        $('btnPrevMob').setAttribute('aria-pressed', 'false');
+      });
+      $('btnPrevMob').addEventListener('click', () => {
+        $('previewFrame').classList.add('mobile');
+        $('btnPrevMob').setAttribute('aria-pressed', 'true');
+        $('btnPrevDesk').setAttribute('aria-pressed', 'false');
+      });
+      $('btnReloadPrev').addEventListener('click', reloadPreview);
+
+      window.addEventListener('storage', e => {
+        if (e.key === C.BOOKING_KEY) renderOps();
+      });
+
+      function renderAll() {
+        renderBrand();
+        renderSchedule();
+        renderStaff();
+        renderServices();
+        renderOps();
+        updatePublishPill();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

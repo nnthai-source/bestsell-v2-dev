@@ -1,0 +1,30 @@
+:root{font:16px/1.6 system-ui,sans-serif;color:#212722;background:#faf9f6}
+*{box-sizing:border-box} body{margin:0}
+img{display:block;width:100%;object-fit:cover}
+.wrap{width:min(1160px,calc(100% - 36px));margin:auto}
+header{background:#fff;border-bottom:1px solid #ddd}
+header .wrap,footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+a{color:inherit}
+button,input,select{font:inherit}
+button,.button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);background:#fff;cursor:pointer;text-decoration:none}
+button[aria-pressed=true],.primary{background:var(--accent);color:white}
+:focus-visible{outline:3px solid #147c86;outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,5vw,76px);align-items:center;padding-block:clamp(35px,7vw,100px)}
+.hero img{aspect-ratio:4/3;border-radius:20px}
+h1,h2,h3,p{margin:0 0 .6em}
+h1,h2{font-family:Georgia,serif;line-height:1.05;letter-spacing:-.035em}
+h1{font-size:clamp(2.7rem,6.2vw,5.7rem)}
+h2{font-size:clamp(1.8rem,4vw,3rem)}
+.eyebrow{color:var(--accent);font-weight:700}
+.section{padding-block:clamp(32px,6vw,75px);border-top:1px solid #ddd}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article,form{padding:22px;background:#fff;border:1px solid #ddd;border-radius:14px}
+form{max-width:690px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:650}
+input,select{width:100%;min-height:44px;border:1px solid #aaa;border-radius:7px;padding:7px 9px;background:#fff}
+output:not(:empty){display:block;padding:12px;border-radius:8px;background:#ecefe9}
+footer{background:#202726;color:#fff}
+@media(max-width:730px){.hero,.grid{grid-template-columns:minmax(0,1fr)}}
+
+.project-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.project-comparison figure{margin:0}.project-comparison img{border-radius:14px}.project-comparison figcaption{margin-top:8px;color:var(--accent);font-weight:700}@media(max-width:520px){.project-comparison{grid-template-columns:minmax(0,1fr)}}
