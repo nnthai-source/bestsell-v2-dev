@@ -1955,18 +1955,40 @@
             ensureSeeded();
             const proj = this.getPublished(slug);
             const list = this.getLeads('all');
+            const normName = String(payload.name || '').trim();
+            const normPhone = String(payload.phone || '').trim();
+            const normEmail = String(payload.email || '').trim();
+            const normInterest = String(payload.interest || 'Tư vấn dự án').trim();
+            const normSource = String(payload.source || 'Form website').trim();
+            const normNote = String(payload.note || '').trim();
+            const nowMs = Date.now();
+            const dup = list.find(l =>
+                l.slug === proj.slug &&
+                l.name === normName &&
+                l.phone === normPhone &&
+                l.email === normEmail &&
+                l.interest === normInterest &&
+                l.source === normSource &&
+                l.note === normNote &&
+                typeof l.createdTs === 'number' &&
+                (nowMs - l.createdTs) < 30000
+            );
+            if (dup) {
+                return { ...dup, deduplicated: true };
+            }
             const entry = {
                 id: 'LD-RE-' + Math.floor(100 + Math.random() * 900),
                 slug: proj.slug,
                 projectName: proj.projectName,
-                name: String(payload.name || '').trim(),
-                phone: String(payload.phone || '').trim(),
-                email: String(payload.email || '').trim(),
-                interest: String(payload.interest || 'Tư vấn dự án').trim(),
-                source: String(payload.source || 'Form website').trim(),
-                note: String(payload.note || '').trim(),
+                name: normName,
+                phone: normPhone,
+                email: normEmail,
+                interest: normInterest,
+                source: normSource,
+                note: normNote,
                 status: 'Mới đăng ký',
-                createdAt: nowStamp()
+                createdAt: nowStamp(),
+                createdTs: nowMs
             };
             list.unshift(entry);
             safeSetItem(KEY_LEADS, JSON.stringify(list));

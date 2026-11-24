@@ -17,6 +17,7 @@
             --border: #e7e2da;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { max-width: 100%; overflow-x: hidden; }
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--sand); color: var(--charcoal); line-height: 1.55; }
         a { text-decoration: none; color: inherit; }
         button, input, select { font-family: inherit; }
@@ -76,6 +77,11 @@
             .grid-3, .grid-2, .re-footer-grid, .floor-grid { grid-template-columns: 1fr; }
         }
 
+        @media (max-width: 768px) {
+            select, input[type="number"], input[type="text"], input[type="tel"], input[type="date"] { font-size: 16px !important; min-height: 44px; }
+            .btn-bronze, .tab-btn-re { min-height: 44px; }
+            .re-footer button.ft-link { min-height: 38px; display: inline-flex; align-items: center; }
+        }
         @media (max-width: 480px) {
             .container { padding: 0 14px; }
             .header-inner { gap: 8px; }
@@ -95,17 +101,17 @@
 
     <header class="re-header">
         <div class="container header-inner">
-            <a href="#top" onclick="goRe('overview');return false;" style="font-weight:800;font-size:1.1rem;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px;">
+            <a href="#top" data-hz-go="overview" style="font-weight:800;font-size:1.1rem;letter-spacing:-0.01em;display:flex;align-items:center;gap:8px;">
                 <i class="fa-solid fa-building-columns" style="color:var(--bronze);"></i> THE HORIZON
             </a>
             <nav class="re-nav">
-                <button class="active" data-v="overview" onclick="goRe('overview')">Tổng quan</button>
-                <button data-v="search" onclick="goRe('search')">Tìm kiếm BĐS</button>
-                <button data-v="floorplan" onclick="goRe('floorplan')">Mặt bằng căn hộ</button>
-                <button data-v="loan" onclick="goRe('loan')">Tính toán vay</button>
-                <button data-v="book" onclick="goRe('book')">Đặt lịch xem</button>
+                <button type="button" class="active" data-v="overview" data-hz-go="overview">Tổng quan</button>
+                <button type="button" data-v="search" data-hz-go="search">Tìm kiếm BĐS</button>
+                <button type="button" data-v="floorplan" data-hz-go="floorplan">Mặt bằng căn hộ</button>
+                <button type="button" data-v="loan" data-hz-go="loan">Tính toán vay</button>
+                <button type="button" data-v="book" data-hz-go="book">Đặt lịch xem</button>
             </nav>
-            <button class="btn-bronze" onclick="goRe('book')">Đặt lịch tham quan</button>
+            <button type="button" class="btn-bronze" data-hz-go="book">Đặt lịch tham quan</button>
         </div>
     </header>
 
@@ -119,8 +125,8 @@
                         <h1 style="font-size:clamp(1.75rem,3vw,2.45rem);font-weight:800;line-height:1.18;margin-bottom:12px;">Kiến trúc không gian mở hướng sông cho gia đình hiện đại</h1>
                         <p style="color:var(--muted);margin-bottom:20px;">Tra cứu giỏ hàng căn hộ theo diện tích, xem sơ đồ mặt bằng chi tiết, ước tính lịch trả góp ngân hàng và đăng ký lịch tham quan nhà mẫu.</p>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button class="btn-bronze" onclick="goRe('search')">Tìm căn hộ phù hợp</button>
-                            <button onclick="goRe('loan')" style="background:#fff;border:1px solid var(--border);padding:10px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Ước tính khoản vay</button>
+                            <button type="button" class="btn-bronze" data-hz-go="search">Tìm căn hộ phù hợp</button>
+                            <button type="button" data-hz-go="loan" style="background:#fff;border:1px solid var(--border);padding:10px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Ước tính khoản vay</button>
                         </div>
                     </div>
                     <img src="../../assets/images/re_mega_condo_location_skyline.jpg" alt="The Horizon" style="width:100%;height:340px;object-fit:cover;">
@@ -154,7 +160,7 @@
             <div class="card" style="margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
                 <div style="flex:1;min-width:180px;">
                     <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">Loại hình</label>
-                    <select id="reFilterType" onchange="renderProperties()" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
+                    <select id="reFilterType" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
                         <option value="all">Tất cả loại hình</option>
                         <option value="2PN">Căn hộ 2 Phòng ngủ</option>
                         <option value="3PN">Căn hộ 3 Phòng ngủ</option>
@@ -163,7 +169,7 @@
                 </div>
                 <div style="flex:1;min-width:180px;">
                     <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">Hướng ban công</label>
-                    <select id="reFilterDir" onchange="renderProperties()" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
+                    <select id="reFilterDir" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
                         <option value="all">Mọi hướng</option>
                         <option value="Đông Nam">Đông Nam (View sông)</option>
                         <option value="Tây Bắc">Tây Bắc (View công viên)</option>
@@ -171,7 +177,7 @@
                 </div>
                 <div style="flex:1;min-width:180px;">
                     <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">Mức giá tối đa (Tỷ VNĐ)</label>
-                    <select id="reFilterPrice" onchange="renderProperties()" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
+                    <select id="reFilterPrice" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;">
                         <option value="99">Tất cả mức giá</option>
                         <option value="4.5">Dưới 4.5 Tỷ</option>
                         <option value="7">Dưới 7.0 Tỷ</option>
@@ -187,9 +193,9 @@
         <div class="container">
             <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:14px;">Mặt bằng &amp; Thông số Căn hộ</h1>
             <div id="floorTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-                <button type="button" class="tab-btn-re active" data-floor="2pn" onclick="showFloor('2pn', this)">Layout 2PN (72 m²)</button>
-                <button type="button" class="tab-btn-re" data-floor="3pn" onclick="showFloor('3pn', this)">Layout 3PN (105 m²)</button>
-                <button type="button" class="tab-btn-re" data-floor="shop" onclick="showFloor('shop', this)">Shophouse (142 m²)</button>
+                <button type="button" class="tab-btn-re active" data-floor="2pn">Layout 2PN (72 m²)</button>
+                <button type="button" class="tab-btn-re" data-floor="3pn">Layout 3PN (105 m²)</button>
+                <button type="button" class="tab-btn-re" data-floor="shop">Shophouse (142 m²)</button>
             </div>
             <div class="card" id="floorDetailBox"></div>
         </div>
@@ -204,19 +210,19 @@
                 <div class="grid-2" style="margin-bottom:16px;">
                     <div>
                         <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:4px;">Giá trị căn hộ (Triệu VNĐ)</label>
-                        <input type="number" id="loanPrice" value="4200" oninput="calcLoan()" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
+                        <input type="number" id="loanPrice" value="4200" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
                     </div>
                     <div>
                         <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:4px;">Tỷ lệ vay ngân hàng (%)</label>
-                        <input type="number" id="loanPct" value="70" min="10" max="85" oninput="calcLoan()" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
+                        <input type="number" id="loanPct" value="70" min="10" max="85" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
                     </div>
                     <div>
                         <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:4px;">Lãi suất tham khảo (%/năm)</label>
-                        <input type="number" id="loanRate" value="8.5" step="0.1" oninput="calcLoan()" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
+                        <input type="number" id="loanRate" value="8.5" step="0.1" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
                     </div>
                     <div>
                         <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:4px;">Thời hạn vay (Năm)</label>
-                        <input type="number" id="loanYears" value="20" min="1" max="35" oninput="calcLoan()" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
+                        <input type="number" id="loanYears" value="20" min="1" max="35" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;">
                     </div>
                 </div>
                 <div style="background:var(--sand);border:1px solid var(--border);padding:16px;border-radius:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
@@ -239,7 +245,7 @@
             <div class="card">
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch tham quan dự án &amp; nhà mẫu</h1>
                 <p style="color:var(--muted);margin-bottom:16px;">Bạn đang thử biểu mẫu đặt lịch. Thông tin không được gửi đến sàn giao dịch và chưa tạo lịch hẹn thật.</p>
-                <form onsubmit="event.preventDefault();submitReBook();" style="display:flex;flex-direction:column;gap:12px;">
+                <form id="reBookForm" style="display:flex;flex-direction:column;gap:12px;">
                     <input type="text" id="reBookName" required pattern=".*\S.*" title="Vui lòng nhập họ và tên khách hàng." placeholder="Họ và tên khách hàng *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <input type="tel" id="reBookPhone" required pattern="\s*(?:\+?84|0)[\s.\-]*[1-9](?:[\s.\-]*\d){8,9}\s*" title="Vui lòng nhập số điện thoại Việt Nam hợp lệ (vd: 0901 234 567 hoặc +84 901 234 567)." placeholder="Số điện thoại *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <input type="date" id="reBookDate" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
@@ -265,10 +271,10 @@
                 <div>
                     <h4>Điều hướng dự án</h4>
                     <ul>
-                        <li><button type="button" class="ft-link" onclick="goRe('overview')">Tổng quan dự án</button></li>
-                        <li><button type="button" class="ft-link" onclick="goRe('search')">Tìm kiếm giỏ hàng BĐS</button></li>
-                        <li><button type="button" class="ft-link" onclick="goRe('floorplan')">Mặt bằng căn hộ</button></li>
-                        <li><button type="button" class="ft-link" onclick="goRe('loan')">Công cụ tính vay</button></li>
+                        <li><button type="button" class="ft-link" data-hz-go="overview">Tổng quan dự án</button></li>
+                        <li><button type="button" class="ft-link" data-hz-go="search">Tìm kiếm giỏ hàng BĐS</button></li>
+                        <li><button type="button" class="ft-link" data-hz-go="floorplan">Mặt bằng căn hộ</button></li>
+                        <li><button type="button" class="ft-link" data-hz-go="loan">Công cụ tính vay</button></li>
                     </ul>
                 </div>
                 <div>
@@ -287,116 +293,6 @@
         </div>
     </footer>
 
-    <script>
-        const PROPERTIES = [
-            { code: 'HR-A1205', type: '2PN', area: 72, dir: 'Đông Nam', priceB: 4.1, img: '../../assets/images/re_mega_condo_balcony_view.jpg', desc: 'Căn hộ 2 phòng ngủ tầng trung, ban công thoáng view sông.' },
-            { code: 'HR-B1802', type: '3PN', area: 105, dir: 'Đông Nam', priceB: 6.3, img: '../../assets/images/re_en_emerald_interior.jpg', desc: 'Căn góc 3 phòng ngủ 2 mặt thoáng, bếp tách biệt logia.' },
-            { code: 'HR-A0908', type: '2PN', area: 68, dir: 'Tây Bắc', priceB: 3.8, img: '../../assets/images/re_mega_2br_kitchen_layout.jpg', desc: 'Thiết kế tối ưu công năng cho gia đình trẻ, nhìn thẳng công viên.' },
-            { code: 'HR-SH04', type: 'Shophouse', area: 142, dir: 'Đông Nam', priceB: 11.5, img: '../../assets/images/re_mega_shophouse_night_hero.jpg', desc: 'Shophouse 2 tầng khối đế mặt tiền đại lộ trung tâm.' }
-        ];
-
-        function goRe(id) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.re-nav button').forEach(b => b.classList.toggle('active', b.dataset.v === id));
-            document.getElementById('re-' + id).classList.add('active');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function renderProperties() {
-            const t = document.getElementById('reFilterType').value;
-            const d = document.getElementById('reFilterDir').value;
-            const maxP = Number(document.getElementById('reFilterPrice').value);
-            const list = PROPERTIES.filter(p => (t === 'all' || p.type === t) && (d === 'all' || p.dir === d) && p.priceB <= maxP);
-            document.getElementById('reListingsGrid').innerHTML = list.length ? list.map(p => `
-                <div class="card" style="padding:0;overflow:hidden;">
-                    <img src="${p.img}" alt="${p.code}" style="width:100%;height:175px;object-fit:cover;">
-                    <div style="padding:16px;">
-                        <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--bronze);font-weight:700;">
-                            <span>${p.type} • ${p.area} m²</span>
-                            <span>${p.code}</span>
-                        </div>
-                        <h3 style="margin:6px 0;">${p.priceB.toFixed(1)} Tỷ VNĐ</h3>
-                        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;">Hướng: ${p.dir} — ${p.desc}</p>
-                        <button type="button" class="btn-bronze" style="width:100%;" onclick="goRe('book')">Đặt lịch xem căn này</button>
-                    </div>
-                </div>
-            `).join('') : '<div class="card">Không có căn hộ mẫu phù hợp bộ lọc.</div>';
-        }
-
-        function showFloor(k) {
-            document.querySelectorAll('#floorTabs button').forEach(b => b.classList.toggle('active', b.dataset.floor === k));
-            const data = {
-                '2pn': {
-                    title: 'Mặt bằng Căn hộ 2PN – 72 m²',
-                    specs: '2 Phòng ngủ • 2 WC • Phòng khách thông ban công 5.2m • Logia phơi đồ riêng.',
-                    detail: 'Bố trí vuông vức tối ưu ánh sáng tự nhiên cho cả phòng khách và 2 phòng ngủ, khu bếp tách biệt kết nối trực tiếp logia thoáng khí.',
-                    img: '../../assets/images/re_ext_2br_isometric_layout.jpg',
-                    alt: 'Mặt bằng 3D căn hộ 2 phòng ngủ 72 m²'
-                },
-                '3pn': {
-                    title: 'Mặt bằng Căn hộ 3PN Góc – 105 m²',
-                    specs: '3 Phòng ngủ • 2 WC • Cửa sổ đón sáng 2 hướng • Bếp kín nối sân phơi.',
-                    detail: 'Căn góc sở hữu tầm nhìn rộng 2 mặt thoáng, phòng ngủ Master có phòng thay đồ và ban công lớn dành cho gia đình đa thế hệ.',
-                    img: '../../assets/images/re_pro_3br_isometric_layout.jpg',
-                    alt: 'Mặt bằng 3D căn hộ 3 phòng ngủ góc 105 m²'
-                },
-                'shop': {
-                    title: 'Mặt bằng Shophouse 2 Tầng – 142 m²',
-                    specs: 'Tầng trệt kinh doanh trần cao 5.4m • Tầng lửng văn phòng / lưu trú.',
-                    detail: 'Mặt tiền kính lớn tiếp giáp trực tiếp đại lộ trung tâm, phù hợp vận hành showroom, F&B hoặc văn phòng đại diện.',
-                    img: '../../assets/images/re_pro_shophouse_interior.jpg',
-                    alt: 'Không gian nội thất Shophouse thông tầng 142 m²'
-                }
-            };
-            const f = data[k];
-            document.getElementById('floorDetailBox').innerHTML = `
-                <div class="floor-grid">
-                    <img src="${f.img}" alt="${f.alt}" style="width:100%;height:300px;object-fit:cover;border-radius:10px;border:1px solid var(--border);">
-                    <div>
-                        <h2 style="margin-bottom:8px;">${f.title}</h2>
-                        <p style="color:var(--bronze);font-weight:700;font-size:0.88rem;margin-bottom:10px;">${f.specs}</p>
-                        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:16px;">${f.detail}</p>
-                        <button type="button" class="btn-bronze" onclick="goRe('book')">Đặt lịch xem căn hộ mẫu</button>
-                    </div>
-                </div>
-            `;
-        }
-
-        function calcLoan() {
-            const price = Number(document.getElementById('loanPrice').value) || 0;
-            const pct = Number(document.getElementById('loanPct').value) || 0;
-            const annualRate = Number(document.getElementById('loanRate').value) || 0;
-            const years = Math.max(1, Number(document.getElementById('loanYears').value) || 1);
-
-            const P = price * (pct / 100);
-            const r = annualRate / 100 / 12;
-            const n = years * 12;
-            const monthly = r > 0 ? (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : P / n;
-
-            document.getElementById('loanPrincipal').textContent = Math.round(P).toLocaleString('vi-VN') + ' Triệu₫';
-            document.getElementById('loanMonthly').textContent = monthly.toFixed(1) + ' Triệu₫/tháng';
-        }
-
-        function isValidVnPhone(raw) {
-            const digits = String(raw || '').trim().replace(/[\s.-]/g, '');
-            return /^(?:\+?84|0)[1-9]\d{8,9}$/.test(digits);
-        }
-
-        function submitReBook() {
-            const nameEl = document.getElementById('reBookName');
-            const phoneEl = document.getElementById('reBookPhone');
-            const box = document.getElementById('reBookResult');
-            const n = nameEl.value.trim();
-            const p = phoneEl.value.trim();
-            if (!n) { box.style.display = 'none'; nameEl.reportValidity(); return; }
-            if (!isValidVnPhone(p)) { box.style.display = 'none'; phoneEl.reportValidity(); return; }
-            box.style.display = 'block';
-            box.textContent = `Đã mô phỏng yêu cầu xem nhà mẫu trên trình duyệt cho ${n} (${document.getElementById('reBookUnit').value}).`;
-        }
-
-        renderProperties();
-        showFloor('2pn');
-        calcLoan();
-    </script>
+    <script src="horizon-demo.js"></script>
 </body>
 </html>

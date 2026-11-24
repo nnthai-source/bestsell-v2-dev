@@ -5636,7 +5636,7 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
   }).replace(/</g, "\\u003c");
   const source = await template.text();
   const html = source.replace("</head>", () => '<script id="bestsell-site-context" type="application/json">' + bootstrap + '</script></head>')
-    .replaceAll("../../assets/", "/assets/").replaceAll("../../js/", "/saas-ui/js/");
+    .replaceAll("../../assets/", "/assets/").replaceAll("../../js/", "/saas-ui/js/").replaceAll('src="re-master-page.js"', 'src="/saas-ui/demos/re-master/re-master-page.js"');
   const headers = applyCspHeader({ ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
   return new Response(html, { headers });
 }

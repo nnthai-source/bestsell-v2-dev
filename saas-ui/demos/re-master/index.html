@@ -775,7 +775,7 @@
         .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
         .compare-col { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
         @media (max-width: 768px) {
-            .compare-bar { bottom: 72px; width: calc(100vw - 20px); justify-content: space-between; }
+            .compare-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 20px); justify-content: space-between; }
         }
 
         @media (max-width: 960px) {
@@ -785,7 +785,10 @@
         }
         @media (max-width: 768px) {
             html, body { overflow-x: hidden; max-width: 100%; }
-            body { padding-bottom: 68px; }
+            body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+            .mobile-sticky-bar { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+            .pr-btn-compare { min-height: 38px; height: auto; padding: 6px 12px; font-size: 0.78rem; }
+            .lang-pill-group button { min-width: 36px; min-height: 38px; }
             .container { padding: 0 14px; }
             .site-header { position: static; }
             .header-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
@@ -837,7 +840,7 @@
             #brandDomain { font-size: 0.68rem; }
             .header-cta { gap: 4px; }
             .header-cta .btn { min-height: 40px; padding: 6px 8px; font-size: 0.74rem; gap: 4px; }
-            .lang-pill-group button { padding: 5px 7px; font-size: 0.72rem; }
+            .lang-pill-group button { min-width: 30px; padding: 5px 7px; font-size: 0.72rem; }
             .nav-links { gap: 4px; padding-top: 6px; }
             .nav-links a {
                 min-height: 40px;

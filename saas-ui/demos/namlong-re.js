@@ -420,6 +420,8 @@
 
   function submitLead(ev, source) {
     ev.preventDefault();
+    const form = ev.target;
+    if (form.dataset.submitting === 'true') return;
     const name = $(source === 'hero' ? 'heroName' : 'leadName').value.trim();
     const phone = $(source === 'hero' ? 'heroPhone' : 'leadPhone').value.trim();
     const interest = $(source === 'hero' ? 'heroInterest' : 'leadInterest').value;
@@ -429,16 +431,42 @@
       alertBox.textContent = 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 9 số).';
       return;
     }
-    const code = PROJECT_DATA.monogram + '-' + String(Math.floor(1000 + Math.random() * 9000));
+    form.dataset.submitting = 'true';
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     try {
       const key = 'bestsell_re_demo_leads_' + PROJECT_DATA.slug;
-      const arr = JSON.parse(localStorage.getItem(key) || '[]');
-      arr.unshift({ code, name, phone, interest, at: new Date().toISOString() });
-      localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
-    } catch {}
-    alertBox.className = 'form-alert ok';
-    alertBox.textContent = `✓ Đã lưu yêu cầu xem thử [${code}] trên thiết bị này cho ${name}. Đây là bản demo — dữ liệu chưa gửi đến phòng kinh doanh hay CRM.`;
-    ev.target.reset();
+      const nowMs = Date.now();
+      let arr = [];
+      try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+      const normPhone = phone.replace(/\D/g, '');
+      const dup = arr.find(it =>
+        it.name === name &&
+        String(it.phone || '').replace(/\D/g, '') === normPhone &&
+        it.interest === interest &&
+        typeof it.ts === 'number' &&
+        (nowMs - it.ts) < 30000
+      );
+      if (dup) {
+        alertBox.className = 'form-alert ok';
+        alertBox.textContent = `✓ Yêu cầu xem thử [${dup.code}] vừa được lưu trước đó trên thiết bị này — không tạo bản trùng. Đây là bản demo, dữ liệu chưa gửi đến phòng kinh doanh hay CRM.`;
+        form.reset();
+        return;
+      }
+      const code = PROJECT_DATA.monogram + '-' + String(Math.floor(1000 + Math.random() * 9000));
+      try {
+        arr.unshift({ code, name, phone, interest, at: new Date().toISOString(), ts: nowMs });
+        localStorage.setItem(key, JSON.stringify(arr.slice(0, 20)));
+      } catch {}
+      alertBox.className = 'form-alert ok';
+      alertBox.textContent = `✓ Đã lưu yêu cầu xem thử [${code}] trên thiết bị này cho ${name}. Đây là bản demo — dữ liệu chưa gửi đến phòng kinh doanh hay CRM.`;
+      form.reset();
+    } finally {
+      setTimeout(() => {
+        form.dataset.submitting = 'false';
+        if (submitBtn) submitBtn.disabled = false;
+      }, 600);
+    }
   }
 
   // CSP script-src 'self' safe event bindings (zero inline handlers)

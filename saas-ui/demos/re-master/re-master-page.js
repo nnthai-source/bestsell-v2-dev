@@ -949,30 +949,47 @@
                 alertEl.style.display = 'block';
                 return;
             }
-            const saved = window.ReMasterStore.addLead(PROJECT.slug, payload);
-            const zaloDigits = String(PROJECT.contact.zalo || PROJECT.contact.hotline || '0819005040').replace(/\D/g, '');
-            const zaloHref = 'https://zalo.me/' + zaloDigits;
-            lastReLeadSummary = `[${PROJECT.projectName}] Mã ${saved.id} | Khách: ${name} | SĐT: ${phone}${email ? ' | Email: ' + email : ''} | Quan tâm: ${interest}${note ? ' | Ghi chú: ' + note : ''}`;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(lastReLeadSummary).catch(() => {});
-            }
+            ev.target.dataset.submitting = 'true';
+            const demoSubmitBtn = ev.submitter || ev.target.querySelector('button[type="submit"]');
+            if (demoSubmitBtn) demoSubmitBtn.disabled = true;
+            try {
+                const saved = window.ReMasterStore.addLead(PROJECT.slug, payload);
+                const zaloDigits = String(PROJECT.contact.zalo || PROJECT.contact.hotline || '0819005040').replace(/\D/g, '');
+                const zaloHref = 'https://zalo.me/' + zaloDigits;
+                lastReLeadSummary = `[${PROJECT.projectName}] Mã ${saved.id} | Khách: ${name} | SĐT: ${phone}${email ? ' | Email: ' + email : ''} | Quan tâm: ${interest}${note ? ' | Ghi chú: ' + note : ''}`;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(lastReLeadSummary).catch(() => {});
+                }
 
-            alertEl.className = 'form-alert ok';
-            alertEl.innerHTML = pageLang === 'en' ? `
-                <div style="margin-bottom:8px;"><strong>Saved on this device (${esc(saved.id)}).</strong> This is a demo preview — your inquiry was not sent to an advisor or CRM. Use Zalo below to message directly.</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" data-re-copy-lead="link"><i class="fa-solid fa-comments"></i> Send via Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
-                    <button type="button" class="btn btn-outline btn-sm" data-re-copy-lead="btn"><i class="fa-solid fa-copy"></i> Copy details</button>
-                </div>
-            ` : `
-                <div style="margin-bottom:8px;"><strong>Đã lưu yêu cầu trên thiết bị (${esc(saved.id)}).</strong> Đây là bản xem thử, yêu cầu chưa gửi đến chuyên viên hay CRM. Bấm Zalo bên dưới để gửi thông tin trực tiếp.</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" data-re-copy-lead="link"><i class="fa-solid fa-comments"></i> Gửi ngay qua Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
-                    <button type="button" class="btn btn-outline btn-sm" data-re-copy-lead="btn"><i class="fa-solid fa-copy"></i> Sao chép thông tin</button>
-                </div>
-            `;
-            alertEl.style.display = 'block';
-            document.getElementById(isHero ? 'heroLeadForm' : 'bottomLeadForm').reset();
+                const dedupPrefixEn = saved.deduplicated
+                    ? `<strong>Already saved on this device (${esc(saved.id)}) — no duplicate created.</strong>`
+                    : `<strong>Saved on this device (${esc(saved.id)}).</strong>`;
+                const dedupPrefixVi = saved.deduplicated
+                    ? `<strong>Yêu cầu vừa được lưu trước đó trên thiết bị (${esc(saved.id)}) — không tạo bản trùng.</strong>`
+                    : `<strong>Đã lưu yêu cầu trên thiết bị (${esc(saved.id)}).</strong>`;
+
+                alertEl.className = 'form-alert ok';
+                alertEl.innerHTML = pageLang === 'en' ? `
+                    <div style="margin-bottom:8px;">${dedupPrefixEn} This is a demo preview — your inquiry was not sent to an advisor or CRM. Use Zalo below to message directly.</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" data-re-copy-lead="link"><i class="fa-solid fa-comments"></i> Send via Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
+                        <button type="button" class="btn btn-outline btn-sm" data-re-copy-lead="btn"><i class="fa-solid fa-copy"></i> Copy details</button>
+                    </div>
+                ` : `
+                    <div style="margin-bottom:8px;">${dedupPrefixVi} Đây là bản xem thử, yêu cầu chưa gửi đến chuyên viên hay CRM. Bấm Zalo bên dưới để gửi thông tin trực tiếp.</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="${zaloHref}" target="_blank" rel="noopener" class="btn btn-zalo btn-sm" data-re-copy-lead="link"><i class="fa-solid fa-comments"></i> Gửi ngay qua Zalo ${esc(PROJECT.contact.hotlineDisplay)}</a>
+                        <button type="button" class="btn btn-outline btn-sm" data-re-copy-lead="btn"><i class="fa-solid fa-copy"></i> Sao chép thông tin</button>
+                    </div>
+                `;
+                alertEl.style.display = 'block';
+                document.getElementById(isHero ? 'heroLeadForm' : 'bottomLeadForm').reset();
+            } finally {
+                setTimeout(() => {
+                    ev.target.dataset.submitting = 'false';
+                    if (demoSubmitBtn) demoSubmitBtn.disabled = false;
+                }, 600);
+            }
         }
 
         function initPage() {
