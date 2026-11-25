@@ -691,7 +691,8 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
         relayHeaders.Authorization = "Bearer " + env.BESTSELL_EMAIL_RELAY_TOKEN;
       }
       const isResend = /^https:\/\/api\.resend\.com\//i.test(env.BESTSELL_EMAIL_RELAY_URL.trim());
-      const fromAddr = env.BESTSELL_EMAIL_FROM || "BestSell <no-reply@bestsell.vn>";
+      const fromAddr = env.BESTSELL_EMAIL_FROM || "BestSell <admin@bestsell.vn>";
+      const replyTo = env.BESTSELL_EMAIL_REPLY_TO || "admin@bestsell.vn";
       let relayPayload;
       if (isResend) {
         const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -702,6 +703,7 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
         relayPayload = {
           from: fromAddr,
           to: [toEmail.toLowerCase()],
+          reply_to: replyTo,
           subject: rendered.subject,
           text: rendered.textBody,
           html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.6;border:1px solid #e2e8f0;border-radius:14px;">` +
@@ -711,7 +713,7 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
             `</div>` +
             `<div style="font-size:14px;color:#1e293b;">${bodyHtml}</div>` +
             safeBtn +
-            `<p style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">Email tự động từ hệ thống <strong>BestSell.vn</strong>. Vui lòng không trả lời trực tiếp thư này.</p>` +
+            `<p style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">Email được gửi từ <strong>admin@bestsell.vn</strong>. Bạn có thể trả lời trực tiếp email này nếu cần hỗ trợ.</p>` +
             `</div>`,
         };
       } else {
@@ -4012,6 +4014,113 @@ function renderPage(blocks, activePage, publishedFiles, store) {
     const heroIndex = blocks.findIndex(block => block.type === 'hero');
     const mainHeading = heroIndex === -1 ? 0 : heroIndex;
     const title = blocks[mainHeading]?.heading || 'BestSell';
+
+    const blockTypeToId = {
+        header: 'section-header',
+        hero: 'section-hero',
+        ecommerce: 'section-listings',
+        features: 'section-features',
+        gallery: 'section-gallery',
+        video_gallery: 'section-video-gallery',
+        short_video: 'section-short-video',
+        document_library: 'section-documents',
+        virtual_tour_360: 'section-tour',
+        before_after: 'section-before-after',
+        stats: 'section-stats',
+        pricing: 'section-pricing',
+        testimonials: 'section-testimonials',
+        faq: 'section-faq',
+        loan: 'section-loan',
+        floorplan: 'section-floorplan',
+        location: 'section-location',
+        api_code: 'section-api-code',
+        booking: 'section-booking',
+        case_study: 'section-case-study',
+        workflow: 'section-workflow',
+        form: 'section-form'
+    };
+    const availableSectionIds = new Set(blocks.map(b => blockTypeToId[b?.type]).filter(Boolean));
+
+    function resolveNavHref(label) {
+        const raw = String(label || '').toLowerCase().trim();
+        if (!raw) return '#section-hero';
+        if (raw.includes('tổng quan') || raw.includes('giới thiệu') || raw.includes('trang chủ')) {
+            return availableSectionIds.has('section-hero') ? '#section-hero' : '#';
+        }
+        if (raw.includes('phân khu') || raw.includes('sản phẩm') || raw.includes('giỏ hàng') || raw.includes('căn hộ') || raw.includes('nhà phố') || raw.includes('biệt thự')) {
+            if (availableSectionIds.has('section-listings')) return '#section-listings';
+            if (availableSectionIds.has('section-floorplan')) return '#section-floorplan';
+            if (availableSectionIds.has('section-features')) return '#section-features';
+        }
+        if (raw.includes('vị trí') || raw.includes('kết nối') || raw.includes('bản đồ') || raw.includes('địa chỉ')) {
+            if (availableSectionIds.has('section-location')) return '#section-location';
+        }
+        if (raw.includes('mặt bằng') || raw.includes('bàn giao') || raw.includes('thiết kế')) {
+            if (availableSectionIds.has('section-floorplan')) return '#section-floorplan';
+            if (availableSectionIds.has('section-listings')) return '#section-listings';
+        }
+        if (raw.includes('giá') || raw.includes('bảng giá') || raw.includes('chính sách') || raw.includes('ưu đãi')) {
+            if (availableSectionIds.has('section-pricing')) return '#section-pricing';
+            if (availableSectionIds.has('section-form')) return '#section-form';
+        }
+        if (raw.includes('vay') || raw.includes('lãi suất') || raw.includes('ngân hàng') || raw.includes('tài chính')) {
+            if (availableSectionIds.has('section-loan')) return '#section-loan';
+        }
+        if (raw.includes('ảnh') || raw.includes('thực tế') || raw.includes('tiến độ') || raw.includes('album')) {
+            if (availableSectionIds.has('section-gallery')) return '#section-gallery';
+            if (availableSectionIds.has('section-listings')) return '#section-listings';
+        }
+        if (raw.includes('tài liệu') || raw.includes('brochure') || raw.includes('hồ sơ') || raw.includes('tải về')) {
+            if (availableSectionIds.has('section-documents')) return '#section-documents';
+        }
+        if (raw.includes('video') || raw.includes('clip') || raw.includes('phim')) {
+            if (availableSectionIds.has('section-video-gallery')) return '#section-video-gallery';
+        }
+        if (raw.includes('tour') || raw.includes('360')) {
+            if (availableSectionIds.has('section-tour')) return '#section-tour';
+        }
+        if (raw.includes('liên hệ') || raw.includes('tư vấn') || raw.includes('đăng ký')) {
+            if (availableSectionIds.has('section-form')) return '#section-form';
+        }
+        if (availableSectionIds.has('section-form')) return '#section-form';
+        return '#';
+    }
+
+    function resolveSecondaryCtaHref(label) {
+        const raw = String(label || '').toLowerCase().trim();
+        if (raw.includes('ảnh') || raw.includes('thực tế') || raw.includes('bàn giao') || raw.includes('tiến độ')) {
+            if (availableSectionIds.has('section-gallery')) return '#section-gallery';
+            if (availableSectionIds.has('section-listings')) return '#section-listings';
+            if (availableSectionIds.has('section-floorplan')) return '#section-floorplan';
+        }
+        if (raw.includes('phân khu') || raw.includes('mặt bằng') || raw.includes('giỏ hàng') || raw.includes('thiết kế')) {
+            if (availableSectionIds.has('section-floorplan')) return '#section-floorplan';
+            if (availableSectionIds.has('section-listings')) return '#section-listings';
+        }
+        if (raw.includes('vị trí') || raw.includes('chỉ đường')) {
+            if (availableSectionIds.has('section-location')) return '#section-location';
+        }
+        if (raw.includes('giá') || raw.includes('bảng giá')) {
+            if (availableSectionIds.has('section-pricing')) return '#section-pricing';
+            if (availableSectionIds.has('section-form')) return '#section-form';
+        }
+        if (raw.includes('vay') || raw.includes('lãi suất')) {
+            if (availableSectionIds.has('section-loan')) return '#section-loan';
+        }
+        if (availableSectionIds.has('section-listings')) return '#section-listings';
+        if (availableSectionIds.has('section-features')) return '#section-features';
+        if (availableSectionIds.has('section-form')) return '#section-form';
+        return '#section-form';
+    }
+
+    function resolvePhoneOrForm(ctaText) {
+        const phoneDigits = String(ctaText || '').replace(/\D+/g, '');
+        if (phoneDigits.length >= 9 && phoneDigits.length <= 12) {
+            return `tel:${phoneDigits}`;
+        }
+        return '#section-form';
+    }
+
     const sections = blocks.map((block, index) => {
         const dark = isDarkStudioBg(block.bg);
         const accent = safeStudioAccent(block.accent);
@@ -4026,26 +4135,29 @@ function renderPage(blocks, activePage, publishedFiles, store) {
 
         if (block.type === 'header') {
             const navItems = String(block.subtitle || '').split(/[•|,]/).map(s => s.trim()).filter(Boolean).slice(0, 6);
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            const headerCtaHref = resolvePhoneOrForm(block.cta);
+            return `<section id="section-header" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content nav-row">
                     <div class="brand-name"><span class="brand-dot" style="background:${accent}">${escapeHtml((block.heading || 'B').trim().charAt(0).toUpperCase())}</span>${escapeHtml(block.heading)}</div>
-                    ${!compactHeader && navItems.length ? `<div class="nav-links">${navItems.map(n => `<span>${escapeHtml(n)}</span>`).join('')}</div>` : ''}
-                    ${!compactHeader && block.cta ? `<span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span>` : ''}
+                    ${!compactHeader && navItems.length ? `<div class="nav-links">${navItems.map(n => `<a href="${resolveNavHref(n)}" class="nav-link">${escapeHtml(n)}</a>`).join('')}</div>` : ''}
+                    ${!compactHeader && block.cta ? `<a href="${headerCtaHref}" class="cta-btn" style="background:${accent};text-decoration:none">${escapeHtml(block.cta)}</a>` : ''}
                 </div>
             </section>`;
         }
 
         if (block.type === 'hero') {
             const metrics = Array.isArray(block.metrics) ? block.metrics.slice(0, 4) : [];
-            return `<section class="hero-sec" style="background:${block.bg};color:${imgSrc || dark ? '#ffffff' : '#0f172a'};padding-block:${block.pad}">
+            const heroCtaHref = resolvePhoneOrForm(block.cta);
+            const secHref = resolveSecondaryCtaHref(block.secondaryCta);
+            return `<section id="section-hero" class="hero-sec" style="background:${block.bg};color:${imgSrc || dark ? '#ffffff' : '#0f172a'};padding-block:${block.pad}">
                 ${imgSrc ? `<img class="hero-bg" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}"><div class="hero-scrim"></div>` : ''}
                 <div class="content hero-inner">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
                     ${block.subtitle ? `<p class="lead">${escapeHtml(block.subtitle)}</p>` : ''}
                     <div class="hero-actions">
-                        ${block.cta ? `<span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span>` : ''}
-                        ${typeof block.secondaryCta === 'string' && block.secondaryCta.trim() ? `<span class="cta-ghost">${escapeHtml(block.secondaryCta)}</span>` : ''}
+                        ${block.cta ? `<a href="${heroCtaHref}" class="cta-btn" style="background:${accent};text-decoration:none">${escapeHtml(block.cta)}</a>` : ''}
+                        ${typeof block.secondaryCta === 'string' && block.secondaryCta.trim() ? `<a href="${secHref}" class="cta-ghost" style="text-decoration:none">${escapeHtml(block.secondaryCta)}</a>` : ''}
                     </div>
                     ${metrics.length ? `<div class="metrics-strip">${metrics.map(m => `<div><strong>${escapeHtml(m?.v || '')}</strong><span>${escapeHtml(m?.l || '')}</span></div>`).join('')}</div>` : ''}
                 </div>
@@ -4053,7 +4165,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
 
         if (block.type === 'ecommerce' && Array.isArray(block.items) && block.items.length) {
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-listings" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4074,7 +4186,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
 
         if (block.type === 'features' && Array.isArray(block.items) && block.items.length) {
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-features" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4120,7 +4232,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                            <div class="pub-gal-carousel" data-pub-carousel>${cardsHtml}</div>
                        </div>`
                     : `<div class="pub-gal-grid">${cardsHtml}</div>`);
-            return `<section data-block-type="gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-gallery" data-block-type="gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-gallery data-layout="${layout}">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4189,7 +4301,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                                </button>`).join('')}
                            </div>
                        </div>`);
-            return `<section data-block-type="video_gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-video-gallery" data-block-type="video_gallery" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-video-gallery data-accent="${escapeHtml(accent)}">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4231,7 +4343,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                     <a class="pub-short-cta" href="${escapeHtml(ctaHref)}"${ctaCheck.isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}><span>${escapeHtml(ctaText)}</span><span style="color:${accent}">→</span></a>
                 </article>`;
             }).join('');
-            return `<section data-block-type="short_video" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-short-video" data-block-type="short_video" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-short-video>
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4267,7 +4379,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                     </div>
                 </article>`;
             }).join('');
-            return `<section data-block-type="document_library" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-documents" data-block-type="document_library" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-doc-lib>
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4288,7 +4400,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
             }));
             const activeIdx = Math.max(0, Math.min(Math.max(0, scenes.length - 1), Number.isInteger(block.activeSceneIdx) ? block.activeSceneIdx : 0));
             const cur = scenes[activeIdx];
-            return `<section data-block-type="virtual_tour_360" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-tour" data-block-type="virtual_tour_360" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-tour>
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4327,7 +4439,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
             }));
             const activeIdx = Math.max(0, Math.min(Math.max(0, pairs.length - 1), Number.isInteger(block.activePairIdx) ? block.activePairIdx : 0));
             const cur = pairs[activeIdx];
-            return `<section data-block-type="before_after" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-before-after" data-block-type="before_after" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-pub-ba>
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4338,7 +4450,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                     ${cur ? `<div class="pub-ba-stage" data-pub-ba-stage tabindex="0" role="group" aria-label="Kéo trực tiếp bằng cảm ứng, chuột hoặc phím mũi tên để so sánh Trước và Sau">
                         <img class="pub-ba-img" data-pub-ba-after-img src="${escapeHtml(cur.afterImage)}" alt="${escapeHtml(cur.afterLabel)}" loading="lazy" draggable="false">
                         <div class="pub-ba-before" data-pub-ba-before style="clip-path:inset(0 ${100 - cur.split}% 0 0)">
-                            <img class="pub-ba-img" data-pub-ba-before-img src="${escapeHtml(cur.beforeImage)}" alt="${escapeHtml(cur.beforeLabel)}" loading="lazy" draggable="false">
+                            <img class="pub-ba-img" data-pub-ba-before-img src="${escapeHtml(cur.beforeLabel)}" alt="${escapeHtml(cur.beforeLabel)}" loading="lazy" draggable="false">
                         </div>
                         <div class="pub-ba-divider" data-pub-ba-divider style="left:${cur.split}%"><span class="pub-ba-knob" aria-hidden="true">↔</span></div>
                         <span class="pub-ba-tag left" data-pub-ba-before-lbl>${escapeHtml(cur.beforeLabel)}</span>
@@ -4359,7 +4471,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                 { v: '4.9 ★', l: 'Đánh giá từ khách hàng' },
                 { v: '15 Phút', l: 'Phản hồi báo giá chi tiết' }
             ];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-stats" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4376,7 +4488,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                 { title: 'Gói Chuyên nghiệp', price: '2.490.000đ', meta: 'Ưu tiên hỗ trợ & tùy biến thương hiệu', tag: 'Khuyên dùng', cta: 'Đăng ký ngay' },
                 { title: 'Gói Doanh nghiệp', price: 'Liên hệ', meta: 'Giải pháp may đo riêng theo quy mô', tag: 'Enterprise', cta: 'Nhận báo giá' }
             ];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-pricing" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4398,7 +4510,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                 { name: 'Anh Quốc Bảo', role: 'Nhà đầu tư', quote: 'Thông tin bảng giá và phương án tài chính rõ ràng, giúp gia đình chốt quyết định rất nhanh.' },
                 { name: 'Chị Thu Hằng', role: 'Cư dân', quote: 'Môi trường sống xanh, tiện ích đầy đủ và đội ngũ hỗ trợ tận tâm.' }
             ];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-testimonials" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4420,7 +4532,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                 'Tôi có thể đặt lịch xem thực tế / nhận mẫu thử trước khi quyết định không?',
                 'Quy trình hỗ trợ, bảo hành và xuất hóa đơn được thực hiện như thế nào?'
             ];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-faq" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4508,7 +4620,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
 
         if (block.type === 'floorplan' && Array.isArray(block.plans) && block.plans.length) {
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-floorplan" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4530,7 +4642,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
 
         if (block.type === 'location') {
             const distances = Array.isArray(block.distances) ? block.distances.slice(0, 6) : [];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-location" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content form-split">
                     ${imgSrc ? `<img class="block-img" style="margin:0;height:260px" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
                     <div>
@@ -4538,6 +4650,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                         <${heading}>${escapeHtml(block.heading)}</${heading}>
                         ${block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
                         ${distances.length ? `<ul class="bullet-list">${distances.map(d => `<li><strong style="color:${accent}">${escapeHtml(d?.time || '')}</strong> — ${escapeHtml(d?.place || '')}</li>`).join('')}</ul>` : ''}
+                        ${block.cta ? `<p style="margin-top:1.2rem"><a href="#section-form" class="cta-btn" style="background:${accent};text-decoration:none">${escapeHtml(block.cta)}</a></p>` : ''}
                     </div>
                 </div>
             </section>`;
@@ -4545,7 +4658,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
 
         if (block.type === 'api_code' && Array.isArray(block.snippets) && block.snippets.length) {
             const first = block.snippets[0];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-api-code" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4557,7 +4670,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
 
         if (block.type === 'booking') {
             const slots = Array.isArray(block.slots) ? block.slots.slice(0, 8) : ['09:30', '11:00', '13:30', '15:00'];
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-booking" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content" data-booking-group>
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4570,7 +4683,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
 
         if (block.type === 'case_study' && Array.isArray(block.cases) && block.cases.length) {
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-case-study" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4581,7 +4694,7 @@ function renderPage(blocks, activePage, publishedFiles, store) {
         }
 
         if (block.type === 'workflow' && Array.isArray(block.steps) && block.steps.length) {
-            return `<section style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
+            return `<section id="section-workflow" style="background:${block.bg};color:${textColor};padding-block:${block.pad}">
                 <div class="content">
                     ${badgeHtml}
                     <${heading}>${escapeHtml(block.heading)}</${heading}>
@@ -4618,20 +4731,21 @@ function renderPage(blocks, activePage, publishedFiles, store) {
                 <${heading}>${escapeHtml(block.heading)}</${heading}>
                 ${!compactHeader && block.subtitle ? `<p style="color:${subColor}">${escapeHtml(block.subtitle)}</p>` : ''}
                 ${!compactHeader && imgSrc ? `<img class="block-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(block.heading)}">` : ''}
-                ${!compactHeader && block.cta ? `<p class="cta-label"><span class="cta-btn" style="background:${accent}">${escapeHtml(block.cta)}</span></p>` : ''}
+                ${!compactHeader && block.cta ? `<p class="cta-label"><a href="${resolvePhoneOrForm(block.cta)}" class="cta-btn" style="background:${accent};text-decoration:none">${escapeHtml(block.cta)}</a></p>` : ''}
             </div>
         </section>`;
     }).join('');
     return `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><style>
-*{box-sizing:border-box}body{margin:0;font:1rem/1.6 system-ui,-apple-system,sans-serif;color:#0f172a}section{border-bottom:1px solid rgba(148,163,184,0.22)}
+html{scroll-behavior:smooth}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.6 system-ui,-apple-system,sans-serif;color:#0f172a}section{border-bottom:1px solid rgba(148,163,184,0.22);scroll-margin-top:20px}
 .content{max-width:72rem;margin:auto;padding-inline:clamp(1rem,5vw,3rem);overflow-wrap:anywhere}
 h1,h2,h3,p{margin:0 0 .7rem}h1{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.15;font-weight:900}h2{font-size:clamp(1.35rem,2.6vw,2rem);font-weight:800;line-height:1.25}
 .eyebrow{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:.28rem .7rem;border-radius:999px;border:1px solid;margin-bottom:.75rem}
-.nav-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.brand-name{display:inline-flex;align-items:center;gap:.55rem;font-weight:900;letter-spacing:.03em}.brand-dot{width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:.82rem}.nav-links{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.88rem;opacity:.9}
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}.brand-name{display:inline-flex;align-items:center;gap:.55rem;font-weight:900;letter-spacing:.03em}.brand-dot{width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:.82rem}.nav-links{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.88rem;opacity:.9}.nav-links a{color:inherit;text-decoration:none;transition:opacity .15s ease;cursor:pointer}.nav-links a:hover{opacity:1;text-decoration:underline}
 .hero-sec{position:relative;overflow:hidden}.hero-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero-scrim{position:absolute;inset:0;background:linear-gradient(95deg,rgba(15,23,42,.88),rgba(15,23,42,.64) 60%,rgba(15,23,42,.36))}.hero-inner{position:relative;z-index:2}.lead{max-width:42rem;font-size:1.05rem;opacity:.92}
-.hero-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.1rem}.cta-btn{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none}.cta-ghost{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;border:1.5px solid rgba(255,255,255,.45);color:#fff;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.12)}
+.hero-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.1rem}.cta-btn{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none;cursor:pointer;transition:transform .15s ease,opacity .15s ease}.cta-btn:hover{opacity:.92;transform:translateY(-1px)}.cta-ghost{display:inline-block;padding:.65rem 1.2rem;border-radius:8px;border:1.5px solid rgba(255,255,255,.45);color:#fff;font-weight:700;font-size:.9rem;background:rgba(255,255,255,.12);text-decoration:none;cursor:pointer;transition:background .15s ease,transform .15s ease}.cta-ghost:hover{background:rgba(255,255,255,.24);transform:translateY(-1px)}
 .metrics-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.8rem;margin-top:1.6rem;padding:1rem 1.2rem;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}.metrics-strip strong{display:block;font-size:1.25rem;font-weight:900}.metrics-strip span{font-size:.8rem;opacity:.86}
 .card-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}.card-grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;margin-top:1.2rem}
 .listing-card{background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,.06)}.listing-img{position:relative;height:185px}.listing-img img{width:100%;height:100%;object-fit:cover;display:block}.listing-tag{position:absolute;top:10px;left:10px;color:#fff;font-size:.72rem;font-weight:800;padding:.2rem .6rem;border-radius:999px}.listing-body{padding:1rem}.listing-body h3{font-size:1rem;font-weight:800;margin-bottom:.3rem}.listing-price{font-size:1.1rem;font-weight:900;margin-bottom:.3rem}.listing-body p{font-size:.86rem;color:#64748b;margin:0}
@@ -5809,12 +5923,15 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
 }
 
 async function handleRealEstateSite(request, env, url) {
-  if (!env?.DB || !env.ASSETS || request.method !== "GET") return null;
+  if (!env?.DB || !env.ASSETS || (request.method !== "GET" && request.method !== "HEAD")) return null;
+
+  const trustedHost = resolveTrustedHost(request, env, url);
+  const normalizedHost = normalizeCustomDomain(trustedHost);
+  const managedSub = extractBestSellSubdomainHost(trustedHost, request);
+  const hostDomain = managedSub ? managedSub.host : normalizedHost;
 
   // Nhịp 3A + Managed *.bestsell.vn Subdomain routing at root path "/"
   if (url.pathname === "/" || url.pathname === "") {
-    const trustedHost = resolveTrustedHost(request, env, url);
-    const normalizedHost = normalizeCustomDomain(trustedHost);
     if (normalizedHost) {
       const domainSite = await env.DB.prepare(
         "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
@@ -5825,7 +5942,6 @@ async function handleRealEstateSite(request, env, url) {
         return renderRealEstateHtml(env, url, domainSite, domainSite.domain);
       }
     }
-    const managedSub = extractBestSellSubdomainHost(trustedHost, request);
     if (managedSub) {
       const subSite = await env.DB.prepare(
         "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
@@ -5836,10 +5952,26 @@ async function handleRealEstateSite(request, env, url) {
         return renderRealEstateHtml(env, url, subSite, subSite.domain);
       }
     }
+    if (hostDomain) {
+      const studioDomain = await env.DB.prepare(
+        "SELECT tenant_id FROM site_domains WHERE domain = ? AND dns_status = 'verified' AND ssl_status = 'active' LIMIT 1"
+      ).bind(hostDomain).first();
+      if (studioDomain?.tenant_id) {
+        return await handlePublishedStudioPage(request, env, "/sites/" + studioDomain.tenant_id + "/home");
+      }
+    }
     return null;
   }
 
   const slug = url.pathname.slice(1).replace(/\/$/, "");
+  if (hostDomain && pageLabels.has(slug)) {
+    const studioDomain = await env.DB.prepare(
+      "SELECT tenant_id FROM site_domains WHERE domain = ? AND dns_status = 'verified' AND ssl_status = 'active' LIMIT 1"
+    ).bind(hostDomain).first();
+    if (studioDomain?.tenant_id) {
+      return await handlePublishedStudioPage(request, env, "/sites/" + studioDomain.tenant_id + "/" + slug);
+    }
+  }
   if (!RE_SLUG.test(slug) || slug.length > 80 || RESERVED_RE_SLUGS.has(slug)) return null;
   const site = await env.DB.prepare(
     "SELECT p.store_id, p.project_id, p.site_id, p.slug FROM (" +
