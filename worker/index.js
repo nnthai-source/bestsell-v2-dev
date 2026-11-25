@@ -4724,7 +4724,7 @@ h1,h2,h3,p{margin:0 0 .7rem}h1{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.
 @media(max-width:860px){.pub-gal-grid,.pub-video-featured,.pub-video-grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}.pub-video-featured{grid-template-columns:1fr}.pub-gal-masonry{column-count:2}}
 @media(max-width:760px){.loan-grid,.loan-subgrid,.loan-kpi-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.pub-gal-grid,.pub-video-grid-2{grid-template-columns:1fr}.pub-gal-masonry{column-count:1}.pub-gal-carousel .pub-gal-card{flex:0 0 82vw}.pub-short-card{flex:0 0 176px}.pub-tour-stage{height:290px}}
-</style></head><body>${navigation}<main>${sections}</main>${blocks.some(b => b.type === 'gallery') ? `<div class="pub-lb-bg" id="pubLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to"><div class="pub-lb-box"><img id="pubLbImg" src="" alt=""><div class="pub-lb-bar"><div><div class="pub-lb-meta" id="pubLbMeta"></div><strong id="pubLbCap"></strong></div><div class="pub-lb-btns"><button type="button" data-pub-lb-prev aria-label="Ảnh trước">‹ Trước</button><button type="button" data-pub-lb-next aria-label="Ảnh sau">Sau ›</button><button type="button" data-pub-lb-close aria-label="Đóng">✕ Đóng</button></div></div></div></div>` : ''}<script defer src="/saas-ui/js/published-site.js"></script></body></html>`;
+</style><link rel="icon" type="image/png" href="/assets/bestsell-favicon.png"></head><body>${navigation}<main>${sections}</main>${blocks.some(b => b.type === 'gallery') ? `<div class="pub-lb-bg" id="pubLightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to"><div class="pub-lb-box"><img id="pubLbImg" src="" alt=""><div class="pub-lb-bar"><div><div class="pub-lb-meta" id="pubLbMeta"></div><strong id="pubLbCap"></strong></div><div class="pub-lb-btns"><button type="button" data-pub-lb-prev aria-label="Ảnh trước">‹ Trước</button><button type="button" data-pub-lb-next aria-label="Ảnh sau">Sau ›</button><button type="button" data-pub-lb-close aria-label="Đóng">✕ Đóng</button></div></div></div></div>` : ''}<script defer src="/saas-ui/js/published-site.js"></script></body></html>`;
 }
 
 
@@ -4808,6 +4808,12 @@ async function handlePublishedStudioPage(request, env, path) {
 
 
 const RESERVED_RE_SLUGS = new Set("admin api assets auth bds builder commerce docs favicon js mocvi orders pricing prototype quote saas-ui sites templates v2".split(" "));
+const PUBLISH_ADDRESS_MODES = new Set(["subdirectory", "subdomain", "custom_domain"]);
+const RESERVED_BESTSELL_SUBDOMAINS = new Set([
+  ...RESERVED_RE_SLUGS,
+  "www", "app", "mail", "smtp", "cdn", "help", "support", "status", "staging", "dev", "test",
+  "beta", "static", "media", "blog", "shop", "demo", "bestsell", "ns1", "ns2", "ftp", "portal", "dashboard", "localhost"
+]);
 const RE_ID = /^[a-f0-9]{32}$/;
 const RE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const RE_STATUS = new Set(["Mới đăng ký", "Đã liên hệ", "Đã hẹn xem nhà mẫu", "Đã giữ chỗ / Chốt"]);
@@ -4815,8 +4821,44 @@ const RE_PUBLIC_KEYS = new Set([
   "slug", "projectName", "presetKey", "themeKey", "sections", "hero", "quickFacts", "location",
   "layouts", "amenities", "pricing", "policies", "legal", "progress", "news", "gallery", "contact",
   "leadForm", "developer", "seo", "branding", "publishedAt", "tagline", "targetDomain", "legalSummary", "utilityGroups", "pricingNotice", "salesPolicy", "legalProgress", "tracking",
-  "locale", "fxRateUsd", "virtualTourUrl", "completionPercent"
+  "locale", "fxRateUsd", "virtualTourUrl", "completionPercent",
+  "publishAddressMode", "publishSubdomain"
 ]);
+
+function sanitizePublishAddressMode(raw) {
+  const mode = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return PUBLISH_ADDRESS_MODES.has(mode) ? mode : "subdirectory";
+}
+
+function normalizeBestSellSubdomain(raw) {
+  if (typeof raw !== "string") return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (3–63 ký tự)." };
+  let label = raw.trim().toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.(?:bestsell\.vn|localhost)$/, "")
+    .replace(/\.+$/, "");
+  if (!label || label.length < 3 || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) {
+    return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (3–63 ký tự, không bắt đầu/kết thúc bằng dấu gạch ngang)." };
+  }
+  if (RESERVED_BESTSELL_SUBDOMAINS.has(label)) {
+    return { ok: false, code: "RESERVED_SUBDOMAIN", error: `Subdomain "${label}.bestsell.vn" dành riêng cho hệ thống. Vui lòng chọn tên khác.` };
+  }
+  return { ok: true, label, host: `${label}.bestsell.vn` };
+}
+
+function extractBestSellSubdomainHost(host, request) {
+  const clean = String(host || "").trim().toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, "");
+  if (!clean) return null;
+  let match = /^([a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?)\.bestsell\.vn$/.exec(clean);
+  if (!match && !(request && typeof request.cf === "object" && request.cf !== null)) {
+    match = /^([a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?)\.localhost$/.exec(clean);
+  }
+  if (!match) return null;
+  const label = match[1];
+  if (RESERVED_BESTSELL_SUBDOMAINS.has(label)) return null;
+  return { label, host: `${label}.bestsell.vn` };
+}
 const PUBLIC_QUOTE_TOKEN_RE = /^[a-f0-9]{64}$/;
 const DOMAIN_CLAIM_TTL_MS = 72 * 60 * 60 * 1000;
 const FB_PIXEL_RE = /^\d{8,20}$/;
@@ -4998,6 +5040,7 @@ function formatSiteDomainRow(row) {
     dnsStatus: row.dns_status,
     sslStatus: row.ssl_status,
     isPrimary: Boolean(row.is_primary),
+    isManagedSubdomain: row.verification_token === "bestsell-managed-subdomain" || row.domain.endsWith(".bestsell.vn"),
     isActive: row.dns_status === "verified" && row.ssl_status === "active",
     isExpired,
     expiresAt: row.expires_at,
@@ -5038,10 +5081,13 @@ async function handleSiteDomainsApi(request, env, url, session, projectId, rawDo
       const { results } = await db.prepare(
         "SELECT * FROM site_domains WHERE site_id = ? AND tenant_id = ? ORDER BY created_at DESC, domain ASC"
       ).bind(project.site_id, store).all();
+      const managedRow = results.find(r => r.verification_token === "bestsell-managed-subdomain" || r.domain.endsWith(".bestsell.vn"));
+      const externalRows = results.filter(r => r.verification_token !== "bestsell-managed-subdomain" && !r.domain.endsWith(".bestsell.vn"));
       return jsonResponse(200, {
         projectId: project.project_id,
         siteId: project.site_id,
-        domains: results.map(formatSiteDomainRow),
+        activeSubdomain: managedRow && managedRow.dns_status === "verified" && managedRow.ssl_status === "active" ? managedRow.domain : null,
+        domains: externalRows.map(formatSiteDomainRow),
       });
     }
     if (method === "POST") {
@@ -5440,7 +5486,9 @@ async function handleRealEstateApi(request, env, url) {
     if (!isDealRole(session.role)) return errorResponse(403, "FORBIDDEN_ROLE", "Cần quyền chủ cửa hàng hoặc chuyên viên bán hàng.");
     const { results } = await env.DB.prepare(
       "SELECT p.slug, p.project_id, p.site_id, p.draft_json, p.updated_at, p.published_at, " +
-      "(SELECT json_group_array(r.old_slug ORDER BY r.created_at, r.old_slug) FROM site_slug_redirects r WHERE r.site_id = p.site_id) AS old_slugs " +
+      "(SELECT json_group_array(r.old_slug ORDER BY r.created_at, r.old_slug) FROM site_slug_redirects r WHERE r.site_id = p.site_id) AS old_slugs, " +
+      "(SELECT d.domain FROM site_domains d WHERE d.site_id = p.site_id AND d.tenant_id = p.store_id AND d.verification_token = 'bestsell-managed-subdomain' AND d.dns_status = 'verified' AND d.ssl_status = 'active' ORDER BY d.verified_at DESC LIMIT 1) AS active_subdomain, " +
+      "(SELECT d.domain FROM site_domains d WHERE d.site_id = p.site_id AND d.tenant_id = p.store_id AND d.verification_token <> 'bestsell-managed-subdomain' AND d.dns_status = 'verified' AND d.ssl_status = 'active' ORDER BY d.verified_at DESC LIMIT 1) AS active_custom_domain " +
       "FROM re_projects p WHERE p.store_id = ? ORDER BY p.updated_at DESC"
     ).bind(store).all();
     const entitlements = await getTenantEntitlements(env.DB, store);
@@ -5448,10 +5496,17 @@ async function handleRealEstateApi(request, env, url) {
       userRole: session.role,
       entitlements,
       projectsUsed: results.length,
-      projects: results.map(row => ({
-        slug: row.slug, projectId: row.project_id, siteId: row.site_id, projectName: JSON.parse(row.draft_json).projectName,
-        updatedAt: row.updated_at, publishedAt: row.published_at, oldSlugs: JSON.parse(row.old_slugs)
-      }))
+      projects: results.map(row => {
+        const dj = JSON.parse(row.draft_json);
+        return {
+          slug: row.slug, projectId: row.project_id, siteId: row.site_id, projectName: dj.projectName,
+          publishAddressMode: sanitizePublishAddressMode(dj.publishAddressMode),
+          publishSubdomain: dj.publishSubdomain || row.slug,
+          activeSubdomain: row.active_subdomain || null,
+          activeCustomDomain: row.active_custom_domain || null,
+          updatedAt: row.updated_at, publishedAt: row.published_at, oldSlugs: JSON.parse(row.old_slugs)
+        };
+      })
     });
   }
 
@@ -5552,10 +5607,27 @@ async function handleRealEstateApi(request, env, url) {
     }
     const entErr = checkProjectPayloadEntitlements(body.project, ent);
     if (entErr) return entErr;
+    const publishAddressMode = sanitizePublishAddressMode(body.project?.publishAddressMode);
+    let publishSubdomain = "";
+    if (body.project?.publishSubdomain !== undefined && String(body.project.publishSubdomain).trim() !== "") {
+      const subCheck = normalizeBestSellSubdomain(String(body.project.publishSubdomain));
+      if (!subCheck.ok) {
+        return errorResponse(subCheck.code === "RESERVED_SUBDOMAIN" ? 409 : 400, subCheck.code, subCheck.error);
+      }
+      publishSubdomain = subCheck.label;
+    } else if (publishAddressMode === "subdomain") {
+      const fallbackSub = normalizeBestSellSubdomain(slug);
+      if (!fallbackSub.ok) {
+        return errorResponse(fallbackSub.code === "RESERVED_SUBDOMAIN" ? 409 : 400, fallbackSub.code, fallbackSub.error);
+      }
+      publishSubdomain = fallbackSub.label;
+    }
     const project = {
       ...body.project,
       slug,
       projectName,
+      publishAddressMode,
+      ...(publishSubdomain ? { publishSubdomain } : {}),
       ...(body.project?.locale !== undefined ? { locale: sanitizeLocale(body.project.locale) } : {}),
       ...(body.project?.virtualTourUrl !== undefined ? { virtualTourUrl: tourCheck.value } : {}),
       ...(trackingCheck.value !== undefined ? { tracking: trackingCheck.value } : {}),
@@ -5597,6 +5669,23 @@ async function handleRealEstateApi(request, env, url) {
       else delete project.virtualTourUrl;
     }
     if (project.locale !== undefined) project.locale = sanitizeLocale(project.locale);
+    const publishAddressMode = sanitizePublishAddressMode(project.publishAddressMode);
+    project.publishAddressMode = publishAddressMode;
+    let activeSubdomain = null;
+    if (publishAddressMode === "subdomain") {
+      const subCheck = normalizeBestSellSubdomain(String(project.publishSubdomain || slug));
+      if (!subCheck.ok) {
+        return errorResponse(subCheck.code === "RESERVED_SUBDOMAIN" ? 409 : 400, subCheck.code, subCheck.error);
+      }
+      project.publishSubdomain = subCheck.label;
+      activeSubdomain = subCheck.host;
+      const conflictSub = await env.DB.prepare(
+        "SELECT site_id FROM site_domains WHERE domain = ? AND site_id <> ? LIMIT 1"
+      ).bind(subCheck.host, identity.site_id).first();
+      if (conflictSub) {
+        return errorResponse(409, "SUBDOMAIN_IN_USE", `Subdomain "${subCheck.host}" đã được một dự án khác sử dụng.`);
+      }
+    }
     if (RESERVED_RE_SLUGS.has(slug)) return errorResponse(409, "RESERVED_SLUG", "Đường dẫn này dành cho hệ thống.");
     const claimed = await env.DB.prepare(
       "INSERT INTO staging_site_routes (slug, site_id) SELECT p.slug, p.site_id FROM re_projects p WHERE p.project_id = ? " +
@@ -5604,11 +5693,56 @@ async function handleRealEstateApi(request, env, url) {
       "ON CONFLICT (slug) DO UPDATE SET site_id = excluded.site_id WHERE staging_site_routes.site_id = excluded.site_id RETURNING slug"
     ).bind(identity.project_id).first();
     if (!claimed) return errorResponse(409, "SLUG_IN_USE", "Đường dẫn công khai đã được dùng.");
+    // Sync managed *.bestsell.vn subdomain in site_domains atomically
+    if (activeSubdomain) {
+      await env.DB.prepare(
+        "DELETE FROM site_domains WHERE site_id = ? AND tenant_id = ? AND verification_token = 'bestsell-managed-subdomain' AND domain <> ?"
+      ).bind(identity.site_id, store, activeSubdomain).run();
+      await env.DB.prepare(
+        "INSERT INTO site_domains (domain, site_id, tenant_id, verification_token, dns_status, ssl_status, is_primary, expires_at, verified_at, created_at, updated_at) " +
+        "VALUES (?, ?, ?, 'bestsell-managed-subdomain', 'verified', 'active', 1, ?, ?, ?, ?) " +
+        "ON CONFLICT (domain) DO UPDATE SET dns_status = 'verified', ssl_status = 'active', is_primary = 1, verified_at = excluded.verified_at, updated_at = excluded.updated_at " +
+        "WHERE site_domains.site_id = excluded.site_id AND site_domains.tenant_id = excluded.tenant_id"
+      ).bind(activeSubdomain, identity.site_id, store, "2099-12-31T23:59:59.000Z", now, now, now).run();
+    } else {
+      await env.DB.prepare(
+        "DELETE FROM site_domains WHERE site_id = ? AND tenant_id = ? AND verification_token = 'bestsell-managed-subdomain'"
+      ).bind(identity.site_id, store).run();
+    }
     const published = await env.DB.prepare(
       "UPDATE re_projects SET published_json = json_set(?, '$.slug', slug), published_at = ? WHERE project_id = ? RETURNING slug"
     ).bind(JSON.stringify(project), now, identity.project_id).first();
-    return jsonResponse(200, { project: { ...project, slug: published.slug }, publishedAt: now,
-      projectId: identity.project_id, siteId: identity.site_id, publicUrl: "/" + published.slug });
+    const activeCustomRow = await env.DB.prepare(
+      "SELECT domain FROM site_domains WHERE site_id = ? AND tenant_id = ? AND verification_token <> 'bestsell-managed-subdomain' AND dns_status = 'verified' AND ssl_status = 'active' ORDER BY verified_at DESC LIMIT 1"
+    ).bind(identity.site_id, store).first();
+    const activeCustomDomain = activeCustomRow?.domain || null;
+    const isLocalOrigin = url.hostname === "127.0.0.1" || url.hostname === "localhost" || url.hostname.endsWith(".localhost");
+    const localSubdomainUrl = activeSubdomain && isLocalOrigin
+      ? `http://${project.publishSubdomain}.localhost${url.port ? ":" + url.port : ""}/`
+      : null;
+    const preferredPublicUrl = publishAddressMode === "custom_domain" && activeCustomDomain
+      ? `https://${activeCustomDomain}/`
+      : publishAddressMode === "subdomain" && activeSubdomain
+        ? (localSubdomainUrl || `https://${activeSubdomain}/`)
+        : "/" + published.slug;
+    return jsonResponse(200, {
+      project: { ...project, slug: published.slug },
+      publishedAt: now,
+      projectId: identity.project_id,
+      siteId: identity.site_id,
+      publicUrl: "/" + published.slug,
+      publishAddressMode,
+      publishSubdomain: project.publishSubdomain || published.slug,
+      activeSubdomain,
+      activeCustomDomain,
+      preferredPublicUrl,
+      publicUrls: {
+        subdirectory: "/" + published.slug,
+        subdomain: activeSubdomain ? `https://${activeSubdomain}/` : `https://${project.publishSubdomain || published.slug}.bestsell.vn/`,
+        localSubdomain: localSubdomainUrl,
+        customDomain: activeCustomDomain ? `https://${activeCustomDomain}/` : null,
+      },
+    });
   }
   if (action === "leads" && method === "GET" && !leadId) {
     const { results } = await env.DB.prepare(
@@ -5641,7 +5775,7 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
     dataUrl: "/api/public/re-projects/" + encodeURIComponent(site.store_id) + "/" + encodeURIComponent(site.project_id)
   }).replace(/</g, "\\u003c");
   const source = await template.text();
-  const html = source.replace("</head>", () => '<script id="bestsell-site-context" type="application/json">' + bootstrap + '</script></head>')
+  const html = source.replace("</head>", () => '<link rel="icon" type="image/png" href="/assets/bestsell-favicon.png"><script id="bestsell-site-context" type="application/json">' + bootstrap + '</script></head>')
     .replaceAll("../../assets/", "/assets/").replaceAll("../../js/", "/saas-ui/js/").replaceAll('src="re-master-page.js"', 'src="/saas-ui/demos/re-master/re-master-page.js"');
   const headers = applyCspHeader({ ...publicPageSecurityHeaders(env), "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }, env, "public");
   return new Response(html, { headers });
@@ -5650,7 +5784,7 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
 async function handleRealEstateSite(request, env, url) {
   if (!env?.DB || !env.ASSETS || request.method !== "GET") return null;
 
-  // Nhịp 3A: Trusted-host custom domain routing at root path "/"
+  // Nhịp 3A + Managed *.bestsell.vn Subdomain routing at root path "/"
   if (url.pathname === "/" || url.pathname === "") {
     const trustedHost = resolveTrustedHost(request, env, url);
     const normalizedHost = normalizeCustomDomain(trustedHost);
@@ -5662,6 +5796,17 @@ async function handleRealEstateSite(request, env, url) {
       ).bind(normalizedHost).first();
       if (domainSite) {
         return renderRealEstateHtml(env, url, domainSite, domainSite.domain);
+      }
+    }
+    const managedSub = extractBestSellSubdomainHost(trustedHost, request);
+    if (managedSub) {
+      const subSite = await env.DB.prepare(
+        "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
+        "FROM site_domains d JOIN re_projects p ON p.site_id = d.site_id AND p.store_id = d.tenant_id " +
+        "WHERE d.domain = ? AND d.dns_status = 'verified' AND d.ssl_status = 'active' AND p.published_json IS NOT NULL LIMIT 1"
+      ).bind(managedSub.host).first();
+      if (subSite) {
+        return renderRealEstateHtml(env, url, subSite, subSite.domain);
       }
     }
     return null;
@@ -5984,6 +6129,7 @@ async function handlePublicQuotePage(request, env, url) {
     .disclaimer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 20px; font-size: 0.8rem; color: #475569; }
     @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; border: none; } .no-print { display: none !important; } }
   </style>
+  <link rel="icon" type="image/png" href="/assets/bestsell-favicon.png">
 </head>
 <body>
   <article class="sheet">
@@ -7484,6 +7630,20 @@ export default {
       if (url.pathname === "/sitemap.xml") {
         return await handleSitemapXml(request, env, url);
       }
+      if (url.pathname === "/favicon.ico" && env.ASSETS) {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+        }
+        const favUrl = new URL("/saas-ui/assets/bestsell-favicon.png", url.origin);
+        const favResp = await env.ASSETS.fetch(new Request(favUrl, { method: request.method }));
+        if (favResp.ok) {
+          const headers = new Headers(favResp.headers);
+          for (const [k, v] of Object.entries(baseSecurityHeaders())) headers.set(k, v);
+          headers.set("Content-Type", "image/png");
+          headers.set("Cache-Control", "public, max-age=86400");
+          return new Response(request.method === "HEAD" ? null : favResp.body, { status: 200, headers });
+        }
+      }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
       }
@@ -7522,6 +7682,7 @@ export default {
         if (request.method === "HEAD") return new Response(null, { status: 200, headers });
         let html = (await assetResp.text())
           .replaceAll('href="assets/', 'href="/assets/')
+          .replaceAll('src="assets/', 'src="/assets/')
           .replaceAll('href="css/', 'href="/saas-ui/css/')
           .replaceAll('src="js/', 'src="/saas-ui/js/');
         if (isEnRoute) {

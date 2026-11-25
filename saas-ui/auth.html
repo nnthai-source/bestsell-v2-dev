@@ -31,8 +31,11 @@
         .auth-help-links { align-self: center; font-size: .85rem; }
         .auth-help-links summary { cursor: pointer; }
         .auth-help-links[open] summary { margin-bottom: 8px; }
+        .auth-brand-header { display: flex; flex-direction: column; align-items: center; text-align: center; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); }
+        .auth-brand-logo { height: 74px; width: auto; object-fit: contain; display: block; }
     </style>
-    <link rel="icon" type="image/svg+xml" href="assets/bestsell-mark.svg">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
+    <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
 <body>
     <div id="publicHeaderHost"></div>
@@ -41,6 +44,11 @@
         <div class="auth-grid">
             <!-- MAIN EMAIL-FIRST AUTH CARD -->
             <section class="card" style="padding:20px;min-width:0;">
+                <div class="auth-brand-header">
+                    <a href="index.html" aria-label="BestSell — Trang chủ">
+                        <img src="assets/bestsell-logo.png" alt="BestSell Since 2026" class="auth-brand-logo">
+                    </a>
+                </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                     <span class="pill pill-live" style="font-size:0.72rem;"><i class="fa-solid fa-shield-halved"></i> Tài khoản BestSell</span>
                     <a href="account.html" class="muted-text" style="font-size:0.78rem;font-weight:700;text-decoration:underline;">Quản lý tài khoản →</a>

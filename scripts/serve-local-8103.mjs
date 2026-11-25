@@ -163,7 +163,11 @@ const server = http.createServer(async (req, res) => {
       if (Array.isArray(v)) v.forEach(item => headers.append(k, item));
       else headers.set(k, v);
     }
-    const url = `http://${HOST}:${PORT}${req.url || '/'}`;
+    const rawHost = String(req.headers.host || '').trim().toLowerCase();
+    const safeLocalHost = /^(?:localhost|127\.0\.0\.1|[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?\.localhost)(?::\d+)?$/.test(rawHost)
+      ? rawHost
+      : `${HOST}:${PORT}`;
+    const url = `http://${safeLocalHost}${req.url || '/'}`;
     const init = {
       method: req.method,
       headers,

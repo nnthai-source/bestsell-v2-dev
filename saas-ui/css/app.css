@@ -386,8 +386,8 @@ img {
 }
 
 .brand-logo-box {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: var(--radius-md);
     background: var(--ink-action);
     color: var(--text-inverted);
@@ -395,6 +395,35 @@ img {
     align-items: center;
     justify-content: center;
     font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+.brand-logo-box--img {
+    width: 36px;
+    height: 36px;
+    background: transparent !important;
+    border-radius: 0;
+    padding: 0;
+}
+
+.brand-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.brand-footer-lockup {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.brand-footer-logo {
+    height: 78px;
+    width: auto;
+    object-fit: contain;
+    display: block;
 }
 
 .brand-tag {

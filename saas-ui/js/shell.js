@@ -105,7 +105,7 @@
                         <div class="container pub-topbar-inner">
                             <div style="display:flex;align-items:center;gap:12px;">
                                 <a href="index.html" class="brand-mark">
-                                    <span class="brand-logo-box"><i class="fa-solid fa-layer-group"></i></span>
+                                    <span class="brand-logo-box brand-logo-box--img"><img src="assets/bestsell-icon.png" alt="BestSell" class="brand-logo-img"></span>
                                     <span>BestSell</span>
                                     <span class="brand-tag hide-mobile">All-in-One</span>
                                 </a>
@@ -205,10 +205,7 @@
                     <div class="container">
                         <div class="footer-grid">
                             <div>
-                                <a href="index.html" class="brand-mark" style="margin-bottom:10px;">
-                                    <span class="brand-logo-box"><i class="fa-solid fa-layer-group"></i></span>
-                                    <span>BestSell All-in-One</span>
-                                </a>
+                                <a href="index.html" class="brand-footer-lockup" aria-label="BestSell — Since 2026"><img src="assets/bestsell-logo.png" alt="BestSell Since 2026" class="brand-footer-logo"></a>
                                 <p class="muted-text" style="margin-top:8px;max-width:300px;" data-i18n="footer_tagline"></p>
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">
                                     <span class="pill pill-live"><i class="fa-solid fa-circle-check"></i> <span data-i18n="status_live"></span></span>
@@ -286,7 +283,7 @@
                 <aside class="ws-sidebar ${isPlatform ? 'platform-mode' : ''}" id="wsSidebar">
                     <div class="ws-sidebar-brand">
                         <a href="index.html" class="brand-mark" style="${isPlatform ? 'color:#ffffff;' : ''}">
-                            <span class="brand-logo-box" style="${isPlatform ? 'background:#2563eb;' : ''}"><i class="fa-solid fa-layer-group"></i></span>
+                            <span class="brand-logo-box brand-logo-box--img"><img src="${isPlatform ? 'assets/bestsell-icon-white.png' : 'assets/bestsell-icon.png'}" alt="BestSell" class="brand-logo-img"></span>
                             <span>BestSell</span>
                         </a>
                         <span class="pill ${isPlatform ? 'pill-proto' : 'pill-neutral'}">${isPlatform ? 'Platform' : isRealEstate ? 'Studio BĐS' : 'Tenant OS'}</span>

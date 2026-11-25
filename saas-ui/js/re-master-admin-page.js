@@ -793,7 +793,19 @@
             const stickyHint = document.getElementById('stickyAuthHint');
             const meta = serverProjectMeta.get(workingProj.slug);
             const demoUrl = `demos/re-master/index.html?project=${encodeURIComponent(workingProj.slug)}`;
-            const cleanUrl = (studioSignedIn && meta?.publishedAt) ? '/' + encodeURIComponent(workingProj.slug) : demoUrl;
+            const addrMode = ['subdirectory', 'subdomain', 'custom_domain'].includes(workingProj.publishAddressMode)
+                ? workingProj.publishAddressMode
+                : 'subdirectory';
+            const subLabel = String(workingProj.publishSubdomain || meta?.publishSubdomain || workingProj.slug || 'du-an')
+                .trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '') || workingProj.slug;
+            const isLocalHost = ['127.0.0.1', 'localhost'].includes(location.hostname) || location.hostname.endsWith('.localhost');
+            const localSubUrl = isLocalHost ? `http://${subLabel}.localhost${location.port ? ':' + location.port : ''}/` : `https://${subLabel}.bestsell.vn/`;
+            const cleanUrl = (studioSignedIn && meta?.publishedAt)
+                ? (addrMode === 'subdomain' && meta?.activeSubdomain ? localSubUrl
+                    : addrMode === 'custom_domain' && meta?.activeCustomDomain ? `https://${meta.activeCustomDomain}/`
+                    : '/' + encodeURIComponent(workingProj.slug))
+                : demoUrl;
+            const subdirUrl = (studioSignedIn && meta?.publishedAt) ? '/' + encodeURIComponent(workingProj.slug) : demoUrl;
             const previewBtnEl = document.getElementById('btnPreviewSite');
             if (previewBtnEl) previewBtnEl.href = cleanUrl;
             const modalAuthNotice = document.getElementById('createModalAuthNotice');
@@ -823,13 +835,94 @@
                 return;
             }
             const previewUrl = `${demoUrl}&preview=1`;
+            const extraSubLink = (meta?.publishedAt && addrMode === 'subdomain' && meta?.activeSubdomain)
+                ? `<a href="${esc(subdirUrl)}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#065f46;">Mở dạng thư mục (/${esc(workingProj.slug)})</a>`
+                : '';
+            const primaryLabel = !meta?.publishedAt
+                ? 'Xem mẫu cục bộ'
+                : addrMode === 'subdomain' && meta?.activeSubdomain
+                    ? (isLocalHost ? `Mở Subdomain local (${subLabel}.localhost)` : `Mở Subdomain (${meta.activeSubdomain})`)
+                    : addrMode === 'custom_domain' && meta?.activeCustomDomain
+                        ? `Mở tên miền riêng (${meta.activeCustomDomain})`
+                        : `Mở trang công khai (/${workingProj.slug})`;
             document.getElementById('publishStatusStrip').innerHTML = `
                 <div><i class="fa-solid fa-circle-check"></i> <strong>${esc(workingProj.projectName)}</strong> (${esc(workingProj.targetDomain)}) • Xuất bản gần nhất: ${esc(meta?.publishedAt || 'Chưa xuất bản trên máy chủ')} • Hotline/Zalo: <strong>${esc(workingProj.contact.hotlineDisplay)}</strong></div>
                 <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                    <a href="${previewUrl}" target="_blank" style="font-weight:700;text-decoration:underline;color:#065f46;">Xem trước bản nháp →</a>
-                    <a href="${cleanUrl}" target="_blank" style="font-weight:700;text-decoration:underline;color:#065f46;">${meta?.publishedAt ? "Mở bản đã xuất bản" : "Xem mẫu cục bộ"}</a>
+                    <a href="${previewUrl}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#065f46;">Xem trước bản nháp →</a>
+                    <a href="${esc(cleanUrl)}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#065f46;">${esc(primaryLabel)}</a>
+                    ${extraSubLink}
                 </div>
             `;
+            syncPublishAddressUi();
+        }
+
+        function getSelectedPublishAddressMode() {
+            const checked = document.querySelector('input[name="publishAddressMode"]:checked');
+            return checked && ['subdirectory', 'subdomain', 'custom_domain'].includes(checked.value)
+                ? checked.value
+                : 'subdirectory';
+        }
+
+        function syncPublishAddressUi(updateTargetInput = false) {
+            const mode = getSelectedPublishAddressMode();
+            const slug = workingProj.slug || 'du-an';
+            const subInput = document.getElementById('fPublishSubdomain');
+            const subRow = document.getElementById('publishSubdomainRow');
+            const customRow = document.getElementById('publishCustomDomainRow');
+            const previewBox = document.getElementById('publishAddressPreview');
+            const domainInput = document.getElementById('fDomain');
+            const customInput = document.getElementById('fSecondaryDomain');
+            const meta = serverProjectMeta.get(workingProj.slug);
+
+            document.querySelectorAll('[data-addr-card]').forEach(card => {
+                card.classList.toggle('active', card.dataset.addrCard === mode);
+            });
+            if (subRow) subRow.style.display = mode === 'subdomain' ? 'block' : 'none';
+            if (customRow) customRow.style.display = mode === 'custom_domain' ? 'block' : 'none';
+
+            const subRaw = (subInput?.value || workingProj.publishSubdomain || slug)
+                .trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.(?:bestsell\.vn|localhost)$/, '').replace(/[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '') || slug;
+            const customRaw = (customInput?.value || workingProj.secondaryDomain || '')
+                .trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+            const isLocalHost = ['127.0.0.1', 'localhost'].includes(location.hostname) || location.hostname.endsWith('.localhost');
+            const localSubUrl = `http://${subRaw}.localhost${location.port ? ':' + location.port : ''}/`;
+
+            if (updateTargetInput && domainInput) {
+                if (mode === 'subdirectory') domainInput.value = 'bestsell.vn/' + slug;
+                else if (mode === 'subdomain') domainInput.value = subRaw + '.bestsell.vn';
+                else domainInput.value = customRaw || (slug + '.vn');
+            }
+
+            if (!previewBox) return;
+            if (mode === 'subdirectory') {
+                const liveLink = meta?.publishedAt
+                    ? ` <a href="/${encodeURIComponent(slug)}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#1d4ed8;">Mở ngay ↗</a>`
+                    : ' <span class="muted-text">(bấm Xuất bản để kích hoạt)</span>';
+                previewBox.innerHTML = `
+                    <div><strong>Option 1 · Thư mục con (Subdirectory):</strong> <code class="mono">https://bestsell.vn/${esc(slug)}</code></div>
+                    <div class="muted-text">Thử trên máy local: <code class="mono">${esc(location.origin)}/${esc(slug)}</code>${liveLink}</div>
+                `;
+            } else if (mode === 'subdomain') {
+                const subLive = meta?.publishedAt && meta?.activeSubdomain === (subRaw + '.bestsell.vn');
+                const tryHtml = subLive
+                    ? (isLocalHost
+                        ? `<a href="${esc(localSubUrl)}" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#1d4ed8;">Mở Subdomain local (${esc(localSubUrl)}) ↗</a>`
+                        : `<a href="https://${esc(subRaw)}.bestsell.vn/" target="_blank" rel="noopener" style="font-weight:700;text-decoration:underline;color:#1d4ed8;">Mở https://${esc(subRaw)}.bestsell.vn/ ↗</a>`)
+                    : '<span class="muted-text">Bấm "Lưu & Xuất bản ra web" để tự động gán và kích hoạt subdomain này.</span>';
+                previewBox.innerHTML = `
+                    <div><strong>Option 2 · Subdomain trên BestSell:</strong> <code class="mono">https://${esc(subRaw)}.bestsell.vn</code></div>
+                    <div>${tryHtml}</div>
+                `;
+            } else {
+                const activeCustom = meta?.activeCustomDomain;
+                const statusHtml = activeCustom
+                    ? `<span style="color:#047857;font-weight:700;">Đã kích hoạt: https://${esc(activeCustom)}</span>`
+                    : `<span class="muted-text">Nhập tên miền riêng bên dưới, lưu và bấm "Mở xác minh DNS ↑" để gắn vào dự án.</span>`;
+                previewBox.innerHTML = `
+                    <div><strong>Option 3 · Tên miền riêng (Custom Domain):</strong> <code class="mono">https://${esc(customRaw || 'duan-rieng.vn')}</code></div>
+                    <div>${statusHtml}</div>
+                `;
+            }
         }
 
         function bindAllFields() {
@@ -838,6 +931,12 @@
             document.getElementById('fTagline').value = p.tagline || '';
             document.getElementById('fDomain').value = p.targetDomain || '';
             document.getElementById('fSecondaryDomain').value = p.secondaryDomain || '';
+            const mode = ['subdirectory', 'subdomain', 'custom_domain'].includes(p.publishAddressMode) ? p.publishAddressMode : 'subdirectory';
+            const modeRadio = document.querySelector(`input[name="publishAddressMode"][value="${mode}"]`);
+            if (modeRadio) modeRadio.checked = true;
+            const subInput = document.getElementById('fPublishSubdomain');
+            if (subInput) subInput.value = p.publishSubdomain || p.slug || '';
+            syncPublishAddressUi(false);
             document.getElementById('fDeveloper').value = p.developer || '';
             document.getElementById('fLegalSummary').value = p.legalSummary || '';
 
@@ -898,8 +997,17 @@
             const p = workingProj;
             p.projectName = document.getElementById('fProjectName').value.trim() || 'Dự án BĐS';
             p.tagline = document.getElementById('fTagline').value.trim();
-            p.targetDomain = document.getElementById('fDomain').value.trim() || (p.slug + '.bestsell.vn');
+            p.publishAddressMode = getSelectedPublishAddressMode();
+            const rawSub = (document.getElementById('fPublishSubdomain')?.value || '').trim().toLowerCase()
+                .replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/\.(?:bestsell\.vn|localhost)$/, '');
+            p.publishSubdomain = rawSub || p.slug;
             p.secondaryDomain = document.getElementById('fSecondaryDomain').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+            const defaultTarget = p.publishAddressMode === 'subdirectory'
+                ? ('bestsell.vn/' + p.slug)
+                : p.publishAddressMode === 'custom_domain' && p.secondaryDomain
+                    ? p.secondaryDomain
+                    : (p.publishSubdomain + '.bestsell.vn');
+            p.targetDomain = document.getElementById('fDomain').value.trim() || defaultTarget;
             p.developer = document.getElementById('fDeveloper').value.trim();
             p.legalSummary = document.getElementById('fLegalSummary').value.trim();
 
@@ -1342,16 +1450,22 @@
             try {
                 const saved = await studioApi(path + '/draft', 'PUT', { project });
                 serverProjectIds.set(project.slug, saved.projectId);
-                const { publicUrl } = await studioApi('/api/re-projects/' + projectKey(project.slug) + '/publish', 'POST');
+                const pubRes = await studioApi('/api/re-projects/' + projectKey(project.slug) + '/publish', 'POST');
+                const openHref = pubRes.preferredPublicUrl || pubRes.publicUrl;
                 const link = document.createElement('a');
-                link.href = publicUrl;
+                link.href = openHref;
                 link.target = '_blank';
                 link.rel = 'noopener';
-                link.textContent = 'Mở trang vừa xuất bản';
+                link.textContent = pubRes.publishAddressMode === 'subdomain' && pubRes.activeSubdomain
+                    ? `Mở Subdomain vừa xuất bản (${pubRes.publicUrls?.localSubdomain || ('https://' + pubRes.activeSubdomain)})`
+                    : pubRes.publishAddressMode === 'custom_domain' && pubRes.activeCustomDomain
+                        ? `Mở tên miền riêng (${pubRes.activeCustomDomain})`
+                        : `Mở trang vừa xuất bản (${pubRes.publicUrl})`;
                 status.replaceChildren(link);
                 propertyJourney?.mark('saved', journeyToken);
                 propertyJourney?.mark('published', journeyToken);
-                refreshServerProjects();
+                await refreshServerProjects();
+                syncPublishAddressUi(false);
             } catch (error) {
                 status.textContent = error.message;
             }
@@ -2597,6 +2711,30 @@
         }
         refreshServerProjects();
         window.addEventListener('focus', refreshServerProjects);
+        document.querySelectorAll('input[name="publishAddressMode"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                workingProj.publishAddressMode = getSelectedPublishAddressMode();
+                syncPublishAddressUi(true);
+            });
+        });
+        document.getElementById('fPublishSubdomain')?.addEventListener('input', () => {
+            syncPublishAddressUi(true);
+        });
+        document.getElementById('fSecondaryDomain')?.addEventListener('input', () => {
+            if (getSelectedPublishAddressMode() === 'custom_domain') syncPublishAddressUi(true);
+        });
+        document.getElementById('btnJumpCustomDomain')?.addEventListener('click', () => {
+            const panel = document.getElementById('customDomainPanel');
+            const domainVal = (document.getElementById('fSecondaryDomain')?.value || '').trim();
+            const customInp = document.getElementById('newCustomDomain');
+            if (panel) {
+                panel.open = true;
+                loadProjectDomains();
+                panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            if (customInp && domainVal) customInp.value = domainVal;
+            customInp?.focus();
+        });
         populateImagePicker();
         bindAllFields();
         renderProjectSwitcher();

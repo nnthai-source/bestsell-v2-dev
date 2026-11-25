@@ -228,6 +228,15 @@
         .routing-row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
         .sla-breach-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:#fee2e2; border:1px solid #f87171; color:#991b1b; font-size:0.74rem; font-weight:800; }
         .sla-ok-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; background:#ecfdf5; border:1px solid #86efac; color:#065f46; font-size:0.74rem; font-weight:700; }
+        .addr-mode-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+        .addr-mode-card { display:flex; flex-direction:column; gap:4px; padding:10px 11px; border-radius:10px; border:1.5px solid var(--border-color); background:#ffffff; cursor:pointer; transition:border-color 0.15s, background 0.15s; min-height:44px; min-width:0; }
+        .addr-mode-card:hover { border-color:#93c5fd; }
+        .addr-mode-card.active { border-color:#2563eb; background:#eff6ff; box-shadow:0 0 0 1px #2563eb; }
+        .addr-mode-card input[type="radio"] { margin:0 6px 0 0; accent-color:#2563eb; }
+        .addr-mode-title { display:flex; align-items:center; font-size:0.82rem; font-weight:700; color:var(--text-primary); }
+        .addr-mode-desc { font-size:0.74rem; color:var(--text-muted); line-height:1.35; overflow-wrap:anywhere; }
+        .addr-preview-box { padding:10px 12px; border-radius:10px; border:1px solid #bfdbfe; background:#f0f9ff; font-size:0.8rem; color:#0f172a; display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
+        @media (max-width: 720px) { .addr-mode-grid { grid-template-columns:1fr; } }
         .pack-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
         .pack-card { border:1px solid var(--border-color); border-radius:14px; padding:12px; background:var(--bg-surface); display:flex; flex-direction:column; gap:8px; transition:border-color 0.15s, box-shadow 0.15s; min-width:0; }
         .pack-card:hover { border-color:var(--primary-accent); box-shadow:0 8px 20px rgba(15,23,42,0.08); }
@@ -241,6 +250,8 @@
 </style>
 <link rel="stylesheet" href="css/publish-journey.css">
 <link rel="stylesheet" href="css/customer-overview.css">
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
+    <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
 <body>
     <div class="ws-layout">
@@ -331,7 +342,7 @@
                         <div class="tab-panel active" id="tab-brand">
                             <div class="grid-2" style="margin-bottom:18px;">
                                 <div class="card-subtle" style="display:flex;flex-direction:column;gap:10px;">
-                                    <h2 class="h3-card">Thông tin dự án &amp; tên miền đích</h2>
+                                    <h2 class="h3-card">Thông tin dự án &amp; địa chỉ xuất bản (3 tùy chọn)</h2>
                                     <div>
                                         <label class="field-label" for="fProjectName">Tên thương mại dự án</label>
                                         <input type="text" id="fProjectName" class="input">
@@ -340,9 +351,35 @@
                                         <label class="field-label" for="fTagline">Câu định vị ngắn (Tagline)</label>
                                         <input type="text" id="fTagline" class="input">
                                     </div>
+                                    <div>
+                                        <span class="field-label" style="display:block;margin-bottom:6px;">Chọn kiểu địa chỉ website khi xuất bản</span>
+                                        <div class="addr-mode-grid" id="publishAddressModeGroup" role="radiogroup" aria-label="Kiểu địa chỉ xuất bản">
+                                            <label class="addr-mode-card active" data-addr-card="subdirectory">
+                                                <span class="addr-mode-title"><input type="radio" name="publishAddressMode" value="subdirectory" checked> 1. Thư mục con</span>
+                                                <span class="addr-mode-desc mono">bestsell.vn/&lt;slug&gt;</span>
+                                            </label>
+                                            <label class="addr-mode-card" data-addr-card="subdomain">
+                                                <span class="addr-mode-title"><input type="radio" name="publishAddressMode" value="subdomain"> 2. Subdomain</span>
+                                                <span class="addr-mode-desc mono">&lt;ten&gt;.bestsell.vn</span>
+                                            </label>
+                                            <label class="addr-mode-card" data-addr-card="custom_domain">
+                                                <span class="addr-mode-title"><input type="radio" name="publishAddressMode" value="custom_domain"> 3. Tên miền riêng</span>
+                                                <span class="addr-mode-desc mono">duan-rieng.vn</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div id="publishSubdomainRow" style="display:none;">
+                                        <label class="field-label" for="fPublishSubdomain">Tên Subdomain trên BestSell (tự động cấp khi xuất bản)</label>
+                                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                            <input type="text" id="fPublishSubdomain" class="input mono" maxlength="63" placeholder="vd: emerald-river-township" style="flex:1;min-width:160px;">
+                                            <span class="mono muted-text" style="font-size:0.84rem;font-weight:700;">.bestsell.vn</span>
+                                        </div>
+                                        <small class="muted-text">Chỉ dùng a–z, 0–9, dấu gạch ngang (3–63 ký tự). Khi xuất bản sẽ tự gắn vào hệ thống <code>*.bestsell.vn</code>.</small>
+                                    </div>
+                                    <div id="publishAddressPreview" class="addr-preview-box"></div>
                                     <div class="grid-2">
                                         <div>
-                                            <label class="field-label" for="fDomain">Tên miền dự kiến (chưa kết nối)</label>
+                                            <label class="field-label" for="fDomain">Địa chỉ hiển thị chính</label>
                                             <input type="text" id="fDomain" class="input mono">
                                         </div>
                                         <div>
@@ -350,10 +387,13 @@
                                             <input type="text" id="fDeveloper" class="input">
                                         </div>
                                     </div>
-                                    <div>
-                                        <label class="field-label" for="fSecondaryDomain">Tên miền internet thứ 2</label>
-                                        <input type="text" id="fSecondaryDomain" class="input mono" maxlength="253" placeholder="Ví dụ duan-rieng.vn">
-                                        <small class="muted-text">Lưu tên miền dự kiến để xác minh ở bước sau.</small>
+                                    <div id="publishCustomDomainRow">
+                                        <label class="field-label" for="fSecondaryDomain">Tên miền internet riêng (Option 3)</label>
+                                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                            <input type="text" id="fSecondaryDomain" class="input mono" maxlength="253" placeholder="Ví dụ duan-rieng.vn" style="flex:1;min-width:160px;">
+                                            <button type="button" id="btnJumpCustomDomain" class="btn btn-secondary btn-xs">Mở xác minh DNS ↑</button>
+                                        </div>
+                                        <small class="muted-text">Lưu tên miền riêng và xác minh DNS TXT ở khung "Tên miền riêng" phía trên.</small>
                                     </div>
                                     <div>
                                         <label class="field-label" for="fLegalSummary">Tóm tắt pháp lý nổi bật</label>

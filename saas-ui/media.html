@@ -17,7 +17,8 @@
             display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
         }
         .dam-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; color: #0f172a; text-decoration: none; }
-        .dam-brand-icon { width: 34px; height: 34px; border-radius: 10px; background: #0f172a; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+        .dam-brand-icon { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .dam-brand-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
         .dam-shell { max-width: 1320px; margin: 0 auto; padding: 18px 20px 64px; }
         .dam-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
         .dam-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; }
@@ -62,12 +63,14 @@
             .dam-grid, .dam-filters, .dam-queue, .dam-kpi-row, #packsGrid { grid-template-columns: 1fr !important; }
         }
     </style>
+    <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
+    <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
 <body>
     <header class="dam-topbar">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             <a href="/media" class="dam-brand">
-                <span class="dam-brand-icon"><i class="fa-solid fa-images"></i></span>
+                <span class="dam-brand-icon"><img src="assets/bestsell-icon.png" alt="BestSell"></span>
                 <span>BestSell Media Hub</span>
                 <span class="pill pill-live" style="font-size:0.7rem;" id="damBadgeStandalone">Trình quản lý ảnh độc lập</span>
             </a>
