@@ -667,6 +667,11 @@ function buildTransactionalEmail(templateKey, ctx = {}) {
         subject: "[BestSell] Cảnh báo hoạt động đăng nhập từ thiết bị mới",
         textBody: `Xin chào ${display},\n\nHệ thống ghi nhận lần đăng nhập mới vào tài khoản ${ctx.email} lúc ${ctx.at || new Date().toISOString()}.\n- Thiết bị / Trình duyệt: ${ctx.ua || "Không xác định"}\n- Địa chỉ IP: ${ctx.ip || "Không xác định"}\n\nNếu không phải bạn, hãy đổi mật khẩu và thu hồi phiên đăng nhập ngay tại trang Quản lý bảo mật.`,
       };
+    case "reconciliation_receipt":
+      return {
+        subject: `[BestSell] Biên nhận thanh toán & Kích hoạt quyền lợi (${ctx.transferCode || ""})`,
+        textBody: `Xin chào ${display},\n\nBestSell xác nhận đã nhận thành công khoản thanh toán cho cửa hàng/tài khoản của bạn:\n- Mã chuyển khoản: ${ctx.transferCode || "—"}\n- Số tiền: ${Number(ctx.amountVnd || 0).toLocaleString("vi-VN")} ₫\n- Quyền lợi đã kích hoạt: ${ctx.entitlementDesc || "AI Credits / Gói dịch vụ"}\n- Mã tham chiếu ngân hàng: ${ctx.bankRefCode || "MBBank"}\n- Thời điểm xác nhận: ${ctx.approvedAt || new Date().toISOString()}\n- Người duyệt: ${ctx.approvedBy || "Platform Admin"}\n\nBạn có thể kiểm tra số dư AI Credits và thời hạn dịch vụ ngay tại: ${actionUrl || "https://bestsell.vn/billing"}\n\nCảm ơn bạn đã tin tưởng sử dụng giải pháp BestSell!`,
+      };
     default:
       return {
         subject: "[BestSell] Thông báo tài khoản",
@@ -2987,6 +2992,105 @@ async function handleAuthV2Routes(request, env, url) {
   return errorResponse(404, "NOT_FOUND", "Endpoint tài khoản không tồn tại.");
 }
 
+const BANK_CONFIG_DEFAULT = {
+  bankName: "MB",
+  bankBin: "970422",
+  accountNumber: "0819005040",
+  accountHolder: "LE KIM PHUONG",
+};
+
+function generateVietQrUrl({ amountVnd, transferCode, bank = BANK_CONFIG_DEFAULT }) {
+  const encHolder = encodeURIComponent(bank.accountHolder);
+  const encCode = encodeURIComponent(transferCode);
+  return `https://img.vietqr.io/image/${bank.bankName}-${bank.accountNumber}-compact2.png?amount=${amountVnd}&addInfo=${encCode}&accountName=${encHolder}`;
+}
+
+async function ensureBillingInvoicesTable(db) {
+  if (!db) return;
+  try {
+    await db.prepare(
+      "CREATE TABLE IF NOT EXISTS billing_invoices (" +
+      "id TEXT PRIMARY KEY, " +
+      "tenant_id TEXT NOT NULL, " +
+      "user_id TEXT, " +
+      "user_email TEXT NOT NULL, " +
+      "shop_name TEXT, " +
+      "invoice_type TEXT NOT NULL DEFAULT 'topup', " +
+      "plan_tier TEXT, " +
+      "credits_grant INTEGER NOT NULL DEFAULT 0, " +
+      "wallet_target TEXT NOT NULL DEFAULT 'topup', " +
+      "duration_months INTEGER NOT NULL DEFAULT 0, " +
+      "amount_vnd INTEGER NOT NULL, " +
+      "transfer_code TEXT NOT NULL UNIQUE, " +
+      "bank_name TEXT NOT NULL DEFAULT 'MB', " +
+      "bank_account TEXT NOT NULL DEFAULT '0819005040', " +
+      "account_holder TEXT NOT NULL DEFAULT 'LE KIM PHUONG', " +
+      "qr_url TEXT NOT NULL, " +
+      "status TEXT NOT NULL DEFAULT 'pending', " +
+      "customer_reported_at TEXT, " +
+      "customer_note TEXT, " +
+      "approved_by TEXT, " +
+      "approved_at TEXT, " +
+      "bank_ref_code TEXT, " +
+      "actual_amount_vnd INTEGER, " +
+      "admin_note TEXT, " +
+      "created_at TEXT NOT NULL, " +
+      "updated_at TEXT NOT NULL" +
+      ")"
+    ).run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_billing_invoices_status ON billing_invoices (status, created_at DESC)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_billing_invoices_transfer_code ON billing_invoices (transfer_code)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_billing_invoices_tenant ON billing_invoices (tenant_id, created_at DESC)").run();
+    await db.prepare(
+      "CREATE TABLE IF NOT EXISTS tenant_credit_balances (" +
+      "tenant_id TEXT PRIMARY KEY, " +
+      "plan_credits_remaining INTEGER NOT NULL DEFAULT 500, " +
+      "plan_credits_allowance INTEGER NOT NULL DEFAULT 500, " +
+      "plan_reset_date TEXT, " +
+      "topup_credits_remaining INTEGER NOT NULL DEFAULT 0, " +
+      "updated_at TEXT NOT NULL" +
+      ")"
+    ).run();
+  } catch (err) {
+    console.error("[billing_invoices] Table auto-migration error:", err);
+  }
+}
+
+async function getTenantCreditBalances(db, tenantId) {
+  if (!db || !tenantId) return { planCreditsRemaining: 500, planCreditsAllowance: 500, topupCreditsRemaining: 0, planResetDate: null };
+  await ensureBillingInvoicesTable(db);
+  const row = await db.prepare("SELECT * FROM tenant_credit_balances WHERE tenant_id = ? LIMIT 1").bind(tenantId).first().catch(() => null);
+  if (!row) {
+    return { planCreditsRemaining: 500, planCreditsAllowance: 500, topupCreditsRemaining: 0, planResetDate: null };
+  }
+  return {
+    planCreditsRemaining: Number(row.plan_credits_remaining || 0),
+    planCreditsAllowance: Number(row.plan_credits_allowance || 500),
+    topupCreditsRemaining: Number(row.topup_credits_remaining || 0),
+    planResetDate: row.plan_reset_date || null,
+  };
+}
+
+async function grantTenantCredits(db, tenantId, creditsGrant, walletTarget = "topup") {
+  if (!db || !tenantId || !creditsGrant) return;
+  await ensureBillingInvoicesTable(db);
+  const now = new Date().toISOString();
+  if (walletTarget === "plan") {
+    await db.prepare(
+      "INSERT INTO tenant_credit_balances (tenant_id, plan_credits_remaining, plan_credits_allowance, topup_credits_remaining, updated_at) " +
+      "VALUES (?, ?, ?, 0, ?) " +
+      "ON CONFLICT (tenant_id) DO UPDATE SET plan_credits_remaining = plan_credits_remaining + excluded.plan_credits_remaining, " +
+      "plan_credits_allowance = plan_credits_allowance + excluded.plan_credits_allowance, updated_at = excluded.updated_at"
+    ).bind(tenantId, creditsGrant, creditsGrant, now).run();
+  } else {
+    await db.prepare(
+      "INSERT INTO tenant_credit_balances (tenant_id, plan_credits_remaining, plan_credits_allowance, topup_credits_remaining, updated_at) " +
+      "VALUES (?, 500, 500, ?, ?) " +
+      "ON CONFLICT (tenant_id) DO UPDATE SET topup_credits_remaining = topup_credits_remaining + excluded.topup_credits_remaining, updated_at = excluded.updated_at"
+    ).bind(tenantId, creditsGrant, now).run();
+  }
+}
+
 async function handlePlatformAdminRoutes(request, env, url) {
   if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   const db = env.DB;
@@ -3460,7 +3564,419 @@ async function handlePlatformAdminRoutes(request, env, url) {
     });
   }
 
+  if (path === "/api/platform/reconciliation/invoices") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    await ensureBillingInvoicesTable(db);
+    const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+    const statusFilter = (url.searchParams.get("status") || "all").trim().toLowerCase();
+
+    let sql = "SELECT * FROM billing_invoices WHERE 1=1";
+    const params = [];
+    if (statusFilter && statusFilter !== "all") {
+      sql += " AND status = ?";
+      params.push(statusFilter);
+    }
+    if (q) {
+      sql += " AND (LOWER(transfer_code) LIKE ? OR LOWER(user_email) LIKE ? OR LOWER(shop_name) LIKE ? OR LOWER(tenant_id) LIKE ?)";
+      const term = `%${q}%`;
+      params.push(term, term, term, term);
+    }
+    sql += " ORDER BY created_at DESC LIMIT 100";
+
+    const { results } = await db.prepare(sql).bind(...params).all();
+
+    const stats = await db.prepare(
+      "SELECT " +
+      "SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pendingCount, " +
+      "SUM(CASE WHEN status = 'customer_reported' THEN 1 ELSE 0 END) AS reportedCount, " +
+      "SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approvedCount, " +
+      "SUM(CASE WHEN status = 'manual_review' THEN 1 ELSE 0 END) AS reviewCount, " +
+      "SUM(CASE WHEN status = 'approved' THEN actual_amount_vnd ELSE 0 END) AS totalApprovedVnd " +
+      "FROM billing_invoices"
+    ).bind().first().catch(() => ({}));
+
+    return jsonResponse(200, {
+      ok: true,
+      invoices: results || [],
+      kpis: {
+        pendingCount: Number(stats?.pendingCount || 0),
+        reportedCount: Number(stats?.reportedCount || 0),
+        approvedCount: Number(stats?.approvedCount || 0),
+        reviewCount: Number(stats?.reviewCount || 0),
+        totalApprovedVnd: Number(stats?.totalApprovedVnd || 0),
+      },
+      count: (results || []).length,
+    });
+  }
+
+  if (path === "/api/platform/reconciliation/approve") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    await ensureBillingInvoicesTable(db);
+    const body = await request.json().catch(() => ({}));
+    const invoiceId = String(body.invoiceId || "").trim();
+    const bankRefCode = String(body.bankRefCode || "").trim();
+    const actualAmountVnd = Number(body.actualAmountVnd);
+    const adminNote = String(body.note || "").trim();
+
+    if (!invoiceId) {
+      return errorResponse(400, "INVALID_INVOICE_ID", "Thiếu mã phiếu thanh toán (invoiceId).");
+    }
+
+    const existing = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
+    if (!existing) {
+      return errorResponse(404, "INVOICE_NOT_FOUND", "Không tìm thấy phiếu thanh toán này.");
+    }
+
+    if (existing.status === "approved") {
+      return jsonResponse(200, {
+        ok: true,
+        alreadyApproved: true,
+        invoice: existing,
+        message: `Phiếu ${existing.transfer_code} đã được duyệt trước đó lúc ${existing.approved_at} bởi ${existing.approved_by || "Platform Admin"}. Số dư và quyền lợi giữ nguyên, không cộng trùng.`,
+      });
+    }
+
+    const now = new Date().toISOString();
+    const resolvedActualVnd = Number.isFinite(actualAmountVnd) && actualAmountVnd > 0 ? actualAmountVnd : existing.amount_vnd;
+
+    const updateRes = await db.prepare(
+      "UPDATE billing_invoices SET status = 'approved', approved_by = ?, approved_at = ?, bank_ref_code = ?, actual_amount_vnd = ?, admin_note = ?, updated_at = ? WHERE id = ? AND status != 'approved'"
+    ).bind(
+      session.email || dbUser.email,
+      now,
+      bankRefCode || "MBBank",
+      resolvedActualVnd,
+      adminNote || null,
+      now,
+      invoiceId
+    ).run();
+
+    if (updateRes.changes === 0) {
+      const refreshed = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
+      return jsonResponse(200, {
+        ok: true,
+        alreadyApproved: true,
+        invoice: refreshed,
+        message: "Phiếu đã được duyệt đồng thời bởi quản trị viên khác. Quyền lợi đã ghi nhận.",
+      });
+    }
+
+    if (existing.credits_grant > 0) {
+      await grantTenantCredits(db, existing.tenant_id, existing.credits_grant, existing.wallet_target || "topup");
+    }
+    if (existing.plan_tier) {
+      await upsertTenantEntitlements(db, existing.tenant_id, { planTier: existing.plan_tier, applyPreset: true }, session.email || dbUser.email);
+    }
+
+    const entitlementDesc = existing.credits_grant > 0
+      ? `+${existing.credits_grant.toLocaleString("vi-VN")} AI Credits (${existing.wallet_target === "plan" ? "Ví theo gói" : "Ví Mua Thêm"})`
+      : `Gói SaaS: ${existing.plan_tier.toUpperCase()}`;
+
+    await sendTransactionalEmail(db, env, {
+      templateKey: "reconciliation_receipt",
+      toEmail: existing.user_email,
+      actionUrl: "https://bestsell.vn/billing",
+      context: {
+        alias: existing.shop_name,
+        transferCode: existing.transfer_code,
+        amountVnd: resolvedActualVnd,
+        entitlementDesc,
+        bankRefCode: bankRefCode || "MBBank",
+        approvedAt: now,
+        approvedBy: session.email || dbUser.email,
+      },
+    }).catch(e => console.error("[reconciliation] email send error:", e));
+
+    await logAuthEvent(db, {
+      userId: dbUser.id,
+      email: dbUser.email,
+      storeId: existing.tenant_id,
+      eventType: "BILLING_INVOICE_APPROVED",
+      ip,
+      ua,
+      meta: { invoiceId, transferCode: existing.transfer_code, amountVnd: resolvedActualVnd, creditsGrant: existing.credits_grant, planTier: existing.plan_tier },
+    });
+
+    const finalInvoice = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
+    return jsonResponse(200, {
+      ok: true,
+      alreadyApproved: false,
+      invoice: finalInvoice,
+      message: `Đã xác nhận tiền về (${resolvedActualVnd.toLocaleString("vi-VN")} ₫) và cấp ${entitlementDesc} cho shop ${existing.shop_name || existing.tenant_id} thành công!`,
+    });
+  }
+
+  if (path === "/api/platform/reconciliation/flag-review") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    await ensureBillingInvoicesTable(db);
+    const body = await request.json().catch(() => ({}));
+    const invoiceId = String(body.invoiceId || "").trim();
+    const reason = String(body.reason || body.note || "").trim();
+    if (!invoiceId) return errorResponse(400, "INVALID_INVOICE_ID", "Thiếu mã phiếu.");
+    const now = new Date().toISOString();
+    await db.prepare(
+      "UPDATE billing_invoices SET status = 'manual_review', admin_note = ?, updated_at = ? WHERE id = ?"
+    ).bind(reason || "Cần đối chiếu số tiền hoặc nội dung chuyển khoản", now, invoiceId).run();
+    return jsonResponse(200, { ok: true, message: "Đã đánh dấu phiếu cần kiểm tra thủ công." });
+  }
+
+  if (path === "/api/platform/reconciliation/manual-match") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    await ensureBillingInvoicesTable(db);
+    const body = await request.json().catch(() => ({}));
+    const transferCode = String(body.transferCode || "").trim().toUpperCase();
+    const bankRefCode = String(body.bankRefCode || "").trim();
+    const actualAmountVnd = Number(body.actualAmountVnd) || 10000;
+    const tenantId = String(body.tenantId || "").trim();
+    const invoiceType = String(body.invoiceType || "topup").trim();
+    const creditsGrant = Number(body.creditsGrant) || 100;
+    const planTier = body.planTier ? String(body.planTier).trim() : null;
+    const adminNote = String(body.note || "Khớp thủ công từ sao kê ngân hàng MB").trim();
+
+    if (!transferCode) {
+      return errorResponse(400, "INVALID_CODE", "Vui lòng nhập mã chuyển khoản hoặc mã giao dịch MB.");
+    }
+    if (!tenantId) {
+      return errorResponse(400, "INVALID_TENANT", "Vui lòng chọn cửa hàng / tài khoản nhận quyền lợi.");
+    }
+
+    const membership = await db.prepare(
+      "SELECT m.store_id, m.user_id, u.email, u.alias FROM store_memberships m JOIN users u ON m.user_id = u.id WHERE m.store_id = ? LIMIT 1"
+    ).bind(tenantId).first().catch(() => null);
+
+    const userEmail = membership?.email || session.email;
+    const shopName = STORE_META[tenantId]?.storeName || tenantId;
+
+    const invoiceId = `inv_manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const now = new Date().toISOString();
+    const qrUrl = generateVietQrUrl({ amountVnd: actualAmountVnd, transferCode });
+
+    const existing = await db.prepare("SELECT * FROM billing_invoices WHERE transfer_code = ? LIMIT 1").bind(transferCode).first();
+    if (existing) {
+      if (existing.status === "approved") {
+        return jsonResponse(200, {
+          ok: true,
+          alreadyApproved: true,
+          invoice: existing,
+          message: `Giao dịch mã ${transferCode} đã được duyệt trước đó (Idempotent: không cộng trùng).`,
+        });
+      }
+      await db.prepare(
+        "UPDATE billing_invoices SET status = 'approved', approved_by = ?, approved_at = ?, bank_ref_code = ?, actual_amount_vnd = ?, admin_note = ?, updated_at = ? WHERE id = ?"
+      ).bind(session.email || dbUser.email, now, bankRefCode || "MBBank", actualAmountVnd, adminNote, now, existing.id).run();
+      if (existing.credits_grant > 0) {
+        await grantTenantCredits(db, existing.tenant_id, existing.credits_grant, existing.wallet_target || "topup");
+      }
+      return jsonResponse(200, { ok: true, invoice: existing, message: `Đã khớp và duyệt phiếu ${transferCode} thành công!` });
+    }
+
+    await db.prepare(
+      "INSERT INTO billing_invoices (id, tenant_id, user_id, user_email, shop_name, invoice_type, plan_tier, credits_grant, wallet_target, duration_months, amount_vnd, transfer_code, bank_name, bank_account, account_holder, qr_url, status, customer_reported_at, approved_by, approved_at, bank_ref_code, actual_amount_vnd, admin_note, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'topup', 0, ?, ?, 'MB', '0819005040', 'LE KIM PHUONG', ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(
+      invoiceId,
+      tenantId,
+      membership?.user_id || session.user_id,
+      userEmail,
+      shopName,
+      invoiceType,
+      planTier,
+      creditsGrant,
+      actualAmountVnd,
+      transferCode,
+      qrUrl,
+      now,
+      session.email || dbUser.email,
+      now,
+      bankRefCode || transferCode,
+      actualAmountVnd,
+      adminNote,
+      now,
+      now
+    ).run();
+
+    if (creditsGrant > 0) {
+      await grantTenantCredits(db, tenantId, creditsGrant, "topup");
+    }
+    if (planTier) {
+      await upsertTenantEntitlements(db, tenantId, { planTier, applyPreset: true }, session.email || dbUser.email);
+    }
+
+    const entitlementDesc = creditsGrant > 0 ? `+${creditsGrant} AI Credits (Ví Mua Thêm)` : `Gói SaaS: ${planTier}`;
+    await sendTransactionalEmail(db, env, {
+      templateKey: "reconciliation_receipt",
+      toEmail: userEmail,
+      actionUrl: "https://bestsell.vn/billing",
+      context: {
+        alias: shopName,
+        transferCode,
+        amountVnd: actualAmountVnd,
+        entitlementDesc,
+        bankRefCode: bankRefCode || "MBBank",
+        approvedAt: now,
+        approvedBy: session.email || dbUser.email,
+      },
+    }).catch(e => console.error("[manual-match] email send error:", e));
+
+    await logAuthEvent(db, {
+      userId: dbUser.id,
+      email: dbUser.email,
+      storeId: tenantId,
+      eventType: "BILLING_MANUAL_MATCH_APPROVED",
+      ip,
+      ua,
+      meta: { transferCode, actualAmountVnd, creditsGrant, tenantId },
+    });
+
+    return jsonResponse(200, {
+      ok: true,
+      message: `Đã ghi nhận giao dịch MB ${transferCode} (${actualAmountVnd.toLocaleString("vi-VN")} ₫) và cấp ${entitlementDesc} cho shop ${shopName} thành công!`,
+    });
+  }
+
   return errorResponse(404, "NOT_FOUND", "Endpoint Platform Admin không tồn tại.");
+}
+
+async function handleBillingRoutes(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  const db = env.DB;
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  await ensureBillingInvoicesTable(db);
+
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) {
+    return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập để thao tác gói và thanh toán.");
+  }
+
+  const tenantId = session.store_id || "default";
+
+  if (path === "/api/billing/overview") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const credits = await getTenantCreditBalances(db, tenantId);
+    const entitlements = await getTenantEntitlements(db, tenantId);
+    const activeInvoice = await db.prepare(
+      "SELECT * FROM billing_invoices WHERE tenant_id = ? AND status IN ('pending', 'customer_reported') ORDER BY created_at DESC LIMIT 1"
+    ).bind(tenantId).first().catch(() => null);
+
+    return jsonResponse(200, {
+      ok: true,
+      tenantId,
+      shopName: session.store_name || tenantId,
+      credits: {
+        planRemaining: credits.planCreditsRemaining,
+        planAllowance: credits.planCreditsAllowance,
+        planResetDate: credits.planResetDate || "Ngày 01 hàng tháng",
+        topupRemaining: credits.topupCreditsRemaining,
+      },
+      subscription: {
+        planTier: entitlements.planTier,
+        planName: entitlements.planLabel,
+        status: "ACTIVE",
+        renewsAt: "30 ngày tới",
+      },
+      activeInvoice: activeInvoice || null,
+      bankInfo: BANK_CONFIG_DEFAULT,
+    });
+  }
+
+  if (path === "/api/billing/invoices/create") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const body = await request.json().catch(() => ({}));
+    const type = String(body.type || "topup").trim();
+    const creditsGrant = Number(body.creditsGrant) || 0;
+    const walletTarget = String(body.walletTarget || "topup").trim();
+    const planTier = body.planTier ? String(body.planTier).trim() : null;
+    const durationMonths = Number(body.durationMonths) || 1;
+    const amountVnd = Number(body.amountVnd) || 0;
+
+    if (amountVnd <= 0) {
+      return errorResponse(400, "INVALID_AMOUNT", "Số tiền thanh toán không hợp lệ.");
+    }
+
+    const now = new Date().toISOString();
+    const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const randPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const transferCode = `BS${randPart}`;
+    const qrUrl = generateVietQrUrl({ amountVnd, transferCode });
+
+    await db.prepare(
+      "INSERT INTO billing_invoices (id, tenant_id, user_id, user_email, shop_name, invoice_type, plan_tier, credits_grant, wallet_target, duration_months, amount_vnd, transfer_code, bank_name, bank_account, account_holder, qr_url, status, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MB', '0819005040', 'LE KIM PHUONG', ?, 'pending', ?, ?)"
+    ).bind(
+      id,
+      tenantId,
+      session.user_id,
+      session.email,
+      session.store_name || tenantId,
+      type,
+      planTier,
+      creditsGrant,
+      walletTarget,
+      durationMonths,
+      amountVnd,
+      transferCode,
+      qrUrl,
+      now,
+      now
+    ).run();
+
+    const created = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(id).first();
+    return jsonResponse(201, {
+      ok: true,
+      invoice: created,
+      message: "Đã tạo phiếu thanh toán VietQR thành công.",
+    });
+  }
+
+  if (path.startsWith("/api/billing/invoices/") && path.endsWith("/report-paid")) {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const id = path.slice("/api/billing/invoices/".length, -"/report-paid".length);
+    const now = new Date().toISOString();
+    const res = await db.prepare(
+      "UPDATE billing_invoices SET status = 'customer_reported', customer_reported_at = ?, updated_at = ? WHERE id = ? AND tenant_id = ? AND status = 'pending'"
+    ).bind(now, now, id, tenantId).run();
+
+    if (res.changes === 0) {
+      const inv = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? AND tenant_id = ? LIMIT 1").bind(id, tenantId).first();
+      if (!inv) return errorResponse(404, "NOT_FOUND", "Không tìm thấy phiếu.");
+      return jsonResponse(200, { ok: true, invoice: inv, message: "Phiếu đã được tiếp nhận kiểm tra." });
+    }
+
+    const updated = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(id).first();
+    return jsonResponse(200, {
+      ok: true,
+      invoice: updated,
+      message: "BestSell đã nhận thông báo bạn đã chuyển khoản. Ban quản trị đang đối soát tiền về tài khoản MB.",
+    });
+  }
+
+  if (path.startsWith("/api/billing/invoices/") && path.endsWith("/status")) {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const id = path.slice("/api/billing/invoices/".length, -"/status".length);
+    const invoice = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? AND tenant_id = ? LIMIT 1").bind(id, tenantId).first();
+    if (!invoice) return errorResponse(404, "NOT_FOUND", "Không tìm thấy phiếu thanh toán.");
+    const credits = await getTenantCreditBalances(db, tenantId);
+    return jsonResponse(200, {
+      ok: true,
+      status: invoice.status,
+      invoice,
+      credits,
+    });
+  }
+
+  if (path === "/api/billing/invoices/history") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const { results } = await db.prepare(
+      "SELECT * FROM billing_invoices WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50"
+    ).bind(tenantId).all();
+    return jsonResponse(200, {
+      ok: true,
+      invoices: results || [],
+    });
+  }
+
+  return errorResponse(404, "NOT_FOUND", "Endpoint Billing không tồn tại.");
 }
 
 function parseValidOrigin(raw) {
@@ -3653,6 +4169,10 @@ async function handleApi(request, env, url) {
 
   if (path.startsWith("/api/platform/")) {
     return handlePlatformAdminRoutes(request, env, url);
+  }
+
+  if (path.startsWith("/api/billing/")) {
+    return handleBillingRoutes(request, env, url);
   }
 
   if (path.startsWith("/api/public/stores/")) {

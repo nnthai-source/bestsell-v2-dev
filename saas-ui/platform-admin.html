@@ -99,6 +99,7 @@
                             <button type="button" class="plat-tab-btn" data-tab="audit">3. Nhật ký Bảo mật</button>
                             <button type="button" class="plat-tab-btn" data-tab="staging">4. Email &amp; HTTPS Staging</button>
                             <button type="button" class="plat-tab-btn" data-tab="plans">5. Gói SaaS &amp; AI Guardrails</button>
+                            <button type="button" class="plat-tab-btn" data-tab="reconciliation">6. Đối soát &amp; Duyệt thanh toán</button>
                         </div>
 
                         <div style="padding:18px;">
@@ -257,6 +258,112 @@
                                             <tr><td><strong>Pro</strong></td><td>3 Website / 50 Landing</td><td>2.000 Credits</td><td><span class="pill pill-live">Có</span></td><td><span class="pill pill-plan">Chờ duyệt giá</span></td></tr>
                                             <tr><td><strong>Enterprise</strong></td><td>Không giới hạn / Dedicated Silo</td><td>10.000+ Credits</td><td><span class="pill pill-live">Theo hợp đồng</span></td><td><span class="pill pill-plan">Chờ duyệt giá</span></td></tr>
                                         </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- TAB 6: PAYMENT RECONCILIATION & APPROVAL -->
+                            <div class="plat-panel" id="plat-reconciliation">
+                                <div class="notice-bar notice-live" style="margin-bottom:14px;">
+                                    <i class="fa-solid fa-building-columns"></i>
+                                    <div>
+                                        <strong>Đối soát tài khoản nhận MBBank:</strong> STK <code>0819005040</code> • Chủ TK: <strong>LÊ KIM PHƯƠNG</strong> • Ngân hàng: <strong>MB (MBBank)</strong>.
+                                        Mọi khoản tiền chỉ cấp quyền lợi 1 lần duy nhất (Idempotent: bấm duyệt lại số dư giữ nguyên).
+                                    </div>
+                                </div>
+
+                                <!-- MINI KPI ROW -->
+                                <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:12px;margin-bottom:16px;">
+                                    <div class="card-subtle" style="padding:12px;">
+                                        <div class="muted-text" style="font-size:0.75rem;">Chờ đối soát</div>
+                                        <div id="recKpiPending" style="font-size:1.4rem;font-weight:800;color:#d97706;">0</div>
+                                        <span class="pill pill-plan" style="font-size:0.65rem;">Chưa có tiền về</span>
+                                    </div>
+                                    <div class="card-subtle" style="padding:12px;">
+                                        <div class="muted-text" style="font-size:0.75rem;">Shop báo đã chuyển</div>
+                                        <div id="recKpiReported" style="font-size:1.4rem;font-weight:800;color:#2563eb;">0</div>
+                                        <span class="pill pill-live" style="font-size:0.65rem;">Cần ưu tiên kiểm tra MB</span>
+                                    </div>
+                                    <div class="card-subtle" style="padding:12px;">
+                                        <div class="muted-text" style="font-size:0.75rem;">Đã duyệt thành công</div>
+                                        <div id="recKpiApproved" style="font-size:1.4rem;font-weight:800;color:#059669;">0</div>
+                                        <span class="pill pill-live" style="font-size:0.65rem;">Đã cấp quyền lợi</span>
+                                    </div>
+                                    <div class="card-subtle" style="padding:12px;">
+                                        <div class="muted-text" style="font-size:0.75rem;">Tổng tiền thực nhận</div>
+                                        <div id="recKpiTotalVnd" style="font-size:1.4rem;font-weight:800;color:#0f172a;">0 ₫</div>
+                                        <span class="pill pill-neutral" style="font-size:0.65rem;">Doanh thu SaaS</span>
+                                    </div>
+                                </div>
+
+                                <!-- FORM: GHI NHẬN TIỀN VỀ CHƯA GHÉP PHIẾU (Seeded with 10.000d BSTEST50C2ACF) -->
+                                <div class="card-subtle" style="margin-bottom:16px;border:1px dashed #3b82f6;background:#f8fafc;padding:14px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                                        <div>
+                                            <strong style="font-size:0.86rem;color:#1e40af;"><i class="fa-solid fa-money-bill-transfer" style="margin-right:6px;"></i>Ghi nhận tiền về chưa ghép phiếu (Thực tế MB báo có)</strong>
+                                            <div class="muted-text" style="font-size:0.76rem;">Dành cho trường hợp khách chuyển quên ghi mã, hoặc khoản thử nghiệm <strong>10.000 ₫</strong> (mã <code>BSTEST50C2ACF</code>) vừa chuyển vào tài khoản Lê Kim Phương.</div>
+                                        </div>
+                                        <span class="pill pill-live"><i class="fa-solid fa-bolt"></i> Khớp &amp; Cấp tức thì</span>
+                                    </div>
+                                    <form id="recManualMatchForm" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:10px;align-items:flex-end;">
+                                        <div>
+                                            <label style="font-size:0.76rem;font-weight:700;display:block;margin-bottom:4px;">Mã CK / Nội dung MB</label>
+                                            <input type="text" id="manualTransferCode" class="input" style="font-size:0.8rem;padding:6px 10px;" value="BSTEST50C2ACF" placeholder="Vd: BSTEST50C2ACF" required>
+                                        </div>
+                                        <div>
+                                            <label style="font-size:0.76rem;font-weight:700;display:block;margin-bottom:4px;">Số tiền thực nhận (₫)</label>
+                                            <input type="number" id="manualAmountVnd" class="input" style="font-size:0.8rem;padding:6px 10px;" value="10000" min="1000" step="1000" required>
+                                        </div>
+                                        <div>
+                                            <label style="font-size:0.76rem;font-weight:700;display:block;margin-bottom:4px;">Chọn Shop nhận</label>
+                                            <select id="manualTenantSelect" class="select" style="font-size:0.8rem;padding:6px 10px;" required>
+                                                <option value="">-- Chọn shop / cửa hàng --</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="font-size:0.76rem;font-weight:700;display:block;margin-bottom:4px;">Quyền lợi cấp</label>
+                                            <select id="manualGrantSelect" class="select" style="font-size:0.8rem;padding:6px 10px;">
+                                                <option value="credits:100">+100 AI Credits (Ví Mua Thêm)</option>
+                                                <option value="credits:500">+500 AI Credits (Ví Mua Thêm)</option>
+                                                <option value="credits:2000">+2.000 AI Credits (Ví Mua Thêm)</option>
+                                                <option value="plan:pro_agency">Nâng cấp Gói Pro / Sàn BĐS</option>
+                                                <option value="plan:enterprise">Nâng cấp Gói Enterprise</option>
+                                            </select>
+                                        </div>
+                                        <div style="grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end;align-items:center;">
+                                            <span class="muted-text" style="font-size:0.74rem;">Tự động gửi email biên nhận xác nhận từ admin@bestsell.vn</span>
+                                            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check-double"></i> Khớp giao dịch &amp; Cấp quyền lợi</button>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- FILTER & SEARCH -->
+                                <div class="plat-toolbar">
+                                    <input type="search" id="recSearchInput" class="input" style="flex:1;min-width:220px;" placeholder="Tìm theo Mã chuyển khoản (BS...), Shop, Email...">
+                                    <select id="recStatusFilter" class="select" style="width:auto;min-width:160px;">
+                                        <option value="all">Tất cả trạng thái</option>
+                                        <option value="pending">Chờ chuyển (pending)</option>
+                                        <option value="customer_reported">Shop đã chuyển (cần duyệt)</option>
+                                        <option value="approved">Đã duyệt (approved)</option>
+                                        <option value="manual_review">Cần kiểm tra lại</option>
+                                    </select>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btnRecReload"><i class="fa-solid fa-rotate"></i> Tải lại</button>
+                                    <span class="muted-text" id="recCountLabel" style="font-size:0.8rem;"></span>
+                                </div>
+
+                                <!-- RECONCILIATION 2-COLUMN COMPARISON TABLE -->
+                                <div class="plat-table-wrap">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="min-width:240px;">BestSell Yêu cầu (Shop, Mã phiếu &amp; Quyền lợi)</th>
+                                                <th style="min-width:180px;">Số tiền yêu cầu / VietQR</th>
+                                                <th style="min-width:260px;">MB Thực nhận &amp; Mã đối chiếu</th>
+                                                <th style="min-width:130px;">Trạng thái</th>
+                                                <th style="text-align:right;min-width:180px;">Thao tác duyệt</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="platReconciliationBody"></tbody>
                                     </table>
                                 </div>
                             </div>

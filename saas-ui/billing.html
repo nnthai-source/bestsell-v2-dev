@@ -37,6 +37,82 @@
                     </div>
                 </div>
 
+                <!-- ACTIVE VIETQR INVOICE & RECONCILIATION PROGRESS -->
+                <section id="billInvoiceCard" class="card" style="display:none;margin-bottom:16px;border:2px solid #2563eb;background:#f8fafc;box-shadow:0 8px 24px rgba(37,99,235,0.08);">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;">
+                        <div>
+                            <span class="pill pill-live" id="invStatusPill"><i class="fa-solid fa-clock"></i> Chờ chuyển khoản</span>
+                            <h2 class="h3-card" style="margin:4px 0 0;" id="invHeaderTitle">Phiếu thanh toán VietQR BestSell</h2>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-xs" id="btnCloseInvoiceCard" title="Thu nhỏ phiếu"><i class="fa-solid fa-xmark"></i> Thu gọn</button>
+                    </div>
+
+                    <!-- 4-STEP PROGRESS BAR -->
+                    <div style="margin-bottom:18px;">
+                        <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;text-align:center;">
+                            <div id="stepP1" style="padding:8px 6px;border-radius:8px;background:#ecfdf5;border:1px solid #86efac;font-size:0.75rem;font-weight:700;color:#065f46;">
+                                <i class="fa-solid fa-file-invoice"></i> 1. Đã tạo phiếu
+                            </div>
+                            <div id="stepP2" style="padding:8px 6px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:0.75rem;font-weight:700;color:#64748b;">
+                                <i class="fa-solid fa-paper-plane"></i> 2. Shop báo đã chuyển
+                            </div>
+                            <div id="stepP3" style="padding:8px 6px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:0.75rem;font-weight:700;color:#64748b;">
+                                <i class="fa-solid fa-building-columns"></i> 3. BestSell xác nhận
+                            </div>
+                            <div id="stepP4" style="padding:8px 6px;border-radius:8px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:0.75rem;font-weight:700;color:#64748b;">
+                                <i class="fa-solid fa-circle-check"></i> 4. Quyền lợi kích hoạt
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2-COLUMN VIETQR DETAILS -->
+                    <div style="display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:center;">
+                        <div style="text-align:center;background:#fff;padding:12px;border-radius:12px;border:1px solid #cbd5e1;">
+                            <img id="invQrImage" src="" alt="VietQR MBBank" style="max-width:100%;height:auto;border-radius:8px;display:block;margin:0 auto 8px;">
+                            <span class="muted-text" style="font-size:0.74rem;"><i class="fa-solid fa-mobile-screen"></i> Quét bằng mọi app Ngân hàng / Momo</span>
+                        </div>
+                        <div>
+                            <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px;margin-bottom:14px;">
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Số tiền thanh toán:</div>
+                                    <div id="invAmountDisplay" style="font-size:1.6rem;font-weight:800;color:#047857;">— ₫</div>
+                                </div>
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Nội dung chuyển khoản (bắt buộc):</div>
+                                    <div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                                        <span id="invTransferCodeDisplay" class="mono" style="font-size:1.2rem;font-weight:900;color:#2563eb;letter-spacing:1px;">—</span>
+                                        <button type="button" class="btn btn-ghost btn-xs" id="btnCopyTransferCode" title="Sao chép"><i class="fa-regular fa-copy"></i> Copy</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Ngân hàng thụ hưởng:</div>
+                                    <strong style="font-size:0.88rem;">MB (Ngân hàng Quân Đội)</strong>
+                                </div>
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Số tài khoản thụ hưởng:</div>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        <strong class="mono" style="font-size:0.95rem;">0819005040</strong>
+                                        <button type="button" class="btn btn-ghost btn-xs" id="btnCopyAccountNum" title="Sao chép"><i class="fa-regular fa-copy"></i> Copy</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Chủ tài khoản:</div>
+                                    <strong style="font-size:0.88rem;">LÊ KIM PHƯƠNG</strong>
+                                </div>
+                                <div>
+                                    <div class="muted-text" style="font-size:0.75rem;">Quyền lợi sẽ nhận:</div>
+                                    <strong id="invEntitlementDisplay" style="font-size:0.88rem;color:#1e40af;">—</strong>
+                                </div>
+                            </div>
+
+                            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px dashed #cbd5e1;">
+                                <button type="button" class="btn btn-primary" id="btnReportPaid"><i class="fa-solid fa-paper-plane"></i> Tôi đã chuyển khoản</button>
+                                <span class="muted-text" style="font-size:0.78rem;" id="invPollingStatus"><i class="fa-solid fa-rotate fa-spin"></i> Tự động kiểm tra đối soát mỗi 5s…</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- Dual AI Credit Wallets (Strictly Separated) -->
                 <div class="grid-2">
                     <!-- Wallet 1: Plan Credits -->
@@ -68,9 +144,15 @@
                         <div class="muted-text" style="font-size:0.82rem;margin-bottom:16px;">
                             Số dư tích lũy riêng biệt • <strong>Chỉ trừ khi Ví 1 (Theo gói) đã sử dụng hết</strong>
                         </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-primary btn-sm" data-bill-topup="500:199000">+ Mô phỏng nạp 500 Cr</button>
-                            <button type="button" class="btn btn-secondary btn-sm" data-bill-topup="2000:599000">+ Mô phỏng nạp 2.000 Cr</button>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                            <button type="button" class="btn btn-primary btn-sm" data-bill-create-topup="100:10000"><i class="fa-solid fa-qrcode"></i> Nạp 100 Cr (10.000 ₫)</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bill-create-topup="500:199000"><i class="fa-solid fa-qrcode"></i> Nạp 500 Cr (199.000 ₫)</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-bill-create-topup="2000:599000"><i class="fa-solid fa-qrcode"></i> Nạp 2.000 Cr (599.000 ₫)</button>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px dashed #e2e8f0;padding-top:8px;">
+                            <span class="muted-text" style="font-size:0.75rem;width:100%;">Mô phỏng thử nghiệm nhanh (không tạo phiếu):</span>
+                            <button type="button" class="btn btn-ghost btn-xs" data-bill-topup="500:199000">+ Mô phỏng 500 Cr</button>
+                            <button type="button" class="btn btn-ghost btn-xs" data-bill-topup="2000:599000">+ Mô phỏng 2.000 Cr</button>
                         </div>
                     </div>
                 </div>
@@ -82,12 +164,13 @@
                             <h2 class="h3-card">Gói thuê bao hiện tại: <span id="subPlanName">Pro (Đề xuất tham chiếu)</span></h2>
                             <p class="muted-text" style="font-size:0.82rem;">Trạng thái máy chu kỳ (`BS-V2-ARCH-08`): <strong id="subStatusBadge">ACTIVE</strong> • Gia hạn dự kiến: <span id="subRenewDate"></span></p>
                         </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <select class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" data-bill-plan="1">
-                                <option value="starter">Đổi thử gói Starter (500 Cr)</option>
-                                <option value="pro" selected>Gói Pro (2.000 Cr)</option>
-                                <option value="enterprise">Đổi thử gói Enterprise (10.000 Cr)</option>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                            <select class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" id="selectPlanToPay">
+                                <option value="starter:199000">Gói Starter (199.000 ₫/tháng)</option>
+                                <option value="pro_agency:499000" selected>Gói Pro / Sàn BĐS (499.000 ₫/tháng)</option>
+                                <option value="enterprise:1999000">Gói Enterprise (1.999.000 ₫/tháng)</option>
                             </select>
+                            <button type="button" class="btn btn-primary btn-sm" id="btnCreatePlanInvoice"><i class="fa-solid fa-qrcode"></i> Thanh toán VietQR</button>
                         </div>
                     </div>
                     <div class="grid-4" id="quotaBarsGrid"></div>

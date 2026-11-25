@@ -66,6 +66,7 @@
                 loadPlatformAuditLogs(),
                 loadPlatformEmails(),
                 loadPlatformPreflight(),
+                loadPlatformReconciliation(),
             ]);
         } catch (err) {
             document.getElementById('platAccessGate').style.display = 'block';
@@ -131,6 +132,18 @@
 
     async function loadPlatformTenants() {
         const { tenants } = await apiJson('/api/platform/tenants');
+        const manualTenantSelect = document.getElementById('manualTenantSelect');
+        if (manualTenantSelect && Array.isArray(tenants)) {
+            const currentVal = manualTenantSelect.value;
+            manualTenantSelect.innerHTML = '<option value="">-- Chọn shop / cửa hàng --</option>' + tenants.map(t =>
+                `<option value="${esc(t.storeId)}">${esc(t.storeName || t.storeId)} (${esc(t.storeId)})</option>`
+            ).join('');
+            if (currentVal && tenants.some(t => t.storeId === currentVal)) {
+                manualTenantSelect.value = currentVal;
+            } else if (tenants.length > 0) {
+                manualTenantSelect.value = tenants[0].storeId;
+            }
+        }
         const featDefs = [
             ['customDomain', 'Domain riêng'],
             ['stackingPlan', 'Stacking Plan'],
@@ -262,13 +275,171 @@
         }
     }
 
+    async function loadPlatformReconciliation() {
+        const q = document.getElementById('recSearchInput')?.value.trim() || '';
+        const status = document.getElementById('recStatusFilter')?.value || 'all';
+        const qs = new URLSearchParams({ q, status }).toString();
+        const data = await apiJson('/api/platform/reconciliation/invoices?' + qs).catch(() => ({ invoices: [], kpis: {} }));
+        const invoices = data.invoices || [];
+        const kpis = data.kpis || {};
+
+        if (document.getElementById('recKpiPending')) document.getElementById('recKpiPending').textContent = kpis.pendingCount ?? 0;
+        if (document.getElementById('recKpiReported')) document.getElementById('recKpiReported').textContent = kpis.reportedCount ?? 0;
+        if (document.getElementById('recKpiApproved')) document.getElementById('recKpiApproved').textContent = kpis.approvedCount ?? 0;
+        if (document.getElementById('recKpiTotalVnd')) document.getElementById('recKpiTotalVnd').textContent = (kpis.totalApprovedVnd || 0).toLocaleString('vi-VN') + ' ₫';
+        if (document.getElementById('recCountLabel')) document.getElementById('recCountLabel').textContent = `${invoices.length} phiếu`;
+
+        const body = document.getElementById('platReconciliationBody');
+        if (!body) return;
+
+        body.innerHTML = invoices.map(inv => {
+            const isApproved = inv.status === 'approved';
+            const isReported = inv.status === 'customer_reported';
+            const isReview = inv.status === 'manual_review';
+
+            let stPill = '<span class="pill pill-plan" style="font-size:0.68rem;">Chờ chuyển</span>';
+            if (isApproved) stPill = '<span class="pill pill-live" style="font-size:0.68rem;"><i class="fa-solid fa-check"></i> Đã cấp</span>';
+            else if (isReported) stPill = '<span class="pill pill-proto" style="font-size:0.68rem;background:#dbeafe;color:#1e40af;font-weight:700;"><i class="fa-solid fa-bell"></i> Shop báo đã chuyển</span>';
+            else if (isReview) stPill = '<span class="pill pill-danger" style="font-size:0.68rem;"><i class="fa-solid fa-triangle-exclamation"></i> Cần kiểm tra</span>';
+
+            const entDesc = inv.credits_grant > 0
+                ? `<span class="pill pill-live" style="font-size:0.68rem;">+${inv.credits_grant.toLocaleString('vi-VN')} Credits</span>`
+                : (inv.plan_tier ? `<span class="pill pill-proto" style="font-size:0.68rem;">Gói ${esc(inv.plan_tier)}</span>` : '—');
+
+            return `<tr>
+                <td>
+                    <strong>${esc(inv.shop_name || inv.tenant_id)}</strong>
+                    <div class="muted-text mono" style="font-size:0.72rem;">${esc(inv.user_email || '—')} • ID: ${esc(inv.id)}</div>
+                    <div style="margin-top:4px;display:flex;align-items:center;gap:6px;">
+                        <span class="mono" style="font-size:0.8rem;font-weight:800;color:#2563eb;">${esc(inv.transfer_code)}</span>
+                        ${entDesc}
+                    </div>
+                </td>
+                <td>
+                    <strong style="font-size:0.95rem;color:#0f172a;">${(inv.amount_vnd || 0).toLocaleString('vi-VN')} ₫</strong>
+                    <div style="margin-top:4px;">
+                        <a href="${esc(inv.qr_url)}" target="_blank" class="btn btn-ghost btn-xs" style="font-size:0.7rem;padding:2px 6px;">
+                            <i class="fa-solid fa-qrcode"></i> Xem VietQR
+                        </a>
+                    </div>
+                </td>
+                <td>
+                    ${isApproved ? `
+                        <div class="mono" style="font-size:0.76rem;color:#065f46;">
+                            <div>Thực nhận: <strong>${(inv.actual_amount_vnd || inv.amount_vnd || 0).toLocaleString('vi-VN')} ₫</strong></div>
+                            <div>Mã MB: <strong>${esc(inv.bank_ref_code || 'MBBank')}</strong></div>
+                            <div class="muted-text" style="font-size:0.7rem;">Duyệt: ${esc(inv.approved_by || 'Admin')} lúc ${esc((inv.approved_at || '').slice(0, 19).replace('T', ' '))}</div>
+                        </div>
+                    ` : `
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                            <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;" placeholder="Mã GD MB..." value="${esc(inv.bank_ref_code || '')}" data-rec-bank-ref="${esc(inv.id)}">
+                            <input type="number" class="input" style="font-size:0.75rem;padding:4px 8px;" placeholder="Số tiền thực nhận..." value="${inv.actual_amount_vnd || inv.amount_vnd}" data-rec-amount="${esc(inv.id)}">
+                        </div>
+                    `}
+                </td>
+                <td>
+                    ${stPill}
+                    ${inv.admin_note ? `<div class="muted-text" style="font-size:0.7rem;margin-top:4px;">${esc(inv.admin_note)}</div>` : ''}
+                </td>
+                <td style="text-align:right;white-space:nowrap;">
+                    ${isApproved ? `
+                        <button type="button" class="btn btn-ghost btn-xs" data-rec-approve="${esc(inv.id)}" title="Bấm lại để kiểm tra tính Idempotent (không cộng trùng)">
+                            <i class="fa-solid fa-rotate-right"></i> Duyệt lại (Idempotent)
+                        </button>
+                    ` : `
+                        <button type="button" class="btn btn-primary btn-xs" data-rec-approve="${esc(inv.id)}">
+                            <i class="fa-solid fa-check"></i> Xác nhận &amp; Cấp
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-xs" data-rec-review="${esc(inv.id)}">
+                            Cần kiểm tra
+                        </button>
+                    `}
+                </td>
+            </tr>`;
+        }).join('') || '<tr><td colspan="5" class="muted-text">Chưa có phiếu thanh toán nào khớp bộ lọc.</td></tr>';
+    }
+
+    async function approveReconciliationInvoice(invoiceId) {
+        const bankRefInput = document.querySelector(`[data-rec-bank-ref="${invoiceId}"]`);
+        const amountInput = document.querySelector(`[data-rec-amount="${invoiceId}"]`);
+        const bankRefCode = bankRefInput?.value.trim() || 'MBBank';
+        const actualAmountVnd = amountInput ? Number(amountInput.value) : undefined;
+
+        try {
+            const res = await apiJson('/api/platform/reconciliation/approve', 'POST', {
+                invoiceId,
+                bankRefCode,
+                actualAmountVnd,
+                note: 'Xác nhận tiền về tài khoản MB Lê Kim Phương',
+            });
+            setPlatAlert('ok', res.message);
+            await Promise.all([loadPlatformReconciliation(), loadPlatformTenants()]);
+        } catch (err) {
+            setPlatAlert('err', err.message);
+        }
+    }
+
+    async function flagReconciliationReview(invoiceId) {
+        const reason = prompt('Nhập lý do cần kiểm tra lại (vd: sai nội dung, chuyển thiếu tiền):', 'Cần đối chiếu số tiền hoặc nội dung chuyển khoản');
+        if (reason === null) return;
+        try {
+            const res = await apiJson('/api/platform/reconciliation/flag-review', 'POST', { invoiceId, reason });
+            setPlatAlert('ok', res.message);
+            await loadPlatformReconciliation();
+        } catch (err) {
+            setPlatAlert('err', err.message);
+        }
+    }
+
+    async function submitManualMatch(e) {
+        e.preventDefault();
+        const transferCode = document.getElementById('manualTransferCode')?.value.trim();
+        const actualAmountVnd = Number(document.getElementById('manualAmountVnd')?.value) || 10000;
+        const tenantId = document.getElementById('manualTenantSelect')?.value;
+        const grantRaw = document.getElementById('manualGrantSelect')?.value || 'credits:100';
+
+        if (!transferCode || !tenantId) {
+            alert('Vui lòng nhập đầy đủ mã CK và chọn Shop nhận quyền lợi.');
+            return;
+        }
+
+        let creditsGrant = 100;
+        let planTier = null;
+        if (grantRaw.startsWith('credits:')) {
+            creditsGrant = Number(grantRaw.slice('credits:'.length)) || 100;
+        } else if (grantRaw.startsWith('plan:')) {
+            planTier = grantRaw.slice('plan:'.length);
+            creditsGrant = 0;
+        }
+
+        try {
+            const res = await apiJson('/api/platform/reconciliation/manual-match', 'POST', {
+                transferCode,
+                actualAmountVnd,
+                tenantId,
+                creditsGrant,
+                planTier,
+                bankRefCode: transferCode,
+                note: `Khớp thủ công sao kê MB Lê Kim Phương (${actualAmountVnd.toLocaleString('vi-VN')} ₫)`,
+            });
+            setPlatAlert('ok', res.message);
+            await Promise.all([loadPlatformReconciliation(), loadPlatformTenants()]);
+        } catch (err) {
+            setPlatAlert('err', err.message);
+        }
+    }
+
     // CSP script-src 'self' safe event bindings (zero inline handlers)
     document.getElementById('btnPlatRefresh')?.addEventListener('click', () => loadAllPlatformData());
     document.getElementById('btnPlatPreflightReload')?.addEventListener('click', () => loadPlatformPreflight());
+    document.getElementById('btnRecReload')?.addEventListener('click', () => loadPlatformReconciliation());
     document.getElementById('userSearchInput')?.addEventListener('input', () => loadPlatformUsers());
     document.getElementById('userStatusFilter')?.addEventListener('change', () => loadPlatformUsers());
     document.getElementById('auditSearchInput')?.addEventListener('input', () => loadPlatformAuditLogs());
     document.getElementById('auditEventFilter')?.addEventListener('change', () => loadPlatformAuditLogs());
+    document.getElementById('recSearchInput')?.addEventListener('input', () => loadPlatformReconciliation());
+    document.getElementById('recStatusFilter')?.addEventListener('change', () => loadPlatformReconciliation());
+    document.getElementById('recManualMatchForm')?.addEventListener('submit', submitManualMatch);
 
     document.addEventListener('click', (e) => {
         const tabBtn = e.target.closest('.plat-tab-btn[data-tab]');
@@ -284,6 +455,17 @@
         const revBtn = e.target.closest('[data-plat-revoke]');
         if (revBtn) {
             forceRevokeUserSessions(revBtn.getAttribute('data-plat-revoke'));
+            return;
+        }
+        const appBtn = e.target.closest('[data-rec-approve]');
+        if (appBtn) {
+            approveReconciliationInvoice(appBtn.getAttribute('data-rec-approve'));
+            return;
+        }
+        const chkBtn = e.target.closest('[data-rec-review]');
+        if (chkBtn) {
+            flagReconciliationReview(chkBtn.getAttribute('data-rec-review'));
+            return;
         }
     });
 

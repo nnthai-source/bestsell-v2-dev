@@ -1,116 +1,419 @@
 (function () {
-'use strict';
+    'use strict';
 
-        window.renderWorkspaceShell({ active: 'billing', mode: 'tenant', title: 'AI Credits & Thanh toán' });
+    window.renderWorkspaceShell({ active: 'billing', mode: 'tenant', title: 'AI Credits & Thanh toán' });
 
-        function switchBillTab(tab, btn) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('#bill-ledger, #bill-invoices').forEach(p => p.classList.remove('active'));
-            btn.classList.add('active');
-            document.getElementById('bill-' + tab).classList.add('active');
+    let activeInvoiceData = null;
+    let invoicePollTimer = null;
+
+    function esc(v) {
+        return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    async function apiJson(path, method = 'GET', body = null) {
+        const opts = { method, credentials: 'same-origin', headers: {} };
+        if (body !== null) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
         }
+        const res = await fetch(path, opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const err = new Error(data.error || ('HTTP ' + res.status));
+            err.status = res.status;
+            throw err;
+        }
+        return data;
+    }
 
-        function renderBilling() {
-            const st = window.BestSellStore.get();
-            document.getElementById('planCreditRemain').textContent = st.credits.planRemaining.toLocaleString('vi-VN');
-            document.getElementById('planAllowance').textContent = st.credits.planAllowance.toLocaleString('vi-VN');
-            document.getElementById('planResetDate').textContent = st.credits.planResetDate;
-            const pct = Math.min(100, Math.round((st.credits.planRemaining / Math.max(1, st.credits.planAllowance)) * 100));
-            document.getElementById('planCreditBar').style.width = pct + '%';
+    function switchBillTab(tab, btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#bill-ledger, #bill-invoices').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('bill-' + tab)?.classList.add('active');
+        if (tab === 'invoices') {
+            loadInvoicesHistory();
+        }
+    }
 
-            document.getElementById('topupCreditRemain').textContent = st.credits.topupRemaining.toLocaleString('vi-VN');
-            document.getElementById('subPlanName').textContent = st.subscription.planName;
-            document.getElementById('subStatusBadge').textContent = st.subscription.status;
-            document.getElementById('subRenewDate').textContent = st.subscription.renewsAt;
+    function renderBilling() {
+        const st = window.BestSellStore.get();
+        document.getElementById('planCreditRemain').textContent = (st.credits.planRemaining || 0).toLocaleString('vi-VN');
+        document.getElementById('planAllowance').textContent = (st.credits.planAllowance || 500).toLocaleString('vi-VN');
+        document.getElementById('planResetDate').textContent = st.credits.planResetDate || 'Ngày 01 hàng tháng';
+        const pct = Math.min(100, Math.round(((st.credits.planRemaining || 0) / Math.max(1, st.credits.planAllowance || 500)) * 100));
+        document.getElementById('planCreditBar').style.width = pct + '%';
 
-            const quotas = [
-                { label: 'Website', used: st.stores.length, max: st.subscription.websitesLimit },
-                { label: 'Landing Page', used: st.landingPages.length, max: st.subscription.landingLimit },
-                { label: 'Nhân sự RBAC', used: st.staff.length, max: st.subscription.staffLimit },
-                { label: 'Media Storage (GB)', used: st.subscription.storageUsedGb, max: st.subscription.storageLimitGb }
-            ];
-            document.getElementById('quotaBarsGrid').innerHTML = quotas.map(q => {
-                const p = Math.min(100, Math.round((q.used / q.max) * 100));
-                return `
-                    <div class="card-subtle" style="padding:12px;">
-                        <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:6px;">
-                            <span>${q.label}</span>
-                            <strong>${q.used} / ${q.max}</strong>
-                        </div>
-                        <div class="progress-track"><div class="progress-fill" style="width:${p}%;"></div></div>
+        document.getElementById('topupCreditRemain').textContent = (st.credits.topupRemaining || 0).toLocaleString('vi-VN');
+        document.getElementById('subPlanName').textContent = st.subscription.planName || 'Pro (Đề xuất)';
+        document.getElementById('subStatusBadge').textContent = st.subscription.status || 'ACTIVE';
+        document.getElementById('subRenewDate').textContent = st.subscription.renewsAt || '30 ngày tới';
+
+        const quotas = [
+            { label: 'Website', used: (st.stores || []).length, max: st.subscription.websitesLimit || 3 },
+            { label: 'Landing Page', used: (st.landingPages || []).length, max: st.subscription.landingLimit || 50 },
+            { label: 'Nhân sự RBAC', used: (st.staff || []).length, max: st.subscription.staffLimit || 10 },
+            { label: 'Media Storage (GB)', used: st.subscription.storageUsedGb || 0, max: st.subscription.storageLimitGb || 50 }
+        ];
+        document.getElementById('quotaBarsGrid').innerHTML = quotas.map(q => {
+            const p = Math.min(100, Math.round((q.used / Math.max(1, q.max)) * 100));
+            return `
+                <div class="card-subtle" style="padding:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:6px;">
+                        <span>${q.label}</span>
+                        <strong>${q.used} / ${q.max}</strong>
                     </div>
-                `;
-            }).join('');
+                    <div class="progress-track"><div class="progress-fill" style="width:${p}%;"></div></div>
+                </div>
+            `;
+        }).join('');
 
-            document.getElementById('ledgerTableBody').innerHTML = st.credits.ledger.map(item => `
-                <tr>
-                    <td class="mono">${item.id}</td>
-                    <td class="muted-text">${item.time}</td>
-                    <td><strong>${item.feature}</strong></td>
-                    <td>${item.bucket === 'plan' ? '<span class="pill pill-proto">Ví Theo Gói</span>' : '<span class="pill pill-live">Ví Mua Thêm</span>'}</td>
-                    <td class="mono" style="font-weight:700;color:${item.delta > 0 ? '#047857' : '#b91c1c'};">${item.delta > 0 ? '+' + item.delta : item.delta} Cr</td>
-                    <td>${item.actor}</td>
-                </tr>
-            `).join('');
+        document.getElementById('ledgerTableBody').innerHTML = (st.credits.ledger || []).map(item => `
+            <tr>
+                <td class="mono">${esc(item.id)}</td>
+                <td class="muted-text">${esc(item.time)}</td>
+                <td><strong>${esc(item.feature)}</strong></td>
+                <td>${item.bucket === 'plan' ? '<span class="pill pill-proto">Ví Theo Gói</span>' : '<span class="pill pill-live">Ví Mua Thêm</span>'}</td>
+                <td class="mono" style="font-weight:700;color:${item.delta > 0 ? '#047857' : '#b91c1c'};">${item.delta > 0 ? '+' + item.delta : item.delta} Cr</td>
+                <td>${esc(item.actor)}</td>
+            </tr>
+        `).join('');
+    }
 
-            document.getElementById('invoicesTableBody').innerHTML = st.invoices.map(inv => `
-                <tr>
-                    <td class="mono">${inv.id}</td>
-                    <td class="muted-text">${inv.date}</td>
-                    <td><strong>${inv.desc}</strong></td>
-                    <td><strong>${window.formatVnd(inv.amountVnd)}</strong></td>
-                    <td>${inv.method}</td>
-                    <td><span class="pill pill-proto">Đã ghi nhận (Mô phỏng)</span></td>
-                </tr>
-            `).join('');
+    function setStepProgress(step) {
+        const s1 = document.getElementById('stepP1');
+        const s2 = document.getElementById('stepP2');
+        const s3 = document.getElementById('stepP3');
+        const s4 = document.getElementById('stepP4');
+        if (!s1 || !s2 || !s3 || !s4) return;
+
+        const setOk = (el, txt, icon = 'fa-circle-check') => {
+            el.style.background = '#ecfdf5';
+            el.style.borderColor = '#86efac';
+            el.style.color = '#065f46';
+            el.innerHTML = `<i class="fa-solid ${icon}"></i> ${txt}`;
+        };
+        const setProg = (el, txt, icon = 'fa-spinner fa-spin') => {
+            el.style.background = '#eff6ff';
+            el.style.borderColor = '#93c5fd';
+            el.style.color = '#1d4ed8';
+            el.innerHTML = `<i class="fa-solid ${icon}"></i> ${txt}`;
+        };
+        const setWait = (el, txt, icon = 'fa-clock') => {
+            el.style.background = '#f1f5f9';
+            el.style.borderColor = '#cbd5e1';
+            el.style.color = '#64748b';
+            el.innerHTML = `<i class="fa-solid ${icon}"></i> ${txt}`;
+        };
+
+        if (step === 1) {
+            setOk(s1, '1. Đã tạo phiếu', 'fa-file-invoice');
+            setProg(s2, '2. Chờ chuyển khoản', 'fa-paper-plane');
+            setWait(s3, '3. BestSell xác nhận');
+            setWait(s4, '4. Quyền lợi kích hoạt');
+        } else if (step === 2) {
+            setOk(s1, '1. Đã tạo phiếu', 'fa-file-invoice');
+            setOk(s2, '2. Shop đã báo chuyển', 'fa-circle-check');
+            setProg(s3, '3. Đang đối soát MB', 'fa-spinner fa-spin');
+            setWait(s4, '4. Quyền lợi kích hoạt');
+        } else if (step >= 3) {
+            setOk(s1, '1. Đã tạo phiếu', 'fa-file-invoice');
+            setOk(s2, '2. Shop đã chuyển', 'fa-circle-check');
+            setOk(s3, '3. BestSell đã nhận tiền', 'fa-circle-check');
+            setOk(s4, '4. Quyền lợi đã kích hoạt!', 'fa-trophy');
         }
+    }
 
-        function simUseCredits(amount, label) {
-            const res = window.BestSellStore.consumeAiCredits(amount, label);
-            if (!res.ok) return window.showToast(res.reason, 'error');
-            renderBilling();
-            window.showToast(`Đã trừ ${amount} Cr (Ví gói: ${res.planUsed}, Ví mua thêm: ${res.topupUsed}).`);
+    function renderInvoiceCard(inv) {
+        activeInvoiceData = inv;
+        const card = document.getElementById('billInvoiceCard');
+        if (!card) return;
+
+        card.style.display = 'block';
+        document.getElementById('invHeaderTitle').textContent = `Phiếu thanh toán BestSell VietQR: #${inv.transfer_code}`;
+        document.getElementById('invQrImage').src = inv.qr_url;
+        document.getElementById('invAmountDisplay').textContent = Number(inv.amount_vnd || 0).toLocaleString('vi-VN') + ' ₫';
+        document.getElementById('invTransferCodeDisplay').textContent = inv.transfer_code;
+
+        const entDesc = inv.credits_grant > 0
+            ? `+${Number(inv.credits_grant).toLocaleString('vi-VN')} AI Credits (Ví Mua Thêm)`
+            : (inv.plan_tier ? `Gói SaaS: ${inv.plan_tier.toUpperCase()}` : 'Dịch vụ BestSell');
+        document.getElementById('invEntitlementDisplay').textContent = entDesc;
+
+        const reportBtn = document.getElementById('btnReportPaid');
+        const pill = document.getElementById('invStatusPill');
+
+        if (inv.status === 'approved') {
+            setStepProgress(4);
+            pill.className = 'pill pill-live';
+            pill.innerHTML = '<i class="fa-solid fa-circle-check"></i> Đã duyệt &amp; Cấp quyền lợi';
+            if (reportBtn) {
+                reportBtn.disabled = true;
+                reportBtn.className = 'btn btn-secondary';
+                reportBtn.innerHTML = '<i class="fa-solid fa-check"></i> Đã hoàn tất';
+            }
+            document.getElementById('invPollingStatus').innerHTML = '<strong style="color:#059669;"><i class="fa-solid fa-check"></i> Khoản tiền đã được Ban quản trị duyệt!</strong>';
+            stopInvoicePolling();
+        } else if (inv.status === 'customer_reported') {
+            setStepProgress(2);
+            pill.className = 'pill pill-proto';
+            pill.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Đã thông báo chuyển tiền';
+            if (reportBtn) {
+                reportBtn.disabled = true;
+                reportBtn.className = 'btn btn-secondary';
+                reportBtn.innerHTML = '<i class="fa-solid fa-check"></i> Đã báo chuyển (Chờ MB)';
+            }
+            startInvoicePolling(inv.id);
+        } else {
+            setStepProgress(1);
+            pill.className = 'pill pill-plan';
+            pill.innerHTML = '<i class="fa-solid fa-clock"></i> Chờ chuyển khoản';
+            if (reportBtn) {
+                reportBtn.disabled = false;
+                reportBtn.className = 'btn btn-primary';
+                reportBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Tôi đã chuyển khoản';
+            }
+            startInvoicePolling(inv.id);
         }
+    }
 
-        function simTopup(amount, price) {
-            window.BestSellStore.topupAiCredits(amount, price);
-            renderBilling();
-            window.showToast(`Đã mô phỏng nạp +${amount} AI Credits vào Ví Mua Thêm.`);
+    function startInvoicePolling(invoiceId) {
+        stopInvoicePolling();
+        invoicePollTimer = setInterval(async () => {
+            try {
+                const res = await apiJson(`/api/billing/invoices/${encodeURIComponent(invoiceId)}/status`);
+                if (res.ok && res.invoice) {
+                    if (res.invoice.status === 'approved') {
+                        renderInvoiceCard(res.invoice);
+                        if (res.credits) {
+                            window.BestSellStore.update(st => {
+                                st.credits.topupRemaining = res.credits.topupCreditsRemaining;
+                                st.credits.planRemaining = res.credits.planCreditsRemaining;
+                            });
+                            renderBilling();
+                        }
+                        if (window.showToast) {
+                            window.showToast('BestSell đã xác nhận tiền về và kích hoạt quyền lợi thành công!', 'success');
+                        }
+                        loadInvoicesHistory();
+                    } else if (res.invoice.status !== activeInvoiceData?.status) {
+                        renderInvoiceCard(res.invoice);
+                    }
+                }
+            } catch {
+                // silently retry
+            }
+        }, 5000);
+    }
+
+    function stopInvoicePolling() {
+        if (invoicePollTimer) {
+            clearInterval(invoicePollTimer);
+            invoicePollTimer = null;
         }
+    }
 
-        function switchPlanSim(planId) {
-            const map = {
-                starter: { name: 'Starter (Đề xuất)', sites: 1, lps: 10, staff: 2, storage: 5, cr: 500 },
-                pro: { name: 'Pro (Đề xuất)', sites: 3, lps: 50, staff: 10, storage: 50, cr: 2000 },
-                enterprise: { name: 'Enterprise (Hợp đồng)', sites: 99, lps: 500, staff: 100, storage: 200, cr: 10000 }
-            };
-            const cfg = map[planId];
-            window.BestSellStore.update(st => {
-                st.subscription.planId = planId;
-                st.subscription.planName = cfg.name;
-                st.subscription.websitesLimit = cfg.sites;
-                st.subscription.landingLimit = cfg.lps;
-                st.subscription.staffLimit = cfg.staff;
-                st.subscription.storageLimitGb = cfg.storage;
-                st.credits.planAllowance = cfg.cr;
-                st.credits.planRemaining = cfg.cr;
-            });
-            renderBilling();
-            window.showToast('Đã mô phỏng chuyển đổi sang ' + cfg.name);
+    async function createInvoice(payload) {
+        try {
+            const res = await apiJson('/api/billing/invoices/create', 'POST', payload);
+            if (res.ok && res.invoice) {
+                renderInvoiceCard(res.invoice);
+                if (window.showToast) window.showToast('Đã tạo phiếu thanh toán VietQR. Quý khách vui lòng quét mã MB.');
+                loadInvoicesHistory();
+            }
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message, 'error');
+            else alert(err.message);
         }
+    }
 
+    async function reportPaid() {
+        if (!activeInvoiceData?.id) return;
+        try {
+            const res = await apiJson(`/api/billing/invoices/${encodeURIComponent(activeInvoiceData.id)}/report-paid`, 'POST');
+            if (res.ok && res.invoice) {
+                renderInvoiceCard(res.invoice);
+                if (window.showToast) window.showToast('Đã gửi thông báo. Ban quản trị BestSell sẽ đối soát tiền về tài khoản MB.');
+                loadInvoicesHistory();
+            }
+        } catch (err) {
+            if (window.showToast) window.showToast(err.message, 'error');
+            else alert(err.message);
+        }
+    }
+
+    async function loadInvoicesHistory() {
+        try {
+            const { invoices } = await apiJson('/api/billing/invoices/history');
+            const tbody = document.getElementById('invoicesTableBody');
+            if (!tbody) return;
+            if (Array.isArray(invoices) && invoices.length > 0) {
+                tbody.innerHTML = invoices.map(inv => {
+                    const isApproved = inv.status === 'approved';
+                    const isReported = inv.status === 'customer_reported';
+                    let stPill = '<span class="pill pill-plan">Chờ chuyển</span>';
+                    if (isApproved) stPill = '<span class="pill pill-live"><i class="fa-solid fa-check"></i> Đã thanh toán</span>';
+                    else if (isReported) stPill = '<span class="pill pill-proto">Đã báo chuyển</span>';
+
+                    const desc = inv.credits_grant > 0
+                        ? `Mua thêm +${Number(inv.credits_grant).toLocaleString('vi-VN')} AI Credits`
+                        : (inv.plan_tier ? `Gói thuê bao ${inv.plan_tier.toUpperCase()}` : 'Dịch vụ BestSell');
+
+                    return `<tr>
+                        <td class="mono"><strong>${esc(inv.transfer_code)}</strong><div class="muted-text" style="font-size:0.7rem;">ID: ${esc(inv.id)}</div></td>
+                        <td class="muted-text">${esc((inv.created_at || '').slice(0, 10))}</td>
+                        <td><strong>${esc(desc)}</strong></td>
+                        <td><strong>${Number(inv.amount_vnd || 0).toLocaleString('vi-VN')} ₫</strong></td>
+                        <td>VietQR (MB - Lê Kim Phương)</td>
+                        <td>${stPill}</td>
+                    </tr>`;
+                }).join('');
+            }
+        } catch {
+            // fallback
+        }
+    }
+
+    async function loadBillingOverview() {
+        try {
+            const data = await apiJson('/api/billing/overview');
+            if (data.ok) {
+                if (data.credits) {
+                    window.BestSellStore.update(st => {
+                        st.credits.planRemaining = data.credits.planRemaining;
+                        st.credits.planAllowance = data.credits.planAllowance;
+                        st.credits.planResetDate = data.credits.planResetDate;
+                        st.credits.topupRemaining = data.credits.topupRemaining;
+                        if (data.subscription?.planName) {
+                            st.subscription.planName = data.subscription.planName;
+                        }
+                    });
+                    renderBilling();
+                }
+                if (data.activeInvoice) {
+                    renderInvoiceCard(data.activeInvoice);
+                }
+            }
+        } catch {
+            // fallback
+        }
+    }
+
+    // Copy to clipboard helper
+    function copyText(txt, label) {
+        navigator.clipboard?.writeText(txt).then(() => {
+            if (window.showToast) window.showToast(`Đã sao chép ${label || 'nội dung'}: ${txt}`);
+        }).catch(() => {
+            prompt('Sao chép thủ công:', txt);
+        });
+    }
+
+    // Simulations for offline demo
+    function simUseCredits(amount, label) {
+        const res = window.BestSellStore.consumeAiCredits(amount, label);
+        if (!res.ok) return window.showToast(res.reason, 'error');
         renderBilling();
-    
-document.addEventListener('click', (e) => {
-    const u = e.target.closest('[data-bill-use]');
-    if (u) { simUseCredits(Number(u.getAttribute('data-bill-use')), u.getAttribute('data-bill-reason') || ''); return; }
-    const tp = e.target.closest('[data-bill-topup]');
-    if (tp) { const [c, v] = tp.getAttribute('data-bill-topup').split(':').map(Number); simTopup(c, v); return; }
-    const tab = e.target.closest('[data-bill-tab]');
-    if (tab) { switchBillTab(tab.getAttribute('data-bill-tab'), tab); }
-  });
-  document.addEventListener('change', (e) => {
-    const p = e.target.closest('[data-bill-plan]');
-    if (p) switchPlanSim(p.value);
-  });
+        window.showToast(`Đã trừ ${amount} Cr (Ví gói: ${res.planUsed}, Ví mua thêm: ${res.topupUsed}).`);
+    }
+
+    function simTopup(amount, price) {
+        window.BestSellStore.topupAiCredits(amount, price);
+        renderBilling();
+        window.showToast(`Đã mô phỏng nạp +${amount} AI Credits vào Ví Mua Thêm.`);
+    }
+
+    function switchPlanSim(planId) {
+        const map = {
+            starter: { name: 'Starter (Đề xuất)', sites: 1, lps: 10, staff: 2, storage: 5, cr: 500 },
+            pro: { name: 'Pro (Đề xuất)', sites: 3, lps: 50, staff: 10, storage: 50, cr: 2000 },
+            enterprise: { name: 'Enterprise (Hợp đồng)', sites: 99, lps: 500, staff: 100, storage: 200, cr: 10000 }
+        };
+        const cfg = map[planId];
+        if (!cfg) return;
+        window.BestSellStore.update(st => {
+            st.subscription.planId = planId;
+            st.subscription.planName = cfg.name;
+            st.subscription.websitesLimit = cfg.sites;
+            st.subscription.landingLimit = cfg.lps;
+            st.subscription.staffLimit = cfg.staff;
+            st.subscription.storageLimitGb = cfg.storage;
+            st.credits.planAllowance = cfg.cr;
+            st.credits.planRemaining = cfg.cr;
+        });
+        renderBilling();
+        window.showToast('Đã mô phỏng chuyển đổi sang ' + cfg.name);
+    }
+
+    // Initialize UI
+    renderBilling();
+    loadBillingOverview();
+    loadInvoicesHistory();
+
+    // Event Bindings
+    document.getElementById('btnCloseInvoiceCard')?.addEventListener('click', () => {
+        const card = document.getElementById('billInvoiceCard');
+        if (card) card.style.display = 'none';
+    });
+
+    document.getElementById('btnReportPaid')?.addEventListener('click', reportPaid);
+
+    document.getElementById('btnCopyTransferCode')?.addEventListener('click', () => {
+        if (activeInvoiceData?.transfer_code) {
+            copyText(activeInvoiceData.transfer_code, 'Mã chuyển khoản');
+        }
+    });
+
+    document.getElementById('btnCopyAccountNum')?.addEventListener('click', () => {
+        copyText('0819005040', 'Số tài khoản MB');
+    });
+
+    document.getElementById('btnCreatePlanInvoice')?.addEventListener('click', () => {
+        const sel = document.getElementById('selectPlanToPay');
+        if (!sel) return;
+        const [planTier, amountStr] = sel.value.split(':');
+        createInvoice({
+            type: 'plan_renewal',
+            planTier,
+            amountVnd: Number(amountStr),
+            durationMonths: 1,
+            walletTarget: 'plan',
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        const u = e.target.closest('[data-bill-use]');
+        if (u) {
+            simUseCredits(Number(u.getAttribute('data-bill-use')), u.getAttribute('data-bill-reason') || '');
+            return;
+        }
+
+        const tpReal = e.target.closest('[data-bill-create-topup]');
+        if (tpReal) {
+            const [credits, amountVnd] = tpReal.getAttribute('data-bill-create-topup').split(':').map(Number);
+            createInvoice({
+                type: 'topup',
+                creditsGrant: credits,
+                amountVnd: amountVnd,
+                walletTarget: 'topup',
+            });
+            return;
+        }
+
+        const tpSim = e.target.closest('[data-bill-topup]');
+        if (tpSim) {
+            const [c, v] = tpSim.getAttribute('data-bill-topup').split(':').map(Number);
+            simTopup(c, v);
+            return;
+        }
+
+        const tab = e.target.closest('[data-bill-tab]');
+        if (tab) {
+            switchBillTab(tab.getAttribute('data-bill-tab'), tab);
+        }
+    });
+
+    document.addEventListener('change', (e) => {
+        const p = e.target.closest('[data-bill-plan]');
+        if (p) switchPlanSim(p.value);
+    });
 })();
