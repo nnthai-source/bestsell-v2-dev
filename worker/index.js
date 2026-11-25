@@ -691,7 +691,8 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
         relayHeaders.Authorization = "Bearer " + env.BESTSELL_EMAIL_RELAY_TOKEN;
       }
       const isResend = /^https:\/\/api\.resend\.com\//i.test(env.BESTSELL_EMAIL_RELAY_URL.trim());
-      const fromAddr = env.BESTSELL_EMAIL_FROM || "BestSell <no-reply@bestsell.vn>";
+      const fromAddr = env.BESTSELL_EMAIL_FROM || "BestSell <admin@bestsell.vn>";
+      const replyTo = env.BESTSELL_EMAIL_REPLY_TO || "admin@bestsell.vn";
       let relayPayload;
       if (isResend) {
         const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -702,6 +703,7 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
         relayPayload = {
           from: fromAddr,
           to: [toEmail.toLowerCase()],
+          reply_to: replyTo,
           subject: rendered.subject,
           text: rendered.textBody,
           html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.6;border:1px solid #e2e8f0;border-radius:14px;">` +
@@ -711,7 +713,7 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
             `</div>` +
             `<div style="font-size:14px;color:#1e293b;">${bodyHtml}</div>` +
             safeBtn +
-            `<p style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">Email tự động từ hệ thống <strong>BestSell.vn</strong>. Vui lòng không trả lời trực tiếp thư này.</p>` +
+            `<p style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">Email được gửi từ <strong>admin@bestsell.vn</strong>. Bạn có thể trả lời trực tiếp email này nếu cần hỗ trợ.</p>` +
             `</div>`,
         };
       } else {
