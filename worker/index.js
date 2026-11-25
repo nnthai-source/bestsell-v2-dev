@@ -5809,7 +5809,7 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
 }
 
 async function handleRealEstateSite(request, env, url) {
-  if (!env?.DB || !env.ASSETS || request.method !== "GET") return null;
+  if (!env?.DB || !env.ASSETS || (request.method !== "GET" && request.method !== "HEAD")) return null;
 
   const trustedHost = resolveTrustedHost(request, env, url);
   const normalizedHost = normalizeCustomDomain(trustedHost);
