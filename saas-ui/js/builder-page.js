@@ -498,7 +498,7 @@
                     : (wasPicked ? '<span class="tpl-card-picked-pill"><i class="fa-solid fa-check"></i> Đã chọn</span>' : '');
                 const applyText = isActive ? 'Áp dụng lại' : (wasPicked ? 'Chọn lại mẫu' : 'Áp dụng mẫu');
                 return `
-                    <article class="tpl-card ${stateClass}">
+                    <article class="tpl-card ${stateClass}" data-b-apply-tpl="${escapeStudioText(tpl.id)}" style="cursor:pointer;" title="Bấm để chọn và áp dụng mẫu ${escapeStudioText(tpl.name)}">
                         <div class="tpl-card-thumb" data-b-apply-tpl="${escapeStudioText(tpl.id)}" style="cursor:pointer;" title="Bấm để áp dụng mẫu này">
                             <img src="${escapeStudioText(tpl.thumb)}" alt="${escapeStudioText(tpl.name)}" loading="lazy">
                             <span class="tpl-card-badge">${escapeStudioText(tpl.industryLabel)}</span>
@@ -589,6 +589,16 @@
             activeDomain = tpl.domain;
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
+
+            // Đồng bộ ngay khối của mẫu vào bộ nhớ store để khi xuất bản (publish) luôn đúng mẫu đang xem
+            const newBlocks = TPL_LIB.cloneTemplateBlocks(tpl);
+            window.BestSellStore.update(st => {
+                if (!st.studioPages) st.studioPages = {};
+                st.studioPages[currentPage] = newBlocks;
+            });
+            builderPrompt.value = tpl.prompt;
+            selectedBlockId = newBlocks[1]?.id || newBlocks[0]?.id || null;
+
             canvasViewMode = 'demo';
             syncCanvasViewModeButtons();
             renderTemplateRibbon();
@@ -2031,10 +2041,17 @@
             const res = window.BestSellStore.consumeAiCredits(25, 'AI Website Builder Generator');
             if (!res.ok) return window.showToast(res.reason, 'error');
 
+            const p = promptText.toLocaleLowerCase('vi');
+            const promptPick = TPL_LIB ? TPL_LIB.TEMPLATES.find(t =>
+                p.includes(t.id.toLocaleLowerCase('vi')) ||
+                p.includes(t.name.toLocaleLowerCase('vi')) ||
+                (t.tag && p.includes(t.tag.toLocaleLowerCase('vi')))
+            ) : null;
+
             const detected = TPL_LIB ? TPL_LIB.detectIndustryFromPrompt(promptText) : 'realestate';
-            const ind = detected === 'all' ? (selectedTemplateIndustry !== 'all' ? selectedTemplateIndustry : 'realestate') : detected;
+            const ind = promptPick ? promptPick.industry : (detected === 'all' ? (selectedTemplateIndustry !== 'all' ? selectedTemplateIndustry : 'realestate') : detected);
             const candidates = TPL_LIB.getByIndustry(ind);
-            const picked = candidates[0] || TPL_LIB.TEMPLATES[0];
+            const picked = promptPick || candidates[0] || TPL_LIB.TEMPLATES[0];
 
             setTemplateIndustry(ind, false);
             document.getElementById('studioPageSelect').value = 'home';
@@ -2115,6 +2132,19 @@
             const journeyToken = builderJourney?.capture();
             const restoring = action === 'restore';
             const publishing = action === 'publish';
+
+            // Bảo đảm nếu đang xem demo thật hoặc vừa chọn mẫu, dữ liệu gửi lên máy chủ luôn chuẩn mẫu đang hiển thị
+            if (publishing && canvasViewMode === 'demo' && activeTemplateId && TPL_LIB) {
+                const curTpl = TPL_LIB.getById(activeTemplateId);
+                if (curTpl) {
+                    const cloned = TPL_LIB.cloneTemplateBlocks(curTpl);
+                    window.BestSellStore.update(st => {
+                        if (!st.studioPages) st.studioPages = {};
+                        st.studioPages[page] = cloned;
+                    });
+                }
+            }
+
             const path = '/api/studio/' + (publishing ? 'published' : 'draft') + '/' + page;
             const options = restoring ? { credentials: 'same-origin' } : {
                 method: 'PUT',
@@ -3512,13 +3542,18 @@
             const hay = blocks.map(b => `${b.id || ''} ${b.name || ''} ${b.heading || ''} ${b.subtitle || ''}`).join(' ').toLocaleLowerCase('vi');
             let matched = null;
             for (const tpl of TPL_LIB.TEMPLATES) {
+                const normTplId = tpl.id.replace(/[^a-z0-9]/gi, '_');
+                if (blocks.some(b => String(b.id || '').startsWith(normTplId))) {
+                    matched = tpl;
+                    break;
+                }
                 const firstBlk = tpl.blocks && tpl.blocks[0];
                 const idPrefix = firstBlk && firstBlk.id ? firstBlk.id.replace(/-[^-]+$/, '-') : '';
                 if (idPrefix && blocks.some(b => String(b.id || '').startsWith(idPrefix))) {
                     matched = tpl;
                     break;
                 }
-                if (hay.includes(tpl.name.toLocaleLowerCase('vi'))) {
+                if (hay.includes(tpl.name.toLocaleLowerCase('vi')) || (tpl.tag && hay.includes(tpl.tag.toLocaleLowerCase('vi')))) {
                     matched = tpl;
                     break;
                 }
@@ -3570,8 +3605,19 @@
             const existing = getBlocks();
             const isBareLegacy = !existing.length || existing.every(b => !b.image && !b.items && !b.metrics && !b.videos && !b.shorts && !b.documents && !b.scenes && !b.pairs && !MEDIA_BLOCK_TYPES.includes(b.type));
             if (isBareLegacy && TPL_LIB) {
-                const detected = urlPrompt ? TPL_LIB.detectIndustryFromPrompt(urlPrompt) : 'realestate';
-                const pick = (detected !== 'all' ? TPL_LIB.getByIndustry(detected)[0] : null) || TPL_LIB.TEMPLATES[0];
+                let pick = null;
+                if (urlPrompt) {
+                    const p = urlPrompt.toLocaleLowerCase('vi');
+                    pick = TPL_LIB.TEMPLATES.find(t =>
+                        p.includes(t.id.toLocaleLowerCase('vi')) ||
+                        p.includes(t.name.toLocaleLowerCase('vi')) ||
+                        (t.tag && p.includes(t.tag.toLocaleLowerCase('vi')))
+                    );
+                }
+                if (!pick) {
+                    const detected = urlPrompt ? TPL_LIB.detectIndustryFromPrompt(urlPrompt) : 'realestate';
+                    pick = (detected !== 'all' ? TPL_LIB.getByIndustry(detected)[0] : null) || TPL_LIB.TEMPLATES[0];
+                }
                 if (pick) {
                     activeTemplateId = pick.id;
                     activeDemoUrl = pick.demoUrl;

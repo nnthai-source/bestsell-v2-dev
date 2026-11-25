@@ -7,7 +7,7 @@
 
     const FLAGSHIP_DEMOS = [
         {
-            id: 'demo-services', cat: 'services', style: 'luxury',
+            id: 'demo-services', cat: 'services', style: 'luxury', tplId: 'srv-aurelia',
             industry: 'Dịch vụ &amp; đặt lịch', name: 'Aurelia Beauty &amp; Spa',
             palette: ['#f7efe7', '#6c4151', '#e2bba8'], img: 'assets/images/tpl_02_aurelia_spa.jpg',
             href: 'demos/services/index.html',
@@ -18,6 +18,7 @@
             id: 'demo-ecom',
             cat: 'ecommerce',
             style: 'organic',
+            tplId: 'ecom-mocvi',
             industry: '1. Thương mại điện tử',
             name: 'Mộc Vị Farm &amp; Pantry',
             palette: ['#14532d', '#f59e0b', '#fafaf7'],
@@ -66,6 +67,7 @@
             id: 'demo-re',
             cat: 'realestate',
             style: 'luxury',
+            tplId: 're-horizon',
             industry: '4. Website bất động sản',
             name: 'The Horizon Riverside Residences',
             palette: ['#1c1917', '#a16207', '#faf8f5'],
@@ -104,6 +106,7 @@
             id: 'demo-re-waterpoint',
             cat: 'realestate',
             style: 'luxury',
+            tplId: 're-waterpoint',
             industry: 'BĐS · Đại đô thị ven sông',
             name: 'Waterpoint 355 ha (Bến Lức)',
             palette: ['#0b3a35', '#c5963e', '#f9f7f2'],
@@ -118,6 +121,7 @@
             id: 'demo-re-izumi',
             cat: 'realestate',
             style: 'luxury',
+            tplId: 're-izumi-city',
             industry: 'BĐS · Đô thị khu Đông',
             name: 'Izumi City 170 ha (Đồng Nai)',
             palette: ['#0f2440', '#c5963e', '#eef3f9'],
@@ -132,6 +136,7 @@
             id: 'demo-re-elyse',
             cat: 'realestate',
             style: 'luxury',
+            tplId: 're-elyse-island',
             industry: 'BĐS · Đảo sinh thái cao cấp',
             name: 'Elyse Island 45 ha (Đảo Đại Phước)',
             palette: ['#0c3b4e', '#c89b4b', '#edf6f9'],
@@ -146,6 +151,7 @@
             id: 'demo-re-mizuki',
             cat: 'realestate',
             style: 'luxury',
+            tplId: 're-mizuki-park',
             industry: 'BĐS · Đô thị chuẩn Nhật Nam Sài Gòn',
             name: 'Mizuki Park 26 ha (Bình Chánh)',
             palette: ['#24382c', '#c27d48', '#eff5f1'],
@@ -218,7 +224,7 @@
                     </div>
                     <div class="catalog-card-actions">
                         <a href="${d.href}" class="btn btn-primary btn-sm" style="flex:1;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở website demo</a>
-                        <a href="${d.actionHref || ('builder.html?prompt=' + encodeURIComponent((d.industry + ': ' + d.name).replaceAll('&amp;', '&')))}" class="btn btn-secondary btn-sm">${d.actionLabel || 'Tạo cấu trúc trong AI Builder'}</a>
+                        <a href="${d.tplId ? ('builder.html?template=' + encodeURIComponent(d.tplId)) : (d.actionHref || ('builder.html?prompt=' + encodeURIComponent((d.industry + ': ' + d.name).replaceAll('&amp;', '&'))))}" class="btn btn-secondary btn-sm">${d.tplId ? 'Dùng mẫu trong AI Builder' : (d.actionLabel || 'Tạo cấu trúc trong AI Builder')}</a>
                     </div>
                 </div>
             `).join('') : '<div class="card-subtle">Không có demo nào khớp bộ lọc hiện tại.</div>';
