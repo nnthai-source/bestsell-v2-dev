@@ -1913,6 +1913,8 @@
                     }
                 }
 
+                const badgeInp = document.getElementById('propBadge');
+                if (badgeInp) badgeInp.value = active.badge || '';
                 document.getElementById('propHeading').value = active.heading;
                 document.getElementById('propSubtitle').value = active.subtitle;
                 document.getElementById('propCta').value = active.cta || '';
@@ -2518,14 +2520,13 @@
             document.getElementById('studioDocPreviewModal').classList.remove('open');
         }
 
-        // Dynamic Right-Hand Media Property Inspector
+        // Dynamic Right-Hand Property Inspector for all block types and arrays
         function renderMediaInspector(active) {
             const host = document.getElementById('propMediaInspector');
             if (!host) return;
             const hasSpecial = active && (
                 MEDIA_BLOCK_TYPES.includes(active.type) ||
-                active.type === 'location' ||
-                active.type === 'stats' ||
+                ['location', 'stats', 'form', 'pricing', 'features', 'floorplan', 'testimonials', 'workflow', 'case_study', 'booking', 'ecommerce'].includes(active.type) ||
                 (active.type === 'hero' && Array.isArray(active.metrics) && active.metrics.length)
             );
             if (!hasSpecial) {
@@ -2731,6 +2732,231 @@
                         `).join('')}
                     </div>
                 `;
+            } else if (active.type === 'form') {
+                const bullets = Array.isArray(active.bullets) && active.bullets.length ? active.bullets : [
+                    'Tư vấn trực tiếp 1-1 bởi chuyên viên phụ trách',
+                    'Nhận bảng giá & ưu đãi chi tiết trong 15 phút',
+                    'Bảo mật tuyệt đối thông tin khách hàng'
+                ];
+                if (!Array.isArray(active.bullets)) active.bullets = JSON.parse(JSON.stringify(bullets));
+                const fields = Array.isArray(active.fields) && active.fields.length ? active.fields : [
+                    'Họ và tên quý khách',
+                    'Số điện thoại / Zalo',
+                    'Phân khu quan tâm (Canaria / Khu 1A / EHomeS)'
+                ];
+                if (!Array.isArray(active.fields)) active.fields = JSON.parse(JSON.stringify(fields));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-list-check"></i> Cam kết & Quyền lợi (${bullets.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:form_bullet"><i class="fa-solid fa-plus"></i> Thêm cam kết</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        ${bullets.map((bl, idx) => `
+                            <div class="media-insp-item" style="padding:6px 8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;display:flex;gap:6px;align-items:center;">
+                                <span style="color:var(--text-muted);font-size:0.72rem;font-weight:700;min-width:18px;">${idx + 1}.</span>
+                                <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;flex:1;" value="${escapeStudioText(typeof bl === 'object' ? (bl.text || bl.title || '') : bl)}" placeholder="Nội dung cam kết / ưu đãi" data-b-upd-mitem="${bid}:bullets:${idx}:_raw_" title="Sửa cam kết">
+                                <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:bullets:${idx}" title="Xóa cam kết này"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;margin-top:10px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-keyboard"></i> Ô gợi ý nhập Form (${fields.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:form_field"><i class="fa-solid fa-plus"></i> Thêm ô</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                        ${fields.map((fld, idx) => `
+                            <div class="media-insp-item" style="padding:6px 8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;display:flex;gap:6px;align-items:center;">
+                                <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;flex:1;" value="${escapeStudioText(typeof fld === 'object' ? (fld.name || fld.label || '') : fld)}" placeholder="Gợi ý ô nhập (VD: Số điện thoại / Zalo)" data-b-upd-mitem="${bid}:fields:${idx}:_raw_">
+                                <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:fields:${idx}" title="Xóa ô nhập này"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'pricing') {
+                const items = Array.isArray(active.items) && active.items.length ? active.items : [
+                    { title: 'Gói Cơ bản', price: '990.000đ', meta: 'Đầy đủ tính năng khởi tạo nhanh', tag: 'Tiết kiệm', cta: 'Chọn gói' },
+                    { title: 'Gói Chuyên nghiệp', price: '2.490.000đ', meta: 'Ưu tiên hỗ trợ & tùy biến', tag: 'Khuyên dùng', cta: 'Đăng ký ngay' },
+                    { title: 'Gói Doanh nghiệp', price: 'Liên hệ', meta: 'Giải pháp may đo riêng', tag: 'Enterprise', cta: 'Nhận báo giá' }
+                ];
+                if (!Array.isArray(active.items)) active.items = JSON.parse(JSON.stringify(items));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-tags"></i> Danh sách gói giá (${items.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:pricing"><i class="fa-solid fa-plus"></i> Thêm gói</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${items.map((it, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(it.title || '')}" placeholder="Tên gói" data-b-upd-mitem="${bid}:items:${idx}:title">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:95px;font-weight:700;color:var(--brand-primary);" value="${escapeStudioText(it.price || '')}" placeholder="Giá" data-b-upd-mitem="${bid}:items:${idx}:price">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:items:${idx}" title="Xóa gói"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:95px;" value="${escapeStudioText(it.tag || '')}" placeholder="Tag (VD: Tiết kiệm)" data-b-upd-mitem="${bid}:items:${idx}:tag">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;flex:1;" value="${escapeStudioText(it.cta || '')}" placeholder="Nút CTA" data-b-upd-mitem="${bid}:items:${idx}:cta">
+                                </div>
+                                <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:100%;" value="${escapeStudioText(it.meta || '')}" placeholder="Mô tả quyền lợi gói" data-b-upd-mitem="${bid}:items:${idx}:meta">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'features') {
+                const items = Array.isArray(active.items) && active.items.length ? active.items : [
+                    { icon: 'fa-star', title: 'Điểm nổi bật 1', desc: 'Mô tả chi tiết giá trị mang lại.' },
+                    { icon: 'fa-shield-halved', title: 'Điểm nổi bật 2', desc: 'Mô tả chi tiết giá trị mang lại.' }
+                ];
+                if (!Array.isArray(active.items)) active.items = JSON.parse(JSON.stringify(items));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-list-ul"></i> Điểm nổi bật / Tính năng (${items.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:features"><i class="fa-solid fa-plus"></i> Thêm mục</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${items.map((it, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(it.title || '')}" placeholder="Tiêu đề mục" data-b-upd-mitem="${bid}:items:${idx}:title">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:items:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:100%;" value="${escapeStudioText(it.desc || '')}" placeholder="Mô tả chi tiết" data-b-upd-mitem="${bid}:items:${idx}:desc">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'floorplan') {
+                const plans = Array.isArray(active.plans) && active.plans.length ? active.plans : (TPL_LIB?.BLOCK_PRESETS?.floorplan?.plans || []);
+                if (!Array.isArray(active.plans)) active.plans = JSON.parse(JSON.stringify(plans));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-layer-group"></i> Mặt bằng phân khu / căn hộ (${plans.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:floorplan"><i class="fa-solid fa-plus"></i> Thêm mẫu</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${plans.map((p, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:95px;font-weight:700;" value="${escapeStudioText(p.label || '')}" placeholder="Tên tab" data-b-upd-mitem="${bid}:plans:${idx}:label">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;flex:1;font-weight:700;" value="${escapeStudioText(p.title || '')}" placeholder="Tên thiết kế" data-b-upd-mitem="${bid}:plans:${idx}:title">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:plans:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:90px;" value="${escapeStudioText(p.area || '')}" placeholder="Diện tích" data-b-upd-mitem="${bid}:plans:${idx}:area">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;flex:1;" value="${escapeStudioText(p.price || '')}" placeholder="Giá dự kiến" data-b-upd-mitem="${bid}:plans:${idx}:price">
+                                </div>
+                                <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:100%;margin-bottom:6px;" value="${escapeStudioText(p.specs || '')}" placeholder="Thông số kỹ thuật" data-b-upd-mitem="${bid}:plans:${idx}:specs">
+                                <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" data-b-pick-mitem="${bid}:plans:${idx}:image"><i class="fa-solid fa-image"></i> Đổi ảnh mặt bằng</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'testimonials') {
+                const reviews = Array.isArray(active.reviews) && active.reviews.length ? active.reviews : (TPL_LIB?.BLOCK_PRESETS?.testimonials?.reviews || []);
+                if (!Array.isArray(active.reviews)) active.reviews = JSON.parse(JSON.stringify(reviews));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-comments"></i> Đánh giá khách hàng (${reviews.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:testimonials"><i class="fa-solid fa-plus"></i> Thêm đánh giá</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${reviews.map((r, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(r.author || r.name || '')}" placeholder="Tên khách hàng" data-b-upd-mitem="${bid}:reviews:${idx}:author">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:110px;" value="${escapeStudioText(r.role || '')}" placeholder="Vai trò" data-b-upd-mitem="${bid}:reviews:${idx}:role">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:reviews:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <textarea class="textarea" rows="2" style="font-size:0.72rem;padding:4px 8px;width:100%;" placeholder="Lời chia sẻ" data-b-upd-mitem="${bid}:reviews:${idx}:text">${escapeStudioText(r.text || r.quote || '')}</textarea>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'workflow') {
+                const steps = Array.isArray(active.steps) && active.steps.length ? active.steps : (TPL_LIB?.BLOCK_PRESETS?.workflow?.steps || []);
+                if (!Array.isArray(active.steps)) active.steps = JSON.parse(JSON.stringify(steps));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-diagram-project"></i> Các bước quy trình (${steps.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:workflow"><i class="fa-solid fa-plus"></i> Thêm bước</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${steps.map((s, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:60px;font-weight:700;" value="${escapeStudioText(s.step || '')}" placeholder="01" data-b-upd-mitem="${bid}:steps:${idx}:step">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(s.title || '')}" placeholder="Tên bước" data-b-upd-mitem="${bid}:steps:${idx}:title">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:steps:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:100%;" value="${escapeStudioText(s.desc || '')}" placeholder="Mô tả bước" data-b-upd-mitem="${bid}:steps:${idx}:desc">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'case_study') {
+                const cases = Array.isArray(active.cases) && active.cases.length ? active.cases : (TPL_LIB?.BLOCK_PRESETS?.case_study?.cases || []);
+                if (!Array.isArray(active.cases)) active.cases = JSON.parse(JSON.stringify(cases));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-award"></i> Dự án tiêu biểu (${cases.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:case_study"><i class="fa-solid fa-plus"></i> Thêm dự án</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${cases.map((c, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:80px;font-weight:700;color:var(--brand-primary);" value="${escapeStudioText(c.metric || '')}" placeholder="Chỉ số" data-b-upd-mitem="${bid}:cases:${idx}:metric">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(c.client || '')}" placeholder="Tên dự án" data-b-upd-mitem="${bid}:cases:${idx}:client">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:cases:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:100%;" value="${escapeStudioText(c.detail || '')}" placeholder="Chi tiết kết quả" data-b-upd-mitem="${bid}:cases:${idx}:detail">
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'booking') {
+                const slots = Array.isArray(active.slots) && active.slots.length ? active.slots : ['09:30', '11:00', '13:30', '15:00', '16:30'];
+                if (!Array.isArray(active.slots)) active.slots = JSON.parse(JSON.stringify(slots));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-calendar-check"></i> Khung giờ hẹn (${slots.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:booking"><i class="fa-solid fa-plus"></i> Thêm giờ</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                        ${slots.map((s, idx) => `
+                            <div class="media-insp-item" style="padding:4px 6px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;display:flex;gap:4px;align-items:center;">
+                                <input type="text" class="input" style="font-size:0.75rem;padding:3px 6px;width:75px;font-weight:700;" value="${escapeStudioText(s)}" placeholder="09:30" data-b-upd-mitem="${bid}:slots:${idx}:_raw_">
+                                <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:slots:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'ecommerce') {
+                const items = Array.isArray(active.items) && active.items.length ? active.items : [
+                    { title: 'Sản phẩm 01', price: 'Liên hệ', meta: 'Mô tả chi tiết', tag: 'Nổi bật', image: 'assets/images/re_mega_condo_balcony_view.jpg', cta: 'Xem chi tiết' }
+                ];
+                if (!Array.isArray(active.items)) active.items = JSON.parse(JSON.stringify(items));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-cart-shopping"></i> Danh sách sản phẩm (${items.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:ecommerce"><i class="fa-solid fa-plus"></i> Thêm mục</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${items.map((it, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;font-weight:700;flex:1;" value="${escapeStudioText(it.title || '')}" placeholder="Tên sản phẩm" data-b-upd-mitem="${bid}:items:${idx}:title">
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:95px;font-weight:700;color:var(--brand-primary);" value="${escapeStudioText(it.price || '')}" placeholder="Giá" data-b-upd-mitem="${bid}:items:${idx}:price">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" data-b-rm-mitem="${bid}:items:${idx}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;width:95px;" value="${escapeStudioText(it.tag || '')}" placeholder="Tag (Nổi bật)" data-b-upd-mitem="${bid}:items:${idx}:tag">
+                                    <input type="text" class="input" style="font-size:0.72rem;padding:4px 8px;flex:1;" value="${escapeStudioText(it.meta || '')}" placeholder="Thông số ngắn" data-b-upd-mitem="${bid}:items:${idx}:meta">
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" data-b-pick-mitem="${bid}:items:${idx}:image"><i class="fa-solid fa-image"></i> Đổi ảnh sản phẩm</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
             }
         }
 
@@ -2738,11 +2964,17 @@
             window.BestSellStore.update(st => {
                 const list = st.studioPages[currentPage] || [];
                 const blk = list.find(x => x.id === blockId);
-                if (blk && Array.isArray(blk[arrKey]) && blk[arrKey][idx]) {
+                if (blk && Array.isArray(blk[arrKey]) && blk[arrKey][idx] !== undefined) {
                     if (arrKey === 'documents' && field === 'url' && blk[arrKey][idx].url !== val) {
                         blk[arrKey][idx].fileSize = '';
                     }
-                    blk[arrKey][idx][field] = val;
+                    if (field === '_raw_') {
+                        blk[arrKey][idx] = val;
+                    } else if (typeof blk[arrKey][idx] === 'object' && blk[arrKey][idx] !== null) {
+                        blk[arrKey][idx][field] = val;
+                    } else {
+                        blk[arrKey][idx] = val;
+                    }
                 }
             });
             if (fromInput) {
@@ -2774,16 +3006,22 @@
         function addMediaBlockItem(blockId, type) {
             mutateBlockById(blockId, blk => {
                 if (type === 'gallery') {
+                    if (!Array.isArray(blk.items)) blk.items = [];
                     blk.items.push({ title: 'Ảnh mới ' + (blk.items.length + 1), category: 'Tiện ích', image: 'assets/images/re_mega_condo_balcony_view.jpg' });
                 } else if (type === 'video_gallery') {
+                    if (!Array.isArray(blk.videos)) blk.videos = [];
                     blk.videos.push({ title: 'Video minh họa mới #' + (blk.videos.length + 1) + ' (thay link thật)', duration: '', category: 'Video minh họa', poster: 'assets/images/re_pro_sales_gallery.jpg', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' });
                 } else if (type === 'short_video') {
+                    if (!Array.isArray(blk.shorts)) blk.shorts = [];
                     blk.shorts.push({ title: 'Clip minh họa mới #' + (blk.shorts.length + 1) + ' (thay link thật)', duration: '', tag: 'Clip minh họa', poster: 'assets/images/re_pro_sky_clubhouse.jpg', url: 'https://www.youtube.com/watch?v=LXb3EKWsInQ', ctaText: 'Xem ngay', ctaUrl: '#form' });
                 } else if (type === 'document_library') {
+                    if (!Array.isArray(blk.documents)) blk.documents = [];
                     blk.documents.push({ title: 'Ảnh minh họa mới #' + (blk.documents.length + 1) + ' (thay bằng link .pdf thật)', fileType: 'JPG', fileSize: '939 KB', desc: 'Ảnh minh họa JPG; dán link .pdf thật vào Thuộc tính khối để đổi sang PDF.', url: 'assets/images/re_en_masterplan_aerial.jpg' });
                 } else if (type === 'virtual_tour_360') {
+                    if (!Array.isArray(blk.scenes)) blk.scenes = [];
                     blk.scenes.push({ label: 'Không gian mới ' + (blk.scenes.length + 1), tag: '360°', previewImage: 'assets/images/re_mega_condo_lobby_gallery.jpg', embedUrl: 'https://kuula.co/share/collection/7lP6r' });
                 } else if (type === 'before_after') {
+                    if (!Array.isArray(blk.pairs)) blk.pairs = [];
                     blk.pairs.push({ title: 'Cặp so sánh mới ' + (blk.pairs.length + 1), beforeLabel: 'Trước', afterLabel: 'Sau', beforeImage: 'assets/images/re_ext_milestone_foundation_news.jpg', afterImage: 'assets/images/re_en_emerald_interior.jpg', split: 50 });
                 } else if (type === 'location') {
                     if (!Array.isArray(blk.distances)) blk.distances = [];
@@ -2791,6 +3029,37 @@
                 } else if (type === 'stats' || type === 'hero') {
                     if (!Array.isArray(blk.metrics)) blk.metrics = [];
                     blk.metrics.push({ v: '100+', l: 'Chỉ số mới' });
+                } else if (type === 'form_bullet') {
+                    if (!Array.isArray(blk.bullets)) blk.bullets = [];
+                    blk.bullets.push('Cam kết / Quyền lợi tư vấn mới');
+                } else if (type === 'form_field') {
+                    if (!Array.isArray(blk.fields)) blk.fields = [];
+                    blk.fields.push('Thông tin cần nhập');
+                } else if (type === 'pricing') {
+                    if (!Array.isArray(blk.items)) blk.items = [];
+                    blk.items.push({ title: 'Gói mới ' + (blk.items.length + 1), price: 'Liên hệ', meta: 'Mô tả quyền lợi gói', tag: 'Mới', cta: 'Chọn gói' });
+                } else if (type === 'features') {
+                    if (!Array.isArray(blk.items)) blk.items = [];
+                    blk.items.push({ icon: 'fa-star', title: 'Điểm nổi bật mới', desc: 'Mô tả chi tiết giá trị mang lại cho khách hàng.' });
+                } else if (type === 'floorplan') {
+                    if (!Array.isArray(blk.plans)) blk.plans = [];
+                    blk.plans.push({ label: 'Mặt bằng ' + (blk.plans.length + 1), area: '75m²', title: 'Căn hộ mới', price: 'Liên hệ', specs: '2 Phòng ngủ · 2 WC', image: 'assets/images/re_ext_2br_isometric_layout.jpg' });
+                } else if (type === 'testimonials') {
+                    if (!Array.isArray(blk.reviews)) blk.reviews = [];
+                    blk.reviews.push({ author: 'Khách hàng mới', role: 'Cư dân / Nhà đầu tư', text: 'Cảm nhận thực tế và đánh giá tích cực về dự án.' });
+                } else if (type === 'workflow') {
+                    if (!Array.isArray(blk.steps)) blk.steps = [];
+                    const stepNum = String(blk.steps.length + 1).padStart(2, '0');
+                    blk.steps.push({ step: stepNum, title: 'Bước ' + stepNum, desc: 'Mô tả các thao tác hoặc quy trình thực hiện.' });
+                } else if (type === 'case_study') {
+                    if (!Array.isArray(blk.cases)) blk.cases = [];
+                    blk.cases.push({ metric: '100%', client: 'Dự án / Khách hàng mới', detail: 'Chi tiết thành quả và kết quả đạt được.' });
+                } else if (type === 'booking') {
+                    if (!Array.isArray(blk.slots)) blk.slots = [];
+                    blk.slots.push('14:00');
+                } else if (type === 'ecommerce') {
+                    if (!Array.isArray(blk.items)) blk.items = [];
+                    blk.items.push({ title: 'Sản phẩm mới ' + (blk.items.length + 1), price: 'Liên hệ báo giá', meta: 'Thông số chi tiết', tag: 'Mới', image: 'assets/images/re_mega_condo_balcony_view.jpg', cta: 'Xem chi tiết' });
                 }
             });
         }
