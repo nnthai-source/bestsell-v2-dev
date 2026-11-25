@@ -38,3 +38,7 @@ footer{background:#202726;color:#fff}
 .compare-row{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto;gap:18px;align-items:center;border-bottom:1px solid #d6cec2;padding:16px 0}
 details{border-bottom:1px solid #d6cec2;padding:6px 0}summary{cursor:pointer;font-weight:650;display:list-item;line-height:44px}
 @media(max-width:620px){.compare-row{grid-template-columns:1fr auto;gap:6px 12px}.compare-row span{grid-column:1}.compare-row button{grid-column:2;grid-row:1 / 3}.section-nav{gap:4px 15px}}
+
+.product-photo{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:14px}
+
+@media(min-width:1000px){.fragrance-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

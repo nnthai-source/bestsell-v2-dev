@@ -97,10 +97,22 @@ function render() {
         button.textContent = pair('Select', 'Chọn');
         button.addEventListener('click', () => choose(index));
         card.hidden = Boolean(filter && filter.value !== 'all' && filter.value !== data.items[index][3]);
+        const photo = content.productPhotos?.[index];
+        if (photo) {
+            const image = document.createElement('img');
+            image.className = 'product-photo';
+            image.src = '../../assets/images/international/' + photo + '.jpg';
+            image.alt = data.productPhotoAlt[index];
+            image.loading = 'lazy';
+            image.width = 720;
+            image.height = 540;
+            card.append(image);
+        }
         card.append(title, text, button);
         return card;
     }));
-    clearResult();
+    if (content.mode === 'export' && result.textContent) renderExportQuote();
+    else clearResult();
 }
 function updateSelection() {
     const item = content[language].items[Number(options.value)];
@@ -112,8 +124,22 @@ function updateSelection() {
     }
     if (content.mode === 'export') {
         quantityInput.min = item[3];
-        if (Number(quantityInput.value) < item[3]) quantityInput.value = item[3];
+        updateQuantityHint();
     }
+}
+function updateQuantityHint() {
+    const hint = document.getElementById('minimum-quantity');
+    const belowMinimum = quantityInput.validity.rangeUnderflow;
+    hint.textContent = (belowMinimum ? pair('Enter at least ', 'Vui lòng nhập ít nhất ') : pair('Minimum order: ', 'Đặt tối thiểu: ')) + quantityInput.min + pair(' units.', ' sản phẩm.');
+    if (belowMinimum) quantityInput.setAttribute('aria-invalid', 'true');
+    else quantityInput.removeAttribute('aria-invalid');
+}
+function renderExportQuote() {
+    const item = content[language].items[Number(options.value)];
+    const destination = document.getElementById('destination').value.trim();
+    const packaging = document.getElementById('packaging').selectedOptions[0].textContent;
+    const details = item[0] + ' · ' + quantityInput.value + pair(' units', ' sản phẩm') + ' · ' + packaging;
+    result.textContent = details + (destination ? ' · ' + destination : '') + '. ' + pair('Demo only. Nothing was sent or charged.', 'Chỉ là bản thử. Chưa gửi yêu cầu hay tính phí.');
 }
 function itemPrice(item, size) {
     return size === 'sample' ? item[2] : item[2] + (Number(size) - 30) * .9;
@@ -145,7 +171,8 @@ function renderBasket() {
     basket.append(title, list, subtotal);
 }
 filter?.addEventListener('change', render);
-options.addEventListener('change', updateSelection);
+options.addEventListener('change', () => { updateSelection(); clearResult(); });
+if (content.mode === 'export') quantityInput.addEventListener('input', updateQuantityHint);
 form.addEventListener('input', clearResult);
 document.getElementById('download')?.addEventListener('click', () => {
     const heading = pair('Product,Specifications,Minimum quantity', 'Sản phẩm,Thông số,Số lượng tối thiểu');
@@ -178,9 +205,8 @@ form.addEventListener('submit', event => {
         details += ' · ' + document.getElementById('project').value.trim();
         if (!document.getElementById('project').value.trim()) { result.textContent = pair('Describe your project first.', 'Vui lòng mô tả công việc.'); return; }
     } else if (content.mode === 'export') {
-        const destination = document.getElementById('destination').value.trim();
-        const packaging = document.getElementById('packaging').selectedOptions[0].textContent;
-        details += ' · ' + quantity + pair(' units', ' sản phẩm') + ' · ' + packaging + (destination ? ' · ' + destination : '');
+        renderExportQuote();
+        return;
     }
     result.textContent = details + '. ' + pair('Demo only. Nothing was sent or charged.', 'Chỉ là bản thử. Chưa gửi yêu cầu hay tính phí.');
 });
