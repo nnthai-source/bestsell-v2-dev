@@ -5811,10 +5811,13 @@ async function renderRealEstateHtml(env, url, site, customDomain = null) {
 async function handleRealEstateSite(request, env, url) {
   if (!env?.DB || !env.ASSETS || request.method !== "GET") return null;
 
+  const trustedHost = resolveTrustedHost(request, env, url);
+  const normalizedHost = normalizeCustomDomain(trustedHost);
+  const managedSub = extractBestSellSubdomainHost(trustedHost, request);
+  const hostDomain = managedSub ? managedSub.host : normalizedHost;
+
   // Nhịp 3A + Managed *.bestsell.vn Subdomain routing at root path "/"
   if (url.pathname === "/" || url.pathname === "") {
-    const trustedHost = resolveTrustedHost(request, env, url);
-    const normalizedHost = normalizeCustomDomain(trustedHost);
     if (normalizedHost) {
       const domainSite = await env.DB.prepare(
         "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
@@ -5825,7 +5828,6 @@ async function handleRealEstateSite(request, env, url) {
         return renderRealEstateHtml(env, url, domainSite, domainSite.domain);
       }
     }
-    const managedSub = extractBestSellSubdomainHost(trustedHost, request);
     if (managedSub) {
       const subSite = await env.DB.prepare(
         "SELECT p.store_id, p.project_id, p.site_id, p.slug, d.domain " +
@@ -5836,10 +5838,26 @@ async function handleRealEstateSite(request, env, url) {
         return renderRealEstateHtml(env, url, subSite, subSite.domain);
       }
     }
+    if (hostDomain) {
+      const studioDomain = await env.DB.prepare(
+        "SELECT tenant_id FROM site_domains WHERE domain = ? AND dns_status = 'verified' AND ssl_status = 'active' LIMIT 1"
+      ).bind(hostDomain).first();
+      if (studioDomain?.tenant_id) {
+        return await handlePublishedStudioPage(request, env, "/sites/" + studioDomain.tenant_id + "/home");
+      }
+    }
     return null;
   }
 
   const slug = url.pathname.slice(1).replace(/\/$/, "");
+  if (hostDomain && pageLabels.has(slug)) {
+    const studioDomain = await env.DB.prepare(
+      "SELECT tenant_id FROM site_domains WHERE domain = ? AND dns_status = 'verified' AND ssl_status = 'active' LIMIT 1"
+    ).bind(hostDomain).first();
+    if (studioDomain?.tenant_id) {
+      return await handlePublishedStudioPage(request, env, "/sites/" + studioDomain.tenant_id + "/" + slug);
+    }
+  }
   if (!RE_SLUG.test(slug) || slug.length > 80 || RESERVED_RE_SLUGS.has(slug)) return null;
   const site = await env.DB.prepare(
     "SELECT p.store_id, p.project_id, p.site_id, p.slug FROM (" +
