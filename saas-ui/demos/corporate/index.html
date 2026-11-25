@@ -95,19 +95,19 @@
 
     <header class="corp-header">
         <div class="container header-inner">
-            <a href="#top" onclick="goCorp('home');return false;" style="font-weight:800;font-size:1.15rem;display:flex;align-items:center;gap:10px;">
+            <a href="#top" data-ui-click="go-corp-home-link" style="font-weight:800;font-size:1.15rem;display:flex;align-items:center;gap:10px;">
                 <span style="width:30px;height:30px;background:var(--gold);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;"><i class="fa-solid fa-ship"></i></span>
                 Việt An Logistics
             </a>
             <nav class="corp-nav">
-                <button class="active" data-v="home" onclick="goCorp('home')">Trang chủ</button>
-                <button data-v="about" onclick="goCorp('about')">Về doanh nghiệp</button>
-                <button data-v="services" onclick="goCorp('services')">Giải pháp &amp; Dịch vụ</button>
-                <button data-v="projects" onclick="goCorp('projects')">Năng lực &amp; Lĩnh vực</button>
-                <button data-v="news" onclick="goCorp('news')">Tin tức</button>
-                <button data-v="rfp" onclick="goCorp('rfp')">Liên hệ &amp; RFP</button>
+                <button class="active" data-v="home" data-ui-click="go-corp-home">Trang chủ</button>
+                <button data-v="about" data-ui-click="go-corp-about">Về doanh nghiệp</button>
+                <button data-v="services" data-ui-click="go-corp-services">Giải pháp &amp; Dịch vụ</button>
+                <button data-v="projects" data-ui-click="go-corp-projects">Năng lực &amp; Lĩnh vực</button>
+                <button data-v="news" data-ui-click="go-corp-news">Tin tức</button>
+                <button data-v="rfp" data-ui-click="go-corp-rfp">Liên hệ &amp; RFP</button>
             </nav>
-            <button class="btn-gold" onclick="goCorp('rfp')">Yêu cầu báo giá</button>
+            <button class="btn-gold" data-ui-click="go-corp-rfp">Yêu cầu báo giá</button>
         </div>
     </header>
 
@@ -121,8 +121,8 @@
                         <h1 style="font-size:clamp(1.8rem,3vw,2.5rem);font-weight:800;line-height:1.2;margin-bottom:14px;">Giải pháp vận tải đa phương thức và kho vận doanh nghiệp</h1>
                         <p style="color:#cbd5e1;margin-bottom:20px;">Kết nối cảng biển trọng điểm, thủ tục thông quan điện tử và quản trị tồn kho B2B minh bạch theo từng hợp đồng SLA.</p>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button class="btn-gold" onclick="goCorp('services')">Xem danh mục giải pháp</button>
-                            <button onclick="goCorp('rfp')" style="background:transparent;color:#fff;border:1px solid #475569;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Gửi hồ sơ mời thầu (RFP)</button>
+                            <button class="btn-gold" data-ui-click="go-corp-services">Xem danh mục giải pháp</button>
+                            <button data-ui-click="go-corp-rfp" style="background:transparent;color:#fff;border:1px solid #475569;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Gửi hồ sơ mời thầu (RFP)</button>
                         </div>
                     </div>
                     <figure style="margin:0;">
@@ -161,9 +161,9 @@
                 <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:10px;">Giới thiệu Việt An Logistics</h1>
                 <p style="color:var(--slate);margin-bottom:16px;">Hồ sơ năng lực vận hành chuỗi cung ứng B2B, đội ngũ điều phối đa phương thức và mạng lưới chi nhánh kết nối 3 miền — chọn khu vực vận hành bên dưới để xem chi tiết.</p>
                 <div id="officeTabs" style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-                    <button type="button" class="tab-btn-corp active" data-office="hcm" onclick="showOffice('hcm', this)">Trụ sở TP.HCM</button>
-                    <button type="button" class="tab-btn-corp" data-office="hp" onclick="showOffice('hp', this)">Chi nhánh Hải Phòng</button>
-                    <button type="button" class="tab-btn-corp" data-office="dn" onclick="showOffice('dn', this)">Trung tâm Đà Nẵng</button>
+                    <button type="button" class="tab-btn-corp active" data-office="hcm" data-ui-click="show-office-hcm">Trụ sở TP.HCM</button>
+                    <button type="button" class="tab-btn-corp" data-office="hp" data-ui-click="show-office-hp">Chi nhánh Hải Phòng</button>
+                    <button type="button" class="tab-btn-corp" data-office="dn" data-ui-click="show-office-dn">Trung tâm Đà Nẵng</button>
                 </div>
                 <div id="officeBox" style="background:var(--bg);border:1px solid var(--border);padding:16px;border-radius:8px;font-size:0.9rem;">
                     <strong>Trụ sở TP.HCM:</strong> Khu vực kết nối cảng Cát Lái &amp; KCN Tân Thuận • Bộ phận vận hành FCL, Kho lạnh và Tư vấn RFP doanh nghiệp.
@@ -177,9 +177,9 @@
         <div class="container">
             <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:16px;">Giải pháp theo ngành hàng sản xuất &amp; phân phối</h1>
             <div id="svcTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
-                <button type="button" class="tab-btn-corp active" data-svc="cold" onclick="selectSvc('cold', this)">Chuỗi lạnh Thực phẩm</button>
-                <button type="button" class="tab-btn-corp" data-svc="ind" onclick="selectSvc('ind', this)">Thiết bị Công nghiệp</button>
-                <button type="button" class="tab-btn-corp" data-svc="ecom" onclick="selectSvc('ecom', this)">Fulfillment TMĐT</button>
+                <button type="button" class="tab-btn-corp active" data-svc="cold" data-ui-click="select-svc-cold">Chuỗi lạnh Thực phẩm</button>
+                <button type="button" class="tab-btn-corp" data-svc="ind" data-ui-click="select-svc-ind">Thiết bị Công nghiệp</button>
+                <button type="button" class="tab-btn-corp" data-svc="ecom" data-ui-click="select-svc-ecom">Fulfillment TMĐT</button>
             </div>
             <div class="card" id="svcDetailBox">
                 <h2 style="margin-bottom:8px;">Chuỗi cung ứng lạnh (Cold-Chain Logistics)</h2>
@@ -211,7 +211,7 @@
                             <h3 style="margin:6px 0;font-size:1rem;">Company Profile – Việt An Logistics</h3>
                             <p style="font-size:0.84rem;color:var(--slate);margin-top:6px;">Tóm tắt năng lực đội xe, quy chuẩn SLA, mạng lưới kho bãi và quy trình tiếp nhận hồ sơ mời thầu B2B.</p>
                         </div>
-                        <button type="button" class="btn-gold" onclick="openCorpModal('brochure')" style="align-self:flex-start;"><i class="fa-solid fa-file-lines"></i> Xem trước Brochure minh họa</button>
+                        <button type="button" class="btn-gold" data-ui-click="open-corp-modal-brochure" style="align-self:flex-start;"><i class="fa-solid fa-file-lines"></i> Xem trước Brochure minh họa</button>
                     </div>
                 </div>
             </div>
@@ -229,7 +229,7 @@
                         <h3 style="margin:6px 0;">Hướng dẫn chuẩn bị bộ chứng từ xuất khẩu hàng nông sản chế biến</h3>
                         <p style="font-size:0.86rem;color:var(--slate);">Danh mục kiểm tra nhanh Invoice, Packing List, giấy chứng nhận xuất xứ C/O và kiểm dịch thực vật giúp rút ngắn thời gian thông quan.</p>
                     </div>
-                    <button type="button" class="tab-btn-corp" onclick="openCorpModal('news1')" style="align-self:flex-start;">Đọc bài chi tiết →</button>
+                    <button type="button" class="tab-btn-corp" data-ui-click="open-corp-modal-news1" style="align-self:flex-start;">Đọc bài chi tiết →</button>
                 </article>
                 <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
                     <div>
@@ -237,7 +237,7 @@
                         <h3 style="margin:6px 0;">Tối ưu chi phí container ghép hàng LCL cho doanh nghiệp vừa và nhỏ</h3>
                         <p style="font-size:0.86rem;color:var(--slate);">Phân tích quy trình gom hàng tại cảng, cách tính khối lượng CBM và tối ưu lịch tàu định kỳ hàng tuần.</p>
                     </div>
-                    <button type="button" class="tab-btn-corp" onclick="openCorpModal('news2')" style="align-self:flex-start;">Đọc bài chi tiết →</button>
+                    <button type="button" class="tab-btn-corp" data-ui-click="open-corp-modal-news2" style="align-self:flex-start;">Đọc bài chi tiết →</button>
                 </article>
             </div>
         </div>
@@ -249,7 +249,7 @@
             <div class="card">
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Gửi Yêu cầu Báo giá B2B (RFP)</h1>
                 <p style="color:var(--slate);margin-bottom:18px;">Thông tin gửi từ biểu mẫu này được thiết kế để đồng bộ về Lead CRM trong Tenant Admin.</p>
-                <form onsubmit="event.preventDefault();submitRfp();" style="display:flex;flex-direction:column;gap:12px;">
+                <form data-ui-submit="submit-rfp" style="display:flex;flex-direction:column;gap:12px;">
                     <input type="text" id="rfpCompany" required pattern=".*\S.*" title="Vui lòng nhập tên công ty hoặc đơn vị." placeholder="Tên công ty / Đơn vị *" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
                     <input type="text" id="rfpContact" required pattern="\s*(?:[^\s@]+@[^\s@]+\.[^\s@]{2,}|(?:\+?84|0)[\s.\-]*[1-9](?:[\s.\-]*\d){8,9})\s*" title="Nhập email hợp lệ (vd: name@company.vn) hoặc số điện thoại Việt Nam hợp lệ (vd: 0901 234 567 hoặc +84 901 234 567)." placeholder="Email hoặc Số điện thoại *" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
                     <select id="rfpScope" style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;">
@@ -265,11 +265,11 @@
         </div>
     </section>
 
-    <div class="corp-modal-bg" id="corpModal" onclick="if(event.target===this) closeCorpModal()">
+    <div class="corp-modal-bg" id="corpModal" data-ui-click="close-corp-modal-backdrop">
         <div class="corp-modal-box">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:10px;">
                 <h3 id="corpModalTitle" style="font-size:1.15rem;">Chi tiết</h3>
-                <button type="button" class="tab-btn-corp" onclick="closeCorpModal()" style="padding:6px 12px;">Đóng</button>
+                <button type="button" class="tab-btn-corp" data-ui-click="close-corp-modal" style="padding:6px 12px;">Đóng</button>
             </div>
             <div id="corpModalBody" style="font-size:0.9rem;color:var(--slate);line-height:1.65;"></div>
         </div>
@@ -285,10 +285,10 @@
                 <div>
                     <h4>Điều hướng nhanh</h4>
                     <ul>
-                        <li><button type="button" class="ft-link" onclick="goCorp('home')">Trang chủ</button></li>
-                        <li><button type="button" class="ft-link" onclick="goCorp('services')">Giải pháp &amp; Dịch vụ</button></li>
-                        <li><button type="button" class="ft-link" onclick="goCorp('projects')">Năng lực &amp; Brochure</button></li>
-                        <li><button type="button" class="ft-link" onclick="goCorp('rfp')">Gửi báo giá RFP</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-corp-home">Trang chủ</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-corp-services">Giải pháp &amp; Dịch vụ</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-corp-projects">Năng lực &amp; Brochure</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-corp-rfp">Gửi báo giá RFP</button></li>
                     </ul>
                 </div>
                 <div>
@@ -307,82 +307,6 @@
         </div>
     </footer>
 
-    <script>
-        function goCorp(id) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.corp-nav button').forEach(b => b.classList.toggle('active', b.dataset.v === id));
-            document.getElementById('corp-' + id).classList.add('active');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-        function showOffice(city, btn) {
-            document.querySelectorAll('#officeTabs button').forEach(b => b.classList.toggle('active', b.dataset.office === city));
-            const m = {
-                hcm: '<strong>Trụ sở TP.HCM:</strong> Kết nối cảng Cát Lái &amp; KCN Tân Thuận • Bộ phận vận hành FCL, Kho lạnh và Tư vấn RFP.',
-                hp: '<strong>Chi nhánh Hải Phòng:</strong> Phụ trách tuyến hàng hóa khu vực phía Bắc, thông quan cảng Đình Vũ &amp; Lạch Huyện.',
-                dn: '<strong>Trung tâm Đà Nẵng:</strong> Điều phối trung chuyển hành lang kinh tế miền Trung.'
-            };
-            document.getElementById('officeBox').innerHTML = m[city];
-        }
-        function selectSvc(k, btn) {
-            document.querySelectorAll('#svcTabs button').forEach(b => b.classList.toggle('active', b.dataset.svc === k));
-            const m = {
-                cold: '<h2>Chuỗi cung ứng lạnh (Cold-Chain Logistics)</h2><p style="color:var(--slate);margin-top:8px;">Duy trì nhiệt độ ổn định từ kho bảo quản tới xe tải đông lạnh, theo dõi nhật ký nhiệt độ theo từng chuyến hàng minh họa.</p>',
-                ind: '<h2>Vận chuyển Máy móc &amp; Thiết bị Công nghiệp</h2><p style="color:var(--slate);margin-top:8px;">Giải pháp hàng siêu trường siêu trọng, đóng kiện gỗ tiêu chuẩn xuất khẩu và bảo hiểm hàng hóa.</p>',
-                ecom: '<h2>Kho Fulfillment cho Thương mại Điện tử</h2><p style="color:var(--slate);margin-top:8px;">Lưu trữ theo mã SKU biến thể, đóng gói đơn hàng theo ngày và bàn giao đơn vị vận chuyển chặng cuối.</p>'
-            };
-            document.getElementById('svcDetailBox').innerHTML = m[k];
-        }
-        const CORP_MODAL_DATA = {
-            brochure: {
-                title: 'Hồ sơ năng lực minh họa — Việt An Logistics (Company Profile)',
-                body: '<p style="margin-bottom:10px;"><strong>Phạm vi dịch vụ B2B:</strong> Vận tải đường biển FCL/LCL, Kho ngoại quan &amp; Kho lạnh đa nhiệt độ, Khai báo hải quan điện tử, và Giao nhận chặng cuối 3 miền.</p><p style="margin-bottom:10px;"><strong>Quy trình tiếp nhận RFP 3 bước:</strong> (1) Khảo sát tuyến đường &amp; sản lượng → (2) Đề xuất phương án tối ưu chi phí &amp; cam kết SLA → (3) Triển khai thử nghiệm và báo cáo KPI định kỳ.</p><p style="font-size:0.82rem;color:#64748b;"><em>Lưu ý: Đây là bản xem trước tài liệu tĩnh minh họa trong Demo BestSell V2; doanh nghiệp có thể đính kèm tệp PDF thật trong trang quản trị.</em></p>'
-            },
-            news1: {
-                title: 'Hướng dẫn chuẩn bị bộ chứng từ xuất khẩu hàng nông sản chế biến',
-                body: '<p style="margin-bottom:10px;">Để hạn chế phát sinh phí lưu container tại cảng, doanh nghiệp xuất khẩu nông sản chế biến nên hoàn thiện đồng bộ bộ chứng từ trước ngày tàu cắt máng ít nhất 48 giờ.</p><p style="margin-bottom:10px;"><strong>4 nhóm chứng từ trọng yếu:</strong> Hợp đồng thương mại &amp; Commercial Invoice, Packing List chi tiết theo lô, Giấy chứng nhận xuất xứ (C/O Form D/E/EUR.1 tùy thị trường) và Giấy kiểm dịch thực vật/an toàn thực phẩm.</p><p style="font-size:0.82rem;color:#64748b;"><em>Bài viết minh họa bố cục bản tin chuyên ngành B2B chuẩn SEO trên BestSell V2.</em></p>'
-            },
-            news2: {
-                title: 'Tối ưu chi phí container ghép hàng LCL cho doanh nghiệp vừa và nhỏ',
-                body: '<p style="margin-bottom:10px;">Với các lô hàng dưới 15 CBM, phương thức ghép container LCL giúp doanh nghiệp tiết kiệm đáng kể chi phí cố định so với thuê nguyên container 20ft mà vẫn duy trì lịch xuất hàng đều đặn hàng tuần.</p><p style="margin-bottom:10px;"><strong>Mẹo đóng gói tối ưu CBM:</strong> Sử dụng kích thước thùng carton tiêu chuẩn xếp khít pallet, cân đối giữa trọng lượng thực và thể tích tính cước (W/M), đồng thời đặt chỗ trước 5–7 ngày.</p><p style="font-size:0.82rem;color:#64748b;"><em>Bài viết minh họa bố cục bản tin chuyên ngành B2B chuẩn SEO trên BestSell V2.</em></p>'
-            }
-        };
-        function openCorpModal(key) {
-            const item = CORP_MODAL_DATA[key];
-            if (!item) return;
-            document.getElementById('corpModalTitle').textContent = item.title;
-            document.getElementById('corpModalBody').innerHTML = item.body;
-            document.getElementById('corpModal').classList.add('open');
-        }
-        function closeCorpModal() {
-            document.getElementById('corpModal').classList.remove('open');
-        }
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeCorpModal();
-        });
-        function isValidRfpContact(raw) {
-            const val = String(raw || '').trim();
-            if (!val) return false;
-            const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
-            const isVnPhone = /^(?:\+?84|0)[1-9]\d{8,9}$/.test(val.replace(/[\s.-]/g, ''));
-            return isEmail || isVnPhone;
-        }
-        function submitRfp() {
-            const c = document.getElementById('rfpCompany').value.trim();
-            const ct = document.getElementById('rfpContact').value.trim();
-            const box = document.getElementById('rfpConfirm');
-            if (!c) {
-                box.style.display = 'none';
-                document.getElementById('rfpCompany').reportValidity();
-                return;
-            }
-            if (!isValidRfpContact(ct)) {
-                box.style.display = 'none';
-                document.getElementById('rfpContact').reportValidity();
-                return;
-            }
-            box.style.display = 'block';
-            box.textContent = `Đã ghi nhận yêu cầu báo giá mô phỏng cho "${c}" (${document.getElementById('rfpScope').value}).`;
-        }
-    </script>
+    <script src="storefront.js"></script>
 </body>
 </html>

@@ -97,9 +97,9 @@
         <div class="container">
             <h2 style="font-size:1.45rem;font-weight:800;margin-bottom:14px;">So sánh cấu tạo kỹ thuật</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-                <button type="button" class="btn-cro" onclick="showSpec('core', this)">1. Lõi Memory Foam 50D</button>
-                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" onclick="showSpec('cover', this)">2. Vỏ Tencel Làm Mát</button>
-                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" onclick="showSpec('ergo', this)">3. Đường cong Cổ Vai Gáy</button>
+                <button type="button" class="btn-cro" data-ui-click="show-spec-core">1. Lõi Memory Foam 50D</button>
+                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" data-ui-click="show-spec-cover">2. Vỏ Tencel Làm Mát</button>
+                <button type="button" class="btn-cro" style="background:#fff;color:var(--ink);border:1px solid var(--border);" data-ui-click="show-spec-ergo">3. Đường cong Cổ Vai Gáy</button>
             </div>
             <div id="specBox" style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;font-size:0.92rem;color:var(--muted);">
                 <strong>Lõi Memory Foam mật độ 50D:</strong> Độ đàn hồi chậm 3–5 giây giúp phân tán áp lực đều tại vùng đốt sống cổ mà không bị xẹp lún sau thời gian dài sử dụng.
@@ -115,21 +115,21 @@
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;" class="cro-order-grid">
                 <div style="display:flex;flex-direction:column;gap:12px;">
-                    <div class="pkg-card active" onclick="selectPkg(0, this)">
+                    <div class="pkg-card active" data-ui-click="select-pkg-0">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <strong>Gói 1: 01 Gối AuraSleep Tiêu chuẩn</strong>
                             <strong style="color:var(--accent);">690.000₫</strong>
                         </div>
                         <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Phù hợp dùng thử cá nhân • Tặng 01 vỏ gối dự phòng.</div>
                     </div>
-                    <div class="pkg-card" onclick="selectPkg(1, this)">
+                    <div class="pkg-card" data-ui-click="select-pkg-1">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <strong>Gói 2: Combo Đôi (02 Gối) — Tiết kiệm hơn</strong>
                             <strong style="color:var(--accent);">1.250.000₫</strong>
                         </div>
                         <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Miễn phí vận chuyển toàn quốc • Kèm túi bảo quản.</div>
                     </div>
-                    <div class="pkg-card" onclick="selectPkg(2, this)">
+                    <div class="pkg-card" data-ui-click="select-pkg-2">
                         <div style="display:flex;justify-content:space-between;align-items:center;">
                             <strong>Gói 3: Combo Gia Đình (04 Gối)</strong>
                             <strong style="color:var(--accent);">2.360.000₫</strong>
@@ -138,7 +138,7 @@
                     </div>
                 </div>
 
-                <form onsubmit="event.preventDefault();placeCroOrder();" style="background:var(--subtle);border:1px solid var(--border);border-radius:14px;padding:24px;">
+                <form data-ui-submit="place-cro-order" style="background:var(--subtle);border:1px solid var(--border);border-radius:14px;padding:24px;">
                     <h3 style="margin-bottom:12px;">Thông tin nhận hàng</h3>
                     <div style="background:#fff;border:1px solid var(--border);padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:0.85rem;">
                         Đang chọn: <strong id="selectedPkgName">Gói 1: 01 Gối AuraSleep Tiêu chuẩn</strong> (<strong id="selectedPkgPrice" style="color:var(--accent);">690.000₫</strong>)
@@ -204,63 +204,7 @@
         <a href="#order-form" class="btn-cro" style="padding:8px 16px;">Đặt hàng ngay</a>
     </div>
 
-    <script>
-        const PKGS = [
-            { name: 'Gói 1: 01 Gối AuraSleep Tiêu chuẩn', price: '690.000₫' },
-            { name: 'Gói 2: Combo Đôi (02 Gối)', price: '1.250.000₫' },
-            { name: 'Gói 3: Combo Gia Đình (04 Gối)', price: '2.360.000₫' }
-        ];
-
-        function selectPkg(idx, el) {
-            document.querySelectorAll('.pkg-card').forEach(c => c.classList.remove('active'));
-            el.classList.add('active');
-            document.getElementById('selectedPkgName').textContent = PKGS[idx].name;
-            document.getElementById('selectedPkgPrice').textContent = PKGS[idx].price;
-            document.getElementById('stickyPrice').textContent = PKGS[idx].price;
-        }
-
-        function showSpec(k, btn) {
-            btn.parentElement.querySelectorAll('button').forEach(b => {
-                b.style.background = '#fff'; b.style.color = 'var(--ink)'; b.style.border = '1px solid var(--border)';
-            });
-            btn.style.background = 'var(--accent)'; btn.style.color = '#fff'; btn.style.border = 'none';
-            const map = {
-                core: '<strong>Lõi Memory Foam mật độ 50D:</strong> Độ đàn hồi chậm 3–5 giây giúp phân tán áp lực đều tại vùng đốt sống cổ mà không bị xẹp lún.',
-                cover: '<strong>Vỏ sợi Tencel tự nhiên:</strong> Bề mặt mềm mịn, thấm hút ẩm tốt và tháo rời dễ dàng bằng khóa kéo ẩn.',
-                ergo: '<strong>Thiết kế 2 độ cao (9cm &amp; 11cm):</strong> Xoay chiều gối để phù hợp người có thói quen nằm ngửa hoặc nằm nghiêng.'
-            };
-            document.getElementById('specBox').innerHTML = map[k];
-        }
-
-        function isValidVnPhone(raw) {
-            const digits = String(raw || '').trim().replace(/[\s.-]/g, '');
-            return /^(?:\+?84|0)[1-9]\d{8,9}$/.test(digits);
-        }
-
-        function placeCroOrder() {
-            const nameEl = document.getElementById('croName');
-            const phoneEl = document.getElementById('croPhone');
-            const addrEl = document.getElementById('croAddr');
-            const box = document.getElementById('croOrderResult');
-            const name = nameEl.value.trim();
-            const phone = phoneEl.value.trim();
-            const addr = addrEl.value.trim();
-            if (!name) { box.style.display = 'none'; nameEl.reportValidity(); return; }
-            if (!isValidVnPhone(phone)) { box.style.display = 'none'; phoneEl.reportValidity(); return; }
-            if (!addr) { box.style.display = 'none'; addrEl.reportValidity(); return; }
-            box.style.display = 'block';
-            box.textContent = `Đã tiếp nhận đơn mô phỏng cho ${name} (${document.getElementById('selectedPkgName').textContent} - ${document.getElementById('selectedPkgPrice').textContent}).`;
-        }
-
-        let secLeft = 9919;
-        setInterval(() => {
-            if (secLeft > 0) secLeft--;
-            const h = String(Math.floor(secLeft / 3600)).padStart(2, '0');
-            const m = String(Math.floor((secLeft % 3600) / 60)).padStart(2, '0');
-            const s = String(secLeft % 60).padStart(2, '0');
-            document.getElementById('croCountdown').textContent = `${h}:${m}:${s}`;
-        }, 1000);
-    </script>
+    <script src="storefront.js"></script>
     <style>
         @media (min-width: 781px) {
             body { padding-bottom: 0; }

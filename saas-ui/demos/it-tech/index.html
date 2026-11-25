@@ -99,18 +99,18 @@
 
     <header class="tech-header">
         <div class="container header-inner">
-            <a href="#top" onclick="goTech('platform');return false;" style="font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
+            <a href="#top" data-ui-click="go-tech-platform-link" style="font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;">
                 <i class="fa-solid fa-terminal" style="color:var(--cyan-light);"></i> NovaCloud
             </a>
             <nav class="tech-nav">
-                <button class="active" data-v="platform" onclick="goTech('platform')">Nền tảng</button>
-                <button data-v="modules" onclick="goTech('modules')">Sản phẩm &amp; Kiến trúc</button>
-                <button data-v="api" onclick="goTech('api')">Tài liệu API</button>
-                <button data-v="sla" onclick="goTech('sla')">Bảng giá &amp; SLA</button>
-                <button data-v="changelog" onclick="goTech('changelog')">Changelog</button>
-                <button data-v="demo" onclick="goTech('demo')">Đặt Demo kỹ thuật</button>
+                <button class="active" data-v="platform" data-ui-click="go-tech-platform">Nền tảng</button>
+                <button data-v="modules" data-ui-click="go-tech-modules">Sản phẩm &amp; Kiến trúc</button>
+                <button data-v="api" data-ui-click="go-tech-api">Tài liệu API</button>
+                <button data-v="sla" data-ui-click="go-tech-sla">Bảng giá &amp; SLA</button>
+                <button data-v="changelog" data-ui-click="go-tech-changelog">Changelog</button>
+                <button data-v="demo" data-ui-click="go-tech-demo">Đặt Demo kỹ thuật</button>
             </nav>
-            <button class="btn-cyan" onclick="goTech('demo')">Yêu cầu Demo</button>
+            <button class="btn-cyan" data-ui-click="go-tech-demo">Yêu cầu Demo</button>
         </div>
     </header>
 
@@ -123,8 +123,8 @@
                     <h1 style="font-size:clamp(1.8rem,3.2vw,2.6rem);font-weight:800;line-height:1.18;margin-bottom:14px;">Hạ tầng triển khai dữ liệu, Webhook &amp; Telemetry cho đội ngũ kỹ thuật</h1>
                     <p style="color:#94a3b8;margin-bottom:20px;">Trình bày đặc thù cho doanh nghiệp phần mềm/IT: tích hợp SDK, ví dụ API đa ngôn ngữ, gói cam kết SLA và nhật ký phát hành phiên bản.</p>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                        <button class="btn-cyan" onclick="goTech('api')">Xem API &amp; SDK Docs</button>
-                        <button onclick="goTech('sla')" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Tính chi phí Node SLA</button>
+                        <button class="btn-cyan" data-ui-click="go-tech-api">Xem API &amp; SDK Docs</button>
+                        <button data-ui-click="go-tech-sla" style="background:#1e293b;color:#fff;border:1px solid #334155;padding:9px 16px;border-radius:6px;font-weight:600;cursor:pointer;">Tính chi phí Node SLA</button>
                     </div>
                 </div>
                 <img src="../../assets/images/tpl_03_techflow_saas.jpg" alt="NovaCloud" style="border-radius:12px;width:100%;height:300px;object-fit:cover;border:1px solid #1e293b;">
@@ -173,11 +173,11 @@
             <p style="color:var(--slate);margin-bottom:16px;">Chuyển đổi ngôn ngữ để xem cú pháp gọi API khởi tạo môi trường mẫu.</p>
 
             <div id="apiCodeTabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-                <button type="button" class="tab-btn-tech active" data-lang="curl" onclick="showCode('curl')">cURL</button>
-                <button type="button" class="tab-btn-tech" data-lang="ts" onclick="showCode('ts')">TypeScript SDK</button>
-                <button type="button" class="tab-btn-tech" data-lang="py" onclick="showCode('py')">Python</button>
-                <button type="button" class="tab-btn-tech" data-lang="json" onclick="showCode('json')">Webhook JSON</button>
-                <button type="button" id="btnCopyApiCode" onclick="copyCode(this)" style="margin-left:auto;background:#fff;border:1px solid var(--border);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.82rem;">Sao chép mã</button>
+                <button type="button" class="tab-btn-tech active" data-lang="curl" data-ui-click="show-code-curl">cURL</button>
+                <button type="button" class="tab-btn-tech" data-lang="ts" data-ui-click="show-code-ts">TypeScript SDK</button>
+                <button type="button" class="tab-btn-tech" data-lang="py" data-ui-click="show-code-py">Python</button>
+                <button type="button" class="tab-btn-tech" data-lang="json" data-ui-click="show-code-json">Webhook JSON</button>
+                <button type="button" id="btnCopyApiCode" data-ui-click="copy-code" style="margin-left:auto;background:#fff;border:1px solid var(--border);padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:0.82rem;">Sao chép mã</button>
             </div>
             <pre class="code-block mono" id="apiCodePre"></pre>
         </div>
@@ -189,7 +189,7 @@
             <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:14px;">Ước tính Cấu hình Hạ tầng &amp; Gói SLA (Tham chiếu)</h1>
             <div class="card" style="margin-bottom:20px;">
                 <label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:8px;">Số lượng Worker Nodes dự kiến: <strong id="nodeCountLabel">4</strong> Nodes</label>
-                <input type="range" min="1" max="20" value="4" id="nodeRange" oninput="calcSla()" style="width:100%;margin-bottom:14px;">
+                <input type="range" min="1" max="20" value="4" id="nodeRange" data-ui-input="calc-sla" style="width:100%;margin-bottom:14px;">
                 <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;background:var(--bg);padding:14px;border-radius:8px;border:1px solid var(--border);">
                     <span>Gói đề xuất: <strong id="slaTierText">Growth Cluster (99.95% SLA)</strong></span>
                     <span>Chi phí tham chiếu: <strong id="slaCostText" style="color:var(--cyan);">1.960.000₫ / tháng</strong></span>
@@ -203,7 +203,7 @@
         <div class="container">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
                 <h1 style="font-size:1.75rem;font-weight:800;">Nhật ký phát hành (Changelog mẫu)</h1>
-                <select id="chgFilter" onchange="renderChangelog()" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;">
+                <select id="chgFilter" data-ui-change="render-changelog" style="padding:8px 12px;border:1px solid var(--border);border-radius:6px;">
                     <option value="all">Tất cả bản phát hành</option>
                     <option value="Security">Bảo mật</option>
                     <option value="Feature">Tính năng</option>
@@ -219,7 +219,7 @@
             <div class="card">
                 <h1 style="font-size:1.65rem;font-weight:800;margin-bottom:6px;">Đặt lịch Demo Kiến trúc Kỹ thuật</h1>
                 <p style="color:var(--slate);margin-bottom:16px;">Kết nối trực tiếp với kỹ sư giải pháp để đánh giá tích hợp API/SSO.</p>
-                <form onsubmit="event.preventDefault();submitTechDemo();" style="display:flex;flex-direction:column;gap:12px;">
+                <form data-ui-submit="submit-tech-demo" style="display:flex;flex-direction:column;gap:12px;">
                     <input type="text" id="techName" required pattern=".*\S.*" title="Vui lòng nhập tên kỹ sư hoặc quản lý kỹ thuật." placeholder="Tên kỹ sư / Quản lý kỹ thuật *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <input type="email" id="techEmail" required pattern="[^\s@]+@[^\s@]+\.[^\s@]{2,}" title="Vui lòng nhập email công việc hợp lệ (vd: engineer@company.vn)." placeholder="Email công việc *" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
                     <select id="techStack" style="padding:10px 12px;border:1px solid var(--border);border-radius:6px;">
@@ -244,10 +244,10 @@
                 <div>
                     <h4>Tài nguyên kỹ thuật</h4>
                     <ul>
-                        <li><button type="button" class="ft-link" onclick="goTech('modules')">Sản phẩm &amp; Kiến trúc</button></li>
-                        <li><button type="button" class="ft-link" onclick="goTech('api')">Tài liệu API &amp; SDK</button></li>
-                        <li><button type="button" class="ft-link" onclick="goTech('sla')">Bảng giá &amp; SLA</button></li>
-                        <li><button type="button" class="ft-link" onclick="goTech('changelog')">Nhật ký phát hành</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-tech-modules">Sản phẩm &amp; Kiến trúc</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-tech-api">Tài liệu API &amp; SDK</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-tech-sla">Bảng giá &amp; SLA</button></li>
+                        <li><button type="button" class="ft-link" data-ui-click="go-tech-changelog">Nhật ký phát hành</button></li>
                     </ul>
                 </div>
                 <div>
@@ -266,104 +266,6 @@
         </div>
     </footer>
 
-    <script>
-        const CODE_SNIPPETS = {
-            curl: `curl -X POST https://api.novacloud.demo/v2/workspaces \\\n  -H "Authorization: Bearer <API_TOKEN>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"name":"tenant-prod","region":"ap-southeast-1"}'`,
-            ts: `import { NovaClient } from '@novacloud/sdk';\nconst client = new NovaClient({ token: process.env.NOVA_TOKEN });\nconst ws = await client.workspaces.create({ name: 'tenant-prod', region: 'ap-southeast-1' });`,
-            py: `from novacloud import Client\nclient = Client(token="YOUR_TOKEN")\nws = client.workspaces.create(name="tenant-prod", region="ap-southeast-1")`,
-            json: `{\n  "event": "cluster.provisioned",\n  "tenant_id": "ten_01J9X...",\n  "signature_alg": "HMAC-SHA256",\n  "status": "ready"\n}`
-        };
-
-        const CHANGELOG = [
-            { ver: 'v2.4.0', tag: 'Feature', title: 'Bổ sung HMAC Signature Verification cho Webhook Events', desc: 'Tăng cường an toàn xác thực payload đầu cuối.' },
-            { ver: 'v2.3.2', tag: 'Security', title: 'Cập nhật cơ chế xoay vòng API Key không gián đoạn', desc: 'Cho phép dual-key trong cửa sổ 24 giờ khi thay đổi khóa.' }
-        ];
-
-        function goTech(id) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-            document.querySelectorAll('.tech-nav button').forEach(b => b.classList.toggle('active', b.dataset.v === id));
-            document.getElementById('tech-' + id).classList.add('active');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function showCode(k) {
-            document.querySelectorAll('#apiCodeTabs button[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === k));
-            document.getElementById('apiCodePre').textContent = CODE_SNIPPETS[k];
-        }
-
-        let copyResetTimer = null;
-        function copyCode(btn) {
-            const targetBtn = btn || document.getElementById('btnCopyApiCode');
-            const txt = document.getElementById('apiCodePre').textContent;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(txt).catch(() => {});
-            }
-            if (targetBtn) {
-                targetBtn.textContent = 'Đã sao chép ✓';
-                targetBtn.style.background = '#ecfdf5';
-                targetBtn.style.color = '#065f46';
-                targetBtn.style.borderColor = '#10b981';
-                clearTimeout(copyResetTimer);
-                copyResetTimer = setTimeout(() => {
-                    targetBtn.textContent = 'Sao chép mã';
-                    targetBtn.style.background = '#fff';
-                    targetBtn.style.color = '';
-                    targetBtn.style.borderColor = 'var(--border)';
-                }, 1800);
-            }
-        }
-
-        function calcSla() {
-            const n = Number(document.getElementById('nodeRange').value);
-            document.getElementById('nodeCountLabel').textContent = n;
-            const cost = n * 490000;
-            document.getElementById('slaCostText').textContent = cost.toLocaleString('vi-VN') + '₫ / tháng';
-            document.getElementById('slaTierText').textContent = n >= 10 ? 'Enterprise Cluster (99.99% SLA)' : 'Growth Cluster (99.95% SLA)';
-        }
-
-        function renderChangelog() {
-            const f = document.getElementById('chgFilter').value;
-            const list = CHANGELOG.filter(c => f === 'all' || c.tag === f);
-            document.getElementById('chgList').innerHTML = list.map(c => `
-                <div class="card">
-                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;">
-                        <strong class="mono">${c.ver}</strong>
-                        <span style="padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:0.74rem;font-weight:700;">${c.tag}</span>
-                    </div>
-                    <h3>${c.title}</h3>
-                    <p style="color:var(--slate);font-size:0.86rem;margin-top:4px;">${c.desc}</p>
-                </div>
-            `).join('');
-        }
-
-        function isValidWorkEmail(raw) {
-            const val = String(raw || '').trim();
-            return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val);
-        }
-
-        function submitTechDemo() {
-            const nameEl = document.getElementById('techName');
-            const emailEl = document.getElementById('techEmail');
-            const out = document.getElementById('techDemoOut');
-            const n = nameEl.value.trim();
-            const e = emailEl.value.trim();
-            if (!n) {
-                out.style.display = 'none';
-                nameEl.reportValidity();
-                return;
-            }
-            if (!isValidWorkEmail(e)) {
-                out.style.display = 'none';
-                emailEl.reportValidity();
-                return;
-            }
-            out.style.display = 'block';
-            out.textContent = `Đã đặt lịch Demo kỹ thuật mô phỏng cho ${n} (${document.getElementById('techStack').value}).`;
-        }
-
-        showCode('curl');
-        calcSla();
-        renderChangelog();
-    </script>
+    <script src="storefront.js"></script>
 </body>
 </html>
