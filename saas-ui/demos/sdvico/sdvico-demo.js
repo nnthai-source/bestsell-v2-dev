@@ -1,213 +1,219 @@
 (function () {
     'use strict';
 
+    const SDVICO_HOME_URL = 'https://sdvico.vn/';
+    const SDVICO_BLOG_CHUYEN_DOI_SO = 'https://sdvico.vn/blog/chuyen-doi-so-nghe-ca-viet-nam';
+    const SDVICO_BLOG_KET_NOI = 'https://sdvico.vn/blog/cong-nghe-ho-tro-ngu-dan-ngoai-khoi';
+    const SDVICO_BLOG_NUOC_NGOT = 'https://sdvico.vn/blog/giai-phap-nuoc-ngot-tu-nuoc-bien';
+    const SDVICO_BLOG_LOC_DAU = 'https://sdvico.vn/blog/toi-uu-nhien-lieu-may-loc-dau';
     const IMO_AIS_URL = 'https://www.imo.org/en/ourwork/safety/pages/ais.aspx';
-    const STARLINK_MINI_DOC_URL = 'https://starlink.com/us/support/article/2ac9f147-2938-d97b-5a39-bd1fc7f6fa10';
-    const VISHIPEL_VIFISH24_DOC_URL = 'https://vishipel.com.vn/khach-hang/cuc-thuy-san-chinh-thuc-cong-nhan-thiet-bi-gsht-tau-ca-vifish-24-dat-chuan-nghi-dinh-41-2026-nd-cp.htm';
 
     const EQUIPMENT = [
         {
-            id: 'starlink-mini',
-            model: 'STARLINK-MINI',
-            name: 'Starlink Mini (SpaceX)',
+            id: 'thuraya-mnb01',
+            model: 'MNB-01',
+            name: 'Thuraya Marine Star MNB-01',
             category: 'satellite-conn',
             categoryLabel: 'Kết nối vệ tinh',
             icon: 'fa-satellite-dish',
-            image: null,
-            imageAlt: '',
-            imageStatus: 'missing',
-            imageCaption: 'Chưa có ảnh thiết bị.',
-            summary: 'Trạm internet vệ tinh nhỏ gọn tích hợp Wi-Fi phục vụ truyền dữ liệu vận hành, gửi báo cáo và kết nối trên tàu.',
+            image: 'images/thuraya-mnb01.jpg',
+            imageAlt: 'Thiết bị liên lạc vệ tinh hàng hải Thuraya Marine Star MNB-01 (Nguồn: sdvico.vn)',
+            imageStatus: 'available',
+            imageCaption: 'Ảnh sản phẩm Thuraya Marine Star MNB-01 từ sdvico.vn.',
+            summary: 'Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải, duy trì thoại ổn định và đồng bộ vị trí ngoài khơi.',
             specsVerified: true,
-            specsHeading: 'Thông số đối chiếu từ hãng',
+            specsHeading: 'Tính chất sản phẩm (sdvico.vn)',
             verifiedSpecs: [
-                { label: 'Chuẩn bảo vệ & kích thước', value: 'IP67 Type 4 • 298,5 × 259 × 38,5 mm (1,10 kg)' },
-                { label: 'Công suất & nguồn DC', value: 'Trung bình 25–40W • Ngõ vào 12–48V (60W)' }
+                { label: 'Liên lạc & thoại vệ tinh', value: 'Liên lạc qua vệ tinh trên biển • Chất lượng thoại ổn định' },
+                { label: 'Tích hợp & ứng dụng', value: 'GPS tích hợp • Phù hợp môi trường hàng hải' }
             ],
-            specSourceLabel: 'SpaceX Starlink Specifications & Support',
-            specSourceUrl: STARLINK_MINI_DOC_URL,
-            sourceRef: 'Danh mục 5 nhóm thiết bị SDVICO trong hồ sơ V1 (thao-rita.bestsell.vn)',
+            specSourceLabel: 'Trang sản phẩm SDVICO (sdvico.vn)',
+            specSourceUrl: SDVICO_HOME_URL,
+            sourceRef: 'Danh mục sản phẩm công nghệ biển trên sdvico.vn',
             pricing: {
                 display: 'Yêu cầu báo giá',
-                sourceStatus: 'Chưa có bài giá khớp model/biến thể trên BestSell.vn hoặc nguồn V1 đối chiếu được.',
-                sourceUrl: null,
+                sourceStatus: 'Liên hệ SDVICO để nhận báo giá theo cấu hình tàu và gói cước vệ tinh.',
+                sourceUrl: SDVICO_HOME_URL,
                 publishedDate: null,
-                vatAndFees: 'Xác nhận rõ thiết bị, phụ kiện, VAT và chi phí lắp đặt khi nhận báo giá.'
+                vatAndFees: 'Xác nhận rõ thiết bị, phụ kiện anten, gói cước vệ tinh, VAT và chi phí lắp đặt khi báo giá.'
             },
             docStatus: 'available',
-            docStatusLabel: 'Có liên kết tài liệu hãng',
+            docStatusLabel: 'Có thông tin sản phẩm & bài viết sdvico.vn',
             docs: [
-                { label: 'Starlink Mini — Tài liệu sản phẩm & ảnh trên trang hãng', url: STARLINK_MINI_DOC_URL, kind: 'Trang hãng' },
-                { label: 'Starlink Specifications (SpaceX)', url: 'https://www.starlink.com/specifications', kind: 'Thông số hãng' },
-                { label: 'Starlink Support Center (SpaceX)', url: 'https://www.starlink.com/support', kind: 'Hỗ trợ kỹ thuật hãng' }
+                { label: 'Thuraya Marine Star MNB-01 — Danh mục sản phẩm sdvico.vn', url: SDVICO_HOME_URL, kind: 'Trang sản phẩm SDVICO' },
+                { label: 'Bài viết: Công nghệ hỗ trợ ngư dân ngoài khơi (sdvico.vn)', url: SDVICO_BLOG_KET_NOI, kind: 'Bài viết SDVICO' },
+                { label: 'Thuraya Official Website (Satellite Communications)', url: 'https://www.thuraya.com/', kind: 'Cổng hãng sản xuất' }
             ],
-            datasheetNote: 'Đối chiếu vùng phủ gói dịch vụ theo tuyến, vị trí lắp đặt thoáng tầm nhìn và điều kiện nguồn cấp theo tài liệu chính thức của SpaceX Starlink khi nhận báo giá.',
+            datasheetNote: 'Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải: liên lạc qua vệ tinh trên biển, chất lượng thoại ổn định, GPS tích hợp, phù hợp môi trường hàng hải (nguồn sdvico.vn).',
             verifyChecklist: [
-                'Kiểm tra vùng phủ gói dịch vụ theo tuyến hải trình dự kiến trên trang chính thức Starlink.',
-                'Xác nhận vị trí lắp đặt trên tàu có tầm nhìn thoáng bầu trời.',
-                'Đối chiếu nguồn điện DC 12–48V (60W) và số lượng thiết bị truy cập đồng thời.'
+                'Kiểm tra vùng phủ vệ tinh Thuraya theo tuyến khai thác dự kiến của tàu.',
+                'Xác nhận vị trí lắp đặt anten ngoài trời thoáng tầm nhìn bầu trời.',
+                'Đối chiếu nguồn điện trên tàu và gói cước thoại/dữ liệu đi kèm.'
             ]
         },
         {
-            id: 'vifish-24',
-            model: 'VIFISH.24',
-            name: 'Thiết bị hàng hải VIFISH.24 (VISHIPEL)',
+            id: 'viettel-s-tracking',
+            model: 'S-TRACKING',
+            name: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking',
             category: 'marine-comm',
             categoryLabel: 'Liên lạc & giám sát',
             icon: 'fa-tower-broadcast',
-            image: null,
-            imageAlt: '',
-            imageStatus: 'missing',
-            imageCaption: 'Chưa có ảnh thiết bị.',
-            summary: 'Thiết bị giám sát hành trình tàu cá qua vệ tinh hỗ trợ truyền vị trí, cảnh báo vùng cấm và gửi điện khẩn cấp tới Đài Thông tin duyên hải.',
+            image: 'images/viettel-s-tracking.jpg',
+            imageAlt: 'Thiết bị giám sát hành trình tàu cá VIETTEL S-Tracking (Nguồn: sdvico.vn)',
+            imageStatus: 'available',
+            imageCaption: 'Ảnh sản phẩm VIETTEL S-Tracking từ sdvico.vn.',
+            summary: 'Thiết bị giám sát hành trình tàu cá theo quy định, hỗ trợ định vị GPS chính xác và truyền dữ liệu ngoài khơi qua mạng di động và vệ tinh.',
             specsVerified: true,
-            specsHeading: 'Thông số đối chiếu từ hãng',
+            specsHeading: 'Tính chất sản phẩm (sdvico.vn)',
             verifiedSpecs: [
-                { label: 'Chuẩn công nhận', value: 'Đạt chuẩn Nghị định 41/2026/NĐ-CP (Cục Thủy sản & Kiểm ngư)' },
-                { label: 'Pin dự phòng & liên lạc', value: 'Pin dự phòng đến 48 giờ • Gửi điện 2 chiều & SOS' }
+                { label: 'Định vị & truyền dữ liệu', value: 'Định vị GPS chính xác • Truyền dữ liệu qua mạng di động và vệ tinh' },
+                { label: 'Độ bền & môi trường', value: 'Chống nước IP67 • Phù hợp môi trường tàu cá ngoài biển' }
             ],
-            specSourceLabel: 'Công bố VISHIPEL (19/05/2026)',
-            specSourceUrl: VISHIPEL_VIFISH24_DOC_URL,
-            sourceRef: 'Danh mục 5 nhóm thiết bị SDVICO trong hồ sơ V1 (thao-rita.bestsell.vn)',
+            specSourceLabel: 'Trang sản phẩm SDVICO (sdvico.vn)',
+            specSourceUrl: SDVICO_HOME_URL,
+            sourceRef: 'Danh mục sản phẩm công nghệ biển trên sdvico.vn',
             pricing: {
                 display: 'Yêu cầu báo giá',
-                sourceStatus: 'Chưa có bài giá khớp model/biến thể trên BestSell.vn hoặc nguồn V1 đối chiếu được.',
-                sourceUrl: null,
+                sourceStatus: 'Liên hệ SDVICO để nhận báo giá thiết bị và gói thuê bao giám sát hành trình.',
+                sourceUrl: SDVICO_HOME_URL,
                 publishedDate: null,
-                vatAndFees: 'Xác nhận chi phí thiết bị, gói thuê bao vệ tinh, VAT và công lắp đặt khi báo giá.'
+                vatAndFees: 'Xác nhận chi phí thiết bị, gói thuê bao vệ tinh/di động, VAT và công lắp đặt khi báo giá.'
             },
             docStatus: 'available',
-            docStatusLabel: 'Có hồ sơ VISHIPEL & nguồn IMO AIS',
+            docStatusLabel: 'Có thông tin sản phẩm & bài viết sdvico.vn',
             docs: [
-                { label: 'Hồ sơ công nhận VIFISH.24 theo NĐ 41/2026/NĐ-CP (VISHIPEL)', url: VISHIPEL_VIFISH24_DOC_URL, kind: 'Tài liệu công bố hãng' },
-                { label: 'Cổng thông tin chính thức VISHIPEL', url: 'https://vishipel.com.vn/', kind: 'Cổng nhà cung cấp' },
+                { label: 'VIETTEL S-Tracking — Danh mục sản phẩm sdvico.vn', url: SDVICO_HOME_URL, kind: 'Trang sản phẩm SDVICO' },
+                { label: 'Bài viết: Chuyển đổi số cho nghề cá Việt Nam (sdvico.vn)', url: SDVICO_BLOG_CHUYEN_DOI_SO, kind: 'Bài viết SDVICO' },
                 { label: 'IMO — Automatic Identification Systems (AIS)', url: IMO_AIS_URL, kind: 'Quy chuẩn quốc tế IMO' }
             ],
-            datasheetNote: 'Thông số lắp đặt, nguồn cấp và cấu hình thuê bao cụ thể được đối chiếu theo hồ sơ công bố chính thức của VISHIPEL và quy định nhận dạng/an toàn hàng hải (IMO AIS).',
+            datasheetNote: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking: định vị GPS chính xác, truyền dữ liệu qua mạng di động và vệ tinh, chống nước IP67, phù hợp môi trường tàu cá ngoài biển (nguồn sdvico.vn).',
             verifyChecklist: [
-                'Đối chiếu hồ sơ công nhận VIFISH.24 theo Nghị định 41/2026/NĐ-CP trên trang VISHIPEL.',
-                'Đối chiếu yêu cầu hệ thống nhận dạng tự động (AIS) theo quy định của IMO nếu tàu lắp đồng bộ.',
-                'Kiểm tra nguồn điện trên tàu và xác nhận tính tương thích bởi người phụ trách kỹ thuật.'
+                'Xác nhận loại tàu cá, chiều dài tàu và yêu cầu giám sát hành trình theo quy định hiện hành.',
+                'Kiểm tra nguồn cấp trên tàu và vị trí gắn thiết bị đạt chuẩn chống nước IP67.',
+                'Đối chiếu gói thuê bao truyền dữ liệu vệ tinh/di động và lịch bàn giao tại cảng.'
             ]
         },
         {
-            id: 'thuraya-sat',
-            model: 'THURAYA',
-            name: 'Điện thoại vệ tinh Thuraya',
+            id: 'thuraya-xt-pro',
+            model: 'XT-PRO',
+            name: 'Điện thoại vệ tinh XT-Pro',
             category: 'marine-comm',
             categoryLabel: 'Liên lạc & giám sát',
             icon: 'fa-phone-volume',
-            image: null,
-            imageAlt: '',
-            imageStatus: 'missing',
-            imageCaption: 'Chưa có ảnh thiết bị (chờ xác minh đúng biến thể máy).',
-            summary: 'Thiết bị liên lạc thoại vệ tinh giúp duy trì kết nối vận hành độc lập khi tàu hoạt động ngoài vùng phủ sóng di động mặt đất.',
-            specsVerified: false,
-            specsHeading: 'Thông tin cần xác nhận',
+            image: 'images/thuraya-xt-pro.jpg',
+            imageAlt: 'Điện thoại vệ tinh di động XT-Pro (Nguồn: sdvico.vn)',
+            imageStatus: 'available',
+            imageCaption: 'Ảnh sản phẩm Điện thoại vệ tinh XT-Pro từ sdvico.vn.',
+            summary: 'Điện thoại vệ tinh di động cao cấp cho khu vực không có sóng di động, tích hợp GPS và nút gọi khẩn cấp SOS cho hoạt động ngoài khơi.',
+            specsVerified: true,
+            specsHeading: 'Tính chất sản phẩm (sdvico.vn)',
             verifiedSpecs: [
-                { label: 'Xác minh biến thể', value: 'Chờ chốt model cụ thể (máy cầm tay / trạm gắn tàu)' },
-                { label: 'Phạm vi đối chiếu', value: 'Vùng phủ vệ tinh Thuraya & gói SIM theo hải trình' }
+                { label: 'Kết nối & độ bền', value: 'Kết nối toàn cầu • Thiết kế siêu bền' },
+                { label: 'An toàn ngoài khơi', value: 'GPS và SOS tích hợp • Phù hợp hoạt động ngoài khơi' }
             ],
-            specSourceLabel: 'Hồ sơ V1 SDVICO & cổng hãng Thuraya',
-            specSourceUrl: 'https://www.thuraya.com/',
-            sourceRef: 'Danh mục 5 nhóm thiết bị SDVICO trong hồ sơ V1 (thao-rita.bestsell.vn)',
+            specSourceLabel: 'Trang sản phẩm SDVICO (sdvico.vn)',
+            specSourceUrl: SDVICO_HOME_URL,
+            sourceRef: 'Danh mục sản phẩm công nghệ biển trên sdvico.vn',
             pricing: {
                 display: 'Yêu cầu báo giá',
-                sourceStatus: 'Chưa có bài giá khớp phiên bản máy Thuraya trên BestSell.vn hoặc nguồn V1 đối chiếu được.',
-                sourceUrl: null,
+                sourceStatus: 'Liên hệ SDVICO để nhận báo giá máy XT-Pro kèm SIM và gói cước vệ tinh.',
+                sourceUrl: SDVICO_HOME_URL,
                 publishedDate: null,
-                vatAndFees: 'Tách riêng chi phí máy, SIM/gói cước, phụ kiện dự phòng và VAT theo báo giá.'
+                vatAndFees: 'Tách riêng chi phí máy, SIM/gói cước, pin/phụ kiện dự phòng và VAT theo báo giá.'
             },
-            docStatus: 'partial',
-            docStatusLabel: 'Có cổng hãng Thuraya (chờ chọn đúng model)',
+            docStatus: 'available',
+            docStatusLabel: 'Có thông tin sản phẩm sdvico.vn & cổng Thuraya',
             docs: [
+                { label: 'Điện thoại vệ tinh XT-Pro — Danh mục sản phẩm sdvico.vn', url: SDVICO_HOME_URL, kind: 'Trang sản phẩm SDVICO' },
                 { label: 'Thuraya Official Website (Satellite Communications)', url: 'https://www.thuraya.com/', kind: 'Cổng hãng sản xuất' }
             ],
-            datasheetNote: 'Phiên bản máy (cầm tay hoặc trạm gắn tàu), vùng phủ sóng và phụ kiện/SIM dịch vụ được xác nhận chi tiết theo tài liệu hãng Thuraya và tuyến khai thác khi lập báo giá.',
+            datasheetNote: 'Điện thoại vệ tinh XT-Pro: kết nối toàn cầu, thiết kế siêu bền, GPS và SOS tích hợp, phù hợp hoạt động ngoài khơi nơi không có sóng di động (nguồn sdvico.vn).',
             verifyChecklist: [
-                'Xác nhận tuyến khai thác nằm trong vùng phủ dịch vụ Thuraya.',
-                'Đối chiếu đúng model máy cụ thể (biến thể cầm tay / gắn tàu), pin và phụ kiện cần mua kèm.',
-                'Tách rõ nhu cầu máy chính và máy/phụ kiện dự phòng.'
+                'Xác nhận tuyến khai thác ngoài vùng phủ sóng di động và nhu cầu liên lạc khẩn cấp SOS.',
+                'Chọn gói SIM trả trước/trả sau phù hợp tần suất liên lạc trên chuyến biển.',
+                'Tách rõ nhu cầu máy chính và pin/sạc dự phòng cho thủy thủ đoàn.'
             ]
         },
         {
-            id: 'sea250',
-            model: 'SEA250',
-            name: 'Máy lọc nước biển SEA250',
+            id: 'sea-40',
+            model: 'SEA-40',
+            name: 'Máy lọc nước biển SEA-40',
             category: 'vessel-tech',
             categoryLabel: 'Thiết bị kỹ thuật tàu biển',
             icon: 'fa-droplet',
-            image: null,
-            imageAlt: '',
-            imageStatus: 'missing',
-            imageCaption: 'Chưa có ảnh thiết bị.',
-            summary: 'Hệ thống lọc nước biển cung cấp nước ngọt phục vụ sinh hoạt và vận hành cho thủy thủ đoàn trên các hải trình dài ngày.',
-            specsVerified: false,
-            specsHeading: 'Thông tin cần xác nhận',
+            image: 'images/sea-40.jpg',
+            imageAlt: 'Máy lọc nước biển thành nước ngọt SEA-40 công suất 40L/h (Nguồn: sdvico.vn)',
+            imageStatus: 'available',
+            imageCaption: 'Ảnh sản phẩm Máy lọc nước biển SEA-40 từ sdvico.vn.',
+            summary: 'Máy lọc nước biển thành nước ngọt công suất 40L/h ứng dụng công nghệ RO tiên tiến, giúp tàu cá chủ động nguồn nước sạch dài ngày.',
+            specsVerified: true,
+            specsHeading: 'Tính chất sản phẩm (sdvico.vn)',
             verifiedSpecs: [
-                { label: 'Tài liệu thông số', value: 'Chưa có PDF datasheet công khai cho mã SEA250' },
-                { label: 'Hạng mục đối chiếu', value: 'Công suất lọc, nguồn điện & kích thước khoang máy' }
+                { label: 'Công nghệ & công suất', value: 'Công nghệ RO tiên tiến • Công suất 40L/h' },
+                { label: 'Nguồn điện & thiết kế', value: 'Điện 220VAC/380VAC • Thiết kế compact, phù hợp tàu cá và ứng dụng biển' }
             ],
-            specSourceLabel: 'Đối chiếu trực tiếp theo datasheet SDVICO',
-            specSourceUrl: 'https://sdvico.vn/',
-            sourceRef: 'Danh mục 5 nhóm thiết bị SDVICO trong hồ sơ V1 (thao-rita.bestsell.vn)',
+            specSourceLabel: 'Trang sản phẩm SDVICO (sdvico.vn)',
+            specSourceUrl: SDVICO_HOME_URL,
+            sourceRef: 'Danh mục sản phẩm công nghệ biển trên sdvico.vn',
             pricing: {
                 display: 'Yêu cầu báo giá',
-                sourceStatus: 'Chưa có bài giá khớp model SEA250 trên BestSell.vn hoặc nguồn V1 đối chiếu được.',
-                sourceUrl: null,
+                sourceStatus: 'Liên hệ SDVICO để nhận báo giá SEA-40 và phụ kiện lắp đặt theo tàu.',
+                sourceUrl: SDVICO_HOME_URL,
                 publishedDate: null,
-                vatAndFees: 'Xác nhận cấu hình bơm, màng lọc, phụ kiện lắp đặt và VAT khi gửi báo giá.'
+                vatAndFees: 'Xác nhận cấu hình bơm, màng lọc RO, phụ kiện lắp đặt và VAT khi gửi báo giá.'
             },
-            docStatus: 'missing',
-            docStatusLabel: 'Thiếu link datasheet hãng theo model',
+            docStatus: 'available',
+            docStatusLabel: 'Có thông tin sản phẩm & bài viết sdvico.vn',
             docs: [
-                { label: 'Trang tham chiếu giải pháp SDVICO (chưa có PDF model SEA250)', url: 'https://sdvico.vn/', kind: 'Tham chiếu đơn vị cung cấp' }
+                { label: 'Máy lọc nước biển SEA-40 — Danh mục sản phẩm sdvico.vn', url: SDVICO_HOME_URL, kind: 'Trang sản phẩm SDVICO' },
+                { label: 'Bài viết: Giải pháp nước ngọt từ nước biển (sdvico.vn)', url: SDVICO_BLOG_NUOC_NGOT, kind: 'Bài viết SDVICO' }
             ],
-            datasheetNote: 'Hiện chưa có liên kết PDF datasheet công khai riêng cho mã SEA250. Công suất, nguồn điện, kích thước lắp đặt và vật tư tiêu hao được SDVICO cung cấp theo datasheet chính thức khi tiếp nhận yêu cầu báo giá.',
+            datasheetNote: 'Máy lọc nước biển SEA-40: lọc nước biển thành nước ngọt công suất 40L/h, công nghệ RO tiên tiến, hoạt động bằng điện 220VAC/380VAC, thiết kế compact phù hợp tàu thuyền, tàu cá và ứng dụng biển (nguồn sdvico.vn).',
             verifyChecklist: [
-                'Yêu cầu SDVICO gửi kèm PDF datasheet chính thức của model SEA250 để đối chiếu.',
-                'Kiểm tra nguồn điện và không gian lắp đặt thực tế trong khoang máy.',
-                'Đối chiếu cổng kết nối đường ống và vật tư lọc thay thế với bộ phận kỹ thuật.'
+                'Kiểm tra nguồn điện trên tàu (220VAC hoặc 380VAC) phù hợp với máy SEA-40.',
+                'Đo không gian lắp đặt thực tế trong khoang máy và vị trí lấy nước biển đầu vào.',
+                'Lập kế hoạch vật tư màng lọc RO dự phòng cho các chuyến biển dài ngày.'
             ]
         },
         {
-            id: 'sf300b',
-            model: 'SF300B',
-            name: 'Máy lọc dầu SF300B',
+            id: 'sf-50',
+            model: 'SF-50',
+            name: 'Thiết bị lọc dầu SF-50',
             category: 'vessel-tech',
             categoryLabel: 'Thiết bị kỹ thuật tàu biển',
             icon: 'fa-oil-can',
-            image: null,
-            imageAlt: '',
-            imageStatus: 'missing',
-            imageCaption: 'Chưa có ảnh thiết bị.',
-            summary: 'Thiết bị lọc dầu kỹ thuật hỗ trợ tách tạp chất và bảo vệ hệ thống máy tàu trong quá trình vận hành và bảo trì.',
-            specsVerified: false,
-            specsHeading: 'Thông tin cần xác nhận',
+            image: 'images/sf-50.jpg',
+            imageAlt: 'Thiết bị lọc dầu công suất 50L/h SF-50 (Nguồn: sdvico.vn)',
+            imageStatus: 'available',
+            imageCaption: 'Ảnh sản phẩm Thiết bị lọc dầu SF-50 từ sdvico.vn.',
+            summary: 'Thiết bị lọc dầu công suất 50L/h hiệu suất cao, tự động hóa giúp loại bỏ tạp chất/nước trong nhiên liệu, bảo vệ động cơ và giảm chi phí vận hành.',
+            specsVerified: true,
+            specsHeading: 'Tính chất sản phẩm (sdvico.vn)',
             verifiedSpecs: [
-                { label: 'Tài liệu thông số', value: 'Chưa có PDF datasheet công khai cho mã SF300B' },
-                { label: 'Hạng mục đối chiếu', value: 'Lưu lượng lọc, nguồn cấp & cổng kết nối đường dầu' }
+                { label: 'Công suất & tự động hóa', value: 'Công suất 50L/h • Hiệu suất lọc cao, tự động hóa' },
+                { label: 'Hiệu quả vận hành', value: 'Tiết kiệm năng lượng • Hỗ trợ giảm chi phí vận hành' }
             ],
-            specSourceLabel: 'Đối chiếu trực tiếp theo datasheet SDVICO',
-            specSourceUrl: 'https://sdvico.vn/',
-            sourceRef: 'Danh mục 5 nhóm thiết bị SDVICO trong hồ sơ V1 (thao-rita.bestsell.vn)',
+            specSourceLabel: 'Trang sản phẩm SDVICO (sdvico.vn)',
+            specSourceUrl: SDVICO_HOME_URL,
+            sourceRef: 'Danh mục sản phẩm công nghệ biển trên sdvico.vn',
             pricing: {
                 display: 'Yêu cầu báo giá',
-                sourceStatus: 'Chưa có bài giá khớp model SF300B trên BestSell.vn hoặc nguồn V1 đối chiếu được.',
-                sourceUrl: null,
+                sourceStatus: 'Liên hệ SDVICO để nhận báo giá SF-50 và lõi lọc dự phòng theo công suất máy tàu.',
+                sourceUrl: SDVICO_HOME_URL,
                 publishedDate: null,
                 vatAndFees: 'Xác nhận máy chính, lõi lọc dự phòng, chi phí giao hàng/lắp đặt và VAT khi báo giá.'
             },
-            docStatus: 'missing',
-            docStatusLabel: 'Thiếu link datasheet hãng theo model',
+            docStatus: 'available',
+            docStatusLabel: 'Có thông tin sản phẩm & bài viết sdvico.vn',
             docs: [
-                { label: 'Trang tham chiếu giải pháp SDVICO (chưa có PDF model SF300B)', url: 'https://sdvico.vn/', kind: 'Tham chiếu đơn vị cung cấp' }
+                { label: 'Thiết bị lọc dầu SF-50 — Danh mục sản phẩm sdvico.vn', url: SDVICO_HOME_URL, kind: 'Trang sản phẩm SDVICO' },
+                { label: 'Bài viết: Tối ưu nhiên liệu và bảo vệ động cơ bằng máy lọc dầu (sdvico.vn)', url: SDVICO_BLOG_LOC_DAU, kind: 'Bài viết SDVICO' }
             ],
-            datasheetNote: 'Hiện chưa có liên kết PDF datasheet công khai riêng cho mã SF300B. Thông số lưu lượng, nguồn cấp, cổng kết nối và phụ tùng thay thế cần đối chiếu trực tiếp qua tài liệu chính thức từ SDVICO.',
+            datasheetNote: 'Thiết bị lọc dầu SF-50: công suất 50L/h, hiệu suất lọc cao, tự động hóa, tiết kiệm năng lượng, hỗ trợ giảm chi phí vận hành và bảo vệ động cơ tàu cá (nguồn sdvico.vn).',
             verifyChecklist: [
-                'Yêu cầu SDVICO gửi kèm PDF datasheet chính thức của model SF300B trước khi đặt hàng.',
-                'Ghi lại mã linh kiện/thiết bị đang dùng và chụp nhãn cổng kết nối nếu thay thế.',
-                'Xác nhận tính tương thích với hệ thống vận hành bởi người phụ trách kỹ thuật.'
+                'Đối chiếu lưu lượng lọc 50L/h với mức tiêu thụ nhiên liệu và công suất động cơ tàu.',
+                'Kiểm tra vị trí lắp đặt trên đường ống nhiên liệu và nguồn cấp điện cho bộ tự động hóa.',
+                'Dự trù lõi lọc thay thế và kết hợp bảo dưỡng dầu nhớt định kỳ để tối ưu nhiên liệu.'
             ]
         }
     ];
@@ -219,176 +225,212 @@
         { key: 'vessel-tech', label: 'Thiết bị kỹ thuật tàu biển' }
     ];
 
-    // Verbatim copy from 0129_codex_to_anty.md + official manufacturer & IMO AIS references per 0131
-    const ARTICLES = [
+    // 5 bài viết mặc định gắn đúng 1-1 với 5 sản phẩm (chủ shop Thảo Rita quản lý trực tiếp trên trang)
+    const ARTICLES_STORAGE_KEY = 'bestsell_sdvico_articles_v1';
+    const DEFAULT_ARTICLES = [
         {
             id: 'art-1',
-            tag: 'Bài 1 • Kết nối vệ tinh',
-            title: 'Chọn giải pháp kết nối vệ tinh cho tàu: bắt đầu từ hải trình.',
-            body: 'Một cấu hình phù hợp bắt đầu từ câu hỏi tàu hoạt động ở đâu, trong bao lâu và cần kết nối cho những việc gì. Tách nhu cầu liên lạc vận hành, gửi báo cáo và truy cập của thuyền viên để lập danh sách ưu tiên. Khi đối chiếu thiết bị, kiểm tra vùng phủ của gói dịch vụ theo tuyến, vị trí lắp có tầm nhìn phù hợp và điều kiện nguồn trên tàu. Trước khi yêu cầu báo giá, chuẩn bị tên tàu, tuyến khai thác dự kiến, số thiết bị truy cập và thời gian cần lắp. Các thông tin này giúp đối chiếu cấu hình và chi phí rõ ràng hơn.',
+            tag: 'Bài 1 • Thuraya Marine Star MNB-01',
+            title: 'Công nghệ hỗ trợ ngư dân ngoài khơi — Kết nối vệ tinh trên tàu bằng Thuraya Marine Star MNB-01',
+            body: 'Ngoài khơi xa nơi sóng điện thoại không thể vươn tới, thiết bị liên lạc vệ tinh chuyên dụng Thuraya Marine Star MNB-01 giúp duy trì thoại ổn định, tích hợp GPS và đồng bộ dữ liệu an toàn cho tàu thuyền.',
+            paragraphs: [
+                { lead: '', text: 'Ngoài khơi xa, nơi sóng điện thoại không thể vươn tới, ngư dân Việt Nam vẫn cần liên lạc với gia đình, cập nhật thông tin thời tiết và báo cáo vị trí cho cơ quan chức năng. Đây là bài toán mà công nghệ kết nối vệ tinh đang giải quyết hiệu quả.' },
+                { lead: 'Thuraya Marine Star MNB-01', text: ' là thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải do SDVICO cung cấp. Sản phẩm hỗ trợ liên lạc qua vệ tinh trên biển với chất lượng thoại ổn định, GPS tích hợp và thiết kế phù hợp môi trường hàng hải khắc nghiệt.' },
+                { lead: 'Đồng bộ từ tàu về bờ:', text: ' SDVICO hợp tác cùng các đối tác công nghệ như Thuraya, Viettel và VNPT để mang đến giải pháp kết nối toàn diện từ thiết bị đầu cuối trên tàu đến phần mềm quản lý tại bờ, giúp ngư dân nhận dự báo thời tiết và được hỗ trợ kịp thời trong tình huống khẩn cấp.' }
+            ],
+            ctaModelId: 'thuraya-mnb01',
+            ctaLabel: 'Yêu cầu báo giá MNB-01',
             references: [
-                { label: 'SpaceX Starlink — Tài liệu thông số kỹ thuật (STARLINK-MINI)', url: 'https://www.starlink.com/specifications' },
-                { label: 'SpaceX Starlink — Trung tâm hỗ trợ kỹ thuật', url: 'https://www.starlink.com/support' },
-                { label: 'Thuraya — Cổng thông tin chính thức (THURAYA)', url: 'https://www.thuraya.com/' }
+                { label: 'SDVICO — Công nghệ hỗ trợ ngư dân ngoài khơi', url: SDVICO_BLOG_KET_NOI },
+                { label: 'SDVICO — Sản phẩm Thuraya Marine Star MNB-01', url: SDVICO_HOME_URL }
             ]
         },
         {
             id: 'art-2',
-            tag: 'Bài 2 • Quy trình RFQ',
-            title: 'Chuẩn bị yêu cầu báo giá thiết bị hàng hải trong 5 bước.',
-            body: 'Ghi lại model hoặc mã linh kiện đang dùng. Chụp nhãn và các cổng kết nối nếu cần tìm thiết bị thay thế. Nêu nguồn điện, không gian lắp và thiết bị cần kết nối. Tách số lượng cần mua ngay khỏi nhu cầu dự phòng. Cuối cùng, ghi cảng bàn giao và mốc cần thiết bị. Khi nhận báo giá, kiểm tra rõ thiết bị, phụ kiện, chi phí lắp đặt và các điều kiện đi kèm để so sánh đúng phạm vi.',
+            tag: 'Bài 2 • VIETTEL S-Tracking',
+            title: 'Chuyển đổi số cho nghề cá Việt Nam — Giám sát hành trình tàu cá VIETTEL S-Tracking',
+            body: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking hỗ trợ định vị GPS chính xác, truyền dữ liệu qua mạng di động và vệ tinh, đạt chuẩn chống nước IP67 phục vụ minh bạch dữ liệu khai thác thủy sản.',
+            paragraphs: [
+                { lead: '', text: 'Chuyển đổi số trong ngành thủy sản đã trở thành yêu cầu bắt buộc để Việt Nam hội nhập sâu hơn vào chuỗi cung ứng toàn cầu — từ quản lý hành trình tàu cá, giám sát sản lượng khai thác đến truy xuất nguồn gốc hải sản.' },
+                { lead: 'VIETTEL S-Tracking', text: ' là thiết bị giám sát hành trình tàu cá theo quy định do SDVICO hợp tác triển khai cùng Viettel. Thiết bị có tính năng định vị GPS chính xác, truyền dữ liệu qua mạng di động và vệ tinh, chống nước IP67 và phù hợp môi trường tàu cá ngoài biển.' },
+                { lead: 'Giá trị quản lý minh bạch:', text: ' Khi kết hợp cùng nền tảng quản lý dữ liệu và ứng dụng nhật ký khai thác điện tử của SDVICO, dữ liệu chuyến biển được thu thập tự động theo thời gian thực, hỗ trợ cơ quan quản lý và ngư dân phát triển nghề cá bền vững.' }
+            ],
+            ctaModelId: 'viettel-s-tracking',
+            ctaLabel: 'Yêu cầu báo giá S-Tracking',
             references: [
-                { label: 'VISHIPEL — Cổng thông tin thiết bị giám sát (VIFISH.24)', url: 'https://vishipel.com.vn/' },
-                { label: 'SDVICO — Trang tham chiếu giải pháp (SEA250 / SF300B — chờ PDF datasheet theo model)', url: 'https://sdvico.vn/' }
+                { label: 'SDVICO — Chuyển đổi số cho nghề cá Việt Nam', url: SDVICO_BLOG_CHUYEN_DOI_SO },
+                { label: 'SDVICO — Thiết bị GSHT tàu cá VIETTEL S-Tracking', url: SDVICO_HOME_URL }
             ]
         },
         {
             id: 'art-3',
-            tag: 'Bài 3 • Đối chiếu kỹ thuật & AIS',
-            title: 'Đọc thông số thiết bị trước khi chọn model thay thế.',
-            body: 'Hai model có công dụng giống nhau vẫn có thể khác về nguồn cấp, cổng kết nối hoặc kích thước lắp. Đối chiếu theo tài liệu chính thức của từng model, kiểm tra thiết bị đi kèm và ghi riêng những thông số còn thiếu. Với thiết bị thuộc hệ thống vận hành hoặc an toàn trên tàu, yêu cầu người phụ trách kỹ thuật xác nhận tính tương thích trước khi chọn phương án.',
+            tag: 'Bài 3 • Điện thoại vệ tinh XT-Pro',
+            title: 'Liên lạc vệ tinh toàn cầu & cảnh báo SOS ngoài khơi với Điện thoại vệ tinh XT-Pro',
+            body: 'Điện thoại vệ tinh di động XT-Pro kết nối toàn cầu, thiết kế siêu bền, tích hợp GPS và nút SOS giúp thuyền trưởng và thủy thủ đoàn luôn giữ liên lạc tại vùng không có sóng di động.',
+            paragraphs: [
+                { lead: '', text: 'Trong những hải trình xa bờ hoặc khu vực biển đảo hoàn toàn không có sóng di động mặt đất, một thiết bị liên lạc cầm tay độc lập là lớp bảo vệ thiết yếu cho thuyền trưởng và ngư dân.' },
+                { lead: 'Điện thoại vệ tinh XT-Pro', text: ' trên danh mục sdvico.vn là dòng điện thoại vệ tinh di động cao cấp với 4 tính chất nổi bật: kết nối toàn cầu, thiết kế siêu bền, GPS và SOS tích hợp, phù hợp hoạt động ngoài khơi.' },
+                { lead: 'Khi chuẩn bị trang bị:', text: ' Chủ tàu nên xác định rõ số lượng máy chính/máy dự phòng, thời lượng chuyến biển để chọn gói SIM vệ tinh phù hợp và kiểm tra hướng dẫn thao tác nút gọi khẩn cấp SOS trước khi xuất bến.' }
+            ],
+            ctaModelId: 'thuraya-xt-pro',
+            ctaLabel: 'Yêu cầu báo giá XT-Pro',
             references: [
-                { label: 'IMO — Automatic Identification Systems (AIS) (Nguồn chuẩn quốc tế cho phần AIS)', url: IMO_AIS_URL },
-                { label: 'SpaceX Starlink — Thông số kỹ thuật chính thức (STARLINK-MINI)', url: 'https://www.starlink.com/specifications' },
-                { label: 'VISHIPEL — Tài liệu & dịch vụ hàng hải (VIFISH.24)', url: 'https://vishipel.com.vn/' }
+                { label: 'SDVICO — Điện thoại vệ tinh XT-Pro', url: SDVICO_HOME_URL },
+                { label: 'SDVICO — Công nghệ hỗ trợ ngư dân ngoài khơi', url: SDVICO_BLOG_KET_NOI }
             ]
         },
         {
             id: 'art-4',
-            tag: 'Bài 4 • Giám sát hành trình & AIS',
-            title: 'VIFISH.24 và AIS phục vụ việc gì trên tàu?',
-            body: 'Khi chuẩn bị lắp thiết bị cho tàu, hãy bắt đầu từ nhu cầu: bạn cần truyền dữ liệu hành trình tàu cá về bờ hay cần trao đổi thông tin nhận dạng và vị trí với tàu khác, trạm bờ?',
+            tag: 'Bài 4 • Máy lọc nước biển SEA-40',
+            title: 'Giải pháp nước ngọt từ nước biển cho tàu đi biển dài ngày — Máy lọc nước biển SEA-40 (40L/h)',
+            body: 'Ứng dụng công nghệ lọc RO tiên tiến với công suất 40L/h, điện 220VAC/380VAC và thiết kế compact, SEA-40 giúp tàu cá chủ động nước sạch, kéo dài thời gian bám biển.',
             paragraphs: [
-                { lead: '', text: 'Khi chuẩn bị lắp thiết bị cho tàu, hãy bắt đầu từ nhu cầu: bạn cần truyền dữ liệu hành trình tàu cá về bờ hay cần trao đổi thông tin nhận dạng và vị trí với tàu khác, trạm bờ?' },
-                { lead: 'VIFISH.24', text: ' là thiết bị giám sát hành trình tàu cá của VISHIPEL. Theo hồ sơ công bố của hãng, thiết bị hỗ trợ gửi điện hai chiều giữa tàu và bờ, đồng thời có chức năng gửi tín hiệu khẩn cấp đến Đài Thông tin duyên hải. Khi yêu cầu tư vấn, hãy cho biết loại tàu, thiết bị đang dùng và nhu cầu lắp mới hay nâng cấp.' },
-                { lead: 'AIS', text: ' tự động trao đổi dữ liệu nhận dạng và hành trình, chẳng hạn như tên tàu, vị trí, hướng đi và tốc độ, với tàu khác hoặc trạm bờ có thiết bị phù hợp. Nếu đang chọn AIS, hãy ghi rõ nhóm tàu, thiết bị hiện hữu và nhu cầu tích hợp vào hệ thống trên tàu.' },
-                { lead: 'Gửi gì khi hỏi báo giá?', text: ' Ghi loại tàu, chiều dài, cảng lắp, thiết bị hiện có và thời điểm cần lắp. Nếu chưa chắc cần loại nào, mô tả việc bạn muốn thiết bị thực hiện để đơn vị tư vấn đề xuất cấu hình phù hợp.' }
+                { lead: '', text: 'Nước ngọt luôn là vấn đề nan giải đối với các tàu cá đi biển dài ngày. Mỗi chuyến ra khơi, ngư dân phải mang theo hàng nghìn lít nước ngọt, chiếm không gian lưu trữ và làm tăng chi phí vận hành đáng kể.' },
+                { lead: 'Máy lọc nước biển SEA-40', text: ' ứng dụng công nghệ RO (Reverse Osmosis) tiên tiến, lọc nước biển thành nước ngọt với công suất 40L/h, hoạt động bằng điện 220VAC/380VAC và có thiết kế compact phù hợp lắp đặt trực tiếp trên tàu thuyền, tàu cá và ứng dụng biển.' },
+                { lead: 'Hiệu quả thực tế:', text: ' Chủ động sản xuất nước ngọt ngay trên tàu giúp giảm số lần quay về bờ tiếp nước, kéo dài thời gian hoạt động ngoài khơi và nâng cao hiệu quả khai thác cho bà con ngư dân.' }
             ],
-            ctaModelId: 'vifish-24',
-            ctaLabel: 'Yêu cầu báo giá VIFISH.24',
+            ctaModelId: 'sea-40',
+            ctaLabel: 'Yêu cầu báo giá SEA-40',
             references: [
-                { label: 'VISHIPEL — Công nhận thiết bị GSHT tàu cá VIFISH.24 đạt chuẩn NĐ 41/2026/NĐ-CP', url: VISHIPEL_VIFISH24_DOC_URL },
-                { label: 'IMO — Automatic Identification Systems (AIS)', url: IMO_AIS_URL }
+                { label: 'SDVICO — Giải pháp nước ngọt từ nước biển cho tàu đi biển dài ngày', url: SDVICO_BLOG_NUOC_NGOT },
+                { label: 'SDVICO — Sản phẩm Máy lọc nước biển SEA-40', url: SDVICO_HOME_URL }
+            ]
+        },
+        {
+            id: 'art-5',
+            tag: 'Bài 5 • Thiết bị lọc dầu SF-50',
+            title: 'Tối ưu nhiên liệu và bảo vệ động cơ tàu cá bằng Thiết bị lọc dầu SF-50 (50L/h)',
+            body: 'Nhiên liệu chiếm 40–60% chi phí mỗi chuyến biển; Thiết bị lọc dầu SF-50 công suất 50L/h tự động hóa giúp tách tạp chất/nước, bảo vệ động cơ và tiết kiệm 5–15% nhiên liệu.',
+            paragraphs: [
+                { lead: '', text: 'Nhiên liệu chiếm tỷ trọng lớn nhất trong chi phí vận hành tàu cá, thường từ 40–60% tổng chi phí mỗi chuyến biển. Chất lượng nhiên liệu không đảm bảo không chỉ gây lãng phí mà còn làm hỏng động cơ, phát sinh chi phí sửa chữa tốn kém.' },
+                { lead: 'Thiết bị lọc dầu SF-50', text: ' do SDVICO cung cấp có công suất lọc 50L/h, hiệu suất lọc cao, tự động hóa, tiết kiệm năng lượng và hỗ trợ giảm chi phí vận hành nhờ loại bỏ tạp chất, nước và cặn bẩn trước khi đưa vào động cơ.' },
+                { lead: 'Tiết kiệm & kéo dài tuổi thọ máy:', text: ' Theo bài viết trên sdvico.vn, sử dụng máy lọc dầu có thể giúp tiết kiệm từ 5–15% nhiên liệu cho mỗi chuyến biển; khi kết hợp dầu nhớt chất lượng cao giúp động cơ vận hành bền bỉ và an toàn hơn.' }
+            ],
+            ctaModelId: 'sf-50',
+            ctaLabel: 'Yêu cầu báo giá SF-50',
+            references: [
+                { label: 'SDVICO — Tối ưu nhiên liệu và bảo vệ động cơ bằng máy lọc dầu', url: SDVICO_BLOG_LOC_DAU },
+                { label: 'SDVICO — Sản phẩm Thiết bị lọc dầu SF-50', url: SDVICO_HOME_URL }
             ]
         }
     ];
 
-    // Customer experience: 1 verified V1 scope + clearly labeled Demo Scenarios (ZERO fake reviews)
+    // Customer experience: 1 verified scope + clearly labeled Demo Scenarios (ZERO fake reviews)
     const EXPERIENCES = [
         {
             id: 'exp-v1-case',
             badgeClass: 'status-ok',
-            badgeText: 'HỒ SƠ V1 CÓ CĂN CỨ • KHÔNG DỰNG REVIEW',
-            title: 'Phạm vi danh mục SDVICO trên hệ thống BestSell V1',
-            targetModelId: 'starlink-mini',
-            prefillNote: 'Tham chiếu phạm vi danh mục SDVICO (thao-rita.bestsell.vn) — cần tư vấn đối chiếu cấu hình và báo giá.',
+            badgeText: 'HỒ SƠ ĐỐI CHIẾU SDVICO • KHÔNG DỰNG REVIEW',
+            title: 'Danh mục 5 thiết bị công nghệ biển đồng bộ từ sdvico.vn',
+            targetModelId: 'thuraya-mnb01',
+            prefillNote: 'Tham chiếu 5 thiết bị trên sdvico.vn — cần tư vấn đối chiếu cấu hình và báo giá.',
             points: [
-                'Đơn vị có căn cứ trong mã nguồn BestSell: CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT (thao-rita.bestsell.vn).',
-                'Đã cấu hình đúng 5 nhóm thiết bị tham chiếu: STARLINK-MINI, VIFISH.24, THURAYA, SEA250 và SF300B.',
-                'Chưa gắn trích dẫn đánh giá, điểm sao hay số liệu doanh thu vì chưa có biên bản nghiệm thu công khai.'
+                'Đơn vị tham chiếu: CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT (sdvico.vn).',
+                'Đã đồng bộ hình ảnh và tính chất 5 thiết bị: Thuraya Marine Star MNB-01, VIETTEL S-Tracking, Điện thoại vệ tinh XT-Pro, Máy lọc nước biển SEA-40 và Thiết bị lọc dầu SF-50.',
+                'Chưa gắn trích dẫn đánh giá, điểm sao hay số liệu doanh thu khi chưa có biên bản nghiệm thu công khai.'
             ],
-            refNote: 'Nguồn đối chiếu: hồ sơ xác thực trên trang Showcase BestSell (showcase.html).'
+            refNote: 'Nguồn đối chiếu: trang sản phẩm và blog công khai trên sdvico.vn.'
         },
         {
             id: 'exp-demo-sat',
             badgeClass: 'status-demo',
             badgeText: 'KỊCH BẢN DEMO • KHÔNG PHẢI REVIEW THẬT',
             title: 'Kịch bản 01: Tàu khai thác dài ngày đối chiếu kết nối vệ tinh',
-            targetModelId: 'starlink-mini',
-            prefillNote: '[Kịch bản Demo 01] Tàu hoạt động dài ngày ngoài khơi, cần tách nhu cầu STARLINK-MINI (dữ liệu vận hành) và THURAYA (thoại dự phòng), nhờ đối chiếu vùng phủ theo tuyến.',
+            targetModelId: 'thuraya-mnb01',
+            prefillNote: '[Kịch bản Demo 01] Tàu hoạt động dài ngày ngoài khơi, cần tách nhu cầu Thuraya Marine Star MNB-01 (trạm tàu) và XT-Pro (cầm tay dự phòng SOS).',
             points: [
-                'Bối cảnh giả lập: Đội tàu cần gửi báo cáo hằng ngày và giữ liên lạc thoại dự phòng ngoài vùng sóng di động.',
-                'Cách chuẩn bị RFQ: Liệt kê tuyến hải trình, nguồn điện DC/AC trên tàu, vị trí đặt anten thoáng tầm nhìn.',
-                'Đầu ra mong đợi: Nhận báo giá tách rõ phần cứng chính, phụ kiện dự phòng và điều kiện gói cước theo tài liệu hãng.'
+                'Bối cảnh giả lập: Đội tàu cần giữ liên lạc thoại ổn định và có máy cầm tay SOS dự phòng ngoài vùng sóng di động.',
+                'Cách chuẩn bị RFQ: Liệt kê tuyến hải trình, nguồn điện trên tàu, vị trí đặt anten thoáng tầm nhìn.',
+                'Đầu ra mong đợi: Nhận báo giá tách rõ thiết bị chính, SIM/gói cước vệ tinh và phụ kiện dự phòng.'
             ],
-            refNote: 'Tài liệu đối chiếu: starlink.com/specifications & thuraya.com.'
+            refNote: 'Tài liệu đối chiếu: sdvico.vn & thuraya.com.'
         },
         {
             id: 'exp-demo-ais',
             badgeClass: 'status-demo',
             badgeText: 'KỊCH BẢN DEMO • KHÔNG PHẢI REVIEW THẬT',
-            title: 'Kịch bản 02: Đối chiếu thiết bị giám sát & tiêu chuẩn AIS trên tàu',
-            targetModelId: 'vifish-24',
-            prefillNote: '[Kịch bản Demo 02] Kiểm tra tương thích VIFISH.24 với nguồn điện tàu và quy định hệ thống nhận dạng/an toàn hàng hải (IMO AIS), cần báo giá kèm lịch bàn giao tại cảng.',
+            title: 'Kịch bản 02: Lắp đặt giám sát hành trình tàu cá VIETTEL S-Tracking',
+            targetModelId: 'viettel-s-tracking',
+            prefillNote: '[Kịch bản Demo 02] Cần tư vấn lắp thiết bị GSHT tàu cá VIETTEL S-Tracking đạt chuẩn IP67, truyền dữ liệu di động/vệ tinh và lịch bàn giao tại cảng.',
             points: [
-                'Bối cảnh giả lập: Chủ tàu chuẩn bị đợt đăng kiểm và rà soát đồng bộ thiết bị giám sát hành trình & an toàn.',
-                'Cách chuẩn bị RFQ: Ghi model đang lắp, chụp nhãn cổng kết nối, xác nhận yêu cầu nhận dạng AIS theo quy định IMO.',
-                'Đầu ra mong đợi: Người phụ trách kỹ thuật đối chiếu tài liệu VISHIPEL và mốc bàn giao tại cảng trước khi chốt đơn.'
+                'Bối cảnh giả lập: Chủ tàu chuẩn bị đợt đăng kiểm và đồng bộ thiết bị giám sát hành trình tàu cá theo quy định.',
+                'Cách chuẩn bị RFQ: Ghi loại tàu, chiều dài, thiết bị đang lắp và cảng dự kiến bàn giao.',
+                'Đầu ra mong đợi: Đối chiếu cấu hình thiết bị IP67, gói thuê bao dữ liệu và lịch lắp đặt tại cảng.'
             ],
-            refNote: 'Tài liệu đối chiếu: vishipel.com.vn & IMO AIS (imo.org).'
+            refNote: 'Tài liệu đối chiếu: sdvico.vn & IMO AIS (imo.org).'
         },
         {
             id: 'exp-demo-engine',
             badgeClass: 'status-demo',
             badgeText: 'KỊCH BẢN DEMO • KHÔNG PHẢI REVIEW THẬT',
-            title: 'Kịch bản 03: Thay thế máy lọc nước biển / lọc dầu khoang máy',
-            targetModelId: 'sea250',
-            prefillNote: '[Kịch bản Demo 03] Nhu cầu thay thế thiết bị kỹ thuật khoang máy (SEA250 / SF300B), đề nghị gửi kèm PDF datasheet chính thức để kỹ thuật tàu kiểm tra kích thước & cổng ống.',
+            title: 'Kịch bản 03: Chủ động nước ngọt (SEA-40) & tối ưu nhiên liệu (SF-50)',
+            targetModelId: 'sea-40',
+            prefillNote: '[Kịch bản Demo 03] Cần tư vấn lắp Máy lọc nước biển SEA-40 (40L/h, 220VAC/380VAC) và Thiết bị lọc dầu SF-50 (50L/h) cho tàu đánh bắt dài ngày.',
             points: [
-                'Bối cảnh giả lập: Bộ phận kỹ thuật cần thay thế máy lọc nước biển SEA250 hoặc máy lọc dầu SF300B trong kỳ bảo dưỡng.',
-                'Cách chuẩn bị RFQ: Đo không gian lắp đặt, chụp nhãn cổng kết nối, tách số lượng lắp ngay và vật tư lọc dự phòng.',
-                'Đầu ra mong đợi: Yêu cầu SDVICO gửi kèm PDF datasheet chính thức vì 2 model này chưa có tài liệu công khai online.'
+                'Bối cảnh giả lập: Chủ tàu muốn giảm số lần quay bờ tiếp nước và tiết kiệm 5–15% nhiên liệu mỗi chuyến biển.',
+                'Cách chuẩn bị RFQ: Cung cấp nguồn điện 220VAC/380VAC trên tàu, không gian khoang máy và công suất động cơ.',
+                'Đầu ra mong đợi: Nhận cấu hình SEA-40 / SF-50 kèm vật tư màng RO và lõi lọc dự phòng.'
             ],
-            refNote: 'Lưu ý: Chỉ duyệt phương án sau khi kỹ thuật tàu xác nhận tương thích theo datasheet chính thức.'
+            refNote: 'Tài liệu đối chiếu: bài viết giải pháp nước ngọt & tối ưu nhiên liệu trên sdvico.vn.'
         }
     ];
 
-    // Media library: 5 individual model slots (all honestly marked 'Chưa có ảnh thiết bị') + 2 clearly labeled illustrative context images (NOT model photos)
+    // Media library: 5 real product images from sdvico.vn + 2 context images
     const LIBRARY_MEDIA = [
         {
-            id: 'media-starlink-missing',
-            model: 'STARLINK-MINI',
-            title: 'Ảnh phần cứng & lắp đặt thực tế Starlink Mini',
-            status: 'missing',
-            statusLabel: 'Chưa có ảnh thiết bị',
-            image: null,
-            imageAlt: '',
-            targetModelId: 'starlink-mini',
-            caption: 'Chưa có ảnh thiết bị.'
+            id: 'media-mnb01',
+            model: 'MNB-01',
+            title: 'Thuraya Marine Star MNB-01 (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Ảnh sản phẩm từ sdvico.vn',
+            image: 'images/thuraya-mnb01.jpg',
+            imageAlt: 'Thuraya Marine Star MNB-01',
+            targetModelId: 'thuraya-mnb01',
+            caption: 'Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải — thoại ổn định, GPS tích hợp.'
         },
         {
-            id: 'media-vifish-missing',
-            model: 'VIFISH.24',
-            title: 'Ảnh thiết bị & lắp đặt thực tế VIFISH.24',
-            status: 'missing',
-            statusLabel: 'Chưa có ảnh thiết bị',
-            image: null,
-            imageAlt: '',
-            targetModelId: 'vifish-24',
-            caption: 'Đang chờ SDVICO / VISHIPEL cung cấp ảnh chụp thiết bị VIFISH.24 và ảnh lắp đặt thực tế trên tàu có quyền sử dụng.'
+            id: 'media-stracking',
+            model: 'S-TRACKING',
+            title: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Ảnh sản phẩm từ sdvico.vn',
+            image: 'images/viettel-s-tracking.jpg',
+            imageAlt: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking',
+            targetModelId: 'viettel-s-tracking',
+            caption: 'Định vị GPS chính xác, truyền dữ liệu qua mạng di động và vệ tinh, chống nước IP67.'
         },
         {
-            id: 'media-thuraya-missing',
-            model: 'THURAYA',
-            title: 'Ảnh thiết bị & phụ kiện thực tế Thuraya',
-            status: 'missing',
-            statusLabel: 'Chưa có ảnh thiết bị',
-            image: null,
-            imageAlt: '',
-            targetModelId: 'thuraya-sat',
-            caption: 'Đang chờ SDVICO xác nhận đúng biến thể model Thuraya và cung cấp ảnh thiết bị/lắp đặt có bản quyền.'
+            id: 'media-xtpro',
+            model: 'XT-PRO',
+            title: 'Điện thoại vệ tinh XT-Pro (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Ảnh sản phẩm từ sdvico.vn',
+            image: 'images/thuraya-xt-pro.jpg',
+            imageAlt: 'Điện thoại vệ tinh XT-Pro',
+            targetModelId: 'thuraya-xt-pro',
+            caption: 'Kết nối toàn cầu, thiết kế siêu bền, GPS và SOS tích hợp cho hoạt động ngoài khơi.'
         },
         {
-            id: 'media-sea250-missing',
-            model: 'SEA250',
-            title: 'Ảnh thiết bị & lắp đặt Máy lọc nước biển SEA250',
-            status: 'missing',
-            statusLabel: 'Chưa có ảnh thiết bị',
-            image: null,
-            imageAlt: '',
-            targetModelId: 'sea250',
-            caption: 'Chưa có ảnh chụp thực tế máy lọc nước biển SEA250 có nguồn và quyền sử dụng từ SDVICO.'
+            id: 'media-sea40',
+            model: 'SEA-40',
+            title: 'Máy lọc nước biển SEA-40 (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Ảnh sản phẩm từ sdvico.vn',
+            image: 'images/sea-40.jpg',
+            imageAlt: 'Máy lọc nước biển SEA-40',
+            targetModelId: 'sea-40',
+            caption: 'Máy lọc nước biển thành nước ngọt công suất 40L/h, công nghệ RO, điện 220VAC/380VAC.'
         },
         {
-            id: 'media-sf300b-missing',
-            model: 'SF300B',
-            title: 'Ảnh thiết bị & lắp đặt Máy lọc dầu SF300B',
-            status: 'missing',
-            statusLabel: 'Chưa có ảnh thiết bị',
-            image: null,
-            imageAlt: '',
-            targetModelId: 'sf300b',
-            caption: 'Chưa có ảnh chụp thực tế máy lọc dầu SF300B có nguồn và quyền sử dụng từ SDVICO.'
+            id: 'media-sf50',
+            model: 'SF-50',
+            title: 'Thiết bị lọc dầu SF-50 (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Ảnh sản phẩm từ sdvico.vn',
+            image: 'images/sf-50.jpg',
+            imageAlt: 'Thiết bị lọc dầu SF-50',
+            targetModelId: 'sf-50',
+            caption: 'Thiết bị lọc dầu công suất 50L/h, hiệu suất lọc cao, tự động hóa, tiết kiệm năng lượng.'
         },
         {
             id: 'media-port-context',
@@ -398,7 +440,7 @@
             statusLabel: 'Ảnh bối cảnh minh họa • Không đại diện model',
             image: '../../assets/images/demo2_vietan_logistics_port_hero.jpg',
             imageAlt: 'Ảnh bối cảnh minh họa: tàu container và cần cẩu cảng biển lúc hoàng hôn',
-            caption: 'Ảnh bối cảnh cảng biển thuộc kho tài nguyên nội bộ BestSell (dùng cho nền Hero; không dùng làm ảnh nhận diện bất kỳ model thiết bị nào).'
+            caption: 'Ảnh bối cảnh cảng biển thuộc kho tài nguyên nội bộ BestSell (dùng cho nền Hero; không dùng làm ảnh nhận diện model).'
         },
         {
             id: 'media-marina-context',
@@ -408,84 +450,75 @@
             statusLabel: 'Ảnh bối cảnh minh họa • Không đại diện model',
             image: '../../assets/images/re_ext_resort_yacht_marina_gallery.jpg',
             imageAlt: 'Ảnh bối cảnh minh họa: bến du thuyền và cầu cảng ven biển',
-            caption: 'Ảnh bối cảnh bến tàu ven biển thuộc kho tài nguyên nội bộ BestSell (chỉ minh họa bối cảnh; không dùng làm ảnh nhận diện bất kỳ model thiết bị nào).'
+            caption: 'Ảnh bối cảnh bến tàu ven biển thuộc kho tài nguyên nội bộ BestSell.'
         }
     ];
 
     const LIBRARY_DOCS = [
         {
-            id: 'doc-starlink',
-            model: 'STARLINK-MINI',
-            title: 'Tài liệu sản phẩm, ảnh & thông số chính hãng SpaceX Starlink',
+            id: 'doc-mnb01',
+            model: 'MNB-01',
+            title: 'Thuraya Marine Star MNB-01 & bài viết kết nối ngoài khơi (sdvico.vn)',
             status: 'available',
-            statusLabel: 'Có tài liệu hãng chính thức',
-            description: 'Xem hình ảnh Starlink Mini trực tiếp trên trang hỗ trợ SpaceX cùng thông số chuẩn IP67 Type 4, kích thước và nguồn DC 12–48V.',
+            statusLabel: 'Có nguồn sdvico.vn',
+            description: 'Thông tin sản phẩm liên lạc vệ tinh hàng hải MNB-01 và bài viết Công nghệ hỗ trợ ngư dân ngoài khơi.',
             links: [
-                { label: 'Xem ảnh & thông số Starlink Mini trên trang hãng', url: STARLINK_MINI_DOC_URL },
-                { label: 'Starlink Specifications', url: 'https://www.starlink.com/specifications' }
+                { label: 'Trang sản phẩm sdvico.vn', url: SDVICO_HOME_URL },
+                { label: 'Bài viết kết nối ngoài khơi', url: SDVICO_BLOG_KET_NOI }
             ],
-            targetModelId: 'starlink-mini'
+            targetModelId: 'thuraya-mnb01'
         },
         {
-            id: 'doc-imo-ais',
-            model: 'TIÊU CHUẨN AIS (IMO)',
-            title: 'IMO — Automatic Identification Systems (AIS)',
+            id: 'doc-stracking',
+            model: 'S-TRACKING',
+            title: 'VIETTEL S-Tracking & bài viết chuyển đổi số nghề cá (sdvico.vn)',
             status: 'available',
-            statusLabel: 'Nguồn chuẩn quốc tế IMO',
-            description: 'Tài liệu chính thức của Tổ chức Hàng hải Quốc tế (IMO) về yêu cầu trang bị và vận hành hệ thống nhận dạng tự động (AIS) cho tàu biển.',
+            statusLabel: 'Có nguồn sdvico.vn & IMO',
+            description: 'Thông tin thiết bị GSHT tàu cá VIETTEL S-Tracking chuẩn IP67, truyền dữ liệu di động/vệ tinh và nguồn IMO AIS.',
             links: [
+                { label: 'Bài viết chuyển đổi số nghề cá', url: SDVICO_BLOG_CHUYEN_DOI_SO },
                 { label: 'Mở trang IMO AIS chính thức', url: IMO_AIS_URL }
             ],
-            targetModelId: 'vifish-24'
+            targetModelId: 'viettel-s-tracking'
         },
         {
-            id: 'doc-vifish',
-            model: 'VIFISH.24',
-            title: 'Hồ sơ công nhận VIFISH.24 theo Nghị định 41/2026/NĐ-CP (VISHIPEL)',
+            id: 'doc-xtpro',
+            model: 'XT-PRO',
+            title: 'Điện thoại vệ tinh XT-Pro & cổng hãng Thuraya',
             status: 'available',
-            statusLabel: 'Có hồ sơ công bố VISHIPEL',
-            description: 'Công bố ngày 19/05/2026 về thiết bị GSHT tàu cá VIFISH.24 đạt chuẩn Nghị định 41/2026/NĐ-CP, pin dự phòng 48 giờ, gửi điện 2 chiều và SOS.',
+            statusLabel: 'Có nguồn sdvico.vn & Thuraya',
+            description: 'Thông tin sản phẩm XT-Pro kết nối toàn cầu, thiết kế siêu bền, tích hợp GPS & SOS cho hoạt động ngoài khơi.',
             links: [
-                { label: 'Xem hồ sơ VIFISH.24 của VISHIPEL', url: VISHIPEL_VIFISH24_DOC_URL },
-                { label: 'Cổng thông tin VISHIPEL', url: 'https://vishipel.com.vn/' }
+                { label: 'Trang sản phẩm sdvico.vn', url: SDVICO_HOME_URL },
+                { label: 'Cổng hãng Thuraya', url: 'https://www.thuraya.com/' }
             ],
-            targetModelId: 'vifish-24'
+            targetModelId: 'thuraya-xt-pro'
         },
         {
-            id: 'doc-thuraya',
-            model: 'THURAYA',
-            title: 'Cổng thông tin hãng vệ tinh Thuraya',
+            id: 'doc-sea40',
+            model: 'SEA-40',
+            title: 'Máy lọc nước biển SEA-40 & bài viết giải pháp nước ngọt (sdvico.vn)',
             status: 'available',
-            statusLabel: 'Có cổng hãng (chờ chọn đúng biến thể)',
-            description: 'Đối chiếu dòng thiết bị cầm tay/gắn tàu và bản đồ vùng phủ trên trang chính thức của Thuraya trước khi chốt model cụ thể.',
+            statusLabel: 'Có nguồn sdvico.vn',
+            description: 'Thông tin công suất 40L/h, công nghệ RO, điện 220VAC/380VAC và bài viết Giải pháp nước ngọt từ nước biển.',
             links: [
-                { label: 'Mở trang Thuraya (thuraya.com)', url: 'https://www.thuraya.com/' }
+                { label: 'Bài viết nước ngọt từ nước biển', url: SDVICO_BLOG_NUOC_NGOT },
+                { label: 'Trang sản phẩm sdvico.vn', url: SDVICO_HOME_URL }
             ],
-            targetModelId: 'thuraya-sat'
+            targetModelId: 'sea-40'
         },
         {
-            id: 'doc-sea250',
-            model: 'SEA250',
-            title: 'Datasheet chính thức Máy lọc nước biển SEA250',
-            status: 'missing',
-            statusLabel: 'Thiếu liên kết tài liệu hãng theo model',
-            description: 'Chưa tìm thấy liên kết PDF datasheet công khai riêng cho mã SEA250. Có thể xem trang giới thiệu chung của SDVICO hoặc gửi yêu cầu nhận PDF datasheet kèm báo giá.',
+            id: 'doc-sf50',
+            model: 'SF-50',
+            title: 'Thiết bị lọc dầu SF-50 & bài viết tối ưu nhiên liệu (sdvico.vn)',
+            status: 'available',
+            statusLabel: 'Có nguồn sdvico.vn',
+            description: 'Thông tin công suất lọc 50L/h, tự động hóa, tiết kiệm 5–15% nhiên liệu và bảo vệ động cơ tàu cá.',
             links: [
-                { label: 'Trang tham chiếu SDVICO (sdvico.vn)', url: 'https://sdvico.vn/' }
+                { label: 'Bài viết tối ưu nhiên liệu', url: SDVICO_BLOG_LOC_DAU },
+                { label: 'Trang sản phẩm sdvico.vn', url: SDVICO_HOME_URL }
             ],
-            targetModelId: 'sea250'
-        },
-        {
-            id: 'doc-sf300b',
-            model: 'SF300B',
-            title: 'Datasheet chính thức Máy lọc dầu SF300B',
-            status: 'missing',
-            statusLabel: 'Thiếu liên kết tài liệu hãng theo model',
-            description: 'Chưa tìm thấy liên kết PDF datasheet công khai riêng cho mã SF300B. Đề nghị gửi yêu cầu báo giá kèm đề nghị cung cấp PDF datasheet chính thức để đội kỹ thuật đối chiếu.',
-            links: [
-                { label: 'Trang tham chiếu SDVICO (sdvico.vn)', url: 'https://sdvico.vn/' }
-            ],
-            targetModelId: 'sf300b'
+            targetModelId: 'sf-50'
         }
     ];
 
@@ -527,25 +560,35 @@
         }).join('');
     }
 
-    const OFFICIAL_MEDIA_REFERENCES = {
-        'starlink-mini': {
-            url: STARLINK_MINI_DOC_URL,
-            label: 'Xem ảnh Starlink Mini trên trang hãng'
-        },
-        'vifish-24': {
-            url: VISHIPEL_VIFISH24_DOC_URL,
-            label: 'Xem hồ sơ VIFISH.24 của VISHIPEL'
-        },
-        'thuraya-sat': {
-            url: 'https://www.thuraya.com/',
-            label: 'Xem danh mục thiết bị trên trang Thuraya'
-        }
-    };
+    function loadArticles() {
+        try {
+            const raw = localStorage.getItem(ARTICLES_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length) return parsed;
+            }
+        } catch {}
+        return DEFAULT_ARTICLES.map(a => ({
+            ...a,
+            paragraphs: Array.isArray(a.paragraphs) ? a.paragraphs.map(p => ({ ...p })) : [],
+            references: Array.isArray(a.references) ? a.references.map(r => ({ ...r })) : []
+        }));
+    }
+
+    let ARTICLES = loadArticles();
+
+    function saveArticles() {
+        try { localStorage.setItem(ARTICLES_STORAGE_KEY, JSON.stringify(ARTICLES)); } catch {}
+    }
+
+    function findArticleForModel(modelId) {
+        return ARTICLES.find(a => a.ctaModelId === modelId) || null;
+    }
 
     function officialMediaLink(modelId) {
-        const reference = OFFICIAL_MEDIA_REFERENCES[modelId];
-        if (!reference) return '';
-        return `<a class="btn btn-outline-navy btn-sm official-media-btn" href="${esc(reference.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> ${esc(reference.label)}</a>`;
+        const art = findArticleForModel(modelId);
+        if (!art) return '';
+        return `<button type="button" class="btn btn-outline-navy btn-sm official-media-btn" data-sdv-article="${esc(art.id)}"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Đọc bài viết sản phẩm</button>`;
     }
 
     function renderEquipmentGrid() {
@@ -619,7 +662,7 @@
                         </li>
                         ${specsHtml}
                         <li class="equip-specs-src">
-                            ${specsSourcePrefix} <a class="doc-link" href="${esc(item.specSourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(item.specSourceLabel)}</a>
+                            Phụ trách tư vấn: <strong>Thảo Rita (SDVICO)</strong> • Bài viết quản lý trực tiếp trên shop
                         </li>
                     </ul>
                     <div style="margin-top:auto;">
@@ -646,7 +689,9 @@
     function renderArticles() {
         const host = document.getElementById('sdvArticlesGrid');
         if (!host) return;
-        host.innerHTML = ARTICLES.map(art => `
+        host.innerHTML = ARTICLES.map(art => {
+            const linkedModel = EQUIPMENT.find(e => e.id === art.ctaModelId);
+            return `
             <article class="article-card" data-article-id="${esc(art.id)}">
                 <span class="article-num">${esc(art.tag)}</span>
                 <h3>${esc(art.title)}</h3>
@@ -654,20 +699,15 @@
                     ${renderArticleParagraphs(art, true)}
                 </div>
                 <div class="doc-links">
-                    <span class="doc-links-title"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Tài liệu hãng &amp; nguồn đối chiếu:</span>
-                    ${art.references.map(ref => `
-                        <a class="doc-link" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                            <span>${esc(ref.label)}</span>
-                        </a>
-                    `).join('')}
+                    <span class="doc-links-title"><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Chủ shop quản lý: <strong>Thảo Rita</strong>${linkedModel ? ` • Gắn thiết bị: <code>${esc(linkedModel.model)}</code>` : ''}</span>
                 </div>
                 <div style="padding-top:4px;display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-article="${esc(art.id)}"><i class="fa-solid fa-book-open"></i> Đọc bài viết</button>
                     ${art.ctaModelId ? `<button type="button" class="btn btn-gold btn-sm" data-sdv-rfq="${esc(art.ctaModelId)}"><i class="fa-solid fa-file-signature"></i> ${esc(art.ctaLabel || 'Yêu cầu báo giá')}</button>` : ''}
                 </div>
             </article>
-        `).join('');
+        `;
+        }).join('');
     }
 
     function renderExperiences() {
@@ -719,11 +759,10 @@
         if (docsBlock) docsBlock.style.display = showDocs ? '' : 'none';
 
         if (statusEl) {
+            const availMedia = LIBRARY_MEDIA.filter(m => m.status === 'available').length;
             const contextMedia = LIBRARY_MEDIA.filter(m => m.status === 'context').length;
-            const missMedia = LIBRARY_MEDIA.filter(m => m.status === 'missing').length;
             const availDocs = LIBRARY_DOCS.filter(d => d.status === 'available').length;
-            const missDocs = LIBRARY_DOCS.filter(d => d.status === 'missing').length;
-            statusEl.textContent = `Thư viện hiện có 0/${missMedia} ảnh thiết bị thật theo model (${missMedia} model đang ở trạng thái Chưa có ảnh thiết bị), ${contextMedia} ảnh bối cảnh minh họa (không đại diện model) và ${availDocs} nguồn tài liệu chính hãng/IMO (${missDocs} model đang thiếu link PDF datasheet).`;
+            statusEl.textContent = `Thư viện hiện có ${availMedia}/5 ảnh sản phẩm thực tế từ sdvico.vn, ${contextMedia} ảnh bối cảnh minh họa và ${availDocs} nguồn bài viết/tài liệu tham khảo theo model.`;
         }
 
         if (mediaGrid && showMedia) {
@@ -739,7 +778,7 @@
                                <span>${esc(m.model)} — Chưa có ảnh thiết bị</span>
                            </div>`}
                     <div class="media-body">
-                        <span class="status-badge ${m.status === 'context' ? 'status-demo' : 'status-warn'}">${esc(m.statusLabel)}</span>
+                        <span class="status-badge ${m.status === 'available' ? 'status-ok' : (m.status === 'context' ? 'status-demo' : 'status-warn')}">${esc(m.statusLabel)}</span>
                         <h4>${esc(m.title)}</h4>
                         <p>${esc(m.caption)}</p>
                         ${officialMediaLink(m.targetModelId)}
@@ -765,11 +804,14 @@
                     <h4>${esc(d.title)}</h4>
                     <p>${esc(d.description)}</p>
                     <div class="doc-actions">
-                        ${d.links.map(lk => `
-                            <a class="btn btn-outline-navy btn-sm" href="${esc(lk.url)}" target="_blank" rel="noopener noreferrer">
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i> ${esc(lk.label)}
-                            </a>
-                        `).join('')}
+                        ${findArticleForModel(d.targetModelId) ? `
+                            <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-article="${esc(findArticleForModel(d.targetModelId).id)}">
+                                <i class="fa-solid fa-book-open"></i> Đọc bài viết sản phẩm
+                            </button>
+                        ` : ''}
+                        <button type="button" class="btn btn-outline-navy btn-sm" data-sdv-detail="${esc(d.targetModelId)}">
+                            <i class="fa-solid fa-circle-info"></i> Xem chi tiết
+                        </button>
                         <button type="button" class="btn btn-gold btn-sm" data-sdv-rfq="${esc(d.targetModelId)}">
                             <i class="fa-solid fa-file-signature"></i> Yêu cầu báo giá
                         </button>
@@ -862,14 +904,15 @@
                 <div style="display:grid;gap:12px;font-size:0.95rem;line-height:1.75;color:var(--ink);">
                     ${renderArticleParagraphs(art, false)}
                 </div>
-                <div class="doc-links">
-                    <span class="doc-links-title"><i class="fa-solid fa-book-bookmark" aria-hidden="true"></i> Tài liệu hãng &amp; nguồn đối chiếu chính thức:</span>
-                    ${art.references.map(ref => `
-                        <a class="doc-link" href="${esc(ref.url)}" target="_blank" rel="noopener noreferrer">
-                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                            <span>${esc(ref.label)}</span>
-                        </a>
-                    `).join('')}
+                <div class="owner-strip" style="margin-top:6px;">
+                    <span class="owner-avatar" aria-hidden="true">TR</span>
+                    <div class="owner-info">
+                        <strong>Biên tập &amp; tư vấn trực tiếp: Thảo Rita (Chủ shop SDVICO)</strong>
+                        <div class="owner-meta">
+                            <span><i class="fa-solid fa-phone" aria-hidden="true"></i> Hotline/Zalo: 0900 123 456 (mẫu)</span>
+                            <span><i class="fa-solid fa-envelope" aria-hidden="true"></i> thao.rita@sdvico-demo.bestsell.vn</span>
+                        </div>
+                    </div>
                 </div>
             `;
         }
@@ -989,11 +1032,260 @@
     });
     document.getElementById('sdvRfqForm')?.addEventListener('submit', handleRfqSubmit);
 
+    // === HERO PRODUCT SLIDER ===
+    let heroIndex = 0;
+    let heroAutoplay = true;
+    let heroTimer = null;
+
+    function renderHeroSlide() {
+        const slides = EQUIPMENT.filter(e => Boolean(e.image));
+        if (!slides.length) return;
+        heroIndex = ((heroIndex % slides.length) + slides.length) % slides.length;
+        const item = slides[heroIndex];
+        const art = findArticleForModel(item.id);
+
+        const imgEl = document.getElementById('heroSlideImg');
+        const badgeEl = document.getElementById('heroSlideBadge');
+        const counterEl = document.getElementById('heroSlideCounter');
+        const titleEl = document.getElementById('heroSlideTitle');
+        const descEl = document.getElementById('heroSlideDesc');
+        const detailBtn = document.getElementById('heroSlideDetailBtn');
+        const artBtn = document.getElementById('heroSlideArticleBtn');
+        const dotsHost = document.getElementById('heroSlideDots');
+
+        if (imgEl) {
+            imgEl.src = item.image;
+            imgEl.alt = item.imageAlt || item.name;
+            imgEl.dataset.sdvDetail = item.id;
+        }
+        if (badgeEl) badgeEl.textContent = `${item.model} • ${item.categoryLabel}`;
+        if (counterEl) counterEl.textContent = `${heroIndex + 1} / ${slides.length}`;
+        if (titleEl) titleEl.textContent = item.name;
+        if (descEl) descEl.textContent = item.summary;
+        if (detailBtn) detailBtn.setAttribute('data-sdv-detail', item.id);
+        if (artBtn) {
+            if (art) {
+                artBtn.style.display = '';
+                artBtn.setAttribute('data-sdv-article', art.id);
+            } else {
+                artBtn.style.display = 'none';
+                artBtn.removeAttribute('data-sdv-article');
+            }
+        }
+        if (dotsHost) {
+            dotsHost.innerHTML = slides.map((s, idx) =>
+                `<button type="button" class="hero-dot ${idx === heroIndex ? 'active' : ''}" data-hero-dot="${idx}" aria-label="Xem ${esc(s.model)}"></button>`
+            ).join('');
+        }
+    }
+
+    function startHeroAutoplay() {
+        stopHeroAutoplay();
+        if (!heroAutoplay) return;
+        heroTimer = setInterval(() => {
+            heroIndex += 1;
+            renderHeroSlide();
+        }, 5000);
+    }
+
+    function stopHeroAutoplay() {
+        if (heroTimer) {
+            clearInterval(heroTimer);
+            heroTimer = null;
+        }
+    }
+
+    function updateAutoplayBtn() {
+        const btn = document.getElementById('heroAutoplayBtn');
+        if (!btn) return;
+        btn.innerHTML = heroAutoplay
+            ? '<i class="fa-solid fa-pause"></i> Tạm dừng'
+            : '<i class="fa-solid fa-play"></i> Tự chạy';
+    }
+
+    // === OWNER ARTICLE MANAGER (THAO RITA) ===
+    function populateMgrModelSelect() {
+        const sel = document.getElementById('mgrArtModel');
+        if (!sel) return;
+        sel.innerHTML = `<option value="">-- Không gắn riêng sản phẩm --</option>` + EQUIPMENT.map(item =>
+            `<option value="${esc(item.id)}">${esc(item.model)} — ${esc(item.name)}</option>`
+        ).join('');
+    }
+
+    function renderArticleManagerList() {
+        const listEl = document.getElementById('mgrArticleList');
+        const countEl = document.getElementById('mgrArticleCount');
+        if (countEl) countEl.textContent = String(ARTICLES.length);
+        if (!listEl) return;
+        listEl.innerHTML = ARTICLES.map(art => {
+            const linked = EQUIPMENT.find(e => e.id === art.ctaModelId);
+            return `
+                <div class="mgr-item">
+                    <div style="min-width:0;flex:1;">
+                        <div class="mgr-item-title">${esc(art.title)}</div>
+                        <div class="mgr-item-sub">${esc(art.tag)}${linked ? ` • Gắn: ${esc(linked.model)}` : ''}</div>
+                    </div>
+                    <div class="mgr-item-actions">
+                        <button type="button" class="btn btn-outline-navy btn-sm" data-mgr-edit="${esc(art.id)}"><i class="fa-solid fa-pen"></i> Sửa</button>
+                        <button type="button" class="btn btn-outline-navy btn-sm" data-mgr-del="${esc(art.id)}"><i class="fa-solid fa-trash"></i> Xóa</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function resetArticleForm() {
+        const idEl = document.getElementById('mgrArtId');
+        const tagEl = document.getElementById('mgrArtTag');
+        const modelEl = document.getElementById('mgrArtModel');
+        const titleEl = document.getElementById('mgrArtTitle');
+        const bodyEl = document.getElementById('mgrArtBody');
+        const headEl = document.getElementById('mgrFormHeading');
+        const alertEl = document.getElementById('mgrFormAlert');
+        if (idEl) idEl.value = '';
+        if (tagEl) tagEl.value = `Bài ${ARTICLES.length + 1} • Tư vấn thiết bị`;
+        if (modelEl) modelEl.value = EQUIPMENT[0]?.id || '';
+        if (titleEl) titleEl.value = '';
+        if (bodyEl) bodyEl.value = '';
+        if (headEl) headEl.textContent = 'Thêm bài viết mới';
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+    }
+
+    function loadArticleIntoForm(id) {
+        const art = ARTICLES.find(a => a.id === id);
+        if (!art) return;
+        document.getElementById('mgrArtId').value = art.id;
+        document.getElementById('mgrArtTag').value = art.tag || '';
+        document.getElementById('mgrArtModel').value = art.ctaModelId || '';
+        document.getElementById('mgrArtTitle').value = art.title || '';
+        const textLines = Array.isArray(art.paragraphs) && art.paragraphs.length
+            ? art.paragraphs.map(p => (p.lead ? `${p.lead}${p.text}` : p.text)).join('\n')
+            : (art.body || '');
+        document.getElementById('mgrArtBody').value = textLines;
+        const headEl = document.getElementById('mgrFormHeading');
+        if (headEl) headEl.textContent = `Đang sửa: ${art.tag}`;
+        const alertEl = document.getElementById('mgrFormAlert');
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+        document.getElementById('mgrArtTitle')?.focus();
+    }
+
+    function openArticleManager() {
+        populateMgrModelSelect();
+        renderArticleManagerList();
+        resetArticleForm();
+        document.getElementById('sdvArticleManagerModal')?.classList.add('open');
+    }
+
+    function handleArticleSave(ev) {
+        ev.preventDefault();
+        const id = (document.getElementById('mgrArtId')?.value || '').trim();
+        const tag = (document.getElementById('mgrArtTag')?.value || '').trim();
+        const modelId = (document.getElementById('mgrArtModel')?.value || '').trim();
+        const title = (document.getElementById('mgrArtTitle')?.value || '').trim();
+        const rawBody = (document.getElementById('mgrArtBody')?.value || '').trim();
+        const alertEl = document.getElementById('mgrFormAlert');
+
+        if (tag.length < 2 || title.length < 5 || rawBody.length < 15) {
+            if (alertEl) {
+                alertEl.className = 'form-alert err';
+                alertEl.textContent = 'Vui lòng nhập đầy đủ nhãn, tiêu đề (>= 5 ký tự) và nội dung bài viết (>= 15 ký tự).';
+            }
+            return;
+        }
+
+        const lines = rawBody.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const linked = EQUIPMENT.find(e => e.id === modelId);
+        const entry = {
+            id: id || ('art-custom-' + Date.now()),
+            tag,
+            title,
+            body: lines[0] || rawBody,
+            paragraphs: lines.map(t => ({ lead: '', text: t })),
+            ctaModelId: linked ? linked.id : '',
+            ctaLabel: linked ? `Yêu cầu báo giá ${linked.model}` : 'Đi tới yêu cầu báo giá',
+            references: []
+        };
+
+        const idx = ARTICLES.findIndex(a => a.id === entry.id);
+        if (idx >= 0) ARTICLES[idx] = entry;
+        else ARTICLES.push(entry);
+
+        saveArticles();
+        renderArticles();
+        renderEquipmentGrid();
+        renderLibrary();
+        renderHeroSlide();
+        renderArticleManagerList();
+        if (alertEl) {
+            alertEl.className = 'form-alert ok';
+            alertEl.textContent = idx >= 0 ? 'Đã cập nhật bài viết thành công.' : 'Đã thêm bài viết mới vào trang chủ shop.';
+        }
+    }
+
+    document.getElementById('heroSlidePrev')?.addEventListener('click', () => {
+        heroIndex -= 1;
+        renderHeroSlide();
+        startHeroAutoplay();
+    });
+    document.getElementById('heroSlideNext')?.addEventListener('click', () => {
+        heroIndex += 1;
+        renderHeroSlide();
+        startHeroAutoplay();
+    });
+    document.getElementById('heroAutoplayBtn')?.addEventListener('click', () => {
+        heroAutoplay = !heroAutoplay;
+        updateAutoplayBtn();
+        if (heroAutoplay) startHeroAutoplay();
+        else stopHeroAutoplay();
+    });
+    document.getElementById('sdvHeroSlider')?.addEventListener('mouseenter', stopHeroAutoplay);
+    document.getElementById('sdvHeroSlider')?.addEventListener('mouseleave', startHeroAutoplay);
+
+    document.getElementById('sdvOpenArticleMgrBtn')?.addEventListener('click', openArticleManager);
+    document.getElementById('mgrNewArticleBtn')?.addEventListener('click', resetArticleForm);
+    document.getElementById('mgrResetArticlesBtn')?.addEventListener('click', () => {
+        try { localStorage.removeItem(ARTICLES_STORAGE_KEY); } catch {}
+        ARTICLES = loadArticles();
+        renderArticles();
+        renderEquipmentGrid();
+        renderLibrary();
+        renderHeroSlide();
+        renderArticleManagerList();
+        resetArticleForm();
+    });
+    document.getElementById('mgrArticleForm')?.addEventListener('submit', handleArticleSave);
+
     document.addEventListener('click', (e) => {
         const bgDetail = document.getElementById('sdvDetailModal');
         if (bgDetail && e.target === bgDetail) { closeModal('sdvDetailModal'); return; }
         const bgArt = document.getElementById('sdvArticleModal');
         if (bgArt && e.target === bgArt) { closeModal('sdvArticleModal'); return; }
+        const bgMgr = document.getElementById('sdvArticleManagerModal');
+        if (bgMgr && e.target === bgMgr) { closeModal('sdvArticleManagerModal'); return; }
+
+        const dotBtn = e.target.closest('[data-hero-dot]');
+        if (dotBtn) {
+            heroIndex = Number(dotBtn.getAttribute('data-hero-dot') || 0);
+            renderHeroSlide();
+            startHeroAutoplay();
+            return;
+        }
+
+        const editBtn = e.target.closest('[data-mgr-edit]');
+        if (editBtn) { loadArticleIntoForm(editBtn.getAttribute('data-mgr-edit')); return; }
+
+        const delBtn = e.target.closest('[data-mgr-del]');
+        if (delBtn) {
+            const delId = delBtn.getAttribute('data-mgr-del');
+            ARTICLES = ARTICLES.filter(a => a.id !== delId);
+            saveArticles();
+            renderArticles();
+            renderEquipmentGrid();
+            renderLibrary();
+            renderHeroSlide();
+            renderArticleManagerList();
+            return;
+        }
 
         const closeBtn = e.target.closest('[data-sdv-close]');
         if (closeBtn) { closeModal(closeBtn.getAttribute('data-sdv-close')); return; }
@@ -1034,6 +1326,7 @@
         if (e.key === 'Escape') {
             closeModal('sdvDetailModal');
             closeModal('sdvArticleModal');
+            closeModal('sdvArticleManagerModal');
         }
     });
 
@@ -1043,4 +1336,7 @@
     renderExperiences();
     renderLibrary();
     populateRfqSelect();
+    renderHeroSlide();
+    updateAutoplayBtn();
+    startHeroAutoplay();
 })();

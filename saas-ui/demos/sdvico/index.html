@@ -202,7 +202,7 @@
         .hero-desc {
             font-size: 1.02rem;
             color: #d6e2ef;
-            max-width: 58ch;
+            max-width: none;
             margin-bottom: 24px;
         }
         .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -210,26 +210,171 @@
             background: rgba(255, 255, 255, 0.07);
             border: 1px solid rgba(255, 255, 255, 0.16);
             border-radius: 16px;
-            padding: 18px;
+            padding: 16px;
             backdrop-filter: blur(8px);
         }
-        .hero-card img {
-            width: 100%;
-            height: 210px;
-            object-fit: cover;
+        /* Hero Product Slider */
+        .hero-slider { position: relative; }
+        .hero-slide-viewport {
+            position: relative;
             border-radius: 12px;
-            margin-bottom: 14px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            overflow: hidden;
+            background: #071426;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            aspect-ratio: 16 / 10;
+            margin-bottom: 12px;
         }
-        .hero-card-list {
-            list-style: none;
-            display: grid;
-            gap: 8px;
-            font-size: 0.84rem;
+        .hero-slide-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+            transition: opacity 0.25s ease;
+        }
+        .hero-slide-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(7, 20, 38, 0.88);
+            color: #f6d58f;
+            border: 1px solid rgba(197, 150, 62, 0.55);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+        .hero-slide-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(7, 20, 38, 0.8);
             color: #e2ecf6;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 999px;
         }
-        .hero-card-list li { display: flex; align-items: flex-start; gap: 8px; }
-        .hero-card-list i { color: #f4d28b; margin-top: 3px; flex-shrink: 0; }
+        .hero-slide-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(7, 20, 38, 0.72);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .hero-slide-nav:hover { background: var(--gold); color: var(--navy-950); border-color: var(--gold); }
+        .hero-slide-prev { left: 10px; }
+        .hero-slide-next { right: 10px; }
+        .hero-slide-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .hero-slide-title { font-size: 1rem; font-weight: 800; color: #fff; line-height: 1.3; }
+        .hero-slide-desc { font-size: 0.82rem; color: #d6e2ef; line-height: 1.45; }
+        .hero-slide-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .hero-slide-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .hero-slide-dots { display: flex; gap: 6px; align-items: center; }
+        .hero-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            border: none;
+            background: rgba(255, 255, 255, 0.32);
+            cursor: pointer;
+            padding: 0;
+            transition: width 0.2s ease, background 0.2s ease;
+        }
+        .hero-dot.active { width: 24px; background: var(--gold); }
+        .hero-autoplay-btn {
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(255, 255, 255, 0.08);
+            color: #dbe7f3;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .hero-autoplay-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+        /* Shop Owner Contact Box (Thao Rita) */
+        .owner-strip {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--gold-soft);
+            border: 1px solid #e9d29c;
+            color: var(--navy-900);
+        }
+        .owner-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--navy-900);
+            color: #f6d58f;
+            font-weight: 800;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .owner-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.82rem; }
+        .owner-info strong { font-size: 0.9rem; color: var(--navy-900); }
+        .owner-meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 0.8rem; }
+        .owner-meta span { display: inline-flex; align-items: center; gap: 5px; }
+        .owner-hero-chip {
+            margin-top: 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(246, 213, 143, 0.35);
+            color: #e2ecf6;
+            font-size: 0.82rem;
+            flex-wrap: wrap;
+        }
+        .owner-hero-chip strong { color: #f6d58f; }
+        .mgr-list { display: grid; gap: 10px; margin-bottom: 14px; }
+        .mgr-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--ivory);
+            flex-wrap: wrap;
+        }
+        .mgr-item-title { font-weight: 700; font-size: 0.86rem; color: var(--navy-900); }
+        .mgr-item-sub { font-size: 0.76rem; color: var(--muted); }
+        .mgr-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
         /* Sections */
         .section { padding: 56px 0; }
@@ -241,6 +386,10 @@
             gap: 16px;
             flex-wrap: wrap;
             margin-bottom: 24px;
+        }
+        .section-head > div {
+            flex: 1 1 320px;
+            min-width: 0;
         }
         .section-kicker {
             display: block;
@@ -257,7 +406,7 @@
             letter-spacing: -0.02em;
             color: var(--navy-900);
         }
-        .section-sub { color: var(--muted); font-size: 0.92rem; max-width: 66ch; margin-top: 6px; }
+        .section-sub { color: var(--muted); font-size: 0.92rem; width: 100%; max-width: none; margin-top: 6px; }
 
         /* Catalog Toolbar */
         .catalog-toolbar {
@@ -931,15 +1080,33 @@
                         <a href="#danh-muc-thiet-bi" class="btn btn-gold"><i class="fa-solid fa-compass"></i> Khám phá thiết bị</a>
                         <a href="#bao-gia" class="btn btn-outline-light"><i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá</a>
                     </div>
+                    <div class="owner-hero-chip">
+                        <i class="fa-solid fa-headset" style="color:#f6d58f;" aria-hidden="true"></i>
+                        <span>Chủ shop phụ trách: <strong>Thảo Rita</strong> • Hotline/Zalo: <strong>0900 123 456</strong> (mẫu) • <a href="#bao-gia" style="color:#f6d58f;text-decoration:underline;">Liên hệ tư vấn</a></span>
+                    </div>
                 </div>
-                <div class="hero-card">
-                    <img src="../../assets/images/demo2_vietan_logistics_port_hero.jpg" alt="Ảnh bối cảnh minh họa: tàu container và cần cẩu cảng hàng hải từ kho tài nguyên nội bộ">
-                    <span class="hero-media-caption"><i class="fa-solid fa-image" aria-hidden="true"></i> Ảnh bối cảnh minh họa cảng biển — không phải ảnh nhận diện thiết bị</span>
-                    <ul class="hero-card-list">
-                        <li><i class="fa-solid fa-check"></i><span>5 nhóm thiết bị tham chiếu từ hồ sơ SDVICO (<code>thao-rita.bestsell.vn</code>).</span></li>
-                        <li><i class="fa-solid fa-check"></i><span>Đối chiếu mã model, nhu cầu vận hành và tài liệu kỹ thuật trước khi báo giá.</span></li>
-                        <li><i class="fa-solid fa-check"></i><span>Không niêm yết giá, thông số hay ảnh thiết bị chưa có nguồn &amp; quyền sử dụng.</span></li>
-                    </ul>
+                <div class="hero-card" id="sdvHeroSlider" aria-label="Trình chiếu thiết bị nổi bật SDVICO">
+                    <div class="hero-slider">
+                        <div class="hero-slide-viewport">
+                            <img id="heroSlideImg" class="hero-slide-img" src="images/thuraya-mnb01.jpg" alt="Thuraya Marine Star MNB-01">
+                            <span id="heroSlideBadge" class="hero-slide-badge">MNB-01 • Kết nối vệ tinh</span>
+                            <span id="heroSlideCounter" class="hero-slide-counter">1 / 5</span>
+                            <button type="button" id="heroSlidePrev" class="hero-slide-nav hero-slide-prev" aria-label="Sản phẩm trước"><i class="fa-solid fa-chevron-left"></i></button>
+                            <button type="button" id="heroSlideNext" class="hero-slide-nav hero-slide-next" aria-label="Sản phẩm tiếp theo"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                        <div class="hero-slide-meta">
+                            <div id="heroSlideTitle" class="hero-slide-title">Thuraya Marine Star MNB-01</div>
+                            <div id="heroSlideDesc" class="hero-slide-desc">Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải.</div>
+                        </div>
+                        <div class="hero-slide-actions">
+                            <button type="button" id="heroSlideDetailBtn" class="btn btn-gold btn-sm"><i class="fa-solid fa-circle-info"></i> Xem sản phẩm này</button>
+                            <button type="button" id="heroSlideArticleBtn" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-book-open"></i> Đọc bài viết</button>
+                        </div>
+                        <div class="hero-slide-controls">
+                            <div id="heroSlideDots" class="hero-slide-dots" role="tablist" aria-label="Chọn thiết bị trình chiếu"></div>
+                            <button type="button" id="heroAutoplayBtn" class="hero-autoplay-btn"><i class="fa-solid fa-pause"></i> Tạm dừng</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -959,7 +1126,7 @@
                     <div class="search-row">
                         <div class="search-wrap">
                             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input type="search" id="sdvSearch" class="field-input" placeholder="Tìm theo mã model hoặc tên thiết bị (vd: Starlink, VIFISH.24, SEA250, SF300B, Thuraya)...">
+                            <input type="search" id="sdvSearch" class="field-input" placeholder="Tìm theo mã model hoặc tên thiết bị (vd: MNB-01, S-Tracking, XT-Pro, SEA-40, SF-50)...">
                         </div>
                         <button type="button" class="btn btn-outline-navy btn-sm" id="sdvResetBtn"><i class="fa-solid fa-rotate-left"></i> Đặt lại</button>
                     </div>
@@ -976,10 +1143,13 @@
             <div class="container">
                 <div class="section-head">
                     <div>
-                        <span class="section-kicker">Tài liệu tham khảo vận hành</span>
-                        <h2 class="section-title">Hướng dẫn chọn thiết bị và chuẩn bị yêu cầu báo giá</h2>
-                        <p class="section-sub">Bốn bài viết ngắn kèm liên kết tài liệu hãng theo từng model và nguồn quy chuẩn quốc tế IMO cho hệ thống nhận dạng tự động (AIS), giúp đội kỹ thuật đối chiếu cấu hình trước khi nhận báo giá.</p>
+                        <span class="section-kicker">Bài viết sản phẩm do chủ shop quản lý</span>
+                        <h2 class="section-title">Hướng dẫn chọn thiết bị và bài viết theo từng sản phẩm</h2>
+                        <p class="section-sub">Năm bài viết ngắn gắn trực tiếp với 5 thiết bị công nghệ biển SDVICO (MNB-01, S-Tracking, XT-Pro, SEA-40, SF-50). Chủ shop Thảo Rita có thể thêm, sửa hoặc cập nhật bài viết ngay trên trang mà không dẫn khách ra trang ngoài.</p>
                     </div>
+                    <button type="button" class="btn btn-navy btn-sm" id="sdvOpenArticleMgrBtn">
+                        <i class="fa-solid fa-pen-to-square"></i> Quản lý bài viết (Chủ shop)
+                    </button>
                 </div>
 
                 <div class="articles-grid" id="sdvArticlesGrid"></div>
@@ -1105,6 +1275,19 @@
                             <textarea id="rfqNote" class="field-textarea" rows="3" placeholder="Ghi thêm thông tin nguồn cấp, không gian lắp đặt hoặc model cần thay thế..."></textarea>
                         </div>
 
+                        <!-- Thông tin liên hệ Chủ shop Thảo Rita ngay dưới Ghi chú kỹ thuật, trên nút nhấn -->
+                        <div class="owner-strip" id="rfqOwnerContact" aria-label="Thông tin liên hệ chủ shop Thảo Rita">
+                            <span class="owner-avatar" aria-hidden="true">TR</span>
+                            <div class="owner-info">
+                                <strong>Chủ shop phụ trách: Thảo Rita — SDVICO</strong>
+                                <div class="owner-meta">
+                                    <span><i class="fa-solid fa-phone" aria-hidden="true"></i> Hotline / Zalo: <strong>0900 123 456</strong> (mẫu)</span>
+                                    <span><i class="fa-solid fa-envelope" aria-hidden="true"></i> thao.rita@sdvico-demo.bestsell.vn</span>
+                                    <span><i class="fa-solid fa-clock" aria-hidden="true"></i> 08:00 – 17:30 (T2 – T7)</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <div id="sdvRfqAlert" class="form-alert" role="status"></div>
 
                         <button type="submit" class="btn btn-navy" id="sdvRfqSubmit">
@@ -1146,6 +1329,57 @@
         </div>
     </div>
 
+    <!-- OWNER ARTICLE MANAGER MODAL -->
+    <div class="modal-backdrop" id="sdvArticleManagerModal" role="dialog" aria-modal="true" aria-labelledby="articleMgrModalTitle">
+        <div class="modal-box" style="max-width:740px;">
+            <div class="modal-head">
+                <h3 id="articleMgrModalTitle"><i class="fa-solid fa-pen-to-square" style="color:var(--gold-hover);"></i> Quản lý bài viết — Chủ shop Thảo Rita</h3>
+                <button type="button" class="modal-close" data-sdv-close="sdvArticleManagerModal" aria-label="Đóng quản lý bài viết"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="demo-callout">
+                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                    Bài viết được quản lý và hiển thị ngay trong shop của <strong>Thảo Rita</strong> (lưu cục bộ trên trình duyệt ở chế độ demo — không đẩy khách ra liên kết ngoài).
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.9rem;color:var(--navy-900);">Danh sách bài viết hiện có (<span id="mgrArticleCount">5</span>)</strong>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-outline-navy btn-sm" id="mgrNewArticleBtn"><i class="fa-solid fa-plus"></i> Tạo bài viết mới</button>
+                        <button type="button" class="btn btn-outline-navy btn-sm" id="mgrResetArticlesBtn"><i class="fa-solid fa-rotate-left"></i> Khôi phục 5 bài gốc</button>
+                    </div>
+                </div>
+                <div id="mgrArticleList" class="mgr-list"></div>
+
+                <form id="mgrArticleForm" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
+                    <input type="hidden" id="mgrArtId" value="">
+                    <strong id="mgrFormHeading" style="font-size:0.92rem;color:var(--navy-900);">Thêm / Chỉnh sửa bài viết</strong>
+                    <div class="form-row-2">
+                        <div class="field-group">
+                            <label class="field-label" for="mgrArtTag">Nhãn / Chủ đề *</label>
+                            <input type="text" id="mgrArtTag" class="field-input" placeholder="VD: Bài 6 • Giải pháp đội tàu" required>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="mgrArtModel">Gắn với sản phẩm</label>
+                            <select id="mgrArtModel" class="field-select"></select>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="mgrArtTitle">Tiêu đề bài viết *</label>
+                        <input type="text" id="mgrArtTitle" class="field-input" placeholder="Nhập tiêu đề bài viết sản phẩm..." required>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="mgrArtBody">Nội dung bài viết (mỗi đoạn xuống 1 dòng) *</label>
+                        <textarea id="mgrArtBody" class="field-textarea" rows="4" placeholder="Nhập nội dung tính chất, ứng dụng và hướng dẫn chọn thiết bị..." required></textarea>
+                    </div>
+                    <div id="mgrFormAlert" class="form-alert" role="status"></div>
+                    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                        <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-floppy-disk"></i> Lưu bài viết</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <footer class="site-footer">
         <div class="container">
             <div class="footer-grid">
@@ -1154,7 +1388,12 @@
                         <span class="brand-logo-wrap"><img src="../../assets/images/sdvico/logo_sdvico.svg" alt="SDVICO"></span>
                         <strong style="color:#fff;">CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT</strong>
                     </div>
-                    <p style="line-height:1.6;">Demo nhóm Shop Thiết bị / B2B trên nền tảng BestSell V2, xây dựng từ danh mục 5 thiết bị hàng hải &amp; vệ tinh tham chiếu trong hồ sơ V1 (<code>thao-rita.bestsell.vn</code>). Không niêm yết giá, thông số hay cam kết bảo hành chưa xác minh.</p>
+                    <p style="line-height:1.6;margin-bottom:10px;">Shop thiết bị hàng hải &amp; vệ tinh trên nền tảng BestSell V2 với 5 thiết bị chuyên dụng: MNB-01, S-Tracking, XT-Pro, SEA-40 và SF-50.</p>
+                    <div style="font-size:0.82rem;color:#e2ecf6;line-height:1.7;">
+                        <div><strong style="color:#f6d58f;">Chủ shop phụ trách:</strong> Thảo Rita</div>
+                        <div><i class="fa-solid fa-phone" style="color:#f6d58f;"></i> Hotline / Zalo: 0900 123 456 (mẫu) • <i class="fa-solid fa-envelope" style="color:#f6d58f;"></i> thao.rita@sdvico-demo.bestsell.vn</div>
+                        <div><i class="fa-solid fa-location-dot" style="color:#f6d58f;"></i> Hỗ trợ tư vấn &amp; bàn giao thiết bị tại các cảng biển toàn quốc</div>
+                    </div>
                 </div>
                 <div>
                     <h4>Điều hướng nhanh</h4>
