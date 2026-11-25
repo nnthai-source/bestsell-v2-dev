@@ -8,3 +8,12 @@ form.addEventListener('submit', event => {
     event.preventDefault();
     result.textContent = 'Lịch mẫu: ' + document.getElementById('service').value + ' · ' + day.value.split('-').reverse().join('/') + ' · ' + document.getElementById('slot').value + '. Chưa gửi yêu cầu đặt lịch.';
 });
+
+document.querySelectorAll('[data-treatment]').forEach(button => {
+    button.addEventListener('click', () => {
+        document.getElementById('service').selectedIndex = Number(button.dataset.treatment);
+        result.textContent = '';
+        document.getElementById('dat-lich').scrollIntoView();
+        day.focus({preventScroll: true});
+    });
+});
