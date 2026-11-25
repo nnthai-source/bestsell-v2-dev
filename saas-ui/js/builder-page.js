@@ -2522,7 +2522,13 @@
         function renderMediaInspector(active) {
             const host = document.getElementById('propMediaInspector');
             if (!host) return;
-            if (!active || !MEDIA_BLOCK_TYPES.includes(active.type)) {
+            const hasSpecial = active && (
+                MEDIA_BLOCK_TYPES.includes(active.type) ||
+                active.type === 'location' ||
+                active.type === 'stats' ||
+                (active.type === 'hero' && Array.isArray(active.metrics) && active.metrics.length)
+            );
+            if (!hasSpecial) {
                 host.style.display = 'none';
                 host.innerHTML = '';
                 return;
@@ -2680,23 +2686,88 @@
                         </div>
                     `).join('')}
                 `;
+            } else if (active.type === 'location') {
+                const distances = Array.isArray(active.distances) && active.distances.length ? active.distances : (TPL_LIB?.BLOCK_PRESETS?.location?.distances || []);
+                if (!Array.isArray(active.distances)) active.distances = JSON.parse(JSON.stringify(distances));
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-clock"></i> Mốc thời gian & Tiện ích (${distances.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:location"><i class="fa-solid fa-plus"></i> Thêm mốc</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${distances.map((d, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);min-width:44px;">Mốc #${idx + 1}</span>
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:105px;font-weight:700;" value="${escapeStudioText(d.time || '')}" placeholder="VD: 5 Phút" data-b-upd-mitem="${bid}:distances:${idx}:time" title="Thời gian di chuyển">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" style="margin-left:auto;" data-b-rm-mitem="${bid}:distances:${idx}" title="Xóa mốc này"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div>
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:100%;" value="${escapeStudioText(d.place || '')}" placeholder="Tên địa điểm / tiện ích kết nối" data-b-upd-mitem="${bid}:distances:${idx}:place" title="Địa điểm / Tiện ích kết nối">
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (active.type === 'stats' || (active.type === 'hero' && Array.isArray(active.metrics) && active.metrics.length)) {
+                const metrics = Array.isArray(active.metrics) ? active.metrics : [];
+                host.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:0.78rem;color:var(--text-primary);"><i class="fa-solid fa-chart-simple"></i> Chỉ số nổi bật (${metrics.length})</strong>
+                        <button type="button" class="btn btn-primary btn-xs" data-b-add-mitem="${bid}:${active.type}"><i class="fa-solid fa-plus"></i> Thêm chỉ số</button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        ${metrics.map((m, idx) => `
+                            <div class="media-insp-item" style="padding:8px;background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:8px;">
+                                <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+                                    <span style="font-size:0.72rem;font-weight:700;color:var(--text-muted);min-width:32px;">#${idx + 1}</span>
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:105px;font-weight:700;" value="${escapeStudioText(m.v || '')}" placeholder="VD: 170 ha" data-b-upd-mitem="${bid}:metrics:${idx}:v" title="Giá trị chỉ số">
+                                    <button type="button" class="btn btn-danger-outline btn-xs" style="margin-left:auto;" data-b-rm-mitem="${bid}:metrics:${idx}" title="Xóa chỉ số này"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div>
+                                    <input type="text" class="input" style="font-size:0.75rem;padding:4px 8px;width:100%;" value="${escapeStudioText(m.l || '')}" placeholder="Mô tả / Nhãn chỉ số" data-b-upd-mitem="${bid}:metrics:${idx}:l" title="Mô tả chỉ số">
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
             }
         }
 
-        function updateMediaItemField(blockId, arrKey, idx, field, val) {
-            mutateBlockById(blockId, blk => {
-                if (Array.isArray(blk[arrKey]) && blk[arrKey][idx]) {
+        function updateMediaItemField(blockId, arrKey, idx, field, val, fromInput) {
+            window.BestSellStore.update(st => {
+                const list = st.studioPages[currentPage] || [];
+                const blk = list.find(x => x.id === blockId);
+                if (blk && Array.isArray(blk[arrKey]) && blk[arrKey][idx]) {
                     if (arrKey === 'documents' && field === 'url' && blk[arrKey][idx].url !== val) {
                         blk[arrKey][idx].fileSize = '';
                     }
                     blk[arrKey][idx][field] = val;
                 }
             });
+            if (fromInput) {
+                const blockEl = document.querySelector(`.canvas-block[data-block-id="${CSS.escape(blockId)}"]`);
+                if (blockEl) {
+                    const list = getBlocks();
+                    const blk = list.find(x => x.id === blockId);
+                    if (blk) {
+                        const tmp = document.createElement('div');
+                        tmp.innerHTML = renderBlockInnerHtml(blk);
+                        const newInner = tmp.firstElementChild;
+                        const curInner = blockEl.querySelector('.ws-site-inner');
+                        if (newInner && curInner) {
+                            curInner.replaceWith(newInner);
+                            return;
+                        }
+                    }
+                }
+            }
+            renderStudio();
         }
 
         function pickMediaForItem(blockId, arrKey, idx, field) {
             openBuilderMediaModal((url) => {
-                updateMediaItemField(blockId, arrKey, idx, field, url);
+                updateMediaItemField(blockId, arrKey, idx, field, url, false);
             });
         }
 
@@ -2714,6 +2785,12 @@
                     blk.scenes.push({ label: 'Không gian mới ' + (blk.scenes.length + 1), tag: '360°', previewImage: 'assets/images/re_mega_condo_lobby_gallery.jpg', embedUrl: 'https://kuula.co/share/collection/7lP6r' });
                 } else if (type === 'before_after') {
                     blk.pairs.push({ title: 'Cặp so sánh mới ' + (blk.pairs.length + 1), beforeLabel: 'Trước', afterLabel: 'Sau', beforeImage: 'assets/images/re_ext_milestone_foundation_news.jpg', afterImage: 'assets/images/re_en_emerald_interior.jpg', split: 50 });
+                } else if (type === 'location') {
+                    if (!Array.isArray(blk.distances)) blk.distances = [];
+                    blk.distances.push({ time: '10 Phút', place: 'Địa điểm / Kết nối mới' });
+                } else if (type === 'stats' || type === 'hero') {
+                    if (!Array.isArray(blk.metrics)) blk.metrics = [];
+                    blk.metrics.push({ v: '100+', l: 'Chỉ số mới' });
                 }
             });
         }
@@ -3838,7 +3915,12 @@
             }
             if (el.hasAttribute('data-b-prop-inp')) { liveUpdateProp(el.getAttribute('data-b-prop-inp'), el.value); return; }
             if (el.hasAttribute('data-b-ba-split')) { updateBeforeAfterSplit(el.getAttribute('data-b-ba-split'), el.value); return; }
-            if (el.hasAttribute('data-b-loan-bid')) { updateLoanCalc(el.getAttribute('data-b-loan-bid'), el.getAttribute('data-b-loan-key'), el.value); }
+            if (el.hasAttribute('data-b-loan-bid')) { updateLoanCalc(el.getAttribute('data-b-loan-bid'), el.getAttribute('data-b-loan-key'), el.value); return; }
+            if (el.hasAttribute('data-b-upd-mitem')) {
+                const [bid, arrKey, idx, fld] = el.getAttribute('data-b-upd-mitem').split(':');
+                updateMediaItemField(bid, arrKey, Number(idx), fld, el.value, true);
+                return;
+            }
         });
 
         document.addEventListener('change', (e) => {
@@ -3856,7 +3938,7 @@
             if (el.hasAttribute('data-b-mut-leadgate')) { mutateBlockById(el.getAttribute('data-b-mut-leadgate'), b => { b.leadGateEnabled = Boolean(el.checked); }); return; }
             if (el.hasAttribute('data-b-upd-mitem')) {
                 const [bid, arrKey, idx, fld] = el.getAttribute('data-b-upd-mitem').split(':');
-                updateMediaItemField(bid, arrKey, Number(idx), fld, el.value);
+                updateMediaItemField(bid, arrKey, Number(idx), fld, el.value, false);
             }
         });
 
