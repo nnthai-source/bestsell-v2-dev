@@ -21,11 +21,47 @@ const select = values => {
     variant.replaceChildren(...values.map(([value, name]) => new Option(name, value)));
 };
 function choose(index) {
+    if (filter && filter.value !== 'all' && filter.value !== content[language].items[index][3]) {
+        filter.value = 'all';
+        render();
+    }
     options.value = String(index);
     updateSelection();
     clearResult();
     document.getElementById('action').scrollIntoView({ block: 'start' });
     options.focus({ preventScroll: true });
+}
+function element(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+}
+function pickButton(index, label) {
+    const button = element('button', label);
+    button.type = 'button';
+    button.onclick = () => choose(index);
+    return button;
+}
+function renderGuide(data) {
+    document.getElementById('guide-entries').replaceChildren(...data.guide.map(([index, title, note]) => {
+        const card = document.createElement('article');
+        card.append(element('h3', title), element('p', note), pickButton(index, data.items[index][0] + ' →'));
+        return card;
+    }));
+    document.getElementById('comparison-list').replaceChildren(...data.items.map(([name, spec, price, value], index) => {
+        const row = document.createElement('div');
+        row.className = 'compare-row';
+        let detail = spec;
+        if (content.mode === 'store') detail = value === 'sample' ? '3 × 2 ml · ' + money(price) : ['30', '50', '100'].map(size => size + ' ml · ' + money(itemPrice(data.items[index], size))).join(' / ');
+        if (content.mode === 'stay') detail += ' · ' + money(price) + pair('/night', '/đêm');
+        row.append(element('strong', name), element('span', detail), pickButton(index, pair('Select', 'Chọn')));
+        return row;
+    }));
+    document.getElementById('questions-list').replaceChildren(...data.faq.map(([question, answer]) => {
+        const details = document.createElement('details');
+        details.append(element('summary', question), element('p', answer));
+        return details;
+    }));
 }
 function render() {
     const data = content[language];
@@ -49,6 +85,7 @@ function render() {
     }
     updateSelection();
     renderBasket();
+    renderGuide(data);
     listing.replaceChildren(...data.items.map(([name, description, price], index) => {
         const card = document.createElement('article');
         const title = document.createElement('h3');
@@ -99,7 +136,8 @@ function renderBasket() {
         remove.type = 'button';
         remove.textContent = pair('Remove', 'Xóa');
         remove.addEventListener('click', () => { cart.delete(key); renderBasket(); clearResult(); });
-        entry.append(remove);
+        const lineTotal = element('strong', money(itemPrice(item, size) * quantity));
+        entry.append(lineTotal, document.createTextNode(' '), remove);
         list.append(entry);
     }
     const subtotal = document.createElement('p');
@@ -138,8 +176,11 @@ form.addEventListener('submit', event => {
         details += pair(' added to the demo basket', ' đã thêm vào giỏ hàng mẫu');
     } else if (content.mode === 'home') {
         details += ' · ' + document.getElementById('project').value.trim();
+        if (!document.getElementById('project').value.trim()) { result.textContent = pair('Describe your project first.', 'Vui lòng mô tả công việc.'); return; }
     } else if (content.mode === 'export') {
-        details += ' · ' + quantity + pair(' units · quantity to quote', ' sản phẩm · số lượng cần báo giá');
+        const destination = document.getElementById('destination').value.trim();
+        const packaging = document.getElementById('packaging').selectedOptions[0].textContent;
+        details += ' · ' + quantity + pair(' units', ' sản phẩm') + ' · ' + packaging + (destination ? ' · ' + destination : '');
     }
     result.textContent = details + '. ' + pair('Demo only. Nothing was sent or charged.', 'Chỉ là bản thử. Chưa gửi yêu cầu hay tính phí.');
 });
