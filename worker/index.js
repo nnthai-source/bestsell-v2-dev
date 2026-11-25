@@ -683,27 +683,54 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
   let deliveryStatus = provider === "local_outbox" ? "queued_local" : "provider_unconfigured";
   let deliveryNote = "local_outbox";
 
-  // Provider-agnostic adapter: supports HTTPS webhook/SMTP relay strictly via runtime env secrets (zero credentials in code)
+  // Provider-agnostic adapter: supports HTTPS webhook/SMTP relay (including Resend API) strictly via runtime env secrets (zero credentials in code)
   if (provider === "http_relay" && typeof env?.BESTSELL_EMAIL_RELAY_URL === "string" && env.BESTSELL_EMAIL_RELAY_URL.startsWith("https://")) {
     try {
       const relayHeaders = { "Content-Type": "application/json" };
       if (env.BESTSELL_EMAIL_RELAY_TOKEN) {
         relayHeaders.Authorization = "Bearer " + env.BESTSELL_EMAIL_RELAY_TOKEN;
       }
-      const res = await fetch(env.BESTSELL_EMAIL_RELAY_URL, {
-        method: "POST",
-        headers: relayHeaders,
-        body: JSON.stringify({
-          from: env.BESTSELL_EMAIL_FROM || "no-reply@bestsell.vn",
+      const isResend = /^https:\/\/api\.resend\.com\//i.test(env.BESTSELL_EMAIL_RELAY_URL.trim());
+      const fromAddr = env.BESTSELL_EMAIL_FROM || "BestSell <no-reply@bestsell.vn>";
+      let relayPayload;
+      if (isResend) {
+        const escHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const bodyHtml = escHtml(rendered.textBody).replace(/\n/g, "<br>");
+        const safeBtn = actionUrl && /^https?:\/\//i.test(actionUrl)
+          ? `<p style="margin:24px 0;"><a href="${escHtml(actionUrl)}" style="display:inline-block;background:#284E7D;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px;font-size:15px;">Xác nhận ngay →</a></p>`
+          : "";
+        relayPayload = {
+          from: fromAddr,
+          to: [toEmail.toLowerCase()],
+          subject: rendered.subject,
+          text: rendered.textBody,
+          html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a;line-height:1.6;border:1px solid #e2e8f0;border-radius:14px;">` +
+            `<div style="display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #e2e8f0;margin-bottom:18px;">` +
+            `<img src="https://bestsell.vn/saas-ui/assets/bestsell-icon.png" alt="BestSell" width="32" height="32" style="display:block;">` +
+            `<strong style="font-size:18px;color:#284E7D;">BestSell</strong>` +
+            `</div>` +
+            `<div style="font-size:14px;color:#1e293b;">${bodyHtml}</div>` +
+            safeBtn +
+            `<p style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">Email tự động từ hệ thống <strong>BestSell.vn</strong>. Vui lòng không trả lời trực tiếp thư này.</p>` +
+            `</div>`,
+        };
+      } else {
+        relayPayload = {
+          from: fromAddr,
           to: toEmail.toLowerCase(),
           subject: rendered.subject,
           text: rendered.textBody,
           templateKey,
           actionUrl: actionUrl || null,
-        }),
+        };
+      }
+      const res = await fetch(env.BESTSELL_EMAIL_RELAY_URL, {
+        method: "POST",
+        headers: relayHeaders,
+        body: JSON.stringify(relayPayload),
       });
       deliveryStatus = res.ok ? "sent_relay" : "relay_http_" + res.status;
-      deliveryNote = "http_relay";
+      deliveryNote = isResend ? "resend_http_relay" : "http_relay";
     } catch {
       deliveryStatus = "relay_network_error";
       deliveryNote = "http_relay";
