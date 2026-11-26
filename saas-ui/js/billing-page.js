@@ -36,6 +36,7 @@
         }
     }
 
+    let serverSubscription = null;
     function renderBilling() {
         const st = window.BestSellStore.get();
         document.getElementById('planCreditRemain').textContent = (st.credits.planRemaining || 0).toLocaleString('vi-VN');
@@ -46,8 +47,8 @@
 
         document.getElementById('topupCreditRemain').textContent = (st.credits.topupRemaining || 0).toLocaleString('vi-VN');
         document.getElementById('subPlanName').textContent = st.subscription.planName || 'Pro (Đề xuất)';
-        document.getElementById('subStatusBadge').textContent = st.subscription.status || 'ACTIVE';
-        document.getElementById('subRenewDate').textContent = st.subscription.renewsAt || '30 ngày tới';
+        document.getElementById('subStatusBadge').textContent = serverSubscription ? (serverSubscription.status === 'EXPIRED' ? 'Đã hết hạn' : 'Đang hoạt động') : 'Đang tải';
+        document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
 
         const quotas = [
             { label: 'Website', used: (st.stores || []).length, max: st.subscription.websitesLimit || 3 },
@@ -195,6 +196,7 @@
                         if (window.showToast) {
                             window.showToast('BestSell đã xác nhận tiền về và kích hoạt quyền lợi thành công!', 'success');
                         }
+                        await loadBillingOverview();
                         loadInvoicesHistory();
                     } else if (res.invoice.status !== activeInvoiceData?.status) {
                         renderInvoiceCard(res.invoice);
@@ -278,6 +280,7 @@
         try {
             const data = await apiJson('/api/billing/overview');
             if (data.ok) {
+                serverSubscription = data.subscription;
                 if (data.credits) {
                     window.BestSellStore.update(st => {
                         st.credits.planRemaining = data.credits.planRemaining;

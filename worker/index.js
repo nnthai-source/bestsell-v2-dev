@@ -1,4 +1,4 @@
-import { billingOffer, reconcileBillingInvoice, settlePlanSubscription } from "./shared/billing-reconciliation.js";
+import { billingOffer, reconcileBillingInvoice, settlePlanSubscription, subscriptionTerms } from "./shared/billing-reconciliation.js";
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
 
@@ -260,7 +260,7 @@ async function getTenantEntitlements(db, tenantId) {
   }
 }
 
-async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system") {
+async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system", forPaymentBatch = false) {
   const current = await getTenantEntitlements(db, tenantId);
   const nextTier = typeof input?.planTier === "string" && ENTITLEMENT_PRESETS[input.planTier] ? input.planTier : current.planTier;
   const presetChanged = Boolean(input?.applyPreset || (input?.planTier && input.planTier !== current.planTier && !input.features));
@@ -281,9 +281,9 @@ async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system
     quotes: Object.hasOwn(fIn, "quotes") ? Boolean(fIn.quotes) : base.features.quotes,
   };
   const now = new Date().toISOString();
-  await db.prepare(
+  const statement = db.prepare(
     "INSERT INTO tenant_entitlements (tenant_id, plan_tier, max_premium_projects, max_pricing_rows, allow_custom_domain, allow_stacking_plan, allow_crm_routing, allow_bilingual_en, allow_ads_tracking, allow_quotes, updated_by, updated_at) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+    (forPaymentBatch ? "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes()=1 " : "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ") +
     "ON CONFLICT (tenant_id) DO UPDATE SET plan_tier = excluded.plan_tier, max_premium_projects = excluded.max_premium_projects, max_pricing_rows = excluded.max_pricing_rows, " +
     "allow_custom_domain = excluded.allow_custom_domain, allow_stacking_plan = excluded.allow_stacking_plan, allow_crm_routing = excluded.allow_crm_routing, " +
     "allow_bilingual_en = excluded.allow_bilingual_en, allow_ads_tracking = excluded.allow_ads_tracking, allow_quotes = excluded.allow_quotes, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
@@ -300,7 +300,9 @@ async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system
     features.quotes ? 1 : 0,
     updatedBy,
     now
-  ).run();
+  );
+  if (forPaymentBatch) return statement;
+  await statement.run();
   return await getTenantEntitlements(db, tenantId);
 }
 
@@ -3092,6 +3094,14 @@ async function grantTenantCredits(db, tenantId, creditsGrant, walletTarget = "to
   }
 }
 
+async function loadSubscriptionTerms(db, tenantIds) {
+  const ids = [...new Set(tenantIds)];
+  if (!ids.length) return new Map();
+  const query = "SELECT tenant_id, approved_at, duration_months FROM billing_invoices WHERE plan_tier IS NOT NULL AND status='approved' AND tenant_id IN (" + ids.map(() => "?").join(",") + ") ORDER BY approved_at, id";
+  const rows = await db.prepare(query).bind(...ids).all();
+  return subscriptionTerms(rows.results || []);
+}
+
 async function handlePlatformAdminRoutes(request, env, url) {
   if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   const db = env.DB;
@@ -3586,6 +3596,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
 
     const { results } = await db.prepare(sql).bind(...params).all();
 
+    const terms = await loadSubscriptionTerms(db, (results || []).map(row => row.tenant_id));
     const stats = await db.prepare(
       "SELECT " +
       "SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pendingCount, " +
@@ -3598,7 +3609,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
 
     return jsonResponse(200, {
       ok: true,
-      invoices: results || [],
+      invoices: (results || []).map(row => ({ ...row, shopExpiresAt: terms.has(row.tenant_id) ? new Date(terms.get(row.tenant_id)).toISOString() : null })),
       kpis: {
         pendingCount: Number(stats?.pendingCount || 0),
         reportedCount: Number(stats?.reportedCount || 0),
@@ -3820,6 +3831,7 @@ async function handleBillingRoutes(request, env, url) {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const credits = await getTenantCreditBalances(db, tenantId);
     const entitlements = await getTenantEntitlements(db, tenantId);
+    const expiry = (await loadSubscriptionTerms(db, [tenantId])).get(tenantId);
     const activeInvoice = await db.prepare(
       "SELECT * FROM billing_invoices WHERE tenant_id = ? AND status IN ('pending', 'customer_reported') ORDER BY created_at DESC LIMIT 1"
     ).bind(tenantId).first().catch(() => null);
@@ -3837,8 +3849,8 @@ async function handleBillingRoutes(request, env, url) {
       subscription: {
         planTier: entitlements.planTier,
         planName: entitlements.planLabel,
-        status: "ACTIVE",
-        renewsAt: "30 ngày tới",
+        status: expiry && expiry <= Date.now() ? "EXPIRED" : "ACTIVE",
+        renewsAt: expiry ? new Date(expiry).toISOString() : null,
       },
       activeInvoice: activeInvoice || null,
       bankInfo: BANK_CONFIG_DEFAULT,
