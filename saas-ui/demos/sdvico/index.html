@@ -1410,7 +1410,10 @@
                     </div>
                     <div class="field-group">
                         <label class="field-label" for="ownerLoginPassword">Mật khẩu *</label>
-                        <input type="password" id="ownerLoginPassword" class="field-input" placeholder="Nhập mật khẩu chủ shop..." autocomplete="current-password" required>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="password" id="ownerLoginPassword" class="field-input" placeholder="Nhập mật khẩu chủ shop..." autocomplete="current-password" required style="flex:1;">
+                            <button type="button" class="btn btn-outline-navy btn-sm" id="toggleOwnerPwdBtn" aria-label="Hiện hoặc ẩn mật khẩu" style="flex-shrink:0;min-height:42px;"><i class="fa-solid fa-eye"></i></button>
+                        </div>
                     </div>
                     <div id="ownerLoginAlert" class="form-alert" role="status"></div>
                     <button type="submit" class="btn btn-navy" id="ownerLoginSubmit">

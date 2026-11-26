@@ -1714,6 +1714,14 @@
     document.getElementById('sdvOwnerAuthBtn')?.addEventListener('click', () => openOwnerStudio('contact'));
     document.getElementById('sdvOpenArticleMgrBtn')?.addEventListener('click', () => openOwnerStudio('articles'));
     document.getElementById('sdvOwnerLoginForm')?.addEventListener('submit', handleOwnerLoginSubmit);
+    document.getElementById('toggleOwnerPwdBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('ownerLoginPassword');
+        const btn = document.getElementById('toggleOwnerPwdBtn');
+        if (!inp) return;
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        if (btn) btn.innerHTML = isPwd ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+    });
     document.getElementById('ownerLogoutBtn')?.addEventListener('click', handleOwnerLogout);
     document.getElementById('studioContactForm')?.addEventListener('submit', handleContactSave);
     document.getElementById('studioNewProductBtn')?.addEventListener('click', resetProductForm);
@@ -1744,10 +1752,8 @@
         if (bgDetail && e.target === bgDetail) { closeModal('sdvDetailModal'); return; }
         const bgArt = document.getElementById('sdvArticleModal');
         if (bgArt && e.target === bgArt) { closeModal('sdvArticleModal'); return; }
-        const bgMgr = document.getElementById('sdvArticleManagerModal');
-        if (bgMgr && e.target === bgMgr) { closeModal('sdvArticleManagerModal'); return; }
-        const bgLogin = document.getElementById('sdvOwnerLoginModal');
-        if (bgLogin && e.target === bgLogin) { closeModal('sdvOwnerLoginModal'); return; }
+        // Login & Owner Studio modals intentionally do NOT close on backdrop click
+        // so dragging/selecting/pasting text never accidentally dismisses the form.
 
         const tabBtn = e.target.closest('[data-studio-tab]');
         if (tabBtn) {
