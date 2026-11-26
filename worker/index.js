@@ -4302,6 +4302,9 @@ async function handleStatic(request, env, url) {
   if (p === "/platform-admin" || p === "/platform-admin/") {
     return Response.redirect(new URL("/saas-ui/platform-admin.html" + url.search, url.origin), 302);
   }
+  if (p === "/billing" || p === "/billing/") {
+    return Response.redirect(new URL("/saas-ui/billing.html" + url.search, url.origin), 302);
+  }
 
   if (env?.ASSETS && typeof env.ASSETS.fetch === "function") {
     const assetResp = await env.ASSETS.fetch(request);

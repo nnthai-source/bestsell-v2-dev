@@ -116,6 +116,9 @@ const baseEnv = {
       if (rel.startsWith('/saas-ui/')) rel = rel.slice('/saas-ui/'.length);
       else if (rel.startsWith('/')) rel = rel.slice(1);
       if (!rel || rel.endsWith('/')) rel = rel + 'index.html';
+      if (!extname(rel)) {
+        if (existsSync(resolve(SAAS_ROOT, rel + '.html'))) rel = rel + '.html';
+      }
       const target = resolve(SAAS_ROOT, normalize(rel));
       if (!target.startsWith(SAAS_ROOT) || !existsSync(target) || statSync(target).isDirectory()) {
         return new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
