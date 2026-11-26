@@ -982,6 +982,67 @@
             justify-content: flex-end;
             flex-wrap: wrap;
         }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .studio-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+        .studio-tab {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-strong);
+            background: var(--ivory);
+            color: var(--navy-900);
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .studio-tab.active {
+            background: var(--navy-900);
+            border-color: var(--navy-900);
+            color: #fff;
+        }
+        .studio-pane { display: none; flex-direction: column; gap: 14px; }
+        .studio-pane.active { display: flex; }
+        .img-preview-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .img-preview-thumb {
+            width: 84px;
+            height: 62px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border-strong);
+            background: var(--navy-900);
+            flex-shrink: 0;
+        }
+        .owner-session-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: var(--ok-bg);
+            border: 1px solid var(--ok-border);
+            color: var(--ok-ink);
+            font-size: 0.82rem;
+        }
 
         /* Footer */
         .site-footer {
@@ -1062,7 +1123,10 @@
                 <a href="#thu-vien">Thư viện</a>
                 <a href="#bao-gia">Báo giá</a>
             </nav>
-            <a href="#bao-gia" class="btn btn-gold btn-sm"><i class="fa-solid fa-file-signature"></i> Yêu cầu báo giá</a>
+            <div class="header-actions">
+                <a href="#bao-gia" class="btn btn-gold btn-sm"><i class="fa-solid fa-file-signature"></i> Yêu cầu báo giá</a>
+                <button type="button" class="btn btn-outline-light btn-sm" id="sdvOwnerAuthBtn"><i class="fa-solid fa-user-shield"></i> Đăng nhập Chủ shop</button>
+            </div>
         </div>
     </header>
 
@@ -1080,9 +1144,9 @@
                         <a href="#danh-muc-thiet-bi" class="btn btn-gold"><i class="fa-solid fa-compass"></i> Khám phá thiết bị</a>
                         <a href="#bao-gia" class="btn btn-outline-light"><i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá</a>
                     </div>
-                    <div class="owner-hero-chip">
+                    <div class="owner-hero-chip" id="ownerHeroContact">
                         <i class="fa-solid fa-headset" style="color:#f6d58f;" aria-hidden="true"></i>
-                        <span>Chủ shop phụ trách: <strong>Thảo Rita</strong> • Hotline/Zalo: <strong>0900 123 456</strong> (mẫu) • <a href="#bao-gia" style="color:#f6d58f;text-decoration:underline;">Liên hệ tư vấn</a></span>
+                        <span>Chủ shop phụ trách: <strong>Thảo Rita</strong> • Hotline/Zalo: <strong>0900 123 456</strong> • <a href="#bao-gia" style="color:#f6d58f;text-decoration:underline;">Liên hệ tư vấn</a></span>
                     </div>
                 </div>
                 <div class="hero-card" id="sdvHeroSlider" aria-label="Trình chiếu thiết bị nổi bật SDVICO">
@@ -1330,53 +1394,201 @@
         </div>
     </div>
 
-    <!-- OWNER ARTICLE MANAGER MODAL -->
-    <div class="modal-backdrop" id="sdvArticleManagerModal" role="dialog" aria-modal="true" aria-labelledby="articleMgrModalTitle">
-        <div class="modal-box" style="max-width:740px;">
+    <!-- OWNER LOGIN MODAL -->
+    <div class="modal-backdrop" id="sdvOwnerLoginModal" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle">
+        <div class="modal-box" style="max-width:460px;">
             <div class="modal-head">
-                <h3 id="articleMgrModalTitle"><i class="fa-solid fa-pen-to-square" style="color:var(--gold-hover);"></i> Quản lý bài viết — Chủ shop Thảo Rita</h3>
-                <button type="button" class="modal-close" data-sdv-close="sdvArticleManagerModal" aria-label="Đóng quản lý bài viết"><i class="fa-solid fa-xmark"></i></button>
+                <h3 id="ownerLoginTitle"><i class="fa-solid fa-user-shield" style="color:var(--gold-hover);"></i> Đăng nhập Chủ shop Thảo Rita</h3>
+                <button type="button" class="modal-close" data-sdv-close="sdvOwnerLoginModal" aria-label="Đóng đăng nhập"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <div class="demo-callout">
-                    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                    Bài viết được quản lý và hiển thị ngay trong shop của <strong>Thảo Rita</strong> (lưu cục bộ trên trình duyệt ở chế độ demo — không đẩy khách ra liên kết ngoài).
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:0.9rem;color:var(--navy-900);">Danh sách bài viết hiện có (<span id="mgrArticleCount">5</span>)</strong>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="btn btn-outline-navy btn-sm" id="mgrNewArticleBtn"><i class="fa-solid fa-plus"></i> Tạo bài viết mới</button>
-                        <button type="button" class="btn btn-outline-navy btn-sm" id="mgrResetArticlesBtn"><i class="fa-solid fa-rotate-left"></i> Khôi phục 5 bài gốc</button>
-                    </div>
-                </div>
-                <div id="mgrArticleList" class="mgr-list"></div>
-
-                <form id="mgrArticleForm" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
-                    <input type="hidden" id="mgrArtId" value="">
-                    <strong id="mgrFormHeading" style="font-size:0.92rem;color:var(--navy-900);">Thêm / Chỉnh sửa bài viết</strong>
-                    <div class="form-row-2">
-                        <div class="field-group">
-                            <label class="field-label" for="mgrArtTag">Nhãn / Chủ đề *</label>
-                            <input type="text" id="mgrArtTag" class="field-input" placeholder="VD: Bài 6 • Giải pháp đội tàu" required>
-                        </div>
-                        <div class="field-group">
-                            <label class="field-label" for="mgrArtModel">Gắn với sản phẩm</label>
-                            <select id="mgrArtModel" class="field-select"></select>
-                        </div>
+                <p style="font-size:0.86rem;color:var(--muted);">Đăng nhập bằng tài khoản Chủ shop để chỉnh sửa <strong>thông tin liên hệ, sản phẩm, hình ảnh và bài viết</strong> lưu trực tiếp trên máy chủ VPS.</p>
+                <form id="sdvOwnerLoginForm" style="display:grid;gap:12px;">
+                    <div class="field-group">
+                        <label class="field-label" for="ownerLoginEmail">Email đăng nhập *</label>
+                        <input type="email" id="ownerLoginEmail" class="field-input" placeholder="thao.rita@bestsell.vn" autocomplete="username" required>
                     </div>
                     <div class="field-group">
-                        <label class="field-label" for="mgrArtTitle">Tiêu đề bài viết *</label>
-                        <input type="text" id="mgrArtTitle" class="field-input" placeholder="Nhập tiêu đề bài viết sản phẩm..." required>
+                        <label class="field-label" for="ownerLoginPassword">Mật khẩu *</label>
+                        <input type="password" id="ownerLoginPassword" class="field-input" placeholder="Nhập mật khẩu chủ shop..." autocomplete="current-password" required>
                     </div>
-                    <div class="field-group">
-                        <label class="field-label" for="mgrArtBody">Nội dung bài viết (mỗi đoạn xuống 1 dòng) *</label>
-                        <textarea id="mgrArtBody" class="field-textarea" rows="4" placeholder="Nhập nội dung tính chất, ứng dụng và hướng dẫn chọn thiết bị..." required></textarea>
-                    </div>
-                    <div id="mgrFormAlert" class="form-alert" role="status"></div>
-                    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-                        <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-floppy-disk"></i> Lưu bài viết</button>
-                    </div>
+                    <div id="ownerLoginAlert" class="form-alert" role="status"></div>
+                    <button type="submit" class="btn btn-navy" id="ownerLoginSubmit">
+                        <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập vào Quản trị Shop
+                    </button>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- OWNER STUDIO MODAL (CONTACT + PRODUCTS/IMAGES + ARTICLES -> VPS DB) -->
+    <div class="modal-backdrop" id="sdvArticleManagerModal" role="dialog" aria-modal="true" aria-labelledby="articleMgrModalTitle">
+        <div class="modal-box" style="max-width:820px;">
+            <div class="modal-head">
+                <h3 id="articleMgrModalTitle"><i class="fa-solid fa-sliders" style="color:var(--gold-hover);"></i> Quản trị Shop — Thảo Rita</h3>
+                <button type="button" class="modal-close" data-sdv-close="sdvArticleManagerModal" aria-label="Đóng quản trị shop"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="owner-session-bar">
+                    <span><i class="fa-solid fa-circle-check"></i> Đang đăng nhập: <strong id="ownerSessionEmail">Chủ shop</strong> • Mọi thay đổi lưu trực tiếp lên máy chủ VPS.</span>
+                    <button type="button" class="btn btn-outline-navy btn-sm" id="ownerLogoutBtn"><i class="fa-solid fa-right-from-bracket"></i> Đăng xuất</button>
+                </div>
+
+                <div class="studio-tabs" role="tablist" aria-label="Mục quản trị shop">
+                    <button type="button" class="studio-tab active" data-studio-tab="contact" role="tab"><i class="fa-solid fa-address-card"></i> Liên hệ (SĐT/Zalo/Email)</button>
+                    <button type="button" class="studio-tab" data-studio-tab="products" role="tab"><i class="fa-solid fa-boxes-stacked"></i> Sản phẩm &amp; Ảnh (<span id="studioProductCount">5</span>)</button>
+                    <button type="button" class="studio-tab" data-studio-tab="articles" role="tab"><i class="fa-solid fa-newspaper"></i> Bài viết (<span id="mgrArticleCount">5</span>)</button>
+                </div>
+
+                <!-- TAB 1: CONTACT -->
+                <div class="studio-pane active" id="studioPaneContact" data-studio-pane="contact">
+                    <form id="studioContactForm" style="display:grid;gap:12px;">
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="cntOwnerName">Tên chủ shop *</label>
+                                <input type="text" id="cntOwnerName" class="field-input" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="cntShopTitle">Tên shop / Đơn vị *</label>
+                                <input type="text" id="cntShopTitle" class="field-input" required>
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="cntPhone">Hotline / Số điện thoại *</label>
+                                <input type="text" id="cntPhone" class="field-input" placeholder="VD: 0909 123 456" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="cntZalo">Zalo (Số Zalo hoặc link zalo.me)</label>
+                                <input type="text" id="cntZalo" class="field-input" placeholder="VD: 0909 123 456 hoặc https://zalo.me/...">
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="cntEmail">Email liên hệ *</label>
+                                <input type="email" id="cntEmail" class="field-input" placeholder="thao.rita@..." required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="cntHours">Giờ làm việc</label>
+                                <input type="text" id="cntHours" class="field-input" placeholder="VD: 08:00 – 17:30 (T2 – T7)">
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="cntAddress">Địa chỉ / Phạm vi giao hàng</label>
+                            <input type="text" id="cntAddress" class="field-input" placeholder="VD: Hỗ trợ tư vấn & bàn giao thiết bị tại các cảng biển toàn quốc">
+                        </div>
+                        <div id="studioContactAlert" class="form-alert" role="status"></div>
+                        <div style="display:flex;justify-content:flex-end;">
+                            <button type="submit" class="btn btn-gold btn-sm" id="studioSaveContactBtn"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin liên hệ</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: PRODUCTS & IMAGES -->
+                <div class="studio-pane" id="studioPaneProducts" data-studio-pane="products">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="font-size:0.9rem;color:var(--navy-900);">Danh sách sản phẩm đang hiển thị</strong>
+                        <button type="button" class="btn btn-outline-navy btn-sm" id="studioNewProductBtn"><i class="fa-solid fa-plus"></i> Thêm sản phẩm mới</button>
+                    </div>
+                    <div id="studioProductList" class="mgr-list"></div>
+
+                    <form id="studioProductForm" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
+                        <input type="hidden" id="prodEditId" value="">
+                        <strong id="prodFormHeading" style="font-size:0.92rem;color:var(--navy-900);">Thêm / Chỉnh sửa sản phẩm</strong>
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="prodModel">Mã model *</label>
+                                <input type="text" id="prodModel" class="field-input" placeholder="VD: MNB-01" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="prodCategory">Nhóm thiết bị</label>
+                                <select id="prodCategory" class="field-select">
+                                    <option value="satellite-conn">Kết nối vệ tinh</option>
+                                    <option value="marine-comm">Liên lạc &amp; giám sát</option>
+                                    <option value="vessel-tech">Thiết bị kỹ thuật tàu biển</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="prodName">Tên sản phẩm *</label>
+                                <input type="text" id="prodName" class="field-input" placeholder="VD: Thuraya Marine Star MNB-01" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="prodPrice">Giá / Trạng thái báo giá</label>
+                                <input type="text" id="prodPrice" class="field-input" placeholder="VD: Yêu cầu báo giá hoặc 28.500.000đ">
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">Hình ảnh sản phẩm (Tải ảnh từ máy lên VPS — JPG/PNG/WebP tối đa 3MB)</label>
+                            <div class="img-preview-row">
+                                <img id="prodImagePreview" class="img-preview-thumb" src="images/thuraya-mnb01.jpg" alt="Xem trước ảnh sản phẩm">
+                                <div style="flex:1;min-width:200px;display:grid;gap:6px;">
+                                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                                        <input type="file" id="prodImageFile" accept="image/jpeg,image/png,image/webp" style="font-size:0.82rem;max-width:100%;">
+                                        <button type="button" class="btn btn-outline-navy btn-sm" id="prodImageUploadBtn"><i class="fa-solid fa-cloud-arrow-up"></i> Tải ảnh lên VPS</button>
+                                    </div>
+                                    <input type="text" id="prodImageUrl" class="field-input" placeholder="Đường dẫn ảnh (tự điền sau khi tải lên hoặc nhập URL)">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="prodSummary">Mô tả ngắn *</label>
+                            <textarea id="prodSummary" class="field-textarea" rows="2" placeholder="Mô tả ngắn gọn công dụng và ưu điểm sản phẩm..." required></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="prodSpecs">Thông số / Tính chất (mỗi dòng dạng Nhãn: Giá trị)</label>
+                            <textarea id="prodSpecs" class="field-textarea" rows="3" placeholder="Công suất: 40L/h&#10;Nguồn điện: 220VAC/380VAC"></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="prodNote">Ghi chú kỹ thuật</label>
+                            <textarea id="prodNote" class="field-textarea" rows="2" placeholder="Ghi chú thêm khi khách xem chi tiết sản phẩm..."></textarea>
+                        </div>
+                        <div id="studioProductAlert" class="form-alert" role="status"></div>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-gold btn-sm" id="studioSaveProductBtn"><i class="fa-solid fa-floppy-disk"></i> Lưu sản phẩm lên VPS</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 3: ARTICLES -->
+                <div class="studio-pane" id="studioPaneArticles" data-studio-pane="articles">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong style="font-size:0.9rem;color:var(--navy-900);">Danh sách bài viết trên trang chủ shop</strong>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline-navy btn-sm" id="mgrNewArticleBtn"><i class="fa-solid fa-plus"></i> Tạo bài viết mới</button>
+                            <button type="button" class="btn btn-outline-navy btn-sm" id="mgrResetArticlesBtn"><i class="fa-solid fa-rotate-left"></i> Khôi phục 5 bài gốc</button>
+                        </div>
+                    </div>
+                    <div id="mgrArticleList" class="mgr-list"></div>
+
+                    <form id="mgrArticleForm" style="display:grid;gap:10px;border-top:1px solid var(--border);padding-top:14px;">
+                        <input type="hidden" id="mgrArtId" value="">
+                        <strong id="mgrFormHeading" style="font-size:0.92rem;color:var(--navy-900);">Thêm / Chỉnh sửa bài viết</strong>
+                        <div class="form-row-2">
+                            <div class="field-group">
+                                <label class="field-label" for="mgrArtTag">Nhãn / Chủ đề *</label>
+                                <input type="text" id="mgrArtTag" class="field-input" placeholder="VD: Bài 6 • Giải pháp đội tàu" required>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label" for="mgrArtModel">Gắn với sản phẩm</label>
+                                <select id="mgrArtModel" class="field-select"></select>
+                            </div>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="mgrArtTitle">Tiêu đề bài viết *</label>
+                            <input type="text" id="mgrArtTitle" class="field-input" placeholder="Nhập tiêu đề bài viết sản phẩm..." required>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label" for="mgrArtBody">Nội dung bài viết (mỗi đoạn xuống 1 dòng) *</label>
+                            <textarea id="mgrArtBody" class="field-textarea" rows="4" placeholder="Nhập nội dung tính chất, ứng dụng và hướng dẫn chọn thiết bị..." required></textarea>
+                        </div>
+                        <div id="mgrFormAlert" class="form-alert" role="status"></div>
+                        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                            <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-floppy-disk"></i> Lưu bài viết lên VPS</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -1390,9 +1602,9 @@
                         <strong style="color:#fff;">CÔNG TY SDVICO – HIỆP LỰC PHÁT TRIỂN VIỆT</strong>
                     </div>
                     <p style="line-height:1.6;margin-bottom:10px;">Shop thiết bị hàng hải &amp; vệ tinh trên nền tảng BestSell V2 với 5 thiết bị chuyên dụng: MNB-01, S-Tracking, XT-Pro, SEA-40 và SF-50.</p>
-                    <div style="font-size:0.82rem;color:#e2ecf6;line-height:1.7;">
+                    <div id="footerOwnerContact" style="font-size:0.82rem;color:#e2ecf6;line-height:1.7;">
                         <div><strong style="color:#f6d58f;">Chủ shop phụ trách:</strong> Thảo Rita</div>
-                        <div><i class="fa-solid fa-phone" style="color:#f6d58f;"></i> Hotline / Zalo: 0900 123 456 (mẫu) • <i class="fa-solid fa-envelope" style="color:#f6d58f;"></i> thao.rita@sdvico-demo.bestsell.vn</div>
+                        <div><i class="fa-solid fa-phone" style="color:#f6d58f;"></i> Hotline / Zalo: 0900 123 456 • <i class="fa-solid fa-envelope" style="color:#f6d58f;"></i> thao.rita@sdvico-demo.bestsell.vn</div>
                         <div><i class="fa-solid fa-location-dot" style="color:#f6d58f;"></i> Hỗ trợ tư vấn &amp; bàn giao thiết bị tại các cảng biển toàn quốc</div>
                     </div>
                 </div>

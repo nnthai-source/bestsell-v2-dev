@@ -8,7 +8,21 @@
     const SDVICO_BLOG_LOC_DAU = 'https://sdvico.vn/blog/toi-uu-nhien-lieu-may-loc-dau';
     const IMO_AIS_URL = 'https://www.imo.org/en/ourwork/safety/pages/ais.aspx';
 
-    const EQUIPMENT = [
+    const SITE_SLUG = 'thao-rita';
+
+    const DEFAULT_CONTACT = {
+        ownerName: 'Thảo Rita',
+        shopTitle: 'SDVICO',
+        phone: '0900 123 456',
+        zalo: '0900 123 456',
+        email: 'thao.rita@sdvico-demo.bestsell.vn',
+        hours: '08:00 – 17:30 (T2 – T7)',
+        address: 'Hỗ trợ tư vấn & bàn giao thiết bị tại các cảng biển toàn quốc'
+    };
+
+    let CONTACT = { ...DEFAULT_CONTACT };
+
+    const DEFAULT_EQUIPMENT = [
         {
             id: 'thuraya-mnb01',
             model: 'MNB-01',
@@ -217,6 +231,8 @@
             ]
         }
     ];
+
+    let EQUIPMENT = DEFAULT_EQUIPMENT.map(item => ({ ...item }));
 
     const CATEGORIES = [
         { key: 'all', label: 'Tất cả thiết bị' },
@@ -907,10 +923,10 @@
                 <div class="owner-strip" style="margin-top:6px;">
                     <span class="owner-avatar" aria-hidden="true">TR</span>
                     <div class="owner-info">
-                        <strong>Biên tập &amp; tư vấn trực tiếp: Thảo Rita (Chủ shop SDVICO)</strong>
+                        <strong>Biên tập &amp; tư vấn trực tiếp: ${esc(CONTACT.ownerName)} (Chủ shop ${esc(CONTACT.shopTitle)})</strong>
                         <div class="owner-meta">
-                            <span><i class="fa-solid fa-phone" aria-hidden="true"></i> Hotline/Zalo: 0900 123 456 (mẫu)</span>
-                            <span><i class="fa-solid fa-envelope" aria-hidden="true"></i> thao.rita@sdvico-demo.bestsell.vn</span>
+                            <span><i class="fa-solid fa-phone" aria-hidden="true"></i> Hotline: ${esc(CONTACT.phone)}${CONTACT.zalo ? ` • Zalo: ${esc(CONTACT.zalo)}` : ''}</span>
+                            <span><i class="fa-solid fa-envelope" aria-hidden="true"></i> ${esc(CONTACT.email)}</span>
                         </div>
                     </div>
                 </div>
@@ -1103,7 +1119,418 @@
             : '<i class="fa-solid fa-play"></i> Tự chạy';
     }
 
-    // === OWNER ARTICLE MANAGER (THAO RITA) ===
+    // === LIVE CONTACT RENDERING ===
+    function renderContact() {
+        const initials = (CONTACT.ownerName || 'TR')
+            .split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'TR';
+        const zaloText = CONTACT.zalo
+            ? (CONTACT.zalo.startsWith('http') ? `<a href="${esc(CONTACT.zalo)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Mở Zalo</a>` : esc(CONTACT.zalo))
+            : esc(CONTACT.phone);
+
+        const heroEl = document.getElementById('ownerHeroContact');
+        if (heroEl) {
+            heroEl.innerHTML = `
+                <i class="fa-solid fa-headset" style="color:#f6d58f;" aria-hidden="true"></i>
+                <span>Chủ shop phụ trách: <strong>${esc(CONTACT.ownerName)}</strong> • Hotline: <strong>${esc(CONTACT.phone)}</strong> • Zalo: <strong>${zaloText}</strong> • <a href="#bao-gia" style="color:#f6d58f;text-decoration:underline;">Liên hệ tư vấn</a></span>
+            `;
+        }
+
+        const rfqEl = document.getElementById('rfqOwnerContact');
+        if (rfqEl) {
+            rfqEl.innerHTML = `
+                <span class="owner-avatar" aria-hidden="true">${esc(initials)}</span>
+                <div class="owner-info">
+                    <strong>Chủ shop phụ trách: ${esc(CONTACT.ownerName)} — ${esc(CONTACT.shopTitle)}</strong>
+                    <div class="owner-meta">
+                        <span><i class="fa-solid fa-phone" aria-hidden="true"></i> Hotline: <strong>${esc(CONTACT.phone)}</strong></span>
+                        <span><i class="fa-solid fa-comment-dots" aria-hidden="true"></i> Zalo: <strong>${zaloText}</strong></span>
+                        <span><i class="fa-solid fa-envelope" aria-hidden="true"></i> ${esc(CONTACT.email)}</span>
+                        ${CONTACT.hours ? `<span><i class="fa-solid fa-clock" aria-hidden="true"></i> ${esc(CONTACT.hours)}</span>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        const footerEl = document.getElementById('footerOwnerContact');
+        if (footerEl) {
+            footerEl.innerHTML = `
+                <div><strong style="color:#f6d58f;">Chủ shop phụ trách:</strong> ${esc(CONTACT.ownerName)} (${esc(CONTACT.shopTitle)})</div>
+                <div><i class="fa-solid fa-phone" style="color:#f6d58f;"></i> Hotline: ${esc(CONTACT.phone)} • Zalo: ${zaloText} • <i class="fa-solid fa-envelope" style="color:#f6d58f;"></i> ${esc(CONTACT.email)}</div>
+                ${CONTACT.address ? `<div><i class="fa-solid fa-location-dot" style="color:#f6d58f;"></i> ${esc(CONTACT.address)}</div>` : ''}
+            `;
+        }
+    }
+
+    function rerenderAllSections() {
+        renderContact();
+        renderFilterPills();
+        renderEquipmentGrid();
+        renderArticles();
+        renderLibrary();
+        populateRfqSelect();
+        renderHeroSlide();
+    }
+
+    // === VPS BACKEND SYNC & OWNER AUTH (THAO RITA) ===
+    let ownerSession = null;
+    let pendingStudioTab = null;
+
+    function updateOwnerAuthButton() {
+        const btn = document.getElementById('sdvOwnerAuthBtn');
+        const emailEl = document.getElementById('ownerSessionEmail');
+        if (ownerSession) {
+            if (btn) {
+                btn.innerHTML = `<i class="fa-solid fa-sliders"></i> Quản trị Shop (${esc(ownerSession.name || 'Chủ shop')})`;
+                btn.className = 'btn btn-gold btn-sm';
+            }
+            if (emailEl) emailEl.textContent = ownerSession.email || ownerSession.name || 'Chủ shop';
+        } else {
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-user-shield"></i> Đăng nhập Chủ shop';
+                btn.className = 'btn btn-outline-light btn-sm';
+            }
+            if (emailEl) emailEl.textContent = 'Chưa đăng nhập';
+        }
+    }
+
+    async function loadPublicShopContent() {
+        try {
+            const resp = await fetch(`/api/public/shop-content/${encodeURIComponent(SITE_SLUG)}`, {
+                method: 'GET',
+                cache: 'no-store'
+            });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (data?.ok && data.hasCustomContent && data.content) {
+                if (data.content.contact) {
+                    CONTACT = { ...DEFAULT_CONTACT, ...data.content.contact };
+                }
+                if (Array.isArray(data.content.equipment) && data.content.equipment.length) {
+                    EQUIPMENT = data.content.equipment;
+                }
+                if (Array.isArray(data.content.articles)) {
+                    ARTICLES = data.content.articles;
+                }
+                rerenderAllSections();
+            }
+        } catch {}
+    }
+
+    async function checkOwnerSession() {
+        try {
+            const resp = await fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+            if (!resp.ok) {
+                ownerSession = null;
+                updateOwnerAuthButton();
+                return false;
+            }
+            const me = await resp.json();
+            const permResp = await fetch(`/api/shop-content/${encodeURIComponent(SITE_SLUG)}`, {
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            if (!permResp.ok) {
+                ownerSession = null;
+                updateOwnerAuthButton();
+                return false;
+            }
+            const perm = await permResp.json();
+            if (perm?.ok && perm.canEdit) {
+                ownerSession = me.user || { email: 'Chủ shop', name: 'Thảo Rita' };
+                updateOwnerAuthButton();
+                return true;
+            }
+        } catch {}
+        ownerSession = null;
+        updateOwnerAuthButton();
+        return false;
+    }
+
+    async function saveShopContentToServer(payload) {
+        const resp = await fetch(`/api/shop-content/${encodeURIComponent(SITE_SLUG)}`, {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data?.ok) {
+            return { ok: false, error: data?.message || data?.error || `Lỗi lưu máy chủ (HTTP ${resp.status}).` };
+        }
+        if (data.content?.contact) CONTACT = { ...DEFAULT_CONTACT, ...data.content.contact };
+        if (Array.isArray(data.content?.equipment) && data.content.equipment.length) EQUIPMENT = data.content.equipment;
+        if (Array.isArray(data.content?.articles)) ARTICLES = data.content.articles;
+        rerenderAllSections();
+        return { ok: true, data };
+    }
+
+    function switchStudioTab(tabKey) {
+        document.querySelectorAll('[data-studio-tab]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-studio-tab') === tabKey);
+        });
+        document.querySelectorAll('[data-studio-pane]').forEach(pane => {
+            pane.classList.toggle('active', pane.getAttribute('data-studio-pane') === tabKey);
+        });
+    }
+
+    function openOwnerLoginModal(targetTab) {
+        pendingStudioTab = targetTab || 'contact';
+        const alertEl = document.getElementById('ownerLoginAlert');
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+        document.getElementById('sdvOwnerLoginModal')?.classList.add('open');
+        setTimeout(() => document.getElementById('ownerLoginEmail')?.focus(), 100);
+    }
+
+    function openOwnerStudio(tabKey) {
+        if (!ownerSession) {
+            openOwnerLoginModal(tabKey || 'contact');
+            return;
+        }
+        populateContactForm();
+        renderStudioProductList();
+        resetProductForm();
+        populateMgrModelSelect();
+        renderArticleManagerList();
+        resetArticleForm();
+        switchStudioTab(tabKey || 'contact');
+        document.getElementById('sdvArticleManagerModal')?.classList.add('open');
+    }
+
+    // --- Tab 1: Contact ---
+    function populateContactForm() {
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('cntOwnerName', CONTACT.ownerName);
+        setVal('cntShopTitle', CONTACT.shopTitle);
+        setVal('cntPhone', CONTACT.phone);
+        setVal('cntZalo', CONTACT.zalo);
+        setVal('cntEmail', CONTACT.email);
+        setVal('cntHours', CONTACT.hours);
+        setVal('cntAddress', CONTACT.address);
+        const alertEl = document.getElementById('studioContactAlert');
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+    }
+
+    async function handleContactSave(ev) {
+        ev.preventDefault();
+        const alertEl = document.getElementById('studioContactAlert');
+        const btn = document.getElementById('studioSaveContactBtn');
+        const nextContact = {
+            ownerName: (document.getElementById('cntOwnerName')?.value || '').trim(),
+            shopTitle: (document.getElementById('cntShopTitle')?.value || '').trim(),
+            phone: (document.getElementById('cntPhone')?.value || '').trim(),
+            zalo: (document.getElementById('cntZalo')?.value || '').trim(),
+            email: (document.getElementById('cntEmail')?.value || '').trim(),
+            hours: (document.getElementById('cntHours')?.value || '').trim(),
+            address: (document.getElementById('cntAddress')?.value || '').trim()
+        };
+        if (!nextContact.ownerName || !nextContact.phone || !nextContact.email) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Vui lòng nhập Tên chủ shop, Hotline và Email.'; }
+            return;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            const res = await saveShopContentToServer({ contact: nextContact });
+            if (alertEl) {
+                alertEl.className = res.ok ? 'form-alert ok' : 'form-alert err';
+                alertEl.textContent = res.ok ? 'Đã lưu thông tin liên hệ lên máy chủ VPS! Mọi khách truy cập đều thấy ngay.' : res.error;
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    // --- Tab 2: Products & Images ---
+    function renderStudioProductList() {
+        const listEl = document.getElementById('studioProductList');
+        const countEl = document.getElementById('studioProductCount');
+        if (countEl) countEl.textContent = String(EQUIPMENT.length);
+        if (!listEl) return;
+        listEl.innerHTML = EQUIPMENT.map(item => `
+            <div class="mgr-item">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+                    <img src="${esc(item.image || 'images/thuraya-mnb01.jpg')}" alt="${esc(item.name)}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;background:#0b1d33;flex-shrink:0;">
+                    <div style="min-width:0;">
+                        <div class="mgr-item-title">${esc(item.model)} — ${esc(item.name)}</div>
+                        <div class="mgr-item-sub">${esc(item.categoryLabel)} • ${esc(item.pricing?.display || 'Yêu cầu báo giá')}</div>
+                    </div>
+                </div>
+                <div class="mgr-item-actions">
+                    <button type="button" class="btn btn-outline-navy btn-sm" data-prod-edit="${esc(item.id)}"><i class="fa-solid fa-pen"></i> Sửa</button>
+                    <button type="button" class="btn btn-outline-navy btn-sm" data-prod-del="${esc(item.id)}"><i class="fa-solid fa-trash"></i> Xóa</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function resetProductForm() {
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('prodEditId', '');
+        setVal('prodModel', '');
+        setVal('prodCategory', 'satellite-conn');
+        setVal('prodName', '');
+        setVal('prodPrice', 'Yêu cầu báo giá');
+        setVal('prodImageUrl', '');
+        setVal('prodSummary', '');
+        setVal('prodSpecs', '');
+        setVal('prodNote', '');
+        const fileEl = document.getElementById('prodImageFile');
+        if (fileEl) fileEl.value = '';
+        const prev = document.getElementById('prodImagePreview');
+        if (prev) prev.src = 'images/thuraya-mnb01.jpg';
+        const head = document.getElementById('prodFormHeading');
+        if (head) head.textContent = 'Thêm sản phẩm mới';
+        const alertEl = document.getElementById('studioProductAlert');
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+    }
+
+    function loadProductIntoForm(id) {
+        const item = EQUIPMENT.find(e => e.id === id);
+        if (!item) return;
+        document.getElementById('prodEditId').value = item.id;
+        document.getElementById('prodModel').value = item.model || '';
+        document.getElementById('prodCategory').value = item.category || 'vessel-tech';
+        document.getElementById('prodName').value = item.name || '';
+        document.getElementById('prodPrice').value = item.pricing?.display || 'Yêu cầu báo giá';
+        document.getElementById('prodImageUrl').value = item.image || '';
+        document.getElementById('prodSummary').value = item.summary || '';
+        document.getElementById('prodSpecs').value = (item.verifiedSpecs || []).map(s => `${s.label}: ${s.value}`).join('\n');
+        document.getElementById('prodNote').value = item.datasheetNote || '';
+        const prev = document.getElementById('prodImagePreview');
+        if (prev) prev.src = item.image || 'images/thuraya-mnb01.jpg';
+        const head = document.getElementById('prodFormHeading');
+        if (head) head.textContent = `Đang sửa: ${item.model} — ${item.name}`;
+        const alertEl = document.getElementById('studioProductAlert');
+        if (alertEl) { alertEl.className = 'form-alert'; alertEl.textContent = ''; }
+        document.getElementById('prodName')?.focus();
+    }
+
+    async function handleProductImageUpload() {
+        const fileEl = document.getElementById('prodImageFile');
+        const alertEl = document.getElementById('studioProductAlert');
+        const btn = document.getElementById('prodImageUploadBtn');
+        const file = fileEl?.files?.[0];
+        if (!file) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Vui lòng chọn tệp ảnh JPG, PNG hoặc WebP trước khi tải lên.'; }
+            return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Ảnh vượt quá 3 MB. Vui lòng chọn ảnh nhẹ hơn.'; }
+            return;
+        }
+        if (btn) btn.disabled = true;
+        if (alertEl) { alertEl.className = 'form-alert ok'; alertEl.textContent = 'Đang tải ảnh lên máy chủ VPS...'; }
+        try {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+                reader.readAsDataURL(file);
+            });
+            const resp = await fetch('/api/media', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    industry: 'general',
+                    slot: 'gallery',
+                    title: (document.getElementById('prodName')?.value || file.name || 'Ảnh sản phẩm').slice(0, 120),
+                    altText: (document.getElementById('prodName')?.value || 'Ảnh sản phẩm Thảo Rita').slice(0, 200),
+                    dataBase64: dataUrl
+                })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data?.ok || !data?.item?.url) {
+                if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = data?.message || data?.error || 'Tải ảnh thất bại.'; }
+                return;
+            }
+            document.getElementById('prodImageUrl').value = data.item.url;
+            const prev = document.getElementById('prodImagePreview');
+            if (prev) prev.src = data.item.url;
+            if (alertEl) { alertEl.className = 'form-alert ok'; alertEl.textContent = 'Đã tải ảnh lên VPS thành công! Bấm "Lưu sản phẩm lên VPS" để áp dụng.'; }
+        } catch (err) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = err?.message || 'Lỗi khi tải ảnh.'; }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function handleProductSave(ev) {
+        ev.preventDefault();
+        const alertEl = document.getElementById('studioProductAlert');
+        const btn = document.getElementById('studioSaveProductBtn');
+        const editId = (document.getElementById('prodEditId')?.value || '').trim();
+        const model = (document.getElementById('prodModel')?.value || '').trim();
+        const category = (document.getElementById('prodCategory')?.value || 'vessel-tech').trim();
+        const name = (document.getElementById('prodName')?.value || '').trim();
+        const priceDisplay = (document.getElementById('prodPrice')?.value || '').trim() || 'Yêu cầu báo giá';
+        const image = (document.getElementById('prodImageUrl')?.value || '').trim();
+        const summary = (document.getElementById('prodSummary')?.value || '').trim();
+        const specsRaw = (document.getElementById('prodSpecs')?.value || '').trim();
+        const note = (document.getElementById('prodNote')?.value || '').trim();
+
+        if (!model || !name || !summary) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Vui lòng nhập Mã model, Tên sản phẩm và Mô tả ngắn.'; }
+            return;
+        }
+
+        const catObj = CATEGORIES.find(c => c.key === category) || { label: 'Thiết bị kỹ thuật tàu biển' };
+        const verifiedSpecs = specsRaw
+            ? specsRaw.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+                const idx = line.indexOf(':');
+                if (idx > 0) return { label: line.slice(0, idx).trim(), value: line.slice(idx + 1).trim() };
+                return { label: 'Tính năng', value: line };
+            }).filter(s => s.value)
+            : [];
+
+        const existing = EQUIPMENT.find(e => e.id === editId);
+        const entry = {
+            ...(existing || {}),
+            id: editId || ('prod-' + Date.now()),
+            model,
+            name,
+            category,
+            categoryLabel: catObj.label,
+            icon: existing?.icon || (category === 'satellite-conn' ? 'fa-satellite-dish' : category === 'marine-comm' ? 'fa-tower-broadcast' : 'fa-gears'),
+            image,
+            imageAlt: name,
+            imageStatus: image ? 'available' : 'missing',
+            imageCaption: `Ảnh sản phẩm ${name}`,
+            summary,
+            specsVerified: verifiedSpecs.length > 0,
+            specsHeading: existing?.specsHeading || 'Tính chất & thông số sản phẩm',
+            verifiedSpecs,
+            pricing: {
+                ...(existing?.pricing || {}),
+                display: priceDisplay
+            },
+            datasheetNote: note || summary
+        };
+
+        const nextList = EQUIPMENT.slice();
+        const idx = nextList.findIndex(e => e.id === entry.id);
+        if (idx >= 0) nextList[idx] = entry;
+        else nextList.push(entry);
+
+        if (btn) btn.disabled = true;
+        try {
+            const res = await saveShopContentToServer({ equipment: nextList });
+            if (res.ok) {
+                renderStudioProductList();
+                populateMgrModelSelect();
+                if (alertEl) {
+                    alertEl.className = 'form-alert ok';
+                    alertEl.textContent = idx >= 0 ? 'Đã cập nhật sản phẩm lên máy chủ VPS!' : 'Đã thêm sản phẩm mới lên máy chủ VPS!';
+                }
+            } else if (alertEl) {
+                alertEl.className = 'form-alert err';
+                alertEl.textContent = res.error;
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    // --- Tab 3: Articles (VPS DB) ---
     function populateMgrModelSelect() {
         const sel = document.getElementById('mgrArtModel');
         if (!sel) return;
@@ -1169,14 +1596,7 @@
         document.getElementById('mgrArtTitle')?.focus();
     }
 
-    function openArticleManager() {
-        populateMgrModelSelect();
-        renderArticleManagerList();
-        resetArticleForm();
-        document.getElementById('sdvArticleManagerModal')?.classList.add('open');
-    }
-
-    function handleArticleSave(ev) {
+    async function handleArticleSave(ev) {
         ev.preventDefault();
         const id = (document.getElementById('mgrArtId')?.value || '').trim();
         const tag = (document.getElementById('mgrArtTag')?.value || '').trim();
@@ -1206,20 +1626,70 @@
             references: []
         };
 
-        const idx = ARTICLES.findIndex(a => a.id === entry.id);
-        if (idx >= 0) ARTICLES[idx] = entry;
-        else ARTICLES.push(entry);
+        const nextArticles = ARTICLES.slice();
+        const idx = nextArticles.findIndex(a => a.id === entry.id);
+        if (idx >= 0) nextArticles[idx] = entry;
+        else nextArticles.push(entry);
 
-        saveArticles();
-        renderArticles();
-        renderEquipmentGrid();
-        renderLibrary();
-        renderHeroSlide();
-        renderArticleManagerList();
-        if (alertEl) {
-            alertEl.className = 'form-alert ok';
-            alertEl.textContent = idx >= 0 ? 'Đã cập nhật bài viết thành công.' : 'Đã thêm bài viết mới vào trang chủ shop.';
+        const res = await saveShopContentToServer({ articles: nextArticles });
+        if (res.ok) {
+            renderArticleManagerList();
+            if (alertEl) {
+                alertEl.className = 'form-alert ok';
+                alertEl.textContent = idx >= 0 ? 'Đã cập nhật bài viết lên máy chủ VPS!' : 'Đã thêm bài viết mới lên máy chủ VPS!';
+            }
+        } else if (alertEl) {
+            alertEl.className = 'form-alert err';
+            alertEl.textContent = res.error;
         }
+    }
+
+    async function handleOwnerLoginSubmit(ev) {
+        ev.preventDefault();
+        const email = (document.getElementById('ownerLoginEmail')?.value || '').trim();
+        const password = document.getElementById('ownerLoginPassword')?.value || '';
+        const alertEl = document.getElementById('ownerLoginAlert');
+        const btn = document.getElementById('ownerLoginSubmit');
+
+        if (!email || !password) {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Vui lòng nhập Email và Mật khẩu.'; }
+            return;
+        }
+        if (btn) btn.disabled = true;
+        try {
+            const resp = await fetch('/api/auth/login', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data?.ok) {
+                if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = data?.message || data?.error || 'Sai email hoặc mật khẩu.'; }
+                return;
+            }
+            const allowed = await checkOwnerSession();
+            if (!allowed) {
+                if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Tài khoản này không có quyền quản trị shop Thảo Rita.'; }
+                return;
+            }
+            document.getElementById('ownerLoginPassword').value = '';
+            closeModal('sdvOwnerLoginModal');
+            openOwnerStudio(pendingStudioTab || 'contact');
+        } catch {
+            if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Không thể kết nối máy chủ đăng nhập.'; }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function handleOwnerLogout() {
+        try {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        } catch {}
+        ownerSession = null;
+        updateOwnerAuthButton();
+        closeModal('sdvArticleManagerModal');
     }
 
     document.getElementById('heroSlidePrev')?.addEventListener('click', () => {
@@ -1241,27 +1711,49 @@
     document.getElementById('sdvHeroSlider')?.addEventListener('mouseenter', stopHeroAutoplay);
     document.getElementById('sdvHeroSlider')?.addEventListener('mouseleave', startHeroAutoplay);
 
-    document.getElementById('sdvOpenArticleMgrBtn')?.addEventListener('click', openArticleManager);
+    document.getElementById('sdvOwnerAuthBtn')?.addEventListener('click', () => openOwnerStudio('contact'));
+    document.getElementById('sdvOpenArticleMgrBtn')?.addEventListener('click', () => openOwnerStudio('articles'));
+    document.getElementById('sdvOwnerLoginForm')?.addEventListener('submit', handleOwnerLoginSubmit);
+    document.getElementById('ownerLogoutBtn')?.addEventListener('click', handleOwnerLogout);
+    document.getElementById('studioContactForm')?.addEventListener('submit', handleContactSave);
+    document.getElementById('studioNewProductBtn')?.addEventListener('click', resetProductForm);
+    document.getElementById('prodImageUploadBtn')?.addEventListener('click', handleProductImageUpload);
+    document.getElementById('prodImageUrl')?.addEventListener('input', (e) => {
+        const prev = document.getElementById('prodImagePreview');
+        if (prev && e.target.value.trim()) prev.src = e.target.value.trim();
+    });
+    document.getElementById('studioProductForm')?.addEventListener('submit', handleProductSave);
+
     document.getElementById('mgrNewArticleBtn')?.addEventListener('click', resetArticleForm);
-    document.getElementById('mgrResetArticlesBtn')?.addEventListener('click', () => {
-        try { localStorage.removeItem(ARTICLES_STORAGE_KEY); } catch {}
-        ARTICLES = loadArticles();
-        renderArticles();
-        renderEquipmentGrid();
-        renderLibrary();
-        renderHeroSlide();
-        renderArticleManagerList();
-        resetArticleForm();
+    document.getElementById('mgrResetArticlesBtn')?.addEventListener('click', async () => {
+        const res = await saveShopContentToServer({ articles: DEFAULT_ARTICLES.map(a => ({ ...a })) });
+        const alertEl = document.getElementById('mgrFormAlert');
+        if (res.ok) {
+            renderArticleManagerList();
+            resetArticleForm();
+            if (alertEl) { alertEl.className = 'form-alert ok'; alertEl.textContent = 'Đã khôi phục 5 bài viết gốc lên máy chủ VPS.'; }
+        } else if (alertEl) {
+            alertEl.className = 'form-alert err';
+            alertEl.textContent = res.error;
+        }
     });
     document.getElementById('mgrArticleForm')?.addEventListener('submit', handleArticleSave);
 
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
         const bgDetail = document.getElementById('sdvDetailModal');
         if (bgDetail && e.target === bgDetail) { closeModal('sdvDetailModal'); return; }
         const bgArt = document.getElementById('sdvArticleModal');
         if (bgArt && e.target === bgArt) { closeModal('sdvArticleModal'); return; }
         const bgMgr = document.getElementById('sdvArticleManagerModal');
         if (bgMgr && e.target === bgMgr) { closeModal('sdvArticleManagerModal'); return; }
+        const bgLogin = document.getElementById('sdvOwnerLoginModal');
+        if (bgLogin && e.target === bgLogin) { closeModal('sdvOwnerLoginModal'); return; }
+
+        const tabBtn = e.target.closest('[data-studio-tab]');
+        if (tabBtn) {
+            switchStudioTab(tabBtn.getAttribute('data-studio-tab'));
+            return;
+        }
 
         const dotBtn = e.target.closest('[data-hero-dot]');
         if (dotBtn) {
@@ -1271,19 +1763,35 @@
             return;
         }
 
+        const prodEditBtn = e.target.closest('[data-prod-edit]');
+        if (prodEditBtn) { loadProductIntoForm(prodEditBtn.getAttribute('data-prod-edit')); return; }
+
+        const prodDelBtn = e.target.closest('[data-prod-del]');
+        if (prodDelBtn) {
+            if (EQUIPMENT.length <= 1) {
+                const alertEl = document.getElementById('studioProductAlert');
+                if (alertEl) { alertEl.className = 'form-alert err'; alertEl.textContent = 'Cần giữ lại ít nhất 1 sản phẩm trên trang.'; }
+                return;
+            }
+            const delId = prodDelBtn.getAttribute('data-prod-del');
+            const nextList = EQUIPMENT.filter(p => p.id !== delId);
+            const res = await saveShopContentToServer({ equipment: nextList });
+            if (res.ok) {
+                renderStudioProductList();
+                populateMgrModelSelect();
+            }
+            return;
+        }
+
         const editBtn = e.target.closest('[data-mgr-edit]');
         if (editBtn) { loadArticleIntoForm(editBtn.getAttribute('data-mgr-edit')); return; }
 
         const delBtn = e.target.closest('[data-mgr-del]');
         if (delBtn) {
             const delId = delBtn.getAttribute('data-mgr-del');
-            ARTICLES = ARTICLES.filter(a => a.id !== delId);
-            saveArticles();
-            renderArticles();
-            renderEquipmentGrid();
-            renderLibrary();
-            renderHeroSlide();
-            renderArticleManagerList();
+            const nextArticles = ARTICLES.filter(a => a.id !== delId);
+            const res = await saveShopContentToServer({ articles: nextArticles });
+            if (res.ok) renderArticleManagerList();
             return;
         }
 
@@ -1327,9 +1835,11 @@
             closeModal('sdvDetailModal');
             closeModal('sdvArticleModal');
             closeModal('sdvArticleManagerModal');
+            closeModal('sdvOwnerLoginModal');
         }
     });
 
+    renderContact();
     renderFilterPills();
     renderEquipmentGrid();
     renderArticles();
@@ -1339,4 +1849,6 @@
     renderHeroSlide();
     updateAutoplayBtn();
     startHeroAutoplay();
+    loadPublicShopContent();
+    checkOwnerSession();
 })();

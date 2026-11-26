@@ -7321,6 +7321,276 @@ function formatMediaItem(row) {
   };
 }
 
+async function ensureShopContentTable(db) {
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS shop_site_content (" +
+    "site_slug TEXT PRIMARY KEY, " +
+    "owner_store_id TEXT NOT NULL, " +
+    "owner_email TEXT NOT NULL DEFAULT '', " +
+    "content_json TEXT NOT NULL, " +
+    "updated_by TEXT NOT NULL DEFAULT '', " +
+    "updated_at TEXT NOT NULL)"
+  ).run();
+}
+
+const SHOP_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
+const MAX_SHOP_CONTENT_BYTES = 512 * 1024;
+
+function sanitizeShopUrl(val, allowRelative = true) {
+  const s = trimMax(val, 500);
+  if (!s) return "";
+  if (allowRelative && (s.startsWith("/") || s.startsWith("images/") || s.startsWith("./") || s.startsWith("../"))) {
+    if (s.includes("..") && !s.startsWith("../../assets/")) return "";
+    return s;
+  }
+  try {
+    const u = new URL(s);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+  } catch {}
+  return "";
+}
+
+function sanitizeShopContentPayload(raw) {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "Dữ liệu nội dung shop không hợp lệ." };
+  const out = {};
+
+  if (raw.contact && typeof raw.contact === "object") {
+    out.contact = {
+      ownerName: trimMax(raw.contact.ownerName, 100) || "Thảo Rita",
+      shopTitle: trimMax(raw.contact.shopTitle, 140) || "SDVICO",
+      phone: trimMax(raw.contact.phone, 40),
+      zalo: trimMax(raw.contact.zalo, 120),
+      email: trimMax(raw.contact.email, 120),
+      hours: trimMax(raw.contact.hours, 100),
+      address: trimMax(raw.contact.address, 240),
+    };
+  }
+
+  if (Array.isArray(raw.equipment)) {
+    if (raw.equipment.length > 50) {
+      return { ok: false, error: "Tối đa 50 sản phẩm trong danh mục." };
+    }
+    const ALLOWED_CATS = new Set(["satellite-conn", "marine-comm", "vessel-tech"]);
+    const CAT_LABELS = {
+      "satellite-conn": "Kết nối vệ tinh",
+      "marine-comm": "Liên lạc & giám sát",
+      "vessel-tech": "Thiết bị kỹ thuật tàu biển",
+    };
+    const CAT_ICONS = {
+      "satellite-conn": "fa-satellite-dish",
+      "marine-comm": "fa-tower-broadcast",
+      "vessel-tech": "fa-gears",
+    };
+    out.equipment = raw.equipment.map((item, idx) => {
+      const cat = ALLOWED_CATS.has(item?.category) ? item.category : "vessel-tech";
+      const id = trimMax(item?.id, 64).replace(/[^a-zA-Z0-9_-]/g, "") || ("prod-" + (idx + 1));
+      const model = trimMax(item?.model, 48) || ("MODEL-" + (idx + 1));
+      const name = trimMax(item?.name, 160) || model;
+      const image = sanitizeShopUrl(item?.image, true);
+      const specs = Array.isArray(item?.verifiedSpecs)
+        ? item.verifiedSpecs.slice(0, 12).map(sp => ({
+            label: trimMax(sp?.label, 80) || "Thông số",
+            value: trimMax(sp?.value, 240),
+          })).filter(sp => sp.value)
+        : [];
+      const docs = Array.isArray(item?.docs)
+        ? item.docs.slice(0, 8).map(d => ({
+            label: trimMax(d?.label, 140),
+            url: sanitizeShopUrl(d?.url, false),
+            kind: trimMax(d?.kind, 60) || "Tài liệu",
+          })).filter(d => d.label && d.url)
+        : [];
+      const checklist = Array.isArray(item?.verifyChecklist)
+        ? item.verifyChecklist.slice(0, 10).map(c => trimMax(c, 240)).filter(Boolean)
+        : [];
+      const priceDisplay = trimMax(item?.pricing?.display, 80) || "Yêu cầu báo giá";
+      return {
+        id,
+        model,
+        name,
+        category: cat,
+        categoryLabel: trimMax(item?.categoryLabel, 80) || CAT_LABELS[cat],
+        icon: trimMax(item?.icon, 40) || CAT_ICONS[cat],
+        image,
+        imageAlt: trimMax(item?.imageAlt, 200) || name,
+        imageStatus: image ? "available" : "missing",
+        imageCaption: trimMax(item?.imageCaption, 200) || ("Ảnh sản phẩm " + name),
+        summary: trimMax(item?.summary, 500),
+        specsVerified: specs.length > 0,
+        specsHeading: trimMax(item?.specsHeading, 100) || "Tính chất & thông số sản phẩm",
+        verifiedSpecs: specs,
+        specSourceLabel: trimMax(item?.specSourceLabel, 120) || "Thông tin từ Chủ shop",
+        specSourceUrl: sanitizeShopUrl(item?.specSourceUrl, false) || "https://sdvico.vn/",
+        sourceRef: trimMax(item?.sourceRef, 160) || "Danh mục sản phẩm chính thức",
+        pricing: {
+          display: priceDisplay,
+          sourceStatus: trimMax(item?.pricing?.sourceStatus, 220) || "Liên hệ trực tiếp chủ shop để nhận báo giá theo cấu hình tàu.",
+          sourceUrl: sanitizeShopUrl(item?.pricing?.sourceUrl, false) || "https://sdvico.vn/",
+          publishedDate: null,
+          vatAndFees: trimMax(item?.pricing?.vatAndFees, 240) || "Xác nhận chi tiết thiết bị, phụ kiện, VAT và chi phí lắp đặt khi báo giá.",
+        },
+        docStatus: docs.length ? "available" : "partial",
+        docStatusLabel: trimMax(item?.docStatusLabel, 100) || (docs.length ? "Có tài liệu đối chiếu" : "Cập nhật trực tiếp bởi Chủ shop"),
+        docs,
+        datasheetNote: trimMax(item?.datasheetNote, 600),
+        verifyChecklist: checklist,
+      };
+    });
+  }
+
+  if (Array.isArray(raw.articles)) {
+    if (raw.articles.length > 50) {
+      return { ok: false, error: "Tối đa 50 bài viết trên trang." };
+    }
+    out.articles = raw.articles.map((art, idx) => {
+      const id = trimMax(art?.id, 64).replace(/[^a-zA-Z0-9_-]/g, "") || ("art-" + (idx + 1));
+      const tag = trimMax(art?.tag, 100) || ("Bài " + (idx + 1));
+      const title = trimMax(art?.title, 220) || "Bài viết sản phẩm";
+      const paragraphs = Array.isArray(art?.paragraphs)
+        ? art.paragraphs.slice(0, 20).map(p => ({
+            lead: trimMax(p?.lead, 120),
+            text: trimMax(p?.text, 1500),
+          })).filter(p => p.lead || p.text)
+        : [];
+      const body = trimMax(art?.body, 600) || (paragraphs[0] ? (paragraphs[0].lead + paragraphs[0].text).slice(0, 400) : "");
+      const references = Array.isArray(art?.references)
+        ? art.references.slice(0, 6).map(r => ({
+            label: trimMax(r?.label, 140),
+            url: sanitizeShopUrl(r?.url, false),
+          })).filter(r => r.label && r.url)
+        : [];
+      return {
+        id,
+        tag,
+        title,
+        body,
+        paragraphs,
+        ctaModelId: trimMax(art?.ctaModelId, 64).replace(/[^a-zA-Z0-9_-]/g, ""),
+        ctaLabel: trimMax(art?.ctaLabel, 100) || "Đi tới yêu cầu báo giá",
+        references,
+      };
+    });
+  }
+
+  return { ok: true, content: out };
+}
+
+async function handleShopContentApi(request, env, url) {
+  if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  await ensureShopContentTable(env.DB);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  const pubMatch = /^\/api\/public\/shop-content\/([a-z0-9-]+)$/.exec(path);
+  if (pubMatch) {
+    if (method !== "GET" && method !== "HEAD") {
+      return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    }
+    const siteSlug = pubMatch[1];
+    if (!SHOP_SLUG_RE.test(siteSlug)) {
+      return errorResponse(400, "INVALID_SITE_SLUG", "Mã trang shop không hợp lệ.");
+    }
+    const row = await env.DB.prepare(
+      "SELECT site_slug, content_json, updated_at FROM shop_site_content WHERE site_slug = ? LIMIT 1"
+    ).bind(siteSlug).first();
+    if (!row) {
+      return jsonResponse(200, { ok: true, siteSlug, hasCustomContent: false, content: null, updatedAt: null });
+    }
+    let parsed = null;
+    try { parsed = JSON.parse(row.content_json); } catch {}
+    return jsonResponse(200, {
+      ok: true,
+      siteSlug,
+      hasCustomContent: Boolean(parsed),
+      content: parsed,
+      updatedAt: row.updated_at || null,
+    });
+  }
+
+  const privMatch = /^\/api\/shop-content\/([a-z0-9-]+)$/.exec(path);
+  if (!privMatch) return errorResponse(404, "NOT_FOUND", "Không tìm thấy endpoint nội dung shop.");
+  const siteSlug = privMatch[1];
+  if (!SHOP_SLUG_RE.test(siteSlug)) {
+    return errorResponse(400, "INVALID_SITE_SLUG", "Mã trang shop không hợp lệ.");
+  }
+
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) {
+    return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập Chủ shop để chỉnh sửa nội dung.");
+  }
+
+  const isPlatformAdmin = session.role === "platform_admin" || session.platform_role === "platform_admin";
+  const existing = await env.DB.prepare(
+    "SELECT site_slug, owner_store_id, owner_email, content_json, updated_by, updated_at FROM shop_site_content WHERE site_slug = ? LIMIT 1"
+  ).bind(siteSlug).first();
+
+  const isAuthorizedOwner = isPlatformAdmin || (
+    isManagerRole(session.role) && (
+      session.store_id === siteSlug ||
+      (existing && (
+        existing.owner_store_id === session.store_id ||
+        (existing.owner_email && existing.owner_email.toLowerCase() === String(session.email || "").toLowerCase())
+      ))
+    )
+  );
+
+  if (!isAuthorizedOwner) {
+    return errorResponse(403, "FORBIDDEN_SHOP_OWNER", "Tài khoản hiện tại không có quyền chỉnh sửa shop này.");
+  }
+
+  if (method === "GET") {
+    let parsed = null;
+    try { if (existing?.content_json) parsed = JSON.parse(existing.content_json); } catch {}
+    return jsonResponse(200, {
+      ok: true,
+      siteSlug,
+      canEdit: true,
+      hasCustomContent: Boolean(parsed),
+      content: parsed,
+      updatedAt: existing?.updated_at || null,
+      updatedBy: existing?.updated_by || null,
+    });
+  }
+
+  if (method === "PUT") {
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+    const { body, error } = await readJsonBody(request, MAX_SHOP_CONTENT_BYTES);
+    if (error) return error;
+    const check = sanitizeShopContentPayload(body);
+    if (!check.ok) return errorResponse(400, "INVALID_CONTENT", check.error);
+
+    let merged = {};
+    if (existing?.content_json) {
+      try { merged = JSON.parse(existing.content_json) || {}; } catch {}
+    }
+    if (check.content.contact) merged.contact = check.content.contact;
+    if (check.content.equipment) merged.equipment = check.content.equipment;
+    if (check.content.articles) merged.articles = check.content.articles;
+
+    const now = new Date().toISOString();
+    const ownerStoreId = existing?.owner_store_id || siteSlug;
+    const ownerEmail = existing?.owner_email || (session.store_id === siteSlug ? String(session.email || "").toLowerCase() : "");
+    const updatedBy = session.email || session.user_id || "owner";
+
+    await env.DB.prepare(
+      "INSERT INTO shop_site_content (site_slug, owner_store_id, owner_email, content_json, updated_by, updated_at) " +
+      "VALUES (?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(site_slug) DO UPDATE SET content_json = excluded.content_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
+    ).bind(siteSlug, ownerStoreId, ownerEmail, JSON.stringify(merged), updatedBy, now).run();
+
+    return jsonResponse(200, {
+      ok: true,
+      siteSlug,
+      content: merged,
+      updatedAt: now,
+      updatedBy,
+    });
+  }
+
+  return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+}
+
 async function handlePublicMedia(request, env, url) {
   if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   if (request.method !== "GET" && request.method !== "HEAD") {
@@ -8325,6 +8595,9 @@ export default {
       }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
+      }
+      if (url.pathname.startsWith("/api/public/shop-content/") || url.pathname.startsWith("/api/shop-content/")) {
+        return attachApiCsp(url, await handleShopContentApi(request, env, url));
       }
       if (url.pathname.startsWith("/api/public/media/")) {
         return attachApiCsp(url, await handlePublicMedia(request, env, url));
