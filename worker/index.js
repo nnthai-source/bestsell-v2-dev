@@ -7330,7 +7330,7 @@ async function ensureShopContentTable(db) {
     "content_json TEXT NOT NULL, " +
     "updated_by TEXT NOT NULL DEFAULT '', " +
     "updated_at TEXT NOT NULL)"
-  ).run();
+  ).bind().run();
 }
 
 const SHOP_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,62}$/;
