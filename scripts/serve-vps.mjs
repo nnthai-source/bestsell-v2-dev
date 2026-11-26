@@ -82,17 +82,17 @@ const IMMUTABLE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg', '.woff
 const baseEnv = {
   DB: {
     prepare(sql) {
-      return {
-        bind(...args) {
-          const stmt = db.prepare(sql);
-          return {
-            _execInBatch: () => stmt.run(...args),
-            first: async () => stmt.get(...args) ?? null,
-            all: async () => ({ results: stmt.all(...args) }),
-            run: async () => stmt.run(...args),
-          };
-        },
+      const wrap = (args = []) => {
+        const stmt = db.prepare(sql);
+        return {
+          bind(...nextArgs) { return wrap(nextArgs); },
+          _execInBatch: () => stmt.run(...args),
+          first: async () => stmt.get(...args) ?? null,
+          all: async () => ({ results: stmt.all(...args) }),
+          run: async () => stmt.run(...args),
+        };
       };
+      return wrap([]);
     },
     async batch(stmts) {
       db.exec('BEGIN IMMEDIATE;');
