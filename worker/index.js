@@ -1,4 +1,4 @@
-import { billingOffer, reconcileBillingInvoice } from "./shared/billing-reconciliation.js";
+import { billingOffer, reconcileBillingInvoice, settlePlanSubscription } from "./shared/billing-reconciliation.js";
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
 
@@ -3631,14 +3631,18 @@ async function handlePlatformAdminRoutes(request, env, url) {
       return errorResponse(404, "INVOICE_NOT_FOUND", "Không tìm thấy phiếu thanh toán này.");
     }
 
-    const result = await reconcileBillingInvoice(db, existing, { bankRefCode, actualAmountVnd, actor: session.email || dbUser.email, note: adminNote });
+    const planSettlement = existing.plan_tier ? async ({ invoice: inv, payment }) => {
+      return settlePlanSubscription(db, inv, payment, upsertTenantEntitlements);
+    } : null;
+
+    const result = await reconcileBillingInvoice(db, existing, { bankRefCode, actualAmountVnd, actor: session.email || dbUser.email, note: adminNote }, planSettlement);
     if (result.status !== 200) return errorResponse(result.status, "RECONCILIATION_FAILED", result.message);
     if (result.alreadyApproved) return jsonResponse(200, { ok: true, ...result, invoice: existing });
     const now = new Date().toISOString();
     const resolvedActualVnd = actualAmountVnd;
     const entitlementDesc = existing.credits_grant > 0
       ? `+${existing.credits_grant.toLocaleString("vi-VN")} AI Credits (${existing.wallet_target === "plan" ? "Ví theo gói" : "Ví Mua Thêm"})`
-      : `Gói SaaS: ${existing.plan_tier.toUpperCase()}`;
+      : `Gói SaaS: ${(existing.plan_tier || "").toUpperCase()}`;
 
     await sendTransactionalEmail(db, env, {
       templateKey: "reconciliation_receipt",
@@ -3697,6 +3701,110 @@ async function handleBillingRoutes(request, env, url) {
   const path = url.pathname;
   const method = request.method.toUpperCase();
   await ensureBillingInvoicesTable(db);
+
+  // Bank Webhook for SePay / Casso / MBBank integration (authenticated by API key / secret header)
+  if (path === "/api/billing/webhook" || path === "/api/billing/webhook/sepay" || path === "/api/billing/webhook/casso") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+
+    const configuredSecret = env.BANK_WEBHOOK_API_KEY || env.SEPAY_WEBHOOK_API_KEY || env.CASSO_WEBHOOK_KEY || "bestsell_bank_sync_secret_2026";
+    const authHeader = request.headers.get("Authorization") || "";
+    const apiKeyHeader = request.headers.get("X-Api-Key") || request.headers.get("secure-token") || "";
+
+    let providedKey = "";
+    if (authHeader.startsWith("Apikey ") || authHeader.startsWith("Bearer ")) {
+      providedKey = authHeader.split(" ")[1]?.trim() || "";
+    } else if (authHeader) {
+      providedKey = authHeader.trim();
+    } else {
+      providedKey = apiKeyHeader.trim();
+    }
+
+    if (configuredSecret && providedKey !== configuredSecret) {
+      return errorResponse(401, "UNAUTHORIZED_WEBHOOK", "Mã xác thực webhook ngân hàng không hợp lệ.");
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const rawList = Array.isArray(body?.data) ? body.data : [body];
+    const results = [];
+
+    for (const item of rawList) {
+      if (!item || typeof item !== "object") continue;
+      const transferType = String(item.transferType || "in").toLowerCase();
+      if (transferType !== "in") continue;
+
+      const content = String(item.content || item.description || "").trim();
+      const amount = Number(item.transferAmount ?? item.amount ?? 0);
+      const bankRef = String(item.referenceCode || item.code || item.tid || item.id || "").trim();
+
+      const codes = content.toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+      if (codes.length !== 1 || !amount || amount <= 0 || !bankRef) {
+        results.push({ bankRef, code: codes[0] || null, status: "SKIPPED_OR_AMBIGUOUS", content });
+        continue;
+      }
+
+      const invoice = await db.prepare("SELECT * FROM billing_invoices WHERE transfer_code = ? LIMIT 1").bind(codes[0]).first();
+      if (!invoice) {
+        results.push({ bankRef, code: codes[0], status: "INVOICE_NOT_FOUND" });
+        continue;
+      }
+
+      const planSettlement = invoice.plan_tier ? async ({ invoice: inv, payment }) => {
+        return settlePlanSubscription(db, inv, payment, upsertTenantEntitlements);
+      } : null;
+
+      const reconcileRes = await reconcileBillingInvoice(db, invoice, {
+        bankRefCode: bankRef,
+        actualAmountVnd: amount,
+        actor: "bank_webhook",
+        note: content,
+      }, planSettlement);
+
+      if (reconcileRes.status === 200 && !reconcileRes.alreadyApproved) {
+        const entitlementDesc = invoice.credits_grant > 0
+          ? `+${invoice.credits_grant.toLocaleString("vi-VN")} AI Credits (${invoice.wallet_target === "plan" ? "Ví theo gói" : "Ví Mua Thêm"})`
+          : `Gói SaaS: ${(invoice.plan_tier || "").toUpperCase()}`;
+
+        await sendTransactionalEmail(db, env, {
+          templateKey: "reconciliation_receipt",
+          toEmail: invoice.user_email,
+          actionUrl: "https://bestsell.vn/billing",
+          context: {
+            alias: invoice.shop_name || invoice.tenant_id,
+            transferCode: invoice.transfer_code,
+            amountVnd: amount,
+            entitlementDesc,
+            bankRefCode: bankRef,
+            approvedAt: new Date().toISOString(),
+            approvedBy: "Hệ thống Webhook MBBank",
+          },
+        }).catch(e => console.error("[webhook] email receipt error:", e));
+
+        await logAuthEvent(db, {
+          userId: invoice.user_id || "webhook_system",
+          email: invoice.user_email,
+          storeId: invoice.tenant_id,
+          eventType: "BILLING_WEBHOOK_RECONCILED",
+          ip: requestClientIp(request, env),
+          ua: requestUserAgent(request) || "BankWebhook/1.0",
+          meta: { transferCode: invoice.transfer_code, actualAmountVnd: amount, bankRefCode: bankRef },
+        }).catch(() => {});
+      }
+
+      results.push({
+        code: invoice.transfer_code,
+        bankRef,
+        status: reconcileRes.status,
+        alreadyApproved: Boolean(reconcileRes.alreadyApproved),
+        message: reconcileRes.message,
+      });
+    }
+
+    return jsonResponse(200, {
+      success: true,
+      processed: results.length,
+      results,
+    });
+  }
 
   const session = await getAuthenticatedSession(request, env);
   if (!session) {

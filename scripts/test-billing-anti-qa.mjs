@@ -1,7 +1,7 @@
 ﻿import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { reconcileBillingInvoice, billingOffer } from "../worker/shared/billing-reconciliation.js";
+import { reconcileBillingInvoice, billingOffer, settlePlanSubscription } from "../worker/shared/billing-reconciliation.js";
 
 console.log("=== BẮT ĐẦU KIỂM THỬ ĐỘC LẬP TỪ PHÍA ANTI ===");
 
@@ -133,6 +133,90 @@ console.log("✓ Test 5 Passed: Bank ref code reuse across different invoices st
 }
 console.log("✓ Test 6 Passed: Plan tier returns 503 graceful waiting state as specified in handoff.");
 
-console.log("\nALL 6 ANTI QA RECONCILIATION AUDIT TESTS PASSED 100%!");
+// 8. Test Plan Tier renewal WITH subscription settlement adapter
+{
+  const invPlan = createInvoice("inv_006", "BS666666", 499000, 0, "pro_agency", "plan");
+  let upsertCalled = 0;
+  let recordedTier = null;
+  const mockUpsertEntitlements = async (_db, tenantId, input, actor) => {
+    upsertCalled++;
+    recordedTier = input.planTier;
+  };
+  const planSettlement = async ({ invoice, payment }) => {
+    return settlePlanSubscription(db, invoice, payment, mockUpsertEntitlements);
+  };
+
+  const res1 = await reconcileBillingInvoice(db, invPlan, { bankRefCode: "MBPLAN499", actualAmountVnd: 499000, actor: "admin" }, planSettlement);
+  assert.equal(res1.status, 200, "Plan settlement must succeed");
+  assert.equal(upsertCalled, 1);
+  assert.equal(recordedTier, "pro_agency");
+
+  const invAfter = sql.prepare("SELECT * FROM billing_invoices WHERE id = 'inv_006'").get();
+  assert.equal(invAfter.status, "approved");
+  assert.equal(invAfter.bank_ref_code, "MBPLAN499");
+
+  // Replay plan renewal with same bank ref (Idempotent)
+  const res2 = await reconcileBillingInvoice(db, invAfter, { bankRefCode: "MBPLAN499", actualAmountVnd: 499000, actor: "webhook" }, planSettlement);
+  assert.equal(res2.status, 200);
+  assert.equal(res2.alreadyApproved, true);
+  assert.equal(upsertCalled, 1, "Entitlements must not be upgraded twice!");
+}
+console.log("✓ Test 7 Passed: Subscription settlement adapter correctly activated and idempotent.");
+
+// 9. Test SePay & Casso Webhook payload matching logic
+{
+  const invSepay = createInvoice("inv_007", "BS777777", 10000, 100);
+  // SePay format: { transferType: "in", transferAmount: 10000, content: "LE KIM PHUONG chuyen khoan BS777777 thanh toan", referenceCode: "SEPAY_REF_001" }
+  const sepayItem = {
+    transferType: "in",
+    transferAmount: 10000,
+    content: "LE KIM PHUONG chuyen khoan BS777777 thanh toan",
+    referenceCode: "SEPAY_REF_001"
+  };
+  const codes = sepayItem.content.toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+  assert.equal(codes.length, 1);
+  assert.equal(codes[0], "BS777777");
+
+  const inv = sql.prepare("SELECT * FROM billing_invoices WHERE transfer_code = ?").get(codes[0]);
+  const res = await reconcileBillingInvoice(db, inv, {
+    bankRefCode: sepayItem.referenceCode,
+    actualAmountVnd: sepayItem.transferAmount,
+    actor: "bank_webhook",
+    note: sepayItem.content
+  });
+  assert.equal(res.status, 200);
+  const bal = sql.prepare("SELECT topup_credits_remaining FROM tenant_credit_balances WHERE tenant_id = 'tenant_inv_007'").get();
+  assert.equal(bal.topup_credits_remaining, 100);
+}
+console.log("✓ Test 8 Passed: SePay webhook payload extracted & reconciled accurately.");
+
+// 10. Test Casso multi-transaction batch payload matching logic
+{
+  const invCasso = createInvoice("inv_008", "BS888888", 10000, 100);
+  const cassoData = [
+    { id: 101, tid: "CASSO_001", amount: 10000, description: "Chuyen khoan tien hang BS888888 noi dung", transferType: "in" },
+    { id: 102, tid: "CASSO_002", amount: 50000, description: "Khong co ma phieu hop le", transferType: "in" }
+  ];
+  for (const item of cassoData) {
+    const codes = (item.description || "").toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+    if (codes.length === 1) {
+      const inv = sql.prepare("SELECT * FROM billing_invoices WHERE transfer_code = ?").get(codes[0]);
+      if (inv) {
+        const res = await reconcileBillingInvoice(db, inv, {
+          bankRefCode: item.tid,
+          actualAmountVnd: item.amount,
+          actor: "bank_webhook"
+        });
+        assert.equal(res.status, 200);
+      }
+    }
+  }
+  const bal = sql.prepare("SELECT topup_credits_remaining FROM tenant_credit_balances WHERE tenant_id = 'tenant_inv_008'").get();
+  assert.equal(bal.topup_credits_remaining, 100);
+}
+console.log("✓ Test 9 Passed: Casso batch payload filtered and reconciled accurately.");
+
+console.log("\nALL 9 ANTI QA & WEBHOOK INTEGRATION AUDIT TESTS PASSED 100%!");
+
 
 

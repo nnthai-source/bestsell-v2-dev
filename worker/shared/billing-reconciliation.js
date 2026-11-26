@@ -52,3 +52,33 @@ export async function reconcileBillingInvoice(db, invoice, payment, planSettleme
   if (current?.status === "approved" && current.bank_ref_code === ref) return { status: 200, alreadyApproved: true, message: "Giao dịch đã được ghi nhận." };
   return { status: 409, message: "Mã giao dịch đã dùng hoặc phiếu đã đổi trạng thái. Hãy tải lại danh sách." };
 }
+
+export async function settlePlanSubscription(db, invoice, payment, upsertEntitlementsFn) {
+  const ref = String(payment.bankRefCode || "").trim().toUpperCase();
+  const amount = payment.actualAmountVnd;
+  if (!ref || ref.length > 120 || ref === "MBBANK" || !Number.isSafeInteger(amount) || amount <= 0)
+    return { status: 400, message: "Nhập mã giao dịch ngân hàng và số tiền thực nhận hợp lệ." };
+  if (amount !== invoice.amount_vnd) {
+    await db.prepare("UPDATE billing_invoices SET status='manual_review',actual_amount_vnd=?,admin_note=?,updated_at=? WHERE id=? AND status IN ('pending','customer_reported','manual_review')").bind(amount,"Số tiền không khớp",new Date().toISOString(),invoice.id).run();
+    return { status: 409, message: "Số tiền thực nhận khác số tiền trên phiếu. Vui lòng kiểm tra sao kê." };
+  }
+  const now = new Date().toISOString();
+  const res = await db.prepare(
+    "UPDATE billing_invoices SET status='approved', approved_by=?, approved_at=?, bank_ref_code=?, actual_amount_vnd=?, admin_note=?, updated_at=? WHERE id=? AND amount_vnd=? AND status IN ('pending','customer_reported','manual_review') AND NOT EXISTS (SELECT 1 FROM billing_invoices WHERE status='approved' AND upper(bank_ref_code)=?)"
+  ).bind(payment.actor, now, ref, amount, payment.note || null, now, invoice.id, amount, ref).run();
+
+  const changes = Number(res?.meta?.changes ?? res?.changes ?? 0);
+  if (changes === 1) {
+    if (typeof upsertEntitlementsFn === "function") {
+      await upsertEntitlementsFn(db, invoice.tenant_id, { planTier: invoice.plan_tier, applyPreset: true }, payment.actor);
+    }
+    return { status: 200, message: `Đã duyệt và kích hoạt gói ${(invoice.plan_tier || '').toUpperCase()} thành công!` };
+  }
+
+  const current = await db.prepare("SELECT status, bank_ref_code FROM billing_invoices WHERE id=?").bind(invoice.id).first();
+  if (current?.status === "approved" && current.bank_ref_code === ref) {
+    return { status: 200, alreadyApproved: true, message: "Giao dịch đã được ghi nhận." };
+  }
+  return { status: 409, message: "Mã giao dịch đã dùng hoặc phiếu đã đổi trạng thái. Hãy tải lại danh sách." };
+}
+
