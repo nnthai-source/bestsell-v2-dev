@@ -13,8 +13,8 @@
     const DEFAULT_CONTACT = {
         ownerName: 'Thảo Rita',
         shopTitle: 'SDVICO',
-        phone: '0900 123 456',
-        zalo: '0900 123 456',
+        phone: '0906 933 536',
+        zalo: '0906 933 536',
         email: 'thao.rita@sdvico-demo.bestsell.vn',
         hours: '08:00 – 17:30 (T2 – T7)',
         address: 'Hỗ trợ tư vấn & bàn giao thiết bị tại các cảng biển toàn quốc'
