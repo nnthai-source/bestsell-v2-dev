@@ -3621,7 +3621,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
 
     let existing;
     if (path.endsWith("/manual-match")) {
-      const codes = String(body.transferCode || "").toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+      const codes = String(body.transferCode || "").toUpperCase().match(/\bBS[A-Z0-9]{5,16}\b/g) || [];
       if (codes.length !== 1 || !body.tenantId) return errorResponse(400, "AMBIGUOUS_INVOICE", "Chọn shop và nhập nội dung chứa đúng một mã phiếu.");
       existing = await db.prepare("SELECT * FROM billing_invoices WHERE transfer_code=? AND tenant_id=?").bind(codes[0], body.tenantId).first();
     } else {
@@ -3736,7 +3736,7 @@ async function handleBillingRoutes(request, env, url) {
       const amount = Number(item.transferAmount ?? item.amount ?? 0);
       const bankRef = String(item.referenceCode || item.code || item.tid || item.id || "").trim();
 
-      const codes = content.toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+      const codes = content.toUpperCase().match(/\bBS[A-Z0-9]{5,16}\b/g) || [];
       if (codes.length !== 1 || !amount || amount <= 0 || !bankRef) {
         results.push({ bankRef, code: codes[0] || null, status: "SKIPPED_OR_AMBIGUOUS", content });
         continue;
