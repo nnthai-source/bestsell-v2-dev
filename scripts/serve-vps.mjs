@@ -151,6 +151,7 @@ const baseEnv = {
   BESTSELL_EMAIL_FROM: process.env.BESTSELL_EMAIL_FROM || 'no-reply@bestsell.vn',
   BESTSELL_EMAIL_RELAY_URL: process.env.BESTSELL_EMAIL_RELAY_URL || '',
   BESTSELL_EMAIL_RELAY_TOKEN: process.env.BESTSELL_EMAIL_RELAY_TOKEN || '',
+  BANK_WEBHOOK_API_KEY: process.env.BANK_WEBHOOK_API_KEY || process.env.SEPAY_WEBHOOK_API_KEY || '',
 };
 
 const SAFE_HOST_RE = /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::\d{1,5})?$/;

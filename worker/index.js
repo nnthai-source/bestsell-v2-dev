@@ -3706,7 +3706,10 @@ async function handleBillingRoutes(request, env, url) {
   if (path === "/api/billing/webhook" || path === "/api/billing/webhook/sepay" || path === "/api/billing/webhook/casso") {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
 
-    const configuredSecret = env.BANK_WEBHOOK_API_KEY || env.SEPAY_WEBHOOK_API_KEY || env.CASSO_WEBHOOK_KEY || "bestsell_bank_sync_secret_2026";
+    const configuredSecret = String(env.BANK_WEBHOOK_API_KEY || env.SEPAY_WEBHOOK_API_KEY || env.CASSO_WEBHOOK_KEY || "").trim();
+    if (!configuredSecret) {
+      return errorResponse(503, "WEBHOOK_NOT_CONFIGURED", "Cổng webhook ngân hàng chưa được kích hoạt khóa bảo mật.");
+    }
     const authHeader = request.headers.get("Authorization") || "";
     const apiKeyHeader = request.headers.get("X-Api-Key") || request.headers.get("secure-token") || "";
 
@@ -3719,7 +3722,7 @@ async function handleBillingRoutes(request, env, url) {
       providedKey = apiKeyHeader.trim();
     }
 
-    if (configuredSecret && providedKey !== configuredSecret) {
+    if (!providedKey || providedKey !== configuredSecret) {
       return errorResponse(401, "UNAUTHORIZED_WEBHOOK", "Mã xác thực webhook ngân hàng không hợp lệ.");
     }
 
