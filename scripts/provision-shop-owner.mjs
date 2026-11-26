@@ -88,4 +88,8 @@ if (mem) {
 }
 
 console.log(`Store membership ready: store_id=${storeId}, role=tenant_owner, status=active`);
+try {
+  db.prepare("DELETE FROM auth_rate_limits WHERE scope_key LIKE 'login:%'").run();
+  console.log('Cleared login rate-limit locks.');
+} catch {}
 console.log(`DB: ${dbPath}`);
