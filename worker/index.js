@@ -1,3 +1,4 @@
+import { billingOffer, reconcileBillingInvoice } from "./shared/billing-reconciliation.js";
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
 
@@ -3609,7 +3610,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
     });
   }
 
-  if (path === "/api/platform/reconciliation/approve") {
+  if (path === "/api/platform/reconciliation/approve" || path === "/api/platform/reconciliation/manual-match") {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     await ensureBillingInvoicesTable(db);
     const body = await request.json().catch(() => ({}));
@@ -3618,56 +3619,23 @@ async function handlePlatformAdminRoutes(request, env, url) {
     const actualAmountVnd = Number(body.actualAmountVnd);
     const adminNote = String(body.note || "").trim();
 
-    if (!invoiceId) {
-      return errorResponse(400, "INVALID_INVOICE_ID", "Thiếu mã phiếu thanh toán (invoiceId).");
+    let existing;
+    if (path.endsWith("/manual-match")) {
+      const codes = String(body.transferCode || "").toUpperCase().match(/\bBS[A-Z0-9]{6,10}\b/g) || [];
+      if (codes.length !== 1 || !body.tenantId) return errorResponse(400, "AMBIGUOUS_INVOICE", "Chọn shop và nhập nội dung chứa đúng một mã phiếu.");
+      existing = await db.prepare("SELECT * FROM billing_invoices WHERE transfer_code=? AND tenant_id=?").bind(codes[0], body.tenantId).first();
+    } else {
+      existing = await db.prepare("SELECT * FROM billing_invoices WHERE id=?").bind(invoiceId).first();
     }
-
-    const existing = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
     if (!existing) {
       return errorResponse(404, "INVOICE_NOT_FOUND", "Không tìm thấy phiếu thanh toán này.");
     }
 
-    if (existing.status === "approved") {
-      return jsonResponse(200, {
-        ok: true,
-        alreadyApproved: true,
-        invoice: existing,
-        message: `Phiếu ${existing.transfer_code} đã được duyệt trước đó lúc ${existing.approved_at} bởi ${existing.approved_by || "Platform Admin"}. Số dư và quyền lợi giữ nguyên, không cộng trùng.`,
-      });
-    }
-
+    const result = await reconcileBillingInvoice(db, existing, { bankRefCode, actualAmountVnd, actor: session.email || dbUser.email, note: adminNote });
+    if (result.status !== 200) return errorResponse(result.status, "RECONCILIATION_FAILED", result.message);
+    if (result.alreadyApproved) return jsonResponse(200, { ok: true, ...result, invoice: existing });
     const now = new Date().toISOString();
-    const resolvedActualVnd = Number.isFinite(actualAmountVnd) && actualAmountVnd > 0 ? actualAmountVnd : existing.amount_vnd;
-
-    const updateRes = await db.prepare(
-      "UPDATE billing_invoices SET status = 'approved', approved_by = ?, approved_at = ?, bank_ref_code = ?, actual_amount_vnd = ?, admin_note = ?, updated_at = ? WHERE id = ? AND status != 'approved'"
-    ).bind(
-      session.email || dbUser.email,
-      now,
-      bankRefCode || "MBBank",
-      resolvedActualVnd,
-      adminNote || null,
-      now,
-      invoiceId
-    ).run();
-
-    if (updateRes.changes === 0) {
-      const refreshed = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
-      return jsonResponse(200, {
-        ok: true,
-        alreadyApproved: true,
-        invoice: refreshed,
-        message: "Phiếu đã được duyệt đồng thời bởi quản trị viên khác. Quyền lợi đã ghi nhận.",
-      });
-    }
-
-    if (existing.credits_grant > 0) {
-      await grantTenantCredits(db, existing.tenant_id, existing.credits_grant, existing.wallet_target || "topup");
-    }
-    if (existing.plan_tier) {
-      await upsertTenantEntitlements(db, existing.tenant_id, { planTier: existing.plan_tier, applyPreset: true }, session.email || dbUser.email);
-    }
-
+    const resolvedActualVnd = actualAmountVnd;
     const entitlementDesc = existing.credits_grant > 0
       ? `+${existing.credits_grant.toLocaleString("vi-VN")} AI Credits (${existing.wallet_target === "plan" ? "Ví theo gói" : "Ví Mua Thêm"})`
       : `Gói SaaS: ${existing.plan_tier.toUpperCase()}`;
@@ -3694,10 +3662,10 @@ async function handlePlatformAdminRoutes(request, env, url) {
       eventType: "BILLING_INVOICE_APPROVED",
       ip,
       ua,
-      meta: { invoiceId, transferCode: existing.transfer_code, amountVnd: resolvedActualVnd, creditsGrant: existing.credits_grant, planTier: existing.plan_tier },
+      meta: { invoiceId: existing.id, transferCode: existing.transfer_code, amountVnd: resolvedActualVnd, creditsGrant: existing.credits_grant, planTier: existing.plan_tier },
     });
 
-    const finalInvoice = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(invoiceId).first();
+    const finalInvoice = await db.prepare("SELECT * FROM billing_invoices WHERE id = ? LIMIT 1").bind(existing.id).first();
     return jsonResponse(200, {
       ok: true,
       alreadyApproved: false,
@@ -3715,123 +3683,9 @@ async function handlePlatformAdminRoutes(request, env, url) {
     if (!invoiceId) return errorResponse(400, "INVALID_INVOICE_ID", "Thiếu mã phiếu.");
     const now = new Date().toISOString();
     await db.prepare(
-      "UPDATE billing_invoices SET status = 'manual_review', admin_note = ?, updated_at = ? WHERE id = ?"
+      "UPDATE billing_invoices SET status = 'manual_review', admin_note = ?, updated_at = ? WHERE id = ? AND status IN ('pending','customer_reported','manual_review')"
     ).bind(reason || "Cần đối chiếu số tiền hoặc nội dung chuyển khoản", now, invoiceId).run();
     return jsonResponse(200, { ok: true, message: "Đã đánh dấu phiếu cần kiểm tra thủ công." });
-  }
-
-  if (path === "/api/platform/reconciliation/manual-match") {
-    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
-    await ensureBillingInvoicesTable(db);
-    const body = await request.json().catch(() => ({}));
-    const transferCode = String(body.transferCode || "").trim().toUpperCase();
-    const bankRefCode = String(body.bankRefCode || "").trim();
-    const actualAmountVnd = Number(body.actualAmountVnd) || 10000;
-    const tenantId = String(body.tenantId || "").trim();
-    const invoiceType = String(body.invoiceType || "topup").trim();
-    const creditsGrant = Number(body.creditsGrant) || 100;
-    const planTier = body.planTier ? String(body.planTier).trim() : null;
-    const adminNote = String(body.note || "Khớp thủ công từ sao kê ngân hàng MB").trim();
-
-    if (!transferCode) {
-      return errorResponse(400, "INVALID_CODE", "Vui lòng nhập mã chuyển khoản hoặc mã giao dịch MB.");
-    }
-    if (!tenantId) {
-      return errorResponse(400, "INVALID_TENANT", "Vui lòng chọn cửa hàng / tài khoản nhận quyền lợi.");
-    }
-
-    const membership = await db.prepare(
-      "SELECT m.store_id, m.user_id, u.email, u.alias FROM store_memberships m JOIN users u ON m.user_id = u.id WHERE m.store_id = ? LIMIT 1"
-    ).bind(tenantId).first().catch(() => null);
-
-    const userEmail = membership?.email || session.email;
-    const shopName = STORE_META[tenantId]?.storeName || tenantId;
-
-    const invoiceId = `inv_manual_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const now = new Date().toISOString();
-    const qrUrl = generateVietQrUrl({ amountVnd: actualAmountVnd, transferCode });
-
-    const existing = await db.prepare("SELECT * FROM billing_invoices WHERE transfer_code = ? LIMIT 1").bind(transferCode).first();
-    if (existing) {
-      if (existing.status === "approved") {
-        return jsonResponse(200, {
-          ok: true,
-          alreadyApproved: true,
-          invoice: existing,
-          message: `Giao dịch mã ${transferCode} đã được duyệt trước đó (Idempotent: không cộng trùng).`,
-        });
-      }
-      await db.prepare(
-        "UPDATE billing_invoices SET status = 'approved', approved_by = ?, approved_at = ?, bank_ref_code = ?, actual_amount_vnd = ?, admin_note = ?, updated_at = ? WHERE id = ?"
-      ).bind(session.email || dbUser.email, now, bankRefCode || "MBBank", actualAmountVnd, adminNote, now, existing.id).run();
-      if (existing.credits_grant > 0) {
-        await grantTenantCredits(db, existing.tenant_id, existing.credits_grant, existing.wallet_target || "topup");
-      }
-      return jsonResponse(200, { ok: true, invoice: existing, message: `Đã khớp và duyệt phiếu ${transferCode} thành công!` });
-    }
-
-    await db.prepare(
-      "INSERT INTO billing_invoices (id, tenant_id, user_id, user_email, shop_name, invoice_type, plan_tier, credits_grant, wallet_target, duration_months, amount_vnd, transfer_code, bank_name, bank_account, account_holder, qr_url, status, customer_reported_at, approved_by, approved_at, bank_ref_code, actual_amount_vnd, admin_note, created_at, updated_at) " +
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'topup', 0, ?, ?, 'MB', '0819005040', 'LE KIM PHUONG', ?, 'approved', ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(
-      invoiceId,
-      tenantId,
-      membership?.user_id || session.user_id,
-      userEmail,
-      shopName,
-      invoiceType,
-      planTier,
-      creditsGrant,
-      actualAmountVnd,
-      transferCode,
-      qrUrl,
-      now,
-      session.email || dbUser.email,
-      now,
-      bankRefCode || transferCode,
-      actualAmountVnd,
-      adminNote,
-      now,
-      now
-    ).run();
-
-    if (creditsGrant > 0) {
-      await grantTenantCredits(db, tenantId, creditsGrant, "topup");
-    }
-    if (planTier) {
-      await upsertTenantEntitlements(db, tenantId, { planTier, applyPreset: true }, session.email || dbUser.email);
-    }
-
-    const entitlementDesc = creditsGrant > 0 ? `+${creditsGrant} AI Credits (Ví Mua Thêm)` : `Gói SaaS: ${planTier}`;
-    await sendTransactionalEmail(db, env, {
-      templateKey: "reconciliation_receipt",
-      toEmail: userEmail,
-      actionUrl: "https://bestsell.vn/billing",
-      context: {
-        alias: shopName,
-        transferCode,
-        amountVnd: actualAmountVnd,
-        entitlementDesc,
-        bankRefCode: bankRefCode || "MBBank",
-        approvedAt: now,
-        approvedBy: session.email || dbUser.email,
-      },
-    }).catch(e => console.error("[manual-match] email send error:", e));
-
-    await logAuthEvent(db, {
-      userId: dbUser.id,
-      email: dbUser.email,
-      storeId: tenantId,
-      eventType: "BILLING_MANUAL_MATCH_APPROVED",
-      ip,
-      ua,
-      meta: { transferCode, actualAmountVnd, creditsGrant, tenantId },
-    });
-
-    return jsonResponse(200, {
-      ok: true,
-      message: `Đã ghi nhận giao dịch MB ${transferCode} (${actualAmountVnd.toLocaleString("vi-VN")} ₫) và cấp ${entitlementDesc} cho shop ${shopName} thành công!`,
-    });
   }
 
   return errorResponse(404, "NOT_FOUND", "Endpoint Platform Admin không tồn tại.");
@@ -3883,16 +3737,9 @@ async function handleBillingRoutes(request, env, url) {
   if (path === "/api/billing/invoices/create") {
     if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const body = await request.json().catch(() => ({}));
-    const type = String(body.type || "topup").trim();
-    const creditsGrant = Number(body.creditsGrant) || 0;
-    const walletTarget = String(body.walletTarget || "topup").trim();
-    const planTier = body.planTier ? String(body.planTier).trim() : null;
-    const durationMonths = Number(body.durationMonths) || 1;
-    const amountVnd = Number(body.amountVnd) || 0;
-
-    if (amountVnd <= 0) {
-      return errorResponse(400, "INVALID_AMOUNT", "Số tiền thanh toán không hợp lệ.");
-    }
+    const offer = billingOffer(body, env.BILLING_TEST_OFFERS === "true");
+    if (!offer) return errorResponse(400, "INVALID_OFFER", "Gói thanh toán chưa được hỗ trợ.");
+    const { type, creditsGrant, walletTarget, planTier, durationMonths, amountVnd } = offer;
 
     const now = new Date().toISOString();
     const id = `inv_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;

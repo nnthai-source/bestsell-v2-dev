@@ -1,0 +1,54 @@
+const offers = [
+  { sku: "test-topup", type: "topup", planTier: null, creditsGrant: 200, walletTarget: "topup", durationMonths: 0, amountVnd: 10000 },
+  { sku: "topup-100", type: "topup", planTier: null, creditsGrant: 100, walletTarget: "topup", durationMonths: 0, amountVnd: 10000 },
+  { sku: "topup-500", type: "topup", planTier: null, creditsGrant: 500, walletTarget: "topup", durationMonths: 0, amountVnd: 199000 },
+  { sku: "topup-2000", type: "topup", planTier: null, creditsGrant: 2000, walletTarget: "topup", durationMonths: 0, amountVnd: 599000 },
+  ...[["starter", 199000], ["pro_agency", 499000], ["enterprise", 1999000]].map(([tier, price]) => ({
+    sku: "plan-" + tier, type: "plan_renewal", planTier: tier, creditsGrant: 0, walletTarget: "plan", durationMonths: 1, amountVnd: price
+  }))
+];
+
+export function billingOffer(body, testEnabled) {
+  const allowed = offers.filter(offer => testEnabled || !offer.sku.startsWith("test-"));
+  if (body.sku) return allowed.find(offer => offer.sku === body.sku);
+  // Older clients submit these fields rather than a SKU. Match the entire offer.
+  return allowed.find(o => o.type === body.type && o.planTier === (body.planTier || null) &&
+    o.amountVnd === body.amountVnd && o.creditsGrant === (body.creditsGrant ?? 0) &&
+    o.walletTarget === body.walletTarget && (body.durationMonths ?? o.durationMonths) === o.durationMonths);
+}
+
+// Called by an authenticated admin or by the bank adapter AFTER provider verification.
+// Plan settlement belongs to the subscription storage adapter and must be atomic.
+export async function reconcileBillingInvoice(db, invoice, payment, planSettlement) {
+  const ref = String(payment.bankRefCode || "").trim().toUpperCase();
+  const amount = payment.actualAmountVnd;
+  if (!ref || ref.length > 120 || ref === "MBBANK" || !Number.isSafeInteger(amount) || amount <= 0)
+    return { status: 400, message: "Nhập mã giao dịch ngân hàng và số tiền thực nhận hợp lệ." };
+  if (amount !== invoice.amount_vnd) {
+    await db.prepare("UPDATE billing_invoices SET status='manual_review',actual_amount_vnd=?,admin_note=?,updated_at=? WHERE id=? AND status IN ('pending','customer_reported','manual_review')").bind(amount,"Số tiền không khớp",new Date().toISOString(),invoice.id).run();
+    return { status: 409, message: "Số tiền thực nhận khác số tiền trên phiếu. Vui lòng kiểm tra sao kê." };
+  }
+  if (invoice.status === "approved") {
+    const same = String(invoice.bank_ref_code || "").toUpperCase() === ref;
+    return { status: same ? 200 : 409, alreadyApproved: same, message: same ? "Giao dịch đã được ghi nhận." : "Phiếu đã được duyệt bằng giao dịch khác." };
+  }
+  if (!["pending", "customer_reported", "manual_review"].includes(invoice.status))
+    return { status: 409, message: "Trạng thái phiếu không cho phép duyệt." };
+  if (invoice.plan_tier) {
+    if (!planSettlement) return { status: 503, message: "Đang chờ kết nối bộ gia hạn thuê bao; phiếu vẫn chờ duyệt." };
+    return planSettlement({ invoice, payment: { ...payment, bankRefCode: ref } });
+  }
+  if (invoice.wallet_target !== "topup" || !Number.isSafeInteger(invoice.credits_grant) || invoice.credits_grant < 1)
+    return { status: 409, message: "Quyền lợi trên phiếu cần kiểm tra." };
+  const now = new Date().toISOString();
+  const [claimed] = await db.batch([
+    db.prepare("UPDATE billing_invoices SET status='approved', approved_by=?, approved_at=?, bank_ref_code=?, actual_amount_vnd=?, admin_note=?, updated_at=? WHERE id=? AND amount_vnd=? AND status IN ('pending','customer_reported','manual_review') AND NOT EXISTS (SELECT 1 FROM billing_invoices WHERE status='approved' AND upper(bank_ref_code)=?)")
+      .bind(payment.actor, now, ref, amount, payment.note || null, now, invoice.id, amount, ref),
+    db.prepare("INSERT INTO tenant_credit_balances (tenant_id,plan_credits_remaining,plan_credits_allowance,topup_credits_remaining,updated_at) SELECT ?,500,500,?,? WHERE changes()=1 ON CONFLICT(tenant_id) DO UPDATE SET topup_credits_remaining=topup_credits_remaining+excluded.topup_credits_remaining,updated_at=excluded.updated_at")
+      .bind(invoice.tenant_id, invoice.credits_grant, now)
+  ]);
+  if (Number(claimed.meta?.changes ?? claimed.changes) === 1) return { status: 200, message: "Đã duyệt và cộng Credits mua thêm." };
+  const current = await db.prepare("SELECT status, bank_ref_code FROM billing_invoices WHERE id=?").bind(invoice.id).first();
+  if (current?.status === "approved" && current.bank_ref_code === ref) return { status: 200, alreadyApproved: true, message: "Giao dịch đã được ghi nhận." };
+  return { status: 409, message: "Mã giao dịch đã dùng hoặc phiếu đã đổi trạng thái. Hãy tải lại danh sách." };
+}

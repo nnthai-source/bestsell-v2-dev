@@ -217,7 +217,7 @@ try {
   {
     const bundleOut = join(tmp, "dist-server-index.js");
     const res = await bundleWorker(join(ROOT, "worker/index.js"), bundleOut);
-    assert.equal(res.modules.length, 6);
+    assert.equal(res.modules.length, 7);
     const srcWorker = (await import(pathToFileURL(join(ROOT, "worker/index.js")))).default;
     const distWorker = (await import(pathToFileURL(bundleOut))).default;
 

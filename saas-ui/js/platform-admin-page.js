@@ -326,7 +326,7 @@
                 <td>
                     ${isApproved ? `
                         <div class="mono" style="font-size:0.76rem;color:#065f46;">
-                            <div>Thực nhận: <strong>${(inv.actual_amount_vnd || inv.amount_vnd || 0).toLocaleString('vi-VN')} ₫</strong></div>
+                            <div>Thực nhận: <strong>${(inv.actual_amount_vnd || '' || 0).toLocaleString('vi-VN')} ₫</strong></div>
                             <div>Mã MB: <strong>${esc(inv.bank_ref_code || 'MBBank')}</strong></div>
                             <div class="muted-text" style="font-size:0.7rem;">Duyệt: ${esc(inv.approved_by || 'Admin')} lúc ${esc((inv.approved_at || '').slice(0, 19).replace('T', ' '))}</div>
                         </div>
@@ -343,9 +343,7 @@
                 </td>
                 <td style="text-align:right;white-space:nowrap;">
                     ${isApproved ? `
-                        <button type="button" class="btn btn-ghost btn-xs" data-rec-approve="${esc(inv.id)}" title="Bấm lại để kiểm tra tính Idempotent (không cộng trùng)">
-                            <i class="fa-solid fa-rotate-right"></i> Duyệt lại (Idempotent)
-                        </button>
+                        Đã đối soát
                     ` : `
                         <button type="button" class="btn btn-primary btn-xs" data-rec-approve="${esc(inv.id)}">
                             <i class="fa-solid fa-check"></i> Xác nhận &amp; Cấp
@@ -362,7 +360,7 @@
     async function approveReconciliationInvoice(invoiceId) {
         const bankRefInput = document.querySelector(`[data-rec-bank-ref="${invoiceId}"]`);
         const amountInput = document.querySelector(`[data-rec-amount="${invoiceId}"]`);
-        const bankRefCode = bankRefInput?.value.trim() || 'MBBank';
+        const bankRefCode = bankRefInput?.value.trim() || '';
         const actualAmountVnd = amountInput ? Number(amountInput.value) : undefined;
 
         try {
@@ -394,32 +392,14 @@
     async function submitManualMatch(e) {
         e.preventDefault();
         const transferCode = document.getElementById('manualTransferCode')?.value.trim();
-        const actualAmountVnd = Number(document.getElementById('manualAmountVnd')?.value) || 10000;
+        const actualAmountVnd = Number(document.getElementById('manualAmountVnd')?.value);
         const tenantId = document.getElementById('manualTenantSelect')?.value;
-        const grantRaw = document.getElementById('manualGrantSelect')?.value || 'credits:100';
-
-        if (!transferCode || !tenantId) {
-            alert('Vui lòng nhập đầy đủ mã CK và chọn Shop nhận quyền lợi.');
-            return;
-        }
-
-        let creditsGrant = 100;
-        let planTier = null;
-        if (grantRaw.startsWith('credits:')) {
-            creditsGrant = Number(grantRaw.slice('credits:'.length)) || 100;
-        } else if (grantRaw.startsWith('plan:')) {
-            planTier = grantRaw.slice('plan:'.length);
-            creditsGrant = 0;
-        }
-
         try {
             const res = await apiJson('/api/platform/reconciliation/manual-match', 'POST', {
                 transferCode,
                 actualAmountVnd,
                 tenantId,
-                creditsGrant,
-                planTier,
-                bankRefCode: transferCode,
+                bankRefCode: document.getElementById("manualBankRef").value.trim(),
                 note: `Khớp thủ công sao kê MB Lê Kim Phương (${actualAmountVnd.toLocaleString('vi-VN')} ₫)`,
             });
             setPlatAlert('ok', res.message);
