@@ -410,6 +410,58 @@
         return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     }
 
+    function showRenewalDialog() {
+        let dialog = document.getElementById('trialRenewalDialog');
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.id = 'trialRenewalDialog';
+            dialog.setAttribute('aria-labelledby', 'trialRenewalHeading');
+            dialog.style.cssText = 'border:0;border-radius:16px;padding:24px;width:min(420px,90vw)';
+            dialog.innerHTML = '<h2 class="h3-card" id="trialRenewalHeading">Gói trải nghiệm đã hết hạn</h2><p>Website của bạn vẫn đang hoạt động. Gia hạn để tiếp tục chỉnh sửa nội dung và sản phẩm.</p><a class="btn btn-primary" href="billing.html#gia-han">Gia hạn ngay</a> <button type="button" class="btn btn-secondary">Xem tiếp</button>';
+            dialog.querySelector('button').addEventListener('click', () => dialog.close());
+            document.body.appendChild(dialog);
+        }
+        if (!dialog.open) dialog.showModal();
+    }
+
+    window.renderTrialNotice = function (trial) {
+        document.getElementById('workspaceTrialNotice')?.remove();
+        if (!trial?.isCurrent || (!trial.expired && trial.daysRemaining > 7)) return;
+        const notice = document.createElement('aside');
+        notice.id = 'workspaceTrialNotice';
+        notice.className = 'notice-bar';
+        notice.style.cssText = 'background:#fff7ed;color:#78350f;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px';
+        notice.textContent = trial.expired ? 'Gói dùng thử đã hết hạn. Website công khai vẫn hoạt động.'
+            : 'Gói dùng thử còn ' + trial.daysRemaining + ' ngày. Nâng cấp để mở khóa tên miền riêng và duy trì quyền quản trị.';
+        const link = document.createElement('a');
+        link.href = 'billing.html#gia-han';
+        link.textContent = 'Gia hạn ngay';
+        notice.appendChild(link);
+        document.getElementById('wsTopbarHost')?.after(notice);
+        if (trial.expired && !document.getElementById('selectPlanToPay')) showRenewalDialog();
+    };
+
+    async function readWorkspaceTrial() {
+        const response = await fetch('/api/billing/overview', { credentials: 'same-origin', cache: 'no-store' });
+        if (!response.ok) throw new Error('Không thể xác minh thời hạn gói.');
+        return (await response.json()).trial;
+    }
+
+    window.canEditTrialProducts = async function () {
+        try {
+            const trial = await readWorkspaceTrial();
+            if (trial?.isCurrent && trial.expired) {
+                showRenewalDialog();
+                return false;
+            }
+            return true;
+        } catch {
+            if (!window.BestSellLiveAuth?.authenticated) return true;
+            window.showToast('Chưa xác minh được thời hạn gói. Vui lòng thử lại.', 'warn');
+            return false;
+        }
+    };
+
     async function hydratePublicAuthBadge() {
         try {
             const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
@@ -478,6 +530,9 @@
                 `;
             }
 
+            if (!isPlatform && !document.getElementById('activateTrial')) {
+                readWorkspaceTrial().then(window.renderTrialNotice).catch(() => {});
+            }
             window.dispatchEvent(new CustomEvent('bestsell:authready', { detail: data }));
         } catch {}
     }

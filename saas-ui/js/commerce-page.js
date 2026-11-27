@@ -113,7 +113,8 @@
             `).join('');
         }
 
-        function adjustStock(pIdx, vIdx, delta) {
+        async function adjustStock(pIdx, vIdx, delta) {
+            if (!await window.canEditTrialProducts()) return;
             window.BestSellStore.update(st => {
                 const v = st.products[pIdx].variants[vIdx];
                 v.stock = Math.max(0, v.stock + delta);
@@ -128,7 +129,8 @@
             window.showToast('Đã cập nhật trạng thái đơn hàng.');
         }
 
-        function aiTagAllProducts() {
+        async function aiTagAllProducts() {
+            if (!await window.canEditTrialProducts()) return;
             const res = window.BestSellStore.consumeAiCredits(10, 'AI Product Tagging & SEO');
             if (!res.ok) return window.showToast(res.reason, 'error');
             window.BestSellStore.update(st => {
@@ -142,7 +144,8 @@
 
         function openProdModal() { document.getElementById('prodModal').classList.add('open'); }
         function closeProdModal() { document.getElementById('prodModal').classList.remove('open'); }
-        function saveNewProd() {
+        async function saveNewProd() {
+            if (!await window.canEditTrialProducts()) return;
             const name = document.getElementById('newProdName').value.trim();
             if (!name) return window.showToast('Vui lòng nhập tên sản phẩm.', 'warn');
             window.BestSellStore.update(st => {
