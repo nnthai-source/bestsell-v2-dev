@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bảng giá, Gói Dịch vụ &amp; AI Credits – BestSell</title>
+    <title>Bảng giá, gói dịch vụ &amp; AI Credits – BestSell</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
@@ -16,21 +16,13 @@
 
     <section class="page-header-band">
         <div class="container">
-            <span class="eyebrow"><i class="fa-solid fa-tags"></i> Gói dịch vụ SaaS &amp; Hệ thống AI Credits</span>
+            <span class="eyebrow"><i class="fa-solid fa-tags"></i> Gói dịch vụ SaaS &amp; hệ thống AI Credits</span>
             <h1 class="h1-page" style="margin-bottom:10px;">Bảng giá minh bạch, tách biệt ví AI Credits &amp; dòng tiền cửa hàng</h1>
             <p class="lead-text" style="max-width:780px;margin-bottom:18px;">Mỗi gói thuê bao đi kèm định mức AI Credits hàng tháng và cho phép mua thêm gói nạp riêng. Tiền người mua hàng thanh toán trên website thuộc 100% tài khoản riêng của từng cửa hàng.</p>
 
-            <div class="notice-bar notice-warn" style="margin-bottom:18px;">
-                <i class="fa-solid fa-triangle-exclamation" style="margin-top:2px;"></i>
-                <div><strong>Lưu ý phê duyệt thương mại (BS-V2-ARCH-08 &amp; Mục 6):</strong> Các mức giá và hạn mức dưới đây là <strong>khung đề xuất tham chiếu kỹ thuật</strong> để minh họa giao diện, chưa phải biểu giá thương mại chính thức và chưa kết nối cổng thanh toán thật.</div>
-            </div>
-
-            <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:0.85rem;font-weight:600;">Chu kỳ thanh toán:</span>
-                <div class="lang-switch">
-                    <button type="button" class="lang-btn active" id="cycleMonthlyBtn" data-pr-cycle="monthly">Hàng tháng</button>
-                    <button type="button" class="lang-btn" id="cycleYearlyBtn" data-pr-cycle="yearly">Hàng năm (Giảm 20% đề xuất)</button>
-                </div>
+            <div class="lang-switch" role="group" aria-label="Chu kỳ thanh toán">
+                <button class="lang-btn active" type="button" data-pr-cycle="monthly" aria-pressed="true">Hàng tháng</button>
+                <button class="lang-btn" type="button" data-pr-cycle="yearly" aria-pressed="false">Dự toán theo năm</button>
             </div>
         </div>
     </section>
@@ -38,7 +30,7 @@
     <!-- Subscription Plans -->
     <section class="page-section-sm">
         <div class="container">
-            <div class="grid-3" id="plansGrid"></div>
+            <div class="grid-4" id="plansGrid"></div>
         </div>
     </section>
 
@@ -52,10 +44,10 @@
                     <p class="muted-text" style="margin-bottom:14px;">Hệ thống không gộp chung credits theo gói và credits mua thêm để bảo vệ quyền lợi người dùng:</p>
                     <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
                         <div class="card-subtle" style="padding:12px;">
-                            <strong>1. Ví Plan AI Credits (Theo gói thuê bao):</strong> Cấp phát tự động mỗi chu kỳ gói (`Starter / Pro / Enterprise`), ưu tiên trừ trước khi dùng tác vụ AI, làm mới theo chu kỳ gói.
+                            <strong>1. Ví Plan AI Credits (theo gói thuê bao):</strong> Cấp phát tự động mỗi chu kỳ gói (`Starter / Pro / Enterprise`), ưu tiên trừ trước khi dùng tác vụ AI, làm mới theo chu kỳ gói.
                         </div>
                         <div class="card-subtle" style="padding:12px;">
-                            <strong>2. Ví Top-up AI Credits (Mua thêm riêng):</strong> Không hết hạn theo tháng, được bảo lưu riêng biệt và chỉ trừ khi Ví Plan Credits đã sử dụng hết.
+                            <strong>2. Ví Top-up AI Credits (mua thêm riêng):</strong> Không hết hạn theo tháng, được bảo lưu riêng biệt và chỉ trừ khi Ví Plan Credits đã sử dụng hết.
                         </div>
                     </div>
                 </div>
@@ -66,7 +58,7 @@
                     <p class="muted-text" style="margin-bottom:14px;">Phân tách rạch ròi giữa phí phần mềm SaaS BestSell và doanh thu bán hàng trên website của Tenant:</p>
                     <div style="display:flex;flex-direction:column;gap:10px;font-size:0.85rem;">
                         <div class="card-subtle" style="padding:12px;">
-                            <strong>• Checkout trên Website khách lẻ:</strong> Khách mua hàng thanh toán trực tiếp qua VietQR / tài khoản ngân hàng / key cổng thanh toán riêng của chính chủ cửa hàng.
+                            <strong>• Checkout trên website khách lẻ:</strong> Khách mua hàng thanh toán trực tiếp qua VietQR / tài khoản ngân hàng / key cổng thanh toán riêng của chính chủ cửa hàng.
                         </div>
                         <div class="card-subtle" style="padding:12px;">
                             <strong>• Thanh toán trên BestSell Billing:</strong> Chỉ thu phí gói thuê bao SaaS và gói mua thêm AI Credits của chủ cửa hàng.
@@ -76,32 +68,32 @@
             </div>
 
             <!-- Top-up Credit Packs -->
-            <h3 class="h3-card" style="margin-bottom:12px;">Gói mua thêm AI Credits (Quản lý ở ví riêng — Mô phỏng)</h3>
+            <h3 class="h3-card" style="margin-bottom:12px;">Gói mua thêm AI Credits (ví mua thêm)</h3>
             <div class="grid-3">
                 <div class="card">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <strong>Gói Nạp 500 Credits</strong>
+                        <strong>Gói nạp 500 Credits</strong>
                         <span class="pill pill-neutral">Top-up Wallet</span>
                     </div>
-                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">199.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
-                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Không giới hạn ngày sử dụng, cộng trực tiếp vào Ví Mua Thêm.</p>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">199.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(tham chiếu)</span></div>
+                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Không giới hạn ngày sử dụng, cộng trực tiếp vào ví mua thêm.</p>
                     <a href="billing.html" class="btn btn-secondary btn-sm" style="width:100%;">Xem thử trong Billing Workspace</a>
                 </div>
                 <div class="card" style="border-color:var(--primary-accent);">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <strong>Gói Nạp 2.000 Credits</strong>
-                        <span class="pill pill-proto">Phổ biến (Đề xuất)</span>
+                        <strong>Gói nạp 2.000 Credits</strong>
+                        <span class="pill pill-proto">Phổ biến (đề xuất)</span>
                     </div>
-                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">599.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">599.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(tham chiếu)</span></div>
                     <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Phù hợp cửa hàng tạo nhiều mô tả SKU, phân loại ảnh &amp; dịch đa ngôn ngữ.</p>
                     <a href="billing.html" class="btn btn-primary btn-sm" style="width:100%;">Mô phỏng nạp trong Billing</a>
                 </div>
                 <div class="card">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                        <strong>Gói Nạp 10.000 Credits</strong>
+                        <strong>Gói nạp 10.000 Credits</strong>
                         <span class="pill pill-neutral">Scale Pack</span>
                     </div>
-                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">2.490.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(Tham chiếu)</span></div>
+                    <div style="font-size:1.35rem;font-weight:800;margin-bottom:6px;">2.490.000₫ <span class="muted-text" style="font-size:0.78rem;font-weight:500;">(tham chiếu)</span></div>
                     <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Dành cho đội marketing sản xuất hàng loạt landing page &amp; CSKH AI.</p>
                     <a href="billing.html" class="btn btn-secondary btn-sm" style="width:100%;">Xem chi tiết ví Credits</a>
                 </div>
@@ -131,7 +123,7 @@
                 </div>
                 <div class="card-subtle" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <div class="muted-text" style="font-size:0.78rem;">Ước tính nhu cầu AI Credits (Tham chiếu):</div>
+                        <div class="muted-text" style="font-size:0.78rem;">Ước tính nhu cầu AI Credits (tham chiếu):</div>
                         <div style="font-size:1.3rem;font-weight:800;"><span id="estTotalCredits">760</span> AI Credits / tháng</div>
                     </div>
                     <div id="estRecommend" class="pill pill-proto">Gợi ý: Gói Starter (500 Credits) + Nạp 500 Top-up hoặc Gói Pro</div>

@@ -276,18 +276,11 @@
 
         function openPosterFromMedia(opts) {
             const o = opts || {};
-            const firstProj = shopProjects[0] || null;
-            if (typeof window.openBestSellPosterStudio !== 'function') {
-                toast('Trình tạo Poster + QR đang tải...', 'warn');
-                return;
-            }
-            window.openBestSellPosterStudio({
-                imageUrl: o.imageUrl || 'assets/images/re_en_emerald_marina_hero.jpg',
-                title: o.title || (firstProj ? firstProj.projectName : 'THE SOLARIS RESIDENCES'),
-                tagline: o.tagline || 'Ưu đãi mở bán trực tiếp • Sổ hồng lâu dài minh bạch',
-                slug: firstProj ? firstProj.slug : 'the-solaris-tower',
-                projectId: firstProj ? firstProj.projectId : null,
-                industry: o.industry || 're-condo',
+            window.BestSellPosterStudio.openShop({
+                user: currentUser,
+                imageUrl: o.imageUrl,
+                title: o.title,
+                industry: o.industry,
                 onSavedToLibrary: () => {
                     loadShopMedia();
                     toast('Đã lưu Poster + QR vào Kho ảnh cửa hàng!');

@@ -214,7 +214,10 @@
             for (let j = 0; j < align.length; j++) {
                 const cr = align[i];
                 const cc = align[j];
-                if (isFunc[cr][cc]) continue;
+                // Larger versions have alignment patterns centered on a timing line.
+                // Only the three finder corners suppress alignment patterns.
+                const last = align.length - 1;
+                if ((i === 0 && (j === 0 || j === last)) || (i === last && j === 0)) continue;
                 for (let dr = -2; dr <= 2; dr++) {
                     for (let dc = -2; dc <= 2; dc++) {
                         const dist = Math.max(Math.abs(dr), Math.abs(dc));
@@ -498,8 +501,17 @@
         return lines.slice(0, maxLines);
     }
 
+    function validQrLink(value) {
+        if (!value || encodeUtf8Bytes(value).length > 213) return false;
+        try {
+            const url = new URL(value);
+            return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password;
+        } catch { return false; }
+    }
+
     function drawQrCard(ctx, url, x, y, cardSize, caption, accentColor) {
-        const qr = generateQrMatrix(url || 'https://bestsell.vn');
+        if (!validQrLink(url)) return;
+        const qr = generateQrMatrix(url);
         // White card with subtle border & shadow
         ctx.save();
         ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
@@ -516,7 +528,7 @@
         ctx.stroke();
 
         // Draw crisp pixel-aligned QR code with 3-module quiet zone
-        const quiet = 3;
+        const quiet = 4;
         const totalModules = qr.size + quiet * 2;
         const innerPad = 10;
         const drawArea = cardSize - innerPad * 2;
@@ -1002,7 +1014,7 @@
                     <div>
                         <strong style="font-size:1rem;display:flex;align-items:center;gap:8px;">
                             <i class="fa-solid fa-qrcode" style="color:#2563eb;"></i>
-                            <span>Xưởng Tạo Poster Quảng Cáo + Mã QR (Facebook / Zalo / Story)</span>
+                            <span>Tạo ảnh quảng cáo và mã QR</span>
                         </strong>
                         <div style="font-size:0.76rem;color:#64748b;margin-top:2px;">100% chạy trực tiếp trên trình duyệt • Mã QR chuẩn quốc tế quét ngay bằng Camera iPhone/Android</div>
                     </div>
@@ -1058,7 +1070,7 @@
                             </div>
                         </div>
                         <div>
-                            <label class="bspq-label" for="bspqQrUrl">Đường dẫn mã hóa thành Mã QR (gắn sẵn link dự án / link ?ref= của Sale)</label>
+                            <label class="bspq-label" for="bspqQrUrl">Đường dẫn khách sẽ mở khi quét mã QR</label>
                             <input type="url" id="bspqQrUrl" class="bspq-input" maxlength="200">
                         </div>
                     </div>
@@ -1082,11 +1094,14 @@
         div.querySelector('#bspqCloseBtn').onclick = closePosterStudio;
         div.querySelector('#bspqCopyLinkBtn').onclick = async () => {
             const url = currentState?.qrUrl || '';
-            try { await navigator.clipboard.writeText(url); } catch {}
+            if (!validQrLink(url)) return setStatus('Hãy nhập đường dẫn HTTP hoặc HTTPS trước khi sao chép.', true);
+            try { await navigator.clipboard.writeText(url); } catch { return setStatus('Bạn có thể sao chép trực tiếp từ ô đường dẫn.', true); }
             setStatus('Đã sao chép đường dẫn QR: ' + url);
         };
-        div.querySelector('#bspqDownloadBtn').onclick = () => {
-            const canvas = document.getElementById('bspqCanvas');
+        div.querySelector('#bspqDownloadBtn').onclick = async () => {
+            if (!validQrLink(currentState?.qrUrl)) return setStatus('Hãy nhập đường dẫn cửa hàng hợp lệ, tối đa 213 byte.', true);
+            const canvas = document.createElement('canvas');
+            await renderPosterToCanvas(canvas, { ...currentState });
             const slug = (currentState?.slug || 'bestsell-poster').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
             const ratioTag = (currentState?.format || '1:1').replace(':', 'x');
             const a = document.createElement('a');
@@ -1184,10 +1199,13 @@
         const btn = document.getElementById('bspqSaveServerBtn');
         const canvas = document.getElementById('bspqCanvas');
         if (!canvas || !currentState) return;
+        if (!validQrLink(currentState.qrUrl)) return setStatus('Hãy nhập đường dẫn cửa hàng hợp lệ, tối đa 213 byte.', true);
         btn.disabled = true;
         setStatus('Đang nén & lưu Poster vào Kho ảnh cửa hàng…');
         try {
-            const dataBase64 = canvas.toDataURL('image/jpeg', 0.90);
+            const exportCanvas = document.createElement('canvas');
+            await renderPosterToCanvas(exportCanvas, { ...currentState });
+            const dataBase64 = exportCanvas.toDataURL('image/jpeg', 0.90);
             const title = `Poster ${currentState.format} — ${currentState.title || 'BestSell'}`.slice(0, 120);
             const res = await fetch('/api/media', {
                 method: 'POST',
@@ -1225,7 +1243,7 @@
         const origin = (global.location && global.location.origin && /^https?:/i.test(global.location.origin))
             ? global.location.origin
             : 'https://bestsell.vn';
-        const defaultUrl = o.qrUrl || (o.slug ? `${origin}/${o.slug}` : origin);
+        const defaultUrl = o.qrUrl ?? (o.slug ? `${origin}/${o.slug}` : origin);
 
         currentState = {
             format: FORMATS[o.format] ? o.format : '1:1',
@@ -1234,12 +1252,12 @@
             projectId: o.projectId || null,
             industry: o.industry || 're-condo',
             imageUrl: o.imageUrl || 'assets/images/re_en_emerald_marina_hero.jpg',
-            eyebrow: o.eyebrow || 'MỞ BÁN ĐỢT 1 • CHIẾT KHẤU ƯU ĐÃI',
+            eyebrow: o.eyebrow ?? 'MỞ BÁN ĐỢT 1 • CHIẾT KHẤU ƯU ĐÃI',
             title: o.title || 'THE SOLARIS RESIDENCES',
-            tagline: o.tagline || 'Căn hộ hạng sang chuẩn sống Nhật giữa trung tâm Khu Đông',
-            priceBadge: o.priceBadge || 'CHỈ TỪ 3,85 TỶ • THANH TOÁN 20%',
-            highlights: o.highlights || 'Hỗ trợ lãi suất 0% trong 24 tháng\nPháp lý sổ hồng lâu dài minh bạch',
-            hotline: o.hotline || '0819 005 040',
+            tagline: o.tagline ?? 'Căn hộ hạng sang chuẩn sống Nhật giữa trung tâm Khu Đông',
+            priceBadge: o.priceBadge ?? 'CHỈ TỪ 3,85 TỶ • THANH TOÁN 20%',
+            highlights: o.highlights ?? 'Hỗ trợ lãi suất 0% trong 24 tháng\nPháp lý sổ hồng lâu dài minh bạch',
+            hotline: o.hotline ?? '0819 005 040',
             consultantName: o.consultantName || '',
             qrCaption: o.qrCaption || 'QUÉT XEM BẢNG GIÁ',
             qrUrl: defaultUrl,
@@ -1257,13 +1275,41 @@
         document.getElementById('bspqConsultant').value = currentState.consultantName;
         document.getElementById('bspqQrCaption').value = currentState.qrCaption;
         document.getElementById('bspqQrUrl').value = currentState.qrUrl;
-        setStatus('Sẵn sàng xuất ảnh PNG sắc nét (1080px+).');
+        setStatus(defaultUrl ? 'Sẵn sàng xuất ảnh PNG.' : 'Nhập đường dẫn đặt hàng đã xuất bản để tạo mã QR.', !defaultUrl);
         renderChips();
         modalEl.classList.add('open');
         await renderPosterToCanvas(document.getElementById('bspqCanvas'), currentState);
     }
 
+    async function openShop(opts = {}) {
+        let user = opts.user;
+        let qrUrl = '';
+        try {
+            if (!user) {
+                const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
+                if (response.ok) user = (await response.json()).user;
+            }
+            if (/^[a-z0-9-]+$/.test(user?.storeId || '')) {
+                for (const page of ['products', 'home']) {
+                    const target = new URL('/sites/' + user.storeId + '/' + page, location.origin);
+                    const response = await fetch(target, { method: 'HEAD', redirect: 'error' });
+                    if (response.ok) { qrUrl = target.href; break; }
+                }
+            }
+        } catch { /* A shop without a published URL can supply its own ordering link. */ }
+        return openBestSellPosterStudio({
+            ...opts,
+            title: opts.title || user?.storeName || 'Cửa hàng của bạn',
+            imageUrl: opts.imageUrl || 'assets/images/prod_combo_hop_qua.jpg',
+            eyebrow: opts.eyebrow || 'Sản phẩm của cửa hàng',
+            tagline: 'Quét mã để xem sản phẩm và đặt hàng',
+            priceBadge: opts.priceBadge || '',
+            highlights: '', hotline: '', qrCaption: 'QUÉT ĐỂ ĐẶT HÀNG',
+            industry: opts.industry || 'general', slug: user?.storeId || 'cua-hang', qrUrl
+        });
+    }
+
     global.openBestSellPosterStudio = openBestSellPosterStudio;
     global.closeBestSellPosterStudio = closePosterStudio;
-    global.BestSellPosterStudio = { open: openBestSellPosterStudio, close: closePosterStudio, renderPosterToCanvas, FORMATS, POSTER_THEMES };
+    global.BestSellPosterStudio = { open: openBestSellPosterStudio, openShop, close: closePosterStudio, renderPosterToCanvas, FORMATS, POSTER_THEMES };
 })(typeof window !== 'undefined' ? window : globalThis);
