@@ -7,7 +7,7 @@
     const plans = [
         {
             id: 'trial', name: 'Gói khởi nghiệp', price: 0,
-            items: ['1 cửa hàng trực tuyến trên BestSell', 'Đường dẫn mặc định của BestSell', 'Đăng sản phẩm, giỏ hàng và nhận đơn hàng', 'Tiền bán hàng chuyển thẳng về tài khoản ngân hàng của cửa hàng', 'Nâng cấp lên Pro hoặc Enterprise để nhận 1 tên miền phụ (subdomain)', 'Tạo ảnh quảng cáo và mã QR cho Zalo, Facebook']
+            items: ['1 cửa hàng trực tuyến trên BestSell', 'Đường dẫn mặc định của BestSell', 'Đăng sản phẩm, giỏ hàng và nhận đơn hàng', 'Tiền bán hàng chuyển thẳng về tài khoản ngân hàng của cửa hàng', 'Nâng cấp gói được tặng 01 subdomain (tên miền riêng)', 'Tạo ảnh quảng cáo và mã QR cho Zalo, Facebook']
         },
         {
             id: 'starter', name: 'Starter', price: 199000,

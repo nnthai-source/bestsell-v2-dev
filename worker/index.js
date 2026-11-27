@@ -707,7 +707,7 @@ function buildTransactionalEmail(templateKey, ctx = {}) {
           `Chúc mừng cửa hàng ${ctx.shopName} đã kích hoạt Gói khởi nghiệp miễn phí trong 3 tháng đầu. Hạn sử dụng của gói là ngày ${expiry}.`,
           `Phiếu xác nhận ${receipt.code}\nĐơn giá: 0 ₫\nƯu đãi: 100%\nThành tiền: 0 ₫`,
           "Bạn có thể đăng sản phẩm, mở giỏ hàng và nhận đơn trên một cửa hàng dùng đường dẫn mặc định của BestSell. Tiền bán hàng chuyển thẳng vào tài khoản của cửa hàng. Công cụ tạo ảnh quảng cáo và mã QR giúp bạn chia sẻ sản phẩm lên Zalo và Facebook.",
-          "Khi nâng cấp lên Pro hoặc Enterprise, cửa hàng được sử dụng một tên miền phụ của BestSell. Bạn có thể xem lại phiếu và thời hạn trong mục Gói và thanh toán.",
+          "Nâng cấp gói được tặng 01 subdomain (tên miền riêng). Bạn có thể xem lại phiếu và thời hạn trong mục Gói và thanh toán.",
           "Trân trọng,\nĐội ngũ BestSell",
         ].join("\n\n"),
       };
