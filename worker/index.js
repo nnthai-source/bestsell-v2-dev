@@ -697,6 +697,21 @@ function buildTransactionalEmail(templateKey, ctx = {}) {
         subject: "[BestSell] Cảnh báo hoạt động đăng nhập từ thiết bị mới",
         textBody: `Xin chào ${display},\n\nHệ thống ghi nhận lần đăng nhập mới vào tài khoản ${ctx.email} lúc ${ctx.at || new Date().toISOString()}.\n- Thiết bị / Trình duyệt: ${ctx.ua || "Không xác định"}\n- Địa chỉ IP: ${ctx.ip || "Không xác định"}\n\nNếu không phải bạn, hãy đổi mật khẩu và thu hồi phiên đăng nhập ngay tại trang Quản lý bảo mật.`,
       };
+    case "startup_trial_confirmation": {
+      const receipt = ctx.receipt;
+      const expiry = new Date(receipt.expiresAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+      return {
+        subject: "[BestSell] Chúc mừng bạn đã kích hoạt thành công Gói khởi nghiệp (3 tháng 0 đồng)!",
+        textBody: [
+          `Xin chào ${display},`,
+          `Chúc mừng cửa hàng ${ctx.shopName} đã kích hoạt Gói khởi nghiệp miễn phí trong 3 tháng đầu. Hạn sử dụng của gói là ngày ${expiry}.`,
+          `Phiếu xác nhận ${receipt.code}\nĐơn giá: 0 ₫\nƯu đãi: 100%\nThành tiền: 0 ₫`,
+          "Bạn có thể đăng sản phẩm, mở giỏ hàng và nhận đơn trên một cửa hàng dùng đường dẫn mặc định của BestSell. Tiền bán hàng chuyển thẳng vào tài khoản của cửa hàng. Công cụ tạo ảnh quảng cáo và mã QR giúp bạn chia sẻ sản phẩm lên Zalo và Facebook.",
+          "Khi nâng cấp lên Pro hoặc Enterprise, cửa hàng được sử dụng một tên miền phụ của BestSell. Bạn có thể xem lại phiếu và thời hạn trong mục Gói và thanh toán.",
+          "Trân trọng,\nĐội ngũ BestSell",
+        ].join("\n\n"),
+      };
+    }
     case "reconciliation_receipt":
       return {
         subject: `[BestSell] Biên nhận thanh toán & Kích hoạt quyền lợi (${ctx.transferCode || ""})`,
@@ -793,7 +808,7 @@ async function sendTransactionalEmail(db, env, { templateKey, toEmail, actionUrl
       now
     ).run();
   } catch {
-    // Graceful no-op on legacy unit-test mock D1
+    if (deliveryStatus === "queued_local") deliveryStatus = "outbox_write_failed";
   }
   return { id, provider, deliveryStatus, templateKey, toEmail: toEmail.toLowerCase(), subject: rendered.subject, actionUrl };
 }
@@ -3132,7 +3147,7 @@ async function loadSubscriptionTerms(db, tenantIds) {
 async function loadBillingTrial(db, tenantId, planTier) {
   const tier = planTier ?? (await getTenantEntitlements(db, tenantId)).planTier;
   const history = await db.prepare(
-    "SELECT tenant_id, amount_vnd, approved_at, approved_by, duration_months, plan_tier FROM billing_invoices " +
+    "SELECT tenant_id, amount_vnd, approved_at, approved_by, duration_months, plan_tier, transfer_code FROM billing_invoices " +
     "WHERE tenant_id=? AND status='approved' AND duration_months>0 ORDER BY approved_at,id"
   ).bind(tenantId).all();
   const rows = history.results || [];
@@ -3144,6 +3159,10 @@ async function loadBillingTrial(db, tenantId, planTier) {
   const now = Date.now();
   return {
     eligible: !claimed && !hasPaidPlan, claimed, isCurrent,
+    receipt: end ? {
+      code: trial.transfer_code, planName: "Gói khởi nghiệp", issuedAt: trial.approved_at,
+      expiresAt: new Date(end).toISOString(), unitPriceVnd: 0, discountPercent: 100, totalVnd: 0,
+    } : null,
     expiresAt: end ? new Date(end).toISOString() : null,
     daysRemaining: isCurrent ? Math.max(0, Math.ceil((end - now) / 86400000)) : null,
     expired: isCurrent && end <= now,
@@ -3899,9 +3918,14 @@ async function handleBillingRoutes(request, env, url) {
       "AND NOT EXISTS (SELECT 1 FROM tenant_entitlements WHERE tenant_id=? AND plan_tier<>'basic_1site') " +
       "ON CONFLICT(id) DO NOTHING"
     ).bind(trialId, tenantId, session.user_id, session.email, session.store_name || tenantId,
-      "TRIAL-" + crypto.randomUUID(), now, "Kích hoạt gói trải nghiệm 3 tháng (0đ)", now, now, tenantId, tenantId).run();
+      "TRIAL-" + crypto.randomUUID(), now, "Kích hoạt gói khởi nghiệp (0 ₫)", now, now, tenantId, tenantId).run();
     if (Number(inserted.meta?.changes ?? inserted.changes) !== 1) return conflict();
-    return jsonResponse(201, { ok: true, trial: await loadBillingTrial(db, tenantId), message: "Đã kích hoạt gói trải nghiệm 3 tháng." });
+    const trial = await loadBillingTrial(db, tenantId);
+    const email = await sendTransactionalEmail(db, env, {
+      templateKey: "startup_trial_confirmation", toEmail: session.email,
+      context: { name: session.name, shopName: session.store_name || tenantId, receipt: trial.receipt },
+    });
+    return jsonResponse(201, { ok: true, trial, emailStatus: email.deliveryStatus, message: "Đã kích hoạt gói khởi nghiệp." });
   }
 
   if (path === "/api/billing/overview") {

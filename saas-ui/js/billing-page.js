@@ -51,10 +51,15 @@
         document.getElementById('subStatusBadge').textContent = serverSubscription ? (serverSubscription.status === 'EXPIRED' ? 'Đã hết hạn' : 'Đang hoạt động') : 'Đang tải';
         document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
 
-        document.getElementById('trialOffer').hidden = !(serverTrial?.eligible && serverTrial.canActivate);
+        const trialButton = document.getElementById('activateTrial');
+        trialButton.disabled = !(serverTrial?.eligible && serverTrial.canActivate);
+        trialButton.textContent = serverTrial?.claimed ? 'Đã kích hoạt gói khởi nghiệp' : 'Kích hoạt gói khởi nghiệp (0đ)';
+        if (serverTrial && !serverTrial.claimed && !serverTrial.eligible) trialButton.textContent = 'Đã có gói thuê bao';
+        if (serverTrial?.eligible && !serverTrial.canActivate) trialButton.textContent = 'Chủ cửa hàng có thể kích hoạt';
+        renderTrialReceipt(serverTrial?.receipt);
         const badge = document.getElementById('subStatusBadge');
         if (serverTrial?.isCurrent) {
-            document.getElementById('subPlanName').textContent = 'Khởi Nghiệp 3 tháng';
+            document.getElementById('subPlanName').textContent = 'Gói khởi nghiệp';
             badge.textContent = serverTrial.expired ? 'Đã hết hạn' : serverTrial.daysRemaining <= 30
                 ? 'Dùng thử còn ' + serverTrial.daysRemaining + ' ngày' : 'Đang hoạt động';
             badge.style.color = serverTrial.expired || serverTrial.daysRemaining <= 30 ? '#92400e' : '#166534';
@@ -91,6 +96,20 @@
                 <td>${esc(item.actor)}</td>
             </tr>
         `).join('');
+    }
+
+    function renderTrialReceipt(receipt) {
+        const section = document.getElementById('trialReceipt');
+        section.hidden = !receipt;
+        if (!receipt) return;
+        const date = value => new Date(value).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+        const money = value => Number(value).toLocaleString('vi-VN') + ' ₫';
+        document.getElementById('receiptCode').textContent = receipt.code;
+        document.getElementById('receiptDate').textContent = date(receipt.issuedAt);
+        document.getElementById('receiptExpiry').textContent = date(receipt.expiresAt);
+        document.getElementById('receiptPrice').textContent = money(receipt.unitPriceVnd);
+        document.getElementById('receiptDiscount').textContent = receipt.discountPercent + '%';
+        document.getElementById('receiptTotal').textContent = money(receipt.totalVnd);
     }
 
     function setStepProgress(step) {
@@ -312,8 +331,8 @@
                     renderInvoiceCard(data.activeInvoice);
                 }
             }
-        } catch {
-            // fallback
+        } catch (error) {
+            if (error.status === 401) document.getElementById('trialLogin').hidden = false;
         }
     }
 
@@ -374,16 +393,16 @@
         feedback.hidden = false;
         feedback.textContent = 'Đang kích hoạt…';
         try {
-            await apiJson('/api/billing/activate-trial', 'POST', {});
-            feedback.textContent = 'Đã kích hoạt gói Khởi Nghiệp 3 tháng.';
-            document.getElementById('trialOffer').hidden = true;
-            serverTrial = null;
+            const result = await apiJson('/api/billing/activate-trial', 'POST', {});
+            feedback.textContent = 'Đã kích hoạt gói khởi nghiệp.';
+            serverTrial = result.trial;
+            renderBilling();
             await loadInvoicesHistory();
         } catch (error) {
             feedback.textContent = error.message;
         } finally {
             await loadBillingOverview();
-            button.disabled = false;
+            button.disabled = !(serverTrial?.eligible && serverTrial.canActivate);
         }
     });
 

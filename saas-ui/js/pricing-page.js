@@ -1,72 +1,73 @@
 (function () {
-'use strict';
+    'use strict';
 
-        window.renderPublicShell('pricing');
+    const billing = Boolean(document.getElementById('selectPlanToPay'));
+    if (!billing) window.renderPublicShell('pricing');
 
-        let cycle = 'monthly';
-        const PLANS = [
-            {
-                id: 'starter',
-                name: 'Starter (Đề xuất)',
-                monthly: 290000,
-                yearly: 232000,
-                credits: '500 AI Credits/tháng',
-                badge: 'Khởi sự',
-                items: ['1 Website chính thức', 'Tối đa 10 Landing Page', '1 Tên miền riêng + SSL tự động', '2 Tài khoản nhân sự RBAC', '5 GB lưu trữ Media CDN', 'Tài khoản nhận tiền riêng của shop']
-            },
-            {
-                id: 'pro',
-                name: 'Pro (Đề xuất)',
-                monthly: 790000,
-                yearly: 632000,
-                credits: '2.000 AI Credits/tháng',
-                badge: 'Tăng trưởng & Ads',
-                highlight: true,
-                items: ['3 Website độc lập', 'Tối đa 50 Landing Page CRO', 'Không giới hạn tên miền riêng', '10 Tài khoản nhân sự + Phân quyền chi tiết', 'Đầy đủ 8 Module cắm ghép + Đa ngôn ngữ', 'Ưu tiên hàng đợi AI & Phân tích kinh doanh']
-            },
-            {
-                id: 'enterprise',
-                name: 'Enterprise (Theo hợp đồng)',
-                monthly: 2490000,
-                yearly: 1990000,
-                credits: '10.000+ AI Credits/tháng',
-                badge: 'Chuỗi & Tập đoàn',
-                items: ['Không giới hạn Website & Landing Page', 'Không giới hạn tài khoản nhân sự RBAC', 'Phương án Dedicated Database Silo riêng', 'Kết nối ERP / Webhook / API doanh nghiệp', 'Mẫu thiết kế độc quyền & SLA cam kết', 'Quản lý hạn mức AI theo từng phòng ban']
+    const plans = [
+        {
+            id: 'trial', name: 'Gói khởi nghiệp', price: 0,
+            items: ['1 cửa hàng trực tuyến trên BestSell', 'Đường dẫn mặc định của BestSell', 'Đăng sản phẩm, giỏ hàng và nhận đơn hàng', 'Tiền bán hàng chuyển thẳng về tài khoản ngân hàng của cửa hàng', 'Nâng cấp lên Pro hoặc Enterprise để nhận 1 tên miền phụ (subdomain)', 'Tạo ảnh quảng cáo và mã QR cho Zalo, Facebook']
+        },
+        {
+            id: 'starter', name: 'Starter', price: 199000,
+            items: ['1 website', 'Tối đa 10 landing page', '500 AI Credits/tháng']
+        },
+        {
+            id: 'pro_agency', name: 'Pro', price: 499000,
+            items: ['Quản lý nhiều dự án', 'Công cụ dành cho sàn bất động sản', '2.000 AI Credits/tháng']
+        },
+        {
+            id: 'enterprise', name: 'Enterprise', price: 1999000,
+            items: ['Quản lý nhân sự theo vai trò', 'Tích hợp hệ thống doanh nghiệp', 'Quản lý hạn mức AI theo phòng ban']
+        }
+    ];
+    function renderPlans(annual = false) {
+        document.getElementById('plansGrid').innerHTML = plans.map(plan => {
+            const trial = plan.id === 'trial';
+            const price = annual && !trial ? plan.price * 12 : plan.price;
+            const label = annual && !trial ? 'Xem gói trả theo tháng' : trial ? 'Kích hoạt gói khởi nghiệp (0đ)' : 'Chọn gói ' + plan.name;
+            const href = trial ? 'billing.html#trialOffer' : 'billing.html?plan=' + plan.id + '#gia-han';
+            let action = '<a class="btn btn-secondary btn-sm" href="' + href + '">' + label + '</a>';
+            if (billing && trial) {
+                action = '<button type="button" class="btn btn-primary btn-sm" id="activateTrial" disabled>' + label + '</button><a href="auth.html" id="trialLogin" hidden>Đăng nhập để kích hoạt</a>';
+            } else if (billing) {
+                action = '<a href="#gia-han" class="btn btn-secondary btn-sm" data-select-paid="' + plan.id + '">' + label + '</a>';
             }
-        ];
-
-        function setBillingCycle(next) {
-            cycle = next;
-            document.getElementById('cycleMonthlyBtn').classList.toggle('active', next === 'monthly');
-            document.getElementById('cycleYearlyBtn').classList.toggle('active', next === 'yearly');
-            renderPlans();
-        }
-
-        function renderPlans() {
-            document.getElementById('plansGrid').innerHTML = PLANS.map(p => {
-                const price = cycle === 'monthly' ? p.monthly : p.yearly;
-                return `
-                    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;${p.highlight ? 'border:2px solid var(--primary-accent);box-shadow:var(--shadow-md);' : ''}">
-                        <div>
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                                <h3 class="h3-card">${p.name}</h3>
-                                <span class="pill ${p.highlight ? 'pill-proto' : 'pill-neutral'}">${p.badge}</span>
-                            </div>
-                            <div style="font-size:1.75rem;font-weight:800;margin-bottom:4px;">${price.toLocaleString('vi-VN')}₫ <span class="muted-text" style="font-size:0.82rem;font-weight:500;">/ tháng</span></div>
-                            <div style="margin-bottom:14px;">
-                                <span class="pill pill-live"><i class="fa-solid fa-bolt"></i> Bao gồm ${p.credits}</span>
-                            </div>
-                            <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:0.84rem;color:var(--text-secondary);margin-bottom:18px;">
-                                ${p.items.map(i => `<li><i class="fa-solid fa-check" style="color:#059669;margin-right:8px;"></i>${i}</li>`).join('')}
-                            </ul>
-                        </div>
-                        <div style="display:flex;gap:8px;">
-                            <a href="auth.html?plan=${p.id}" class="btn ${p.highlight ? 'btn-primary' : 'btn-secondary'} btn-sm" style="flex:1;">Chọn gói (Xem trước)</a>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+            return `<article class="card" ${trial ? 'id="trialOffer"' : ''} style="display:flex;flex-direction:column;gap:12px">
+                <h3 class="h3-card">${plan.name}</h3>
+                <p><strong style="font-size:1.4rem">${price.toLocaleString('vi-VN')} ₫</strong><br>${trial ? 'Ưu đãi 3 tháng đầu' : annual ? 'Dự toán theo năm · 12 tháng' : 'Mỗi tháng'}</p>
+                <ul style="padding-inline-start:1.2em;flex:1">${plan.items.map(item => '<li>' + item + '</li>').join('')}</ul>
+                ${action}
+            </article>`;
+        }).join('');
+    }
+    renderPlans();
+    if (!billing) {
+        document.querySelectorAll('[data-pr-cycle]').forEach(button => {
+            button.addEventListener('click', () => {
+                document.querySelectorAll('[data-pr-cycle]').forEach(item => {
+                    const selected = item === button;
+                    item.classList.toggle('active', selected);
+                    item.setAttribute('aria-pressed', String(selected));
+                });
+                renderPlans(button.dataset.prCycle === 'yearly');
+            });
+        });
+    }
+    if (billing) {
+        const select = document.getElementById('selectPlanToPay');
+        const selectPlan = id => {
+            const option = Array.from(select.options).find(option => option.value.split(':')[0] === id);
+            if (option) select.value = option.value;
+        };
+        selectPlan(new URLSearchParams(location.search).get('plan'));
+        document.getElementById('plansGrid').addEventListener('click', event => {
+            const link = event.target.closest('[data-select-paid]');
+            if (link) selectPlan(link.dataset.selectPaid);
+        });
+        return;
+    }
 
         function calcEstimator() {
             const pages = Number(document.getElementById('estPages').value);
@@ -79,17 +80,12 @@
             const total = pages * 40 + prods * 8 + chat * 2;
             document.getElementById('estTotalCredits').textContent = total.toLocaleString('vi-VN');
             const recEl = document.getElementById('estRecommend');
-            if (total <= 500) recEl.textContent = 'Gợi ý: Gói Starter (đã gồm 500 Credits/tháng)';
-            else if (total <= 2000) recEl.textContent = 'Gợi ý: Gói Pro (2.000 Credits/tháng) hoặc Starter + Nạp Top-up';
-            else recEl.textContent = 'Gợi ý: Gói Pro + Gói Nạp Top-up hoặc Enterprise';
+            if (total <= 500) recEl.textContent = 'Gợi ý: gói Starter (đã gồm 500 Credits/tháng)';
+            else if (total <= 2000) recEl.textContent = 'Gợi ý: gói Pro (2.000 Credits/tháng) hoặc Starter + gói nạp thêm';
+            else recEl.textContent = 'Gợi ý: gói Pro + gói nạp thêm hoặc Enterprise';
         }
 
-        renderPlans();
         calcEstimator();
     
-document.addEventListener('click', (e) => {
-    const c = e.target.closest('[data-pr-cycle]');
-    if (c) setBillingCycle(c.getAttribute('data-pr-cycle'));
-  });
   ['estPages', 'estProds', 'estChat'].forEach(id => document.getElementById(id)?.addEventListener('input', calcEstimator));
 })();

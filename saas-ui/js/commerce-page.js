@@ -30,7 +30,7 @@
             document.getElementById('comOpenOrders').textContent = st.orders.filter(o => o.status !== 'completed').length;
 
             // Products & Variants cards
-            document.getElementById('productsListContainer').innerHTML = st.products.map(p => `
+            document.getElementById('productsListContainer').innerHTML = st.products.map((p, index) => `
                 <div class="card-subtle" style="padding:16px;">
                     <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
                         <img src="${p.image}" alt="${p.name}" style="width:78px;height:78px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--border-color);">
@@ -45,6 +45,7 @@
                             <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
                                 ${p.aiTags.map(t => `<span class="pill pill-proto">AI Tag: ${t}</span>`).join('')}
                             </div>
+                            <button type="button" class="btn btn-secondary btn-xs" data-com-act="poster" data-product-index="${index}">Tạo ảnh quảng cáo sản phẩm</button>
                             <div class="muted-text" style="font-size:0.78rem;">SEO Title: ${p.seoTitle}</div>
                         </div>
                     </div>
@@ -184,7 +185,16 @@
             const act = e.target.closest('[data-com-act]');
             if (act) {
                 const a = act.getAttribute('data-com-act');
-                if (a === 'ai-tag') aiTagAllProducts();
+                if (a === 'poster') {
+                    const product = window.BestSellStore.get().products[act.dataset.productIndex];
+                    const prices = (product?.variants || []).map(v => v.price).filter(Number.isFinite);
+                    window.BestSellPosterStudio.openShop({
+                        title: product?.name,
+                        imageUrl: product?.image,
+                        priceBadge: prices.length ? 'Từ ' + window.formatVnd(Math.min(...prices)) : '',
+                        eyebrow: product?.category
+                    });
+                } else if (a === 'ai-tag') aiTagAllProducts();
                 else if (a === 'open-modal') openProdModal();
                 else if (a === 'close-modal') closeProdModal();
                 else if (a === 'save-prod') saveNewProd();

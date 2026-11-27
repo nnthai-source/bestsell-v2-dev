@@ -20,18 +20,23 @@
             <main class="ws-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h1 class="h1-page">AI Credits, Thuê bao &amp; Lịch sử giao dịch</h1>
+                        <h1 class="h1-page">AI Credits, thuê bao &amp; lịch sử giao dịch</h1>
                         <p class="muted-text">Quản lý tách biệt Ví AI Credits theo gói thuê bao và Ví AI Credits mua thêm cùng lịch sử thanh toán SaaS.</p>
                     </div>
                     <span class="pill pill-plan"><i class="fa-solid fa-flask"></i> Nguyên mẫu mô phỏng — Chưa nối cổng thanh toán thật</span>
                 </div>
 
-                <section class="card" id="trialOffer" hidden>
-                    <h2 class="h3-card">Gói Khởi Nghiệp 3 tháng · 0 ₫</h2>
-                    <p>Xuất bản một website tại địa chỉ con của BestSell. Mỗi cửa hàng được kích hoạt một lần.</p>
-                    <button class="btn btn-primary" id="activateTrial" type="button">Kích hoạt Gói Khởi Nghiệp 3 Tháng (0đ)</button>
+                <section aria-labelledby="planComparison">
+                    <h2 class="h2-section" id="planComparison">Bảng giá</h2>
+                    <div class="grid-4" id="plansGrid"></div>
                 </section>
                 <p id="trialFeedback" role="status" hidden></p>
+                <section id="trialReceipt" class="card" aria-labelledby="receiptTitle" hidden>
+                    <h2 id="receiptTitle" class="h3-card">Phiếu xác nhận gói khởi nghiệp</h2>
+                    <p>Mã phiếu <strong id="receiptCode"></strong></p>
+                    <p>Ngày kích hoạt <span id="receiptDate"></span> · Hạn sử dụng <span id="receiptExpiry"></span></p>
+                    <dl><dt>Đơn giá</dt><dd id="receiptPrice"></dd><dt>Ưu đãi</dt><dd id="receiptDiscount"></dd><dt>Thành tiền</dt><dd id="receiptTotal"></dd></dl>
+                </section>
 
                 <!-- Critical Business Rules Notice -->
                 <div class="notice-bar notice-live">
@@ -234,6 +239,7 @@
     <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
+    <script src="js/pricing-page.js"></script>
     <script src="js/billing-page.js"></script>
 </body>
 </html>
