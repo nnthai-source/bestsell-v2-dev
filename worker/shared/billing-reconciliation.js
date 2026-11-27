@@ -35,8 +35,16 @@ export async function reconcileBillingInvoice(db, invoice, payment, planSettleme
   if (!["pending", "customer_reported", "manual_review"].includes(invoice.status))
     return { status: 409, message: "Trạng thái phiếu không cho phép duyệt." };
   if (invoice.plan_tier) {
-    if (!planSettlement) return { status: 503, message: "Đang chờ kết nối bộ gia hạn thuê bao; phiếu vẫn chờ duyệt." };
-    return planSettlement({ invoice, payment: { ...payment, bankRefCode: ref } });
+    let result;
+    try {
+      result = planSettlement ? await planSettlement({ invoice, payment: { ...payment, bankRefCode: ref } }) : { status: 503 };
+    } catch {
+      result = { status: 503 };
+    }
+    if (result?.status === 200) return result;
+    const message = !planSettlement ? "Đang chờ kết nối bộ gia hạn thuê bao." : result?.status === 409 ? "Giao dịch cần đối chiếu." : "Cấp quyền thuê bao thất bại; cần kiểm tra.";
+    await db.prepare("UPDATE billing_invoices SET status='manual_review', actual_amount_vnd=?, bank_ref_code=?, admin_note=?, updated_at=? WHERE id=? AND status IN ('pending','customer_reported','manual_review')").bind(amount, ref, message, new Date().toISOString(), invoice.id).run();
+    return { status: result?.status || 503, message };
   }
   if (invoice.wallet_target !== "topup" || !Number.isSafeInteger(invoice.credits_grant) || invoice.credits_grant < 1)
     return { status: 409, message: "Quyền lợi trên phiếu cần kiểm tra." };
@@ -63,15 +71,14 @@ export async function settlePlanSubscription(db, invoice, payment, upsertEntitle
     return { status: 409, message: "Số tiền thực nhận khác số tiền trên phiếu. Vui lòng kiểm tra sao kê." };
   }
   const now = new Date().toISOString();
-  const res = await db.prepare(
+  const claim = db.prepare(
     "UPDATE billing_invoices SET status='approved', approved_by=?, approved_at=?, bank_ref_code=?, actual_amount_vnd=?, admin_note=?, updated_at=? WHERE id=? AND amount_vnd=? AND status IN ('pending','customer_reported','manual_review') AND NOT EXISTS (SELECT 1 FROM billing_invoices WHERE status='approved' AND upper(bank_ref_code)=?)"
-  ).bind(payment.actor, now, ref, amount, payment.note || null, now, invoice.id, amount, ref).run();
+  ).bind(payment.actor, now, ref, amount, payment.note || null, now, invoice.id, amount, ref);
+  const entitlement = await upsertEntitlementsFn(db, invoice.tenant_id, { planTier: invoice.plan_tier === "starter" ? "basic_1site" : invoice.plan_tier, applyPreset: true }, payment.actor, true);
+  const [res] = await db.batch([claim, entitlement]);
 
   const changes = Number(res?.meta?.changes ?? res?.changes ?? 0);
   if (changes === 1) {
-    if (typeof upsertEntitlementsFn === "function") {
-      await upsertEntitlementsFn(db, invoice.tenant_id, { planTier: invoice.plan_tier, applyPreset: true }, payment.actor);
-    }
     return { status: 200, message: `Đã duyệt và kích hoạt gói ${(invoice.plan_tier || '').toUpperCase()} thành công!` };
   }
 
@@ -82,3 +89,20 @@ export async function settlePlanSubscription(db, invoice, payment, upsertEntitle
   return { status: 409, message: "Mã giao dịch đã dùng hoặc phiếu đã đổi trạng thái. Hãy tải lại danh sách." };
 }
 
+
+// Approved invoices are the durable subscription history, including legacy payments.
+export function subscriptionTerms(invoices) {
+  const byTenant = new Map();
+  for (const invoice of invoices) {
+    const base = Math.max(Date.parse(invoice.approved_at), byTenant.get(invoice.tenant_id) || 0);
+    if (!Number.isFinite(base) || !Number.isInteger(invoice.duration_months) || invoice.duration_months < 1) continue;
+    const end = new Date(base);
+    const day = end.getUTCDate();
+    end.setUTCDate(1);
+    end.setUTCMonth(end.getUTCMonth() + invoice.duration_months);
+    const last = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth()+1, 0)).getUTCDate();
+    end.setUTCDate(Math.min(day, last));
+    byTenant.set(invoice.tenant_id, end.getTime());
+  }
+  return byTenant;
+}

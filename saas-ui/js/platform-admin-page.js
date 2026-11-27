@@ -304,7 +304,7 @@
 
             const entDesc = inv.credits_grant > 0
                 ? `<span class="pill pill-live" style="font-size:0.68rem;">+${inv.credits_grant.toLocaleString('vi-VN')} Credits</span>`
-                : (inv.plan_tier ? `<span class="pill pill-proto" style="font-size:0.68rem;">Gói ${esc(inv.plan_tier)}</span>` : '—');
+                : (inv.plan_tier ? `<span class="pill pill-proto" style="font-size:0.68rem;">Gói ${esc(inv.plan_tier)}</span><div>Hạn hiện tại của shop: ${inv.shopExpiresAt ? esc(new Date(inv.shopExpiresAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })) : "Chưa ghi nhận"}</div>` : '—');
 
             return `<tr>
                 <td>

@@ -139,8 +139,7 @@ console.log("✓ Test 6 Passed: Plan tier returns 503 graceful waiting state as 
   let upsertCalled = 0;
   let recordedTier = null;
   const mockUpsertEntitlements = async (_db, tenantId, input, actor) => {
-    upsertCalled++;
-    recordedTier = input.planTier;
+    return { run() { upsertCalled++; recordedTier = input.planTier; } };
   };
   const planSettlement = async ({ invoice, payment }) => {
     return settlePlanSubscription(db, invoice, payment, mockUpsertEntitlements);
