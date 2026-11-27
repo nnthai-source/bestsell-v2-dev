@@ -19,7 +19,7 @@
         const res = await fetch(path, opts);
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-            const err = new Error(data.error || ('HTTP ' + res.status));
+            const err = new Error(data.message || data.error || ('HTTP ' + res.status));
             err.status = res.status;
             throw err;
         }
@@ -37,6 +37,7 @@
     }
 
     let serverSubscription = null;
+    let serverTrial = null;
     function renderBilling() {
         const st = window.BestSellStore.get();
         document.getElementById('planCreditRemain').textContent = (st.credits.planRemaining || 0).toLocaleString('vi-VN');
@@ -49,6 +50,17 @@
         document.getElementById('subPlanName').textContent = st.subscription.planName || 'Pro (Đề xuất)';
         document.getElementById('subStatusBadge').textContent = serverSubscription ? (serverSubscription.status === 'EXPIRED' ? 'Đã hết hạn' : 'Đang hoạt động') : 'Đang tải';
         document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
+
+        document.getElementById('trialOffer').hidden = !(serverTrial?.eligible && serverTrial.canActivate);
+        const badge = document.getElementById('subStatusBadge');
+        if (serverTrial?.isCurrent) {
+            document.getElementById('subPlanName').textContent = 'Khởi Nghiệp 3 tháng';
+            badge.textContent = serverTrial.expired ? 'Đã hết hạn' : serverTrial.daysRemaining <= 30
+                ? 'Dùng thử còn ' + serverTrial.daysRemaining + ' ngày' : 'Đang hoạt động';
+            badge.style.color = serverTrial.expired || serverTrial.daysRemaining <= 30 ? '#92400e' : '#166534';
+        } else {
+            badge.style.color = '';
+        }
 
         const quotas = [
             { label: 'Website', used: (st.stores || []).length, max: st.subscription.websitesLimit || 3 },
@@ -252,6 +264,7 @@
             if (Array.isArray(invoices) && invoices.length > 0) {
                 tbody.innerHTML = invoices.map(inv => {
                     const isApproved = inv.status === 'approved';
+                    const trialInvoice = inv.approved_by === 'system_trial' || (isApproved && inv.plan_tier === 'basic_1site' && Number(inv.amount_vnd) === 0 && inv.duration_months === 3);
                     const isReported = inv.status === 'customer_reported';
                     let stPill = '<span class="pill pill-plan">Chờ chuyển</span>';
                     if (isApproved) stPill = '<span class="pill pill-live"><i class="fa-solid fa-check"></i> Đã thanh toán</span>';
@@ -266,8 +279,8 @@
                         <td class="muted-text">${esc((inv.created_at || '').slice(0, 10))}</td>
                         <td><strong>${esc(desc)}</strong></td>
                         <td><strong>${Number(inv.amount_vnd || 0).toLocaleString('vi-VN')} ₫</strong></td>
-                        <td>VietQR (MB - Lê Kim Phương)</td>
-                        <td>${stPill}</td>
+                        <td>${trialInvoice ? 'Kích hoạt 0 ₫' : 'VietQR (MB - Lê Kim Phương)'}</td>
+                        <td>${trialInvoice ? 'Đã kích hoạt' : stPill}</td>
                     </tr>`;
                 }).join('');
             }
@@ -281,6 +294,8 @@
             const data = await apiJson('/api/billing/overview');
             if (data.ok) {
                 serverSubscription = data.subscription;
+                serverTrial = data.trial;
+                window.renderTrialNotice(serverTrial);
                 if (data.credits) {
                     window.BestSellStore.update(st => {
                         st.credits.planRemaining = data.credits.planRemaining;
@@ -351,6 +366,26 @@
     renderBilling();
     loadBillingOverview();
     loadInvoicesHistory();
+
+    document.getElementById('activateTrial').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        const feedback = document.getElementById('trialFeedback');
+        button.disabled = true;
+        feedback.hidden = false;
+        feedback.textContent = 'Đang kích hoạt…';
+        try {
+            await apiJson('/api/billing/activate-trial', 'POST', {});
+            feedback.textContent = 'Đã kích hoạt gói Khởi Nghiệp 3 tháng.';
+            document.getElementById('trialOffer').hidden = true;
+            serverTrial = null;
+            await loadInvoicesHistory();
+        } catch (error) {
+            feedback.textContent = error.message;
+        } finally {
+            await loadBillingOverview();
+            button.disabled = false;
+        }
+    });
 
     // Event Bindings
     document.getElementById('btnCloseInvoiceCard')?.addEventListener('click', () => {

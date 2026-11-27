@@ -316,8 +316,35 @@ function planLimitResponse(feature, message, entitlements) {
   });
 }
 
+async function expiredTrialWriteError(db, tenantId, planTier) {
+  let trial;
+  try {
+    trial = await loadBillingTrial(db, tenantId, planTier);
+  } catch (err) {
+    // Legacy local stores may not have initialized billing until their first checkout.
+    if (!/no such table: (?:main\.)?billing_invoices\b/i.test(String(err))) throw err;
+    return null;
+  }
+  return trial.expired
+    ? errorResponse(403, "TRIAL_EXPIRED", "Gói trải nghiệm đã hết hạn. Vui lòng gia hạn để tiếp tục chỉnh sửa nội dung.")
+    : null;
+}
+
+function publishAddressLimit(rawMode, entitlements) {
+  const mode = sanitizePublishAddressMode(rawMode);
+  if (mode === "subdomain" && entitlements.planTier === "basic_1site") {
+    return planLimitResponse("subdomain", "Subdomain riêng chỉ áp dụng từ gói trả phí. Vui lòng nâng cấp gói để kích hoạt.", entitlements);
+  }
+  if (mode === "custom_domain" && !entitlements.features.customDomain) {
+    return planLimitResponse("customDomain", "Gói hiện tại chưa hỗ trợ tên miền riêng. Vui lòng nâng cấp gói để kích hoạt.", entitlements);
+  }
+  return null;
+}
+
 function checkProjectPayloadEntitlements(project, entitlements) {
   if (!project || typeof project !== "object") return null;
+  const addressError = publishAddressLimit(project.publishAddressMode, entitlements);
+  if (addressError) return addressError;
   if (Array.isArray(project.pricing) && project.pricing.length > entitlements.maxPricingRows) {
     return planLimitResponse(
       "max_pricing_rows",
@@ -3102,6 +3129,27 @@ async function loadSubscriptionTerms(db, tenantIds) {
   return subscriptionTerms(rows.results || []);
 }
 
+async function loadBillingTrial(db, tenantId, planTier) {
+  const tier = planTier ?? (await getTenantEntitlements(db, tenantId)).planTier;
+  const history = await db.prepare(
+    "SELECT tenant_id, amount_vnd, approved_at, approved_by, duration_months, plan_tier FROM billing_invoices " +
+    "WHERE tenant_id=? AND status='approved' AND duration_months>0 ORDER BY approved_at,id"
+  ).bind(tenantId).all();
+  const rows = history.results || [];
+  const claimed = rows.some(row => row.amount_vnd === 0);
+  const trial = rows.find(row => row.amount_vnd === 0 && row.approved_by === "system_trial");
+  const hasPaidPlan = tier !== "basic_1site" || rows.some(row => row.plan_tier && row.amount_vnd > 0);
+  const end = trial && subscriptionTerms([trial]).get(tenantId);
+  const isCurrent = Boolean(end && !hasPaidPlan);
+  const now = Date.now();
+  return {
+    eligible: !claimed && !hasPaidPlan, claimed, isCurrent,
+    expiresAt: end ? new Date(end).toISOString() : null,
+    daysRemaining: isCurrent ? Math.max(0, Math.ceil((end - now) / 86400000)) : null,
+    expired: isCurrent && end <= now,
+  };
+}
+
 async function handlePlatformAdminRoutes(request, env, url) {
   if (!env?.DB) return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
   const db = env.DB;
@@ -3827,6 +3875,35 @@ async function handleBillingRoutes(request, env, url) {
 
   const tenantId = session.store_id || "default";
 
+  if (path === "/api/billing/activate-trial") {
+    if (method !== "POST") return errorResponse(405, "METHOD_NOT_ALLOWED", "Hãy dùng POST để kích hoạt.");
+    const originError = requireSameOrigin(request, url);
+    if (originError) return originError;
+    if (!session.store_id || session.role !== "tenant_owner") return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ chủ cửa hàng có thể kích hoạt gói trải nghiệm.");
+    const conflict = async () => {
+      const state = await loadBillingTrial(db, tenantId);
+      return state.claimed
+        ? errorResponse(409, "TRIAL_ALREADY_CLAIMED", "Cửa hàng của bạn đã kích hoạt gói trải nghiệm 3 tháng trước đó.")
+        : errorResponse(409, "TRIAL_NOT_ELIGIBLE", "Cửa hàng đã có gói dịch vụ, không thể chuyển sang gói trải nghiệm.");
+    };
+    if (!(await loadBillingTrial(db, tenantId)).eligible) return conflict();
+    const now = new Date().toISOString();
+    const trialId = "trial:" + tenantId;
+    // Recheck eligibility inside the write so concurrent claims and payments are serialized.
+    // Basic rights are already supplied by the default preset; do not overwrite a tenant's settings.
+    const inserted = await db.prepare(
+      "INSERT INTO billing_invoices (id,tenant_id,user_id,user_email,shop_name,invoice_type,plan_tier,wallet_target,duration_months," +
+      "amount_vnd,actual_amount_vnd,transfer_code,qr_url,status,approved_by,approved_at,admin_note,created_at,updated_at) " +
+      "SELECT ?,?,?,?,?,'plan_renewal','basic_1site','plan',3,0,0,?,'','approved','system_trial',?,?,?,? " +
+      "WHERE NOT EXISTS (SELECT 1 FROM billing_invoices WHERE tenant_id=? AND status='approved' AND duration_months>0 AND (amount_vnd=0 OR plan_tier IS NOT NULL)) " +
+      "AND NOT EXISTS (SELECT 1 FROM tenant_entitlements WHERE tenant_id=? AND plan_tier<>'basic_1site') " +
+      "ON CONFLICT(id) DO NOTHING"
+    ).bind(trialId, tenantId, session.user_id, session.email, session.store_name || tenantId,
+      "TRIAL-" + crypto.randomUUID(), now, "Kích hoạt gói trải nghiệm 3 tháng (0đ)", now, now, tenantId, tenantId).run();
+    if (Number(inserted.meta?.changes ?? inserted.changes) !== 1) return conflict();
+    return jsonResponse(201, { ok: true, trial: await loadBillingTrial(db, tenantId), message: "Đã kích hoạt gói trải nghiệm 3 tháng." });
+  }
+
   if (path === "/api/billing/overview") {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const credits = await getTenantCreditBalances(db, tenantId);
@@ -3840,6 +3917,7 @@ async function handleBillingRoutes(request, env, url) {
       ok: true,
       tenantId,
       shopName: session.store_name || tenantId,
+      trial: { ...(await loadBillingTrial(db, tenantId, entitlements.planTier)), canActivate: session.role === "tenant_owner" },
       credits: {
         planRemaining: credits.planCreditsRemaining,
         planAllowance: credits.planCreditsAllowance,
@@ -5412,6 +5490,8 @@ async function handleStudioApi(request, env, url) {
   if (!validateBlocks(blocks) || (kind === "published" && !blocks.length)) {
     return errorResponse(400, "INVALID_BLOCKS", "Các khối nội dung không hợp lệ hoặc trang xuất bản đang trống.");
   }
+  const trialError = await expiredTrialWriteError(env.DB, session.store_id);
+  if (trialError) return trialError;
   await env.DB.prepare(
     "INSERT INTO staging_studio_pages (store_id, page_key, revision_kind, blocks_json, updated_at) VALUES (?, ?, ?, ?, ?) " +
     "ON CONFLICT (store_id, page_key, revision_kind) DO UPDATE SET blocks_json = excluded.blocks_json, updated_at = excluded.updated_at"
@@ -5887,6 +5967,8 @@ async function handleRealEstateSlug(request, env, url, session, projectId) {
   if (request.method === "PATCH") {
     const { body, error } = await readRealEstateBody(request, url);
     if (error) return error;
+    const trialError = await expiredTrialWriteError(db, store);
+    if (trialError) return trialError;
     const slug = trimMax(body.slug, 81).toLowerCase();
     if (slug.length > 80 || !RE_SLUG.test(slug) || RE_ID.test(slug) || RESERVED_RE_SLUGS.has(slug)) {
       return errorResponse(400, "INVALID_SLUG", "Dùng chữ thường, số và dấu gạch ngang. Đường dẫn hệ thống không được sử dụng.");
@@ -6163,6 +6245,8 @@ async function handleRealEstateApi(request, env, url) {
     const { body, error } = await readRealEstateBody(request, url);
     if (error) return error;
     const ent = await getTenantEntitlements(env.DB, store);
+    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    if (trialError) return trialError;
     const existingCnt = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(store).first();
     if (Number(existingCnt?.cnt || 0) >= ent.maxPremiumProjects) {
       return planLimitResponse(
@@ -6239,6 +6323,8 @@ async function handleRealEstateApi(request, env, url) {
         );
       }
     }
+    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    if (trialError) return trialError;
     const entErr = checkProjectPayloadEntitlements(body.project, ent);
     if (entErr) return entErr;
     const publishAddressMode = sanitizePublishAddressMode(body.project?.publishAddressMode);
@@ -6304,6 +6390,11 @@ async function handleRealEstateApi(request, env, url) {
     }
     if (project.locale !== undefined) project.locale = sanitizeLocale(project.locale);
     const publishAddressMode = sanitizePublishAddressMode(project.publishAddressMode);
+    const ent = await getTenantEntitlements(env.DB, store);
+    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    if (trialError) return trialError;
+    const addressError = publishAddressLimit(publishAddressMode, ent);
+    if (addressError) return addressError;
     project.publishAddressMode = publishAddressMode;
     let activeSubdomain = null;
     if (publishAddressMode === "subdomain") {
@@ -7532,6 +7623,10 @@ async function handleShopContentApi(request, env, url) {
     if (error) return error;
     const check = sanitizeShopContentPayload(body);
     if (!check.ok) return errorResponse(400, "INVALID_CONTENT", check.error);
+    if (!isPlatformAdmin) {
+      const trialError = await expiredTrialWriteError(env.DB, existing?.owner_store_id || siteSlug);
+      if (trialError) return trialError;
+    }
 
     let merged = {};
     if (existing?.content_json) {
@@ -8155,6 +8250,10 @@ async function handleGlpApi(request, env, url) {
   const { session, error: authErr } = await requireGlpManagerSession(request, env, url, body);
   if (authErr) return authErr;
   const store = session.store_id;
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+    const trialError = await expiredTrialWriteError(env.DB, store);
+    if (trialError) return trialError;
+  }
   const now = new Date().toISOString();
 
   if (path === "/api/glp/pages" && method === "GET") {
