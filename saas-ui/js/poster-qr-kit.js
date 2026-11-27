@@ -214,7 +214,10 @@
             for (let j = 0; j < align.length; j++) {
                 const cr = align[i];
                 const cc = align[j];
-                if (isFunc[cr][cc]) continue;
+                // Larger versions have alignment patterns centered on a timing line.
+                // Only the three finder corners suppress alignment patterns.
+                const last = align.length - 1;
+                if ((i === 0 && (j === 0 || j === last)) || (i === last && j === 0)) continue;
                 for (let dr = -2; dr <= 2; dr++) {
                     for (let dc = -2; dc <= 2; dc++) {
                         const dist = Math.max(Math.abs(dr), Math.abs(dc));
