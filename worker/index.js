@@ -5967,6 +5967,8 @@ async function handleRealEstateSlug(request, env, url, session, projectId) {
   if (request.method === "PATCH") {
     const { body, error } = await readRealEstateBody(request, url);
     if (error) return error;
+    const trialError = await expiredTrialWriteError(db, store);
+    if (trialError) return trialError;
     const slug = trimMax(body.slug, 81).toLowerCase();
     if (slug.length > 80 || !RE_SLUG.test(slug) || RE_ID.test(slug) || RESERVED_RE_SLUGS.has(slug)) {
       return errorResponse(400, "INVALID_SLUG", "Dùng chữ thường, số và dấu gạch ngang. Đường dẫn hệ thống không được sử dụng.");
