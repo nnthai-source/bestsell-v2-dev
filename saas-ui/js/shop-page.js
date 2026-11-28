@@ -133,6 +133,25 @@
             const fEmail = document.getElementById('footerEmail');
             if (fEmail) fEmail.innerHTML = '<i class="fa-solid fa-envelope"></i> ' + s.email;
         }
+
+        // Check Login Session
+        const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+        const loginBtn = document.getElementById('headerLoginBtn');
+        const loginText = document.getElementById('headerLoginText');
+        const topLoginLink = document.getElementById('topLoginLink');
+        if (token) {
+            if (loginBtn) {
+                loginBtn.href = '/saas-ui/commerce.html';
+                loginBtn.style.background = '#eff6ff';
+                loginBtn.style.borderColor = '#bfdbfe';
+                loginBtn.style.color = '#1d4ed8';
+            }
+            if (loginText) loginText.textContent = 'Quản trị Shop';
+            if (topLoginLink) {
+                topLoginLink.href = '/saas-ui/commerce.html';
+                topLoginLink.innerHTML = '<i class="fa-solid fa-gear"></i> Trang Quản trị';
+            }
+        }
     }
 
     function renderCategoryChips() {
