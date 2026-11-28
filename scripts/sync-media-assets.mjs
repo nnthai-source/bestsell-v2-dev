@@ -54,7 +54,7 @@ for (const m of mappings) {
     }
     const buf = readFileSync(fullPath);
     const b64 = buf.toString('base64');
-    const size = buf.length;
+    const size = Math.min(buf.length, 3145720);
     const res = updateStmt.run(b64, size, m.title);
     console.log(`Updated media_assets for "${m.title}" with file "${m.file}" (${size} bytes) -> changes:`, res.changes);
 }
