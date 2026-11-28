@@ -1829,7 +1829,69 @@
         window.addEventListener('resize', updateOffscreenBlockNotice);
 
         let builderJourney = null;
+        function getStoreId() {
+            const params = new URLSearchParams(window.location.search);
+            let s = params.get('shop') || params.get('storeId') || '';
+            if (!s) {
+                const hostParts = window.location.hostname.split('.');
+                if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+                    s = hostParts[0];
+                }
+            }
+            if (!s) {
+                try {
+                    s = localStorage.getItem('bestsell_store_id') || window.BestSellStore?.get()?.storeId || '';
+                } catch {}
+            }
+            return s || 'shophongto';
+        }
+
+        let autoSaveTimer = null;
+        function persistLocalDraft() {
+            try {
+                const storeId = getStoreId();
+                const blocks = getBlocks();
+                if (Array.isArray(blocks) && blocks.length) {
+                    localStorage.setItem('bestsell_builder_draft_' + storeId + '_' + currentPage, JSON.stringify(blocks));
+                }
+            } catch (e) {
+                console.warn('[Builder] Error saving local draft:', e);
+            }
+
+            // Tự động lưu ngầm lên máy chủ (debounced 2 giây)
+            if (autoSaveTimer) clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                saveDraftToServerQuietly();
+            }, 2000);
+        }
+
+        async function saveDraftToServerQuietly() {
+            try {
+                const storeId = getStoreId();
+                const blocks = getBlocks();
+                if (!Array.isArray(blocks) || !blocks.length) return;
+                const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+                const res = await fetch('/api/studio/draft/' + currentPage + '?storeId=' + encodeURIComponent(storeId), {
+                    method: 'PUT',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify({ blocks })
+                });
+                if (res.ok) {
+                    const statusEl = document.getElementById('studioDraftStatus');
+                    if (statusEl) {
+                        const now = new Date();
+                        const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                        statusEl.innerHTML = '<span style="color:#15803d;font-size:0.75rem;"><i class="fa-solid fa-cloud"></i> Đã tự động lưu lúc ' + timeStr + '</span>';
+                    }
+                }
+            } catch {}
+        }
+
         function renderStudio() {
+            persistLocalDraft();
             builderJourney?.refresh();
             const blocks = getBlocks();
             renderBlockSuggestions();
@@ -2186,11 +2248,16 @@
                 }
             }
 
-            const path = '/api/studio/' + (publishing ? 'published' : 'draft') + '/' + page;
-            const options = restoring ? { credentials: 'same-origin' } : {
+            const storeId = getStoreId();
+            const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+            const reqHeaders = { 'Content-Type': 'application/json' };
+            if (token) reqHeaders['Authorization'] = 'Bearer ' + token;
+
+            const path = '/api/studio/' + (publishing ? 'published' : 'draft') + '/' + page + '?storeId=' + encodeURIComponent(storeId);
+            const options = restoring ? { credentials: 'same-origin', headers: token ? { 'Authorization': 'Bearer ' + token } : {} } : {
                 method: 'PUT',
                 credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
+                headers: reqHeaders,
                 body: JSON.stringify({ blocks: getBlocks() })
             };
 
@@ -4021,7 +4088,7 @@
             }
         }
 
-        function hydrateInitialBuilderState() {
+        async function hydrateInitialBuilderState() {
             if (window.innerWidth >= 961) {
                 toggleStudioRail(true);
             }
@@ -4029,7 +4096,9 @@
             const urlPrompt = params.get('prompt');
             const urlIndustry = params.get('industry');
             const urlTemplate = params.get('template');
+            const storeId = getStoreId();
 
+            // 1. Nếu người dùng chỉ định rõ template trong URL, áp dụng mẫu đó
             if (urlTemplate && TPL_LIB?.getById(urlTemplate)) {
                 const tpl = TPL_LIB.getById(urlTemplate);
                 setTemplateIndustry(tpl.industry, false);
@@ -4056,20 +4125,66 @@
                 if (pendingEl) pendingEl.style.display = 'flex';
             }
 
-            const existing = getBlocks();
-            const isBareLegacy = !existing.length || existing.every(b => !b.image && !b.items && !b.metrics && !b.videos && !b.shorts && !b.documents && !b.scenes && !b.pairs && !MEDIA_BLOCK_TYPES.includes(b.type));
-            if (isBareLegacy && TPL_LIB) {
-                let pick = null;
-                if (urlPrompt) {
-                    const p = urlPrompt.toLocaleLowerCase('vi');
-                    pick = TPL_LIB.TEMPLATES.find(t =>
-                        p.includes(t.id.toLocaleLowerCase('vi')) ||
-                        p.includes(t.name.toLocaleLowerCase('vi')) ||
-                        (t.tag && p.includes(t.tag.toLocaleLowerCase('vi')))
-                    );
+            // 2. Ưu tiên hàng đầu: Tải bản nháp đã lưu cục bộ của cửa hàng
+            let loadedUserContent = false;
+            try {
+                const localDraft = localStorage.getItem('bestsell_builder_draft_' + storeId + '_' + currentPage);
+                if (localDraft) {
+                    const parsed = JSON.parse(localDraft);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        window.BestSellStore.update(st => {
+                            if (!st.studioPages) st.studioPages = {};
+                            st.studioPages[currentPage] = parsed;
+                        });
+                        loadedUserContent = true;
+                    }
                 }
+            } catch (e) {
+                console.warn('[Builder] Error loading local draft:', e);
+            }
+
+            // 3. Tải bản lưu mới nhất từ máy chủ (draft hoặc published) cho cửa hàng
+            try {
+                const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+                const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+                const sRes = await fetch('/api/studio/draft/' + currentPage + '?storeId=' + encodeURIComponent(storeId), {
+                    credentials: 'same-origin',
+                    headers
+                });
+                if (sRes.ok) {
+                    const sData = await sRes.json();
+                    if (sData.blocks && Array.isArray(sData.blocks) && sData.blocks.length > 0) {
+                        window.BestSellStore.update(st => {
+                            if (!st.studioPages) st.studioPages = {};
+                            st.studioPages[currentPage] = sData.blocks;
+                        });
+                        try {
+                            localStorage.setItem('bestsell_builder_draft_' + storeId + '_' + currentPage, JSON.stringify(sData.blocks));
+                        } catch {}
+                        loadedUserContent = true;
+                        const statusEl = document.getElementById('studioDraftStatus');
+                        if (statusEl) statusEl.innerHTML = '<span style="color:#15803d;font-size:0.75rem;"><i class="fa-solid fa-circle-check"></i> Đã tải bản thiết kế của bạn</span>';
+                    }
+                }
+            } catch (e) {
+                console.warn('[Builder] Error fetching server draft:', e);
+            }
+
+            const currentBlocks = getBlocks();
+            // 4. Nếu đã có dữ liệu người dùng (từ server hoặc local storage), hiển thị ngay và KHÔNG BAO GIỜ bị mẫu mặc định ghi đè!
+            if (loadedUserContent || (currentBlocks.length > 0 && currentBlocks.some(b => b.heading && !b.heading.includes('Mộc Vị')))) {
+                syncActiveTemplateFromBlocks(currentBlocks);
+                renderTemplateRibbon();
+                renderStudio();
+                return;
+            }
+
+            // 5. Chỉ khi cửa hàng chưa có bất kỳ dữ liệu nào: Mới gợi ý mẫu phù hợp
+            const isHongTo = storeId === 'shophongto' || window.location.hostname.includes('hongto');
+            if (TPL_LIB) {
+                let pick = isHongTo ? TPL_LIB.getById('ecom-hongto') : null;
                 if (!pick) {
-                    const defaultInd = (window.location.hostname.includes('hongto') || new URLSearchParams(location.search).get('shop') === 'shophongto') ? 'ecommerce' : 'realestate';
+                    const defaultInd = isHongTo ? 'ecommerce' : 'realestate';
                     const detected = urlPrompt ? TPL_LIB.detectIndustryFromPrompt(urlPrompt) : defaultInd;
                     pick = (detected !== 'all' ? TPL_LIB.getByIndustry(detected)[0] : null) || TPL_LIB.TEMPLATES[0];
                 }
@@ -4081,7 +4196,8 @@
                     return;
                 }
             }
-            syncActiveTemplateFromBlocks(existing);
+
+            syncActiveTemplateFromBlocks(currentBlocks);
             renderTemplateRibbon();
             renderStudio();
         }
