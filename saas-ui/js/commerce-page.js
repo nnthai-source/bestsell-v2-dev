@@ -161,7 +161,7 @@
         if (!categoryChipsContainer) return;
         const allCount = products.length;
         let html = `
-            <button type="button" class="btn btn-xs ${activeCategoryFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" onclick="window.filterByCategory('all')">
+            <button type="button" class="btn btn-xs ${activeCategoryFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" data-com-act="filter-cat" data-cat="all">
                 Tất cả (${allCount})
             </button>
         `;
@@ -170,7 +170,7 @@
             const count = products.filter(p => p.category === c.name).length;
             const isActive = activeCategoryFilter === c.name;
             html += `
-                <button type="button" class="btn btn-xs ${isActive ? 'btn-primary' : 'btn-secondary'}" onclick="window.filterByCategory('${escapeHtml(c.name)}')">
+                <button type="button" class="btn btn-xs ${isActive ? 'btn-primary' : 'btn-secondary'}" data-com-act="filter-cat" data-cat="${escapeHtml(c.name)}">
                     <i class="${escapeHtml(c.icon || 'fa-solid fa-folder')}"></i> ${escapeHtml(c.name)} (${count})
                 </button>
             `;
@@ -216,7 +216,7 @@
                 <div class="card" style="text-align:center;padding:40px 20px;color:var(--text-secondary);">
                     <i class="fa-solid fa-boxes-stacked" style="font-size:2.5rem;color:var(--text-muted);margin-bottom:12px;"></i>
                     <p style="margin-bottom:12px;">Chưa có sản phẩm nào ${activeCategoryFilter !== 'all' ? `trong danh mục <strong>${escapeHtml(activeCategoryFilter)}</strong>` : ''}.</p>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="window.openAddProductModalForCategory('${activeCategoryFilter !== 'all' ? escapeHtml(activeCategoryFilter) : ''}')">
+                    <button type="button" class="btn btn-primary btn-sm" data-com-act="create-prod-in-active-cat">
                         <i class="fa-solid fa-plus"></i> Tạo sản phẩm ngay
                     </button>
                 </div>
@@ -241,10 +241,10 @@
                 tableRows += `
                     <tr style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background='transparent'">
                         <td style="padding:10px 12px;vertical-align:middle;">
-                            <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" onclick="window.editProduct(${originalIdx})">
+                            <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;">
-                            <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" onclick="window.editProduct(${originalIdx})">
+                            <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" data-com-act="edit-prod" data-idx="${originalIdx}">
                                 ${escapeHtml(p.name)}
                             </div>
                             <div style="display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.75rem;">
@@ -276,10 +276,10 @@
                                 <a href="/shop/${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);padding:4px 6px;" title="Xem sản phẩm trên Shop">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                 </a>
-                                <button type="button" class="btn btn-secondary btn-xs" style="padding:4px 8px;" onclick="window.editProduct(${originalIdx})" title="Sửa sản phẩm">
+                                <button type="button" class="btn btn-secondary btn-xs" style="padding:4px 8px;" data-com-act="edit-prod" data-idx="${originalIdx}" title="Sửa sản phẩm">
                                     <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
-                                <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;padding:4px 6px;" onclick="window.deleteProduct(${originalIdx})" title="Xóa sản phẩm">
+                                <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;padding:4px 6px;" data-com-act="delete-prod" data-idx="${originalIdx}" title="Xóa sản phẩm">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
                             </div>
@@ -327,7 +327,7 @@
             html += `
                 <div class="card" style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#fff;transition:box-shadow 0.15s ease;">
                     <div style="display:flex;gap:16px;align-items:flex-start;">
-                        <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" class="prod-card-thumb" onclick="window.editProduct(${originalIdx})">
+                        <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
                                 <div>
@@ -338,7 +338,7 @@
                                         ${p.badge ? `<span class="pill" style="background:#fdf2f8;color:#be185d;border:1px solid #fbcfe8;font-size:0.72rem;font-weight:700;">${escapeHtml(p.badge)}</span>` : ''}
                                         ${stockBadge}
                                     </div>
-                                    <h3 style="margin:0 0 4px 0;font-size:1.05rem;font-weight:700;color:var(--text-primary);cursor:pointer;" onclick="window.editProduct(${originalIdx})">
+                                    <h3 style="margin:0 0 4px 0;font-size:1.05rem;font-weight:700;color:var(--text-primary);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                                         ${escapeHtml(p.name)}
                                     </h3>
                                     ${p.brand ? `<div class="muted-text" style="font-size:0.8rem;margin-bottom:6px;"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</div>` : ''}
@@ -372,10 +372,10 @@
                                     </a>
                                 </div>
                                 <div style="display:flex;gap:6px;">
-                                    <button type="button" class="btn btn-secondary btn-xs" onclick="window.editProduct(${originalIdx})">
+                                    <button type="button" class="btn btn-secondary btn-xs" data-com-act="edit-prod" data-idx="${originalIdx}">
                                         <i class="fa-solid fa-pen"></i> Sửa
                                     </button>
-                                    <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;" onclick="window.deleteProduct(${originalIdx})" title="Xóa sản phẩm">
+                                    <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;" data-com-act="delete-prod" data-idx="${originalIdx}" title="Xóa sản phẩm">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
                                 </div>
@@ -418,10 +418,10 @@
                                 </div>
                             </div>
                             <div style="display:flex;gap:4px;">
-                                <button type="button" class="btn btn-ghost btn-xs" onclick="window.openEditCategoryModal('${escapeHtml(c.id)}')" title="Sửa tên danh mục">
+                                <button type="button" class="btn btn-ghost btn-xs" data-com-act="edit-cat" data-cat-id="${escapeHtml(c.id)}" title="Sửa tên danh mục">
                                     <i class="fa-solid fa-pen"></i>
                                 </button>
-                                <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;" onclick="window.deleteCategory('${escapeHtml(c.id)}')" title="Xóa danh mục">
+                                <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;" data-com-act="delete-cat" data-cat-id="${escapeHtml(c.id)}" title="Xóa danh mục">
                                     <i class="fa-solid fa-trash"></i>
                                 </button>
                             </div>
@@ -444,7 +444,7 @@
 
                     <!-- Nút trọng tâm theo yêu cầu người dùng: "+ Thêm sản phẩm vào danh mục này" -->
                     <div>
-                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:0.8rem;" onclick="window.openAddProductModalForCategory('${escapeHtml(c.name)}')">
+                        <button type="button" class="btn btn-primary btn-sm" style="width:100%;font-size:0.8rem;" data-com-act="add-prod-for-cat" data-cat="${escapeHtml(c.name)}">
                             <i class="fa-solid fa-plus"></i> <strong>+ Thêm sản phẩm vào danh mục này</strong>
                         </button>
                     </div>
@@ -477,7 +477,7 @@
                         <td style="font-weight:700;font-size:0.95rem;">${stock}</td>
                         <td>${statusHtml}</td>
                         <td style="text-align:right;">
-                            <button type="button" class="btn btn-secondary btn-xs" onclick="window.openInwardForSku('${escapeHtml(v.sku)}')">
+                            <button type="button" class="btn btn-secondary btn-xs" data-com-act="inward-sku" data-sku="${escapeHtml(v.sku)}">
                                 <i class="fa-solid fa-boxes-packing"></i> Nhập hàng
                             </button>
                         </td>
@@ -524,18 +524,17 @@
     }
 
     function updateKpis() {
-        const kpiTotalProds = document.getElementById('kpiTotalProds');
-        const kpiTotalCats = document.getElementById('kpiTotalCats');
-        const kpiLowStock = document.getElementById('kpiLowStock');
-        const kpiInventoryVal = document.getElementById('kpiInventoryVal');
+        const elTotalProds = document.getElementById('comTotalProds') || document.getElementById('kpiTotalProds');
+        const elTotalSkus = document.getElementById('comTotalSkus') || document.getElementById('kpiTotalCats');
+        const elLowStock = document.getElementById('comLowStock') || document.getElementById('kpiLowStock');
+        const elOpenOrders = document.getElementById('comOpenOrders') || document.getElementById('kpiInventoryVal');
 
-        if (kpiTotalProds) kpiTotalProds.textContent = products.length;
-        if (kpiTotalCats) kpiTotalCats.textContent = categories.length;
-
+        let totalSkus = 0;
         let lowStockCount = 0;
         let totalVal = 0;
         products.forEach(p => {
             (p.variants || []).forEach(v => {
+                totalSkus++;
                 const stock = Number(v.stock) || 0;
                 const price = Number(v.price) || 0;
                 if (stock <= 5) lowStockCount++;
@@ -543,8 +542,10 @@
             });
         });
 
-        if (kpiLowStock) kpiLowStock.textContent = lowStockCount;
-        if (kpiInventoryVal) kpiInventoryVal.textContent = (totalVal / 1000000).toFixed(1) + ' tr';
+        if (elTotalProds) elTotalProds.textContent = products.length;
+        if (elTotalSkus) elTotalSkus.textContent = totalSkus;
+        if (elLowStock) elLowStock.textContent = lowStockCount + ' SKU';
+        if (elOpenOrders) elOpenOrders.textContent = (orders || []).length;
     }
 
     // Modal Actions: Add / Edit Product
@@ -993,7 +994,7 @@
     function openMediaPicker() {
         if (!mediaPickerGrid) return;
         mediaPickerGrid.innerHTML = HONG_TO_MEDIA_ASSETS.map(item => `
-            <div class="media-pick-item" onclick="window.selectMediaImage('${escapeHtml(item.url)}')">
+            <div class="media-pick-item" data-com-act="select-media-url" data-url="${escapeHtml(item.url)}">
                 <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}">
                 <span>${escapeHtml(item.name)}</span>
             </div>
@@ -1041,6 +1042,96 @@
 
     // Setup Event Listeners
     function setupEvents() {
+        // Event delegation for CSP-compliant category chips
+        if (categoryChipsContainer) {
+            categoryChipsContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-com-act="filter-cat"]');
+                if (btn) {
+                    const cat = btn.getAttribute('data-cat') || 'all';
+                    window.filterByCategory(cat);
+                }
+            });
+        }
+
+        // Event delegation for CSP-compliant product list actions
+        if (productsListContainer) {
+            productsListContainer.addEventListener('click', (e) => {
+                const editEl = e.target.closest('[data-com-act="edit-prod"]');
+                if (editEl) {
+                    const idx = parseInt(editEl.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.editProduct(idx);
+                    return;
+                }
+                const delEl = e.target.closest('[data-com-act="delete-prod"]');
+                if (delEl) {
+                    const idx = parseInt(delEl.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.deleteProduct(idx);
+                    return;
+                }
+                const emptyCreate = e.target.closest('[data-com-act="create-prod-in-active-cat"]');
+                if (emptyCreate) {
+                    window.openAddProductModalForCategory(activeCategoryFilter !== 'all' ? activeCategoryFilter : '');
+                    return;
+                }
+            });
+        }
+
+        // Event delegation for CSP-compliant categories list actions
+        if (categoriesListContainer) {
+            categoriesListContainer.addEventListener('click', (e) => {
+                const editCat = e.target.closest('[data-com-act="edit-cat"]');
+                if (editCat) {
+                    window.openEditCategoryModal(editCat.getAttribute('data-cat-id'));
+                    return;
+                }
+                const delCat = e.target.closest('[data-com-act="delete-cat"]');
+                if (delCat) {
+                    window.deleteCategory(delCat.getAttribute('data-cat-id'));
+                    return;
+                }
+                const addInCat = e.target.closest('[data-com-act="add-prod-for-cat"]');
+                if (addInCat) {
+                    window.openAddProductModalForCategory(addInCat.getAttribute('data-cat'));
+                    return;
+                }
+            });
+        }
+
+        // Event delegation for inventory table
+        if (inventoryTableBody) {
+            inventoryTableBody.addEventListener('click', (e) => {
+                const inwardBtn = e.target.closest('[data-com-act="inward-sku"]');
+                if (inwardBtn) {
+                    window.openInwardForSku(inwardBtn.getAttribute('data-sku') || '');
+                }
+            });
+        }
+
+        // Event delegation for media picker
+        if (mediaPickerGrid) {
+            mediaPickerGrid.addEventListener('click', (e) => {
+                const item = e.target.closest('[data-com-act="select-media-url"]');
+                if (item) {
+                    window.selectMediaImage(item.getAttribute('data-url') || '');
+                }
+            });
+        }
+
+        // Reset catalog button
+        const btnResetCatalog = document.getElementById('btnResetCatalog');
+        if (btnResetCatalog) {
+            btnResetCatalog.addEventListener('click', window.resetHongToCatalog);
+        }
+
+        // Manage category link
+        const btnManageCatLink = document.getElementById('btnManageCatLink');
+        if (btnManageCatLink) {
+            btnManageCatLink.addEventListener('click', () => {
+                const catTab = document.querySelector('[data-com-tab="categories"]');
+                if (catTab) catTab.click();
+            });
+        }
+
         // Search filter
         if (prodSearchInput) {
             prodSearchInput.addEventListener('input', renderProductsList);
