@@ -8760,7 +8760,14 @@ export default {
         return new Response(html, { status: 200, headers });
       }
       if (url.pathname.startsWith("/api/studio/")) return attachApiCsp(url, await handleStudioApi(request, env, url));
-      if (url.pathname.startsWith("/sites/")) return await handlePublishedStudioPage(request, env, url.pathname);
+      if (url.pathname.startsWith("/sites/")) {
+        const siteMatch = url.pathname.match(/^\/sites\/([a-z0-9-]+)/);
+        if (siteMatch) {
+          const storeId = siteMatch[1];
+          return Response.redirect(`${url.origin}/saas-ui/shop.html?shop=${encodeURIComponent(storeId)}`, 302);
+        }
+        return await handlePublishedStudioPage(request, env, url.pathname);
+      }
       if (url.pathname.startsWith("/api/")) {
         return attachApiCsp(url, await handleApi(request, env, url));
       }

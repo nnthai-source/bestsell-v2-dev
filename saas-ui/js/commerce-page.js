@@ -2,10 +2,34 @@
     'use strict';
     window.renderWorkspaceShell({ active: 'commerce', mode: 'tenant', title: 'Sản phẩm, Danh mục & Tồn kho' });
 
-    const STORE_ID = 'shophongto';
+    function getStoreId() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('shop')) return params.get('shop');
+        if (params.get('storeId')) return params.get('storeId');
+        const hostParts = window.location.hostname.split('.');
+        if (hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+            return hostParts[0];
+        }
+        return 'shophongto';
+    }
+    const STORE_ID = getStoreId();
     const LS_PRODS_KEY = 'bestsell_tenant_products_' + STORE_ID;
     const LS_CATS_KEY = 'bestsell_tenant_categories_' + STORE_ID;
     const LS_ORDERS_KEY = 'bestsell_tenant_orders_' + STORE_ID;
+
+    function normalizeProduct(p) {
+        if (!p) return p;
+        p.category = p.category || p.category_name || '';
+        if (typeof p.variants === 'string') {
+            try { p.variants = JSON.parse(p.variants); } catch (e) { p.variants = []; }
+        }
+        if (!Array.isArray(p.variants)) {
+            p.variants = [];
+        }
+        return p;
+    }
+
+    let currentViewMode = localStorage.getItem('bestsell_view_mode_' + STORE_ID) || 'card';
 
     // State
     let categories = [];
@@ -90,7 +114,7 @@
                 const data = await res.json();
                 if (data.ok) {
                     categories = data.categories || [];
-                    products = data.products || [];
+                    products = (data.products || []).map(normalizeProduct);
                     localStorage.setItem(LS_CATS_KEY, JSON.stringify(categories));
                     localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
                     updateSyncStatus('synced', 'Đã kết nối máy chủ');
@@ -107,7 +131,7 @@
             const cachedCats = localStorage.getItem(LS_CATS_KEY);
             const cachedProds = localStorage.getItem(LS_PRODS_KEY);
             if (cachedCats) categories = JSON.parse(cachedCats);
-            if (cachedProds) products = JSON.parse(cachedProds);
+            if (cachedProds) products = JSON.parse(cachedProds).map(normalizeProduct);
             updateSyncStatus('offline', 'Chế độ lưu tạm');
         } catch (e) {
             console.error(e);
@@ -195,6 +219,96 @@
                     <button type="button" class="btn btn-primary btn-sm" onclick="window.openAddProductModalForCategory('${activeCategoryFilter !== 'all' ? escapeHtml(activeCategoryFilter) : ''}')">
                         <i class="fa-solid fa-plus"></i> Tạo sản phẩm ngay
                     </button>
+                </div>
+            `;
+            return;
+        }
+
+        if (currentViewMode === 'table') {
+            let tableRows = '';
+            filtered.forEach(p => {
+                normalizeProduct(p);
+                const originalIdx = products.indexOf(p);
+                const totalStock = (p.variants || []).reduce((acc, v) => acc + (Number(v.stock) || 0), 0);
+                const minPrice = (p.variants || []).reduce((min, v) => (Number(v.price) < min ? Number(v.price) : min), (p.variants && p.variants[0]) ? Number(p.variants[0].price) : 0);
+                const stockBadge = totalStock > 10 ?
+                    `<span class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:0.72rem;"><i class="fa-solid fa-check"></i> Còn (${totalStock})</span>` :
+                    (totalStock > 0 ? `<span class="pill" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:0.72rem;"><i class="fa-solid fa-triangle-exclamation"></i> Ít (${totalStock})</span>` :
+                    `<span class="pill" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:0.72rem;"><i class="fa-solid fa-xmark"></i> Hết hàng</span>`);
+
+                const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
+
+                tableRows += `
+                    <tr style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background='transparent'">
+                        <td style="padding:10px 12px;vertical-align:middle;">
+                            <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" onclick="window.editProduct(${originalIdx})">
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;">
+                            <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" onclick="window.editProduct(${originalIdx})">
+                                ${escapeHtml(p.name)}
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.75rem;">
+                                ${p.brand ? `<span class="muted-text"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</span>` : ''}
+                                ${p.badge ? `<span class="pill" style="background:#fdf2f8;color:#be185d;border:1px solid #fbcfe8;font-size:0.68rem;padding:1px 6px;">${escapeHtml(p.badge)}</span>` : ''}
+                            </div>
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;">
+                            <span class="pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.72rem;font-weight:600;">
+                                <i class="fa-solid fa-tag"></i> ${escapeHtml(p.category || 'Chưa phân loại')}
+                            </span>
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;">
+                            <div style="display:flex;flex-wrap:wrap;gap:4px;max-width:280px;">
+                                ${skuBadges || '<span class="muted-text" style="font-size:0.75rem;">Chưa có SKU</span>'}
+                            </div>
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;text-align:right;">
+                            <strong style="color:#e11d48;font-size:0.95rem;">${formatMoney(minPrice)} đ</strong>
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;text-align:center;">
+                            <strong>${totalStock}</strong>
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;text-align:center;">
+                            ${stockBadge}
+                        </td>
+                        <td style="padding:10px 12px;vertical-align:middle;text-align:right;">
+                            <div style="display:inline-flex;gap:4px;align-items:center;">
+                                <a href="/shop/${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);padding:4px 6px;" title="Xem sản phẩm trên Shop">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                                <button type="button" class="btn btn-secondary btn-xs" style="padding:4px 8px;" onclick="window.editProduct(${originalIdx})" title="Sửa sản phẩm">
+                                    <i class="fa-solid fa-pen"></i> Sửa
+                                </button>
+                                <button type="button" class="btn btn-ghost btn-xs" style="color:#dc2626;padding:4px 6px;" onclick="window.deleteProduct(${originalIdx})" title="Xóa sản phẩm">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            productsListContainer.innerHTML = `
+                <div class="card" style="padding:0;overflow:hidden;border:1px solid var(--border-color,#e2e8f0);border-radius:12px;background:#fff;">
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%;border-collapse:collapse;margin:0;font-size:0.84rem;">
+                            <thead>
+                                <tr style="background:var(--bg-subtle,#f8fafc);border-bottom:1px solid var(--border-color,#e2e8f0);font-size:0.75rem;text-transform:uppercase;color:var(--text-muted,#64748b);letter-spacing:0.04em;">
+                                    <th style="padding:10px 12px;text-align:left;width:56px;">Ảnh</th>
+                                    <th style="padding:10px 12px;text-align:left;">Tên & Thương hiệu</th>
+                                    <th style="padding:10px 12px;text-align:left;">Danh mục</th>
+                                    <th style="padding:10px 12px;text-align:left;">SKU / Phân loại</th>
+                                    <th style="padding:10px 12px;text-align:right;">Giá bán</th>
+                                    <th style="padding:10px 12px;text-align:center;">Kho</th>
+                                    <th style="padding:10px 12px;text-align:center;">Trạng thái</th>
+                                    <th style="padding:10px 12px;text-align:right;width:120px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${tableRows}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             `;
             return;
@@ -473,9 +587,10 @@
     window.editProduct = function (idx) {
         const p = products[idx];
         if (!p) return;
+        normalizeProduct(p);
         lockedCategoryForNewProd = null;
         if (editProdIndex) editProdIndex.value = idx;
-        if (prodModalTitle) prodModalTitle.textContent = 'Chỉnh sửa sản phẩm: ' + p.name;
+        if (prodModalTitle) prodModalTitle.textContent = 'Chỉnh sửa sản phẩm: ' + (p.name || '');
 
         if (prodImagePreview) prodImagePreview.src = p.image || 'assets/images/prod_combo_hop_qua.jpg';
         if (prodImageUrl) prodImageUrl.value = p.image || '';
@@ -1011,15 +1126,46 @@
         }
 
         // Tab switching
-        document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+        document.querySelectorAll('.tab-btn[data-com-tab], .tab-btn[data-tab]').forEach(btn => {
             btn.addEventListener('click', function () {
+                const tabTarget = this.getAttribute('data-com-tab') || this.getAttribute('data-tab');
                 document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
                 this.classList.add('active');
-                const targetPanel = document.getElementById(this.getAttribute('data-tab'));
+                const targetPanel = document.getElementById('com-' + tabTarget) || document.getElementById(tabTarget);
                 if (targetPanel) targetPanel.classList.add('active');
             });
         });
+
+        // View mode switcher: Card View vs Table View
+        const btnViewCard = document.getElementById('btnViewCard');
+        const btnViewTable = document.getElementById('btnViewTable');
+        function setViewMode(mode) {
+            currentViewMode = mode;
+            try { localStorage.setItem('bestsell_view_mode_' + STORE_ID, mode); } catch (e) {}
+            if (btnViewCard) {
+                if (mode === 'card') {
+                    btnViewCard.classList.add('active', 'btn-primary');
+                    btnViewCard.classList.remove('btn-secondary');
+                } else {
+                    btnViewCard.classList.remove('active', 'btn-primary');
+                    btnViewCard.classList.add('btn-secondary');
+                }
+            }
+            if (btnViewTable) {
+                if (mode === 'table') {
+                    btnViewTable.classList.add('active', 'btn-primary');
+                    btnViewTable.classList.remove('btn-secondary');
+                } else {
+                    btnViewTable.classList.remove('active', 'btn-primary');
+                    btnViewTable.classList.add('btn-secondary');
+                }
+            }
+            renderProductsList();
+        }
+        if (btnViewCard) btnViewCard.addEventListener('click', () => setViewMode('card'));
+        if (btnViewTable) btnViewTable.addEventListener('click', () => setViewMode('table'));
+        setViewMode(currentViewMode);
     }
 
     // Init

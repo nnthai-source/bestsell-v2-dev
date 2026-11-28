@@ -1290,10 +1290,11 @@
                 if (response.ok) user = (await response.json()).user;
             }
             if (/^[a-z0-9-]+$/.test(user?.storeId || '')) {
-                for (const page of ['products', 'home']) {
-                    const target = new URL('/sites/' + user.storeId + '/' + page, location.origin);
-                    const response = await fetch(target, { method: 'HEAD', redirect: 'error' });
-                    if (response.ok) { qrUrl = target.href; break; }
+                // Ưu tiên Storefront chính thức của shop (hỗ trợ cả subdomain và path)
+                if (location.hostname.endsWith('bestsell.vn')) {
+                    qrUrl = `https://${user.storeId}.bestsell.vn/`;
+                } else {
+                    qrUrl = `${location.origin}/shop/${user.storeId}`;
                 }
             }
         } catch { /* A shop without a published URL can supply its own ordering link. */ }

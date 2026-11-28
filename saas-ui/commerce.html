@@ -142,8 +142,16 @@
                             </div>
 
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
-                                <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:400px;">
-                                    <input type="search" id="prodSearchInput" class="input" placeholder="Tìm sản phẩm theo tên, danh mục, SKU..." style="font-size:0.82rem;">
+                                <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:520px;">
+                                    <input type="search" id="prodSearchInput" class="input" placeholder="Tìm sản phẩm theo tên, danh mục, SKU..." style="font-size:0.82rem;flex:1;">
+                                    <div class="view-mode-toggle" style="display:inline-flex;background:var(--bg-canvas,#f1f5f9);border:1px solid var(--border-color,#cbd5e1);border-radius:8px;padding:2px;gap:2px;flex-shrink:0;">
+                                        <button type="button" class="btn btn-xs view-toggle-btn active" id="btnViewCard" data-view="card" title="Xem dạng thẻ hình ảnh trực quan" style="padding:4px 10px;font-size:0.75rem;">
+                                            <i class="fa-solid fa-table-cells-large"></i> Thẻ
+                                        </button>
+                                        <button type="button" class="btn btn-xs view-toggle-btn" id="btnViewTable" data-view="table" title="Xem dạng danh sách / bảng quản trị kho" style="padding:4px 10px;font-size:0.75rem;">
+                                            <i class="fa-solid fa-table-list"></i> Bảng
+                                        </button>
+                                    </div>
                                 </div>
                                 <div style="display:flex;gap:6px;align-items:center;">
                                     <button type="button" class="btn btn-primary btn-xs" id="btnAddProdInCat" data-com-act="open-modal-in-cat">
