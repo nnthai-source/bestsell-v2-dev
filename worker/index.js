@@ -4373,25 +4373,31 @@ async function handleStatic(request, env, url) {
   }
 
   const p = url.pathname;
-  if (p === "/" || p === "/saas-ui" || p === "/saas-ui/") {
+  if (p === "/" || p === "/saas-ui" || p === "/saas-ui/" || p === "/index.php") {
     return Response.redirect(new URL("/saas-ui/index.html", url.origin), 302);
   }
   if (p === "/mocvi" || p === "/mocvi/") {
     return Response.redirect(new URL("/saas-ui/demos/ecommerce/index.html", url.origin), 302);
   }
-  if (p === "/admin" || p === "/admin/") {
+  if (p === "/admin" || p === "/admin/" || p === "/admin.php") {
     return Response.redirect(new URL("/saas-ui/tenant-admin.html?tab=orders", url.origin), 302);
   }
-  if (p === "/media" || p === "/media/") {
+  if (p === "/media" || p === "/media/" || p === "/media.php") {
     return Response.redirect(new URL("/saas-ui/media.html" + url.search, url.origin), 302);
   }
-  if (p === "/auth" || p === "/auth/" || p === "/login" || p === "/login/") {
+  if (p === "/auth" || p === "/auth/" || p === "/login" || p === "/login/" || p === "/login.php" || p === "/signin" || p === "/signin.php") {
     return Response.redirect(new URL("/saas-ui/auth.html" + url.search, url.origin), 302);
   }
-  if (p === "/register" || p === "/register/") {
+  if (p === "/register" || p === "/register/" || p === "/register.php" || p === "/signup" || p === "/signup.php") {
     const qs = new URLSearchParams(url.search);
     if (!qs.has("tab")) qs.set("tab", "register");
     return Response.redirect(new URL("/saas-ui/auth.html?" + qs.toString(), url.origin), 302);
+  }
+  if (p === "/pricing" || p === "/pricing/" || p === "/pricing.php") {
+    return Response.redirect(new URL("/saas-ui/pricing.html" + url.search, url.origin), 302);
+  }
+  if (p === "/billing" || p === "/billing/" || p === "/billing.php") {
+    return Response.redirect(new URL("/saas-ui/billing.html" + url.search, url.origin), 302);
   }
   if (p === "/verify-email" || p === "/verify-email/") {
     const qs = new URLSearchParams(url.search);
