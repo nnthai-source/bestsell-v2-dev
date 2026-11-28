@@ -66,21 +66,26 @@
             <main class="ws-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h1 class="h1-page">Quản lý Sản phẩm, Danh mục &amp; Tồn kho</h1>
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+                            <h1 class="h1-page" style="margin:0;">Quản lý Sản phẩm, Danh mục &amp; Tồn kho</h1>
+                            <span id="cloudSyncBadge" class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:0.75rem;display:inline-flex;align-items:center;gap:4px;">
+                                <i class="fa-solid fa-cloud-check"></i> <span id="cloudSyncText">Đang kết nối máy chủ...</span>
+                            </span>
+                        </div>
                         <p class="muted-text">Quản lý danh mục hàng hóa, hình ảnh sản phẩm, lời giới thiệu chi tiết, nhập hàng vào kho và theo dõi đơn hàng.</p>
                     </div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <a href="/shop/shophongto" target="_blank" class="btn btn-secondary btn-sm" id="btnViewLiveShop" style="color:#e11d48;border-color:#fecdd3;background:#fff1f2;">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (shophongto)</strong>
+                        </a>
                         <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetHongToCatalog()" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;" title="Khôi phục danh sách 6 sản phẩm chuẩn của Shop Hồng Tỏ">
-                            <i class="fa-solid fa-arrows-rotate"></i> <strong>Khôi phục SP Shop Hồng Tỏ</strong>
+                            <i class="fa-solid fa-arrows-rotate"></i> Khôi phục SP Shop
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnOpenStockInward" data-com-act="open-stock-modal">
-                            <i class="fa-solid fa-boxes-packing" style="color:var(--primary-accent);"></i> <strong>Nhập hàng vào kho</strong>
-                        </button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-com-act="ai-tag">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Tối ưu SEO (-10 Cr)
+                            <i class="fa-solid fa-boxes-packing" style="color:var(--primary-accent);"></i> <strong>Nhập kho</strong>
                         </button>
                         <button type="button" class="btn btn-primary btn-sm" id="btnAddProd" data-com-act="open-modal">
-                            <i class="fa-solid fa-plus"></i> <strong>Thêm sản phẩm mới</strong>
+                            <i class="fa-solid fa-plus"></i> <strong id="btnAddProdMainText">Thêm sản phẩm mới</strong>
                         </button>
                     </div>
                 </div>
@@ -116,23 +121,54 @@
 
                 <div class="card" style="padding:0;overflow:hidden;">
                     <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
-                        <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách Sản phẩm &amp; Giới thiệu</button>
-                        <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 2. Kiểm soát Tồn kho &amp; Nhập hàng</button>
-                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 3. Đơn hàng &amp; Khách mua</button>
+                        <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách Sản phẩm</button>
+                        <button class="tab-btn" data-com-tab="categories"><i class="fa-solid fa-folder-tree"></i> 2. Danh mục ngành hàng</button>
+                        <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 3. Kiểm soát Tồn kho &amp; Nhập hàng</button>
+                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 4. Đơn hàng &amp; Khách mua</button>
                     </div>
 
                     <div style="padding:20px;">
                         <!-- Tab 1: Products & Variants -->
                         <div class="tab-panel active" id="com-products">
+                            <!-- Category Filter Chips -->
+                            <div style="margin-bottom:12px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                    <span style="font-size:0.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Lọc theo danh mục:</span>
+                                    <button type="button" class="btn btn-ghost btn-xs" id="btnManageCatLink" style="font-size:0.75rem;color:var(--primary-accent);"><i class="fa-solid fa-gear"></i> Quản lý danh mục →</button>
+                                </div>
+                                <div id="comCategoryChipsBar" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
                                 <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:400px;">
                                     <input type="search" id="prodSearchInput" class="input" placeholder="Tìm sản phẩm theo tên, danh mục, SKU..." style="font-size:0.82rem;">
                                 </div>
                                 <div style="display:flex;gap:6px;align-items:center;">
-                                    <button type="button" class="btn btn-secondary btn-xs" id="btnSyncHongToProds" title="Tải nhanh 6 sản phẩm mẫu của Shop Hồng Tỏ"><i class="fa-solid fa-rotate"></i> Nạp 6 sản phẩm mẫu của Shop</button>
+                                    <button type="button" class="btn btn-primary btn-xs" id="btnAddProdInCat" data-com-act="open-modal-in-cat">
+                                        <i class="fa-solid fa-plus"></i> <strong id="btnAddProdInCatText">+ Thêm sản phẩm vào danh mục này</strong>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-xs" id="btnSyncHongToProds" title="Tải nhanh 6 sản phẩm mẫu của Shop Hồng Tỏ"><i class="fa-solid fa-rotate"></i> Nạp lại SP mẫu Shop</button>
                                 </div>
                             </div>
                             <div id="productsListContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
+                        </div>
+
+                        <!-- Tab 2: Categories Management -->
+                        <div class="tab-panel" id="com-categories">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap;">
+                                <div>
+                                    <h3 class="h3-card" style="margin-bottom:4px;">Danh mục ngành hàng của Shop</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin:0;">Phân loại hàng hóa giúp khách dễ mua sắm. Bấm <strong>"+ Thêm sản phẩm vào danh mục này"</strong> để tạo sản phẩm gán trực tiếp.</p>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddCategoryModal">
+                                    <i class="fa-solid fa-plus"></i> <strong>Thêm danh mục mới</strong>
+                                </button>
+                            </div>
+                            <div id="categoriesListContainer" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:14px;">
+                                <!-- Populated dynamically -->
+                            </div>
                         </div>
 
                         <!-- Tab 2: Inventory -->
@@ -221,15 +257,19 @@
 
                 <div class="grid-2">
                     <div>
-                        <label class="field-label">Danh mục ngành hàng *</label>
-                        <input type="text" id="newProdCat" class="input" list="catSuggestions" placeholder="Chọn hoặc nhập danh mục">
-                        <datalist id="catSuggestions">
-                            <option value="Mỹ phẩm & Nước hoa">
-                            <option value="Thực phẩm & Quà Tết">
-                            <option value="Yến sào cao cấp">
-                            <option value="Chăm sóc sắc đẹp">
-                            <option value="Đặc sản vùng miền">
-                        </datalist>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <label class="field-label" style="margin:0;">Danh mục ngành hàng *</label>
+                            <span id="lockedCatNotice" class="pill" style="display:none;font-size:0.7rem;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">Khóa theo danh mục</span>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <select id="newProdCatSelect" class="select" style="flex:1;">
+                                <option value="">-- Chọn danh mục --</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-xs" id="btnQuickAddCat" title="Tạo nhanh danh mục mới" style="white-space:nowrap;">
+                                <i class="fa-solid fa-plus"></i> Tạo mới
+                            </button>
+                        </div>
+                        <input type="hidden" id="newProdCat" value="">
                     </div>
                     <div>
                         <label class="field-label">Nhãn nổi bật (Badge)</label>
@@ -265,6 +305,41 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary btn-sm" data-com-act="close-modal">Hủy</button>
                 <button type="button" class="btn btn-primary btn-sm" data-com-act="save-prod"><i class="fa-solid fa-check"></i> Lưu sản phẩm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Danh Mục -->
+    <div class="modal-backdrop" id="catModal">
+        <div class="modal-dialog" style="max-width:480px;">
+            <div class="modal-header">
+                <h3 class="h3-card" id="catModalTitle"><i class="fa-solid fa-folder-plus" style="color:var(--primary-accent);margin-right:6px;"></i> Thêm danh mục ngành hàng</h3>
+                <button type="button" class="btn btn-ghost btn-xs" id="btnCloseCatModal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editCatId" value="">
+                <div>
+                    <label class="field-label">Tên danh mục hàng hóa *</label>
+                    <input type="text" id="catNameInput" class="input" placeholder="Ví dụ: Nước hoa cao cấp, Hộp quà Tết 2026...">
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">Biểu tượng Icon (FontAwesome)</label>
+                        <input type="text" id="catIconInput" class="input" placeholder="fa-solid fa-spray-can-sparkles" value="fa-solid fa-folder">
+                    </div>
+                    <div>
+                        <label class="field-label">Thứ tự hiển thị</label>
+                        <input type="number" id="catOrderInput" class="input" value="1" min="0">
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">Mô tả tóm tắt danh mục</label>
+                    <textarea id="catDescInput" class="input" rows="2" placeholder="Ví dụ: Dòng sản phẩm nước hoa nhập khẩu chính hãng..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnCancelCatModal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveCatModal"><i class="fa-solid fa-check"></i> Lưu danh mục</button>
             </div>
         </div>
     </div>

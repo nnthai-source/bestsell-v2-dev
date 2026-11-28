@@ -37,6 +37,9 @@ import {
   jsonResponse,
   errorResponse,
 } from "./security/headers.js";
+import {
+  handleCommerceCatalogApi
+} from "./shared/commerce-catalog.js";
 
 const COOKIE_NAME = "bs_staging_sid";
 const SESSION_TTL_SECONDS = 43200; // 12 hours
@@ -4373,6 +4376,15 @@ async function handleStatic(request, env, url) {
   }
 
   const p = url.pathname;
+  const host = (url.hostname || "").trim().toLowerCase();
+  if (host === "shophongto.bestsell.vn" || host.startsWith("shophongto.")) {
+    if (p === "/" || p === "" || p === "/index.html" || p === "/index.php") {
+      return Response.redirect(new URL("/saas-ui/shop.html?shop=shophongto", url.origin), 302);
+    }
+  }
+  if (p === "/shop/shophongto" || p === "/shop/shophongto/" || p === "/shophongto" || p === "/shophongto/") {
+    return Response.redirect(new URL("/saas-ui/shop.html?shop=shophongto", url.origin), 302);
+  }
   if (p === "/" || p === "/saas-ui" || p === "/saas-ui/" || p === "/index.php") {
     return Response.redirect(new URL("/saas-ui/index.html", url.origin), 302);
   }
@@ -8694,6 +8706,9 @@ export default {
           headers.set("Cache-Control", "public, max-age=86400");
           return new Response(request.method === "HEAD" ? null : favResp.body, { status: 200, headers });
         }
+      }
+      if (url.pathname.startsWith("/api/tenant/")) {
+        return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url));
       }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
