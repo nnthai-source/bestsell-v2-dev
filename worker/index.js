@@ -5504,6 +5504,75 @@ h1,h2,h3,p{margin:0 0 .7rem}h1{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.
 
 
 async function handleStudioApi(request, env, url) {
+  // Quản lý bản sao lưu và khôi phục khi đổi mẫu hoặc trước khi xuất bản
+  if (url.pathname.startsWith("/api/studio/backups/")) {
+    const backupMatch = /^\/api\/studio\/backups\/([a-z]+)(\/restore)?$/.exec(url.pathname);
+    if (backupMatch && pageLabels.has(backupMatch[1])) {
+      const pageKey = backupMatch[1];
+      const isRestore = Boolean(backupMatch[2]);
+      let session = await getAuthenticatedSession(request, env);
+      let targetStoreId = session?.store_id;
+      if (!targetStoreId) {
+        targetStoreId = url.searchParams.get("storeId") || url.searchParams.get("shop") || "";
+        if (!targetStoreId) {
+          const hostParts = (url.hostname || "").split(".");
+          if (hostParts.length >= 3 && hostParts[0] !== "www" && hostParts[0] !== "staging") {
+            targetStoreId = hostParts[0];
+          }
+        }
+        if (!targetStoreId) targetStoreId = "shophongto";
+      }
+
+      // 1. GET: Lấy danh sách các bản sao lưu
+      if (request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, store_id, page_key, trigger_type, label, length(blocks_json) as size, created_at FROM staging_studio_backups WHERE store_id = ? AND page_key = ? ORDER BY created_at DESC LIMIT 20"
+        ).bind(targetStoreId, pageKey).all();
+        return jsonResponse(200, { ok: true, storeId: targetStoreId, backups: results || [] });
+      }
+
+      // 2. POST /restore: Khôi phục bản sao lưu được chọn
+      if (request.method === "POST" && isRestore) {
+        const body = await request.json().catch(() => ({}));
+        const backupId = body.backupId;
+        if (!backupId) return errorResponse(400, "MISSING_BACKUP_ID", "Thiếu mã bản sao lưu cần khôi phục.");
+        const row = await env.DB.prepare(
+          "SELECT blocks_json FROM staging_studio_backups WHERE id = ? AND store_id = ?"
+        ).bind(backupId, targetStoreId).first();
+        if (!row) return errorResponse(404, "BACKUP_NOT_FOUND", "Không tìm thấy bản sao lưu này.");
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          "INSERT INTO staging_studio_pages (store_id, page_key, revision_kind, blocks_json, updated_at) VALUES (?, ?, 'draft', ?, ?) " +
+          "ON CONFLICT (store_id, page_key, revision_kind) DO UPDATE SET blocks_json = excluded.blocks_json, updated_at = excluded.updated_at"
+        ).bind(targetStoreId, pageKey, row.blocks_json, now).run();
+        return jsonResponse(200, { ok: true, message: "Đã khôi phục bản sao lưu thành công!", blocks: JSON.parse(row.blocks_json) });
+      }
+
+      // 3. POST: Tạo bản sao lưu mới (khi đổi mẫu, lưu nháp, xuất bản)
+      if (request.method === "POST" && !isRestore) {
+        const body = await request.json().catch(() => ({}));
+        let blocks = body.blocks;
+        if (!Array.isArray(blocks) || !blocks.length) {
+          const cur = await env.DB.prepare("SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = ? AND revision_kind = 'draft'").bind(targetStoreId, pageKey).first();
+          if (cur) blocks = JSON.parse(cur.blocks_json);
+        }
+        if (!Array.isArray(blocks) || !blocks.length) {
+          return errorResponse(400, "NO_BLOCKS_TO_BACKUP", "Không có nội dung để sao lưu.");
+        }
+        const backupId = "bk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        const triggerType = body.trigger_type || "manual_backup";
+        const label = body.label || ("Bản sao lưu " + new Date().toLocaleString("vi-VN"));
+        const now = new Date().toISOString();
+        await env.DB.prepare(
+          "INSERT INTO staging_studio_backups (id, store_id, page_key, trigger_type, label, blocks_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(backupId, targetStoreId, pageKey, triggerType, label, JSON.stringify(blocks), now).run();
+        return jsonResponse(200, { ok: true, id: backupId, label, message: "Đã tạo bản sao lưu an toàn." });
+      }
+
+      return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức không được hỗ trợ.");
+    }
+  }
+
   const route = /^\/api\/studio\/(draft|published)\/([a-z]+)$/.exec(url.pathname);
   if (!route || !pageLabels.has(route[2])) return errorResponse(404, "STUDIO_PAGE_NOT_FOUND", "Không tìm thấy trang.");
   const [, kind, page] = route;

@@ -574,9 +574,218 @@
 
         window.addEventListener('resize', updateTplStripArrows);
 
-        function applyStudioTemplate(tplId, customPrompt, silent) {
+        // ==========================================
+        // QUẢN LÝ BẢN SAO LƯU & KHÔI PHỤC PHIÊN BẢN
+        // ==========================================
+        async function createStudioBackup(triggerType, label) {
+            const storeId = getStoreId();
+            const blocks = getBlocks();
+            if (!Array.isArray(blocks) || !blocks.length) return null;
+            const backupLabel = label || ('Bản sao lưu ' + new Date().toLocaleTimeString('vi-VN'));
+            const backupId = 'bk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+            // 1. Lưu cục bộ ngay lập tức
+            try {
+                const localKey = 'bestsell_backups_' + storeId;
+                const list = JSON.parse(localStorage.getItem(localKey) || '[]');
+                list.unshift({
+                    id: backupId,
+                    store_id: storeId,
+                    page_key: currentPage,
+                    trigger_type: triggerType || 'manual',
+                    label: backupLabel,
+                    blocks: blocks,
+                    created_at: new Date().toISOString()
+                });
+                if (list.length > 20) list.length = 20;
+                localStorage.setItem(localKey, JSON.stringify(list));
+            } catch (e) {
+                console.warn('[Backup] Error saving local backup:', e);
+            }
+
+            // 2. Đồng bộ lên máy chủ VPS
+            try {
+                const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+                await fetch('/api/studio/backups/' + currentPage + '?storeId=' + encodeURIComponent(storeId), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify({
+                        blocks,
+                        trigger_type: triggerType || 'manual',
+                        label: backupLabel
+                    })
+                });
+            } catch (e) {
+                console.warn('[Backup] Error sending backup to server:', e);
+            }
+
+            return backupId;
+        }
+
+        async function openStudioBackupsModal() {
+            const modal = document.getElementById('studioBackupsModal');
+            if (modal) modal.classList.add('open');
+            await renderBackupsList();
+        }
+
+        function closeStudioBackupsModal() {
+            const modal = document.getElementById('studioBackupsModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        async function renderBackupsList() {
+            const container = document.getElementById('backupsListContainer');
+            if (!container) return;
+            container.innerHTML = '<div style="text-align:center;padding:20px;color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách bản sao lưu…</div>';
+
+            const storeId = getStoreId();
+            let allBackups = [];
+
+            // Tải từ server
+            try {
+                const res = await fetch('/api/studio/backups/' + currentPage + '?storeId=' + encodeURIComponent(storeId), {
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.backups)) allBackups = data.backups;
+                }
+            } catch (e) {}
+
+            // Gộp với bản lưu local
+            try {
+                const localKey = 'bestsell_backups_' + storeId;
+                const localList = JSON.parse(localStorage.getItem(localKey) || '[]');
+                localList.forEach(lb => {
+                    if (!allBackups.some(b => b.id === lb.id)) {
+                        allBackups.push(lb);
+                    }
+                });
+            } catch (e) {}
+
+            allBackups.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            if (!allBackups.length) {
+                container.innerHTML = `
+                    <div style="text-align:center;padding:30px 20px;color:#64748b;">
+                        <i class="fa-solid fa-box-archive" style="font-size:2rem;color:#cbd5e1;margin-bottom:10px;"></i>
+                        <p style="font-weight:600;margin:0 0 4px;">Chưa có bản sao lưu nào</p>
+                        <p style="font-size:0.78rem;margin:0;">Hệ thống sẽ tự động sao lưu mỗi khi bạn đổi mẫu hoặc bạn có thể bấm "Tạo bản sao lưu ngay" ở trên.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const triggerBadges = {
+                template_change: '<span class="pill" style="background:#fef3c7;color:#92400e;font-size:0.7rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Trước khi đổi mẫu</span>',
+                manual: '<span class="pill" style="background:#e0f2fe;color:#0369a1;font-size:0.7rem;"><i class="fa-solid fa-user"></i> Thủ công</span>',
+                pre_publish: '<span class="pill" style="background:#dcfce7;color:#15803d;font-size:0.7rem;"><i class="fa-solid fa-cloud-arrow-up"></i> Trước xuất bản</span>'
+            };
+
+            container.innerHTML = allBackups.map(b => {
+                const timeStr = new Date(b.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+                const badge = triggerBadges[b.trigger_type] || '<span class="pill pill-neutral" style="font-size:0.7rem;">Sao lưu</span>';
+                return `
+                    <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;transition:border-color 0.15s ease;">
+                        <div style="display:flex;flex-direction:column;gap:3px;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span style="font-weight:700;font-size:0.86rem;color:#0f172a;">${escapeStudioText(b.label)}</span>
+                                ${badge}
+                            </div>
+                            <span style="font-size:0.74rem;color:#64748b;"><i class="fa-regular fa-clock"></i> ${timeStr}</span>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-b-act="restore-backup" data-b-bid="${escapeStudioText(b.id)}" style="font-size:0.78rem;font-weight:600;color:#2563eb;border-color:#bfdbfe;">
+                            <i class="fa-solid fa-rotate-left"></i> Khôi phục bản này
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function restoreStudioBackup(backupId) {
+            if (!confirm('Bạn có chắc muốn khôi phục về bản sao lưu này? Mọi khối giao diện sẽ quay lại thời điểm sao lưu đó.')) {
+                return;
+            }
+            const storeId = getStoreId();
+            let restoredBlocks = null;
+
+            // 1. Thử khôi phục từ server
+            try {
+                const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
+                const headers = { 'Content-Type': 'application/json' };
+                if (token) headers['Authorization'] = 'Bearer ' + token;
+                const res = await fetch('/api/studio/backups/' + currentPage + '/restore?storeId=' + encodeURIComponent(storeId), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers,
+                    body: JSON.stringify({ backupId })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.blocks && Array.isArray(data.blocks)) {
+                        restoredBlocks = data.blocks;
+                    }
+                }
+            } catch (e) {
+                console.warn('[Backup] Error restoring from server:', e);
+            }
+
+            // 2. Fallback khôi phục từ local
+            if (!restoredBlocks) {
+                try {
+                    const localKey = 'bestsell_backups_' + storeId;
+                    const list = JSON.parse(localStorage.getItem(localKey) || '[]');
+                    const found = list.find(b => b.id === backupId);
+                    if (found && Array.isArray(found.blocks)) {
+                        restoredBlocks = found.blocks;
+                    }
+                } catch (e) {}
+            }
+
+            if (!restoredBlocks) {
+                window.showToast('Không tìm thấy nội dung bản sao lưu để khôi phục.', 'warn');
+                return;
+            }
+
+            // Cập nhật store & UI
+            window.BestSellStore.update(st => {
+                if (!st.studioPages) st.studioPages = {};
+                st.studioPages[currentPage] = restoredBlocks;
+            });
+            try {
+                localStorage.setItem('bestsell_builder_draft_' + storeId + '_' + currentPage, JSON.stringify(restoredBlocks));
+            } catch {}
+
+            selectedBlockId = restoredBlocks[0]?.id || null;
+            syncActiveTemplateFromBlocks(restoredBlocks);
+            renderTemplateRibbon();
+            renderStudio();
+            closeStudioBackupsModal();
+            window.showToast('✅ Đã khôi phục bản sao lưu thành công!');
+        }
+
+
+        async function applyStudioTemplate(tplId, customPrompt, silent) {
             const tpl = TPL_LIB?.getById(tplId);
             if (!tpl) return;
+
+            const prevBlocks = getBlocks();
+            const hasUserEdits = prevBlocks.length > 0 && prevBlocks.some(b => b.heading && !b.heading.includes('The Horizon') && !b.heading.includes('Mộc Vị'));
+
+            if (!silent && hasUserEdits) {
+                if (!confirm(`Hệ thống sẽ tự động SAO LƯU toàn bộ trang hiện tại trước khi chuyển sang mẫu "${tpl.name}". Bạn luôn có thể bấm "Lịch sử sao lưu" để quay lại bản cũ bất kỳ lúc nào.\n\nBạn có muốn tiếp tục áp dụng mẫu mới?`)) {
+                    return;
+                }
+            }
+
+            // TỰ ĐỘNG TẠO BẢN SAO LƯU AN TOÀN TRƯỚC KHI ĐỔI MẪU
+            if (prevBlocks.length > 0) {
+                await createStudioBackup('template_change', 'Bản sao lưu trước khi đổi sang mẫu ' + tpl.name);
+            }
+
             activeTemplateId = tpl.id;
             pickedTemplateIds.add(tpl.id);
             activeDemoUrl = tpl.demoUrl;
@@ -584,17 +793,27 @@
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
 
-            const currentBlocks = getBlocks();
-            if (!silent && currentBlocks.length > 0 && currentBlocks.some(b => b.heading && !b.heading.includes('The Horizon') && !b.heading.includes('Mộc Vị'))) {
-                if (!confirm(`Bạn có chắc muốn áp dụng mẫu "${tpl.name}"? Dữ liệu bạn vừa tự sửa sẽ được thay thế bằng mẫu mới này.`)) {
-                    return;
+            const newBlocks = TPL_LIB.cloneTemplateBlocks(tpl, customPrompt);
+
+            // Kế thừa thông minh: Giữ lại Tên shop, Hotline nếu đã có
+            const oldHeader = prevBlocks.find(b => b.type === 'header');
+            const newHeader = newBlocks.find(b => b.type === 'header');
+            if (oldHeader && newHeader) {
+                if (oldHeader.heading && !oldHeader.heading.includes('Mộc Vị') && !oldHeader.heading.includes('THE HORIZON')) {
+                    newHeader.heading = oldHeader.heading;
+                }
+                if (oldHeader.subtitle && oldHeader.subtitle.includes('0903')) {
+                    newHeader.subtitle = oldHeader.subtitle;
                 }
             }
-            const newBlocks = TPL_LIB.cloneTemplateBlocks(tpl, customPrompt);
+
             window.BestSellStore.update(st => {
                 if (!st.studioPages) st.studioPages = {};
                 st.studioPages[currentPage] = newBlocks;
             });
+            try {
+                localStorage.setItem('bestsell_builder_draft_' + getStoreId() + '_' + currentPage, JSON.stringify(newBlocks));
+            } catch {}
 
             if (!customPrompt) {
                 builderPrompt.value = tpl.prompt;
@@ -4272,6 +4491,7 @@
                 else if (bd === 'player') closeStudioMediaPlayer();
                 else if (bd === 'doc') closeStudioDocPreview();
                 else if (bd === 'export') closeExportPreviewModal();
+                else if (bd === 'backup') closeStudioBackupsModal();
                 return;
             }
 
@@ -4281,6 +4501,17 @@
                     const a = el.getAttribute('data-b-act');
                     if (a === 'toggle-rail') toggleStudioRail();
                     else if (a === 'toggle-next-steps') toggleNextStepsGuide();
+                    else if (a === 'open-backups-modal') openStudioBackupsModal();
+                    else if (a === 'close-backups-modal') closeStudioBackupsModal();
+                    else if (a === 'create-manual-backup') {
+                        await createStudioBackup('manual', 'Bản sao lưu thủ công lúc ' + new Date().toLocaleTimeString('vi-VN'));
+                        await renderBackupsList();
+                        window.showToast('✅ Đã tạo bản sao lưu an toàn!');
+                    }
+                    else if (a === 'restore-backup') {
+                        const bid = el.getAttribute('data-b-bid');
+                        if (bid) await restoreStudioBackup(bid);
+                    }
                     else if (a === 'open-media') openBuilderMediaModal();
                     else if (a === 'open-draft-preview') openDraftPreviewModal();
                     else if (a === 'toggle-tpl-ribbon') toggleTemplateRibbon();

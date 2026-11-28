@@ -1717,6 +1717,7 @@
                         <button type="button" class="btn btn-secondary btn-sm" data-studio-action data-b-studio="save"><i class="fa-solid fa-floppy-disk"></i> Lưu nháp</button>
                         <button type="button" class="btn btn-primary btn-sm" id="btnPreviewDraft" data-b-act="open-draft-preview" title="Xem trước bản nháp hiện tại của bạn (gồm các khối vừa thêm/sửa) — khác với Trang demo mẫu cố định"><i class="fa-solid fa-eye"></i> Xem bản nháp</button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnOpenExportTools" data-b-export-modal="json" title="Xem mã bản nháp JSON hoặc tải file HTML xuất thử"><i class="fa-solid fa-code"></i> HTML / JSON</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBackupsModal" data-b-act="open-backups-modal" title="Xem lịch sử các bản sao lưu tự động và khôi phục khi đổi mẫu hoặc sửa nhầm"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử sao lưu</button>
                         <button type="button" class="btn btn-primary btn-sm" data-studio-action data-b-studio="publish" style="background:#059669;border-color:#047857;font-weight:700;" title="Đồng bộ ngay toàn bộ nội dung Hero, Header, khối trang ra Website mặt tiền"><i class="fa-solid fa-cloud-arrow-up"></i> Xuất bản ra Website</button>
                         <button type="button" class="btn btn-secondary btn-sm" data-studio-action data-b-studio="restore">Tải bản nháp</button>
                         <span id="studioFeedback" role="status" class="muted-text"></span><span id="studioDraftStatus" role="status" class="muted-text"></span>
@@ -2055,5 +2056,34 @@
     <script src="js/re-master-store.js"></script>
     <script src="js/builder-templates.js?v=20261128-v4"></script>
     <script src="js/builder-page.js?v=20261128-v4"></script>
+    <!-- MODAL LỊCH SỬ SAO LƯU & KHÔI PHỤC PHIÊN BẢN -->
+    <div class="studio-lb-bg" id="studioBackupsModal" role="dialog" aria-modal="true" aria-label="Lịch sử sao lưu và Khôi phục phiên bản" data-b-backdrop="backup">
+        <div class="card" style="max-width:680px;width:95%;margin:auto;max-height:85vh;display:flex;flex-direction:column;padding:0;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:var(--shadow-xl);">
+            <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;">
+                <div>
+                    <h3 style="margin:0;font-size:1.05rem;color:#0f172a;display:inline-flex;align-items:center;gap:8px;">
+                        <i class="fa-solid fa-clock-rotate-left" style="color:#2563eb;"></i> Lịch sử sao lưu &amp; Khôi phục phiên bản
+                    </h3>
+                    <p style="margin:4px 0 0;font-size:0.78rem;color:#64748b;">Mỗi khi bạn đổi mẫu hoặc xuất bản, hệ thống tự động tạo 1 bản sao lưu an toàn để bạn có thể hoàn tác bất kỳ lúc nào.</p>
+                </div>
+                <button type="button" class="btn btn-text btn-xs" data-b-act="close-backups-modal" style="font-size:1.1rem;color:#64748b;"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div style="padding:14px 20px;background:#eff6ff;border-bottom:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <span style="font-size:0.8rem;color:#1e40af;"><strong>Mẹo:</strong> Bạn có thể chủ động bấm sao lưu trước khi thử các mẫu mới.</span>
+                <button type="button" class="btn btn-primary btn-xs" data-b-act="create-manual-backup" style="background:#2563eb;font-weight:600;">
+                    <i class="fa-solid fa-plus"></i> Tạo bản sao lưu ngay
+                </button>
+            </div>
+
+            <div id="backupsListContainer" style="padding:16px 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">
+                <div style="text-align:center;padding:20px;color:#94a3b8;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách bản sao lưu…</div>
+            </div>
+
+            <div style="padding:12px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;display:flex;justify-content:flex-end;">
+                <button type="button" class="btn btn-secondary btn-sm" data-b-act="close-backups-modal">Đóng</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
