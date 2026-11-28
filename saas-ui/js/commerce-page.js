@@ -609,10 +609,10 @@
         if (newProdCat) newProdCat.value = p.category || '';
 
         const firstVar = (p.variants && p.variants[0]) || {};
-        if (newProdVar) newProdVar.value = firstVar.label || '';
-        if (newProdSku) newProdSku.value = firstVar.sku || '';
-        if (newProdPrice) newProdPrice.value = firstVar.price || '';
-        if (newProdStock) newProdStock.value = firstVar.stock || '0';
+        if (newProdVar) newProdVar.value = firstVar.label || 'Tiêu chuẩn';
+        if (newProdSku) newProdSku.value = firstVar.sku || p.sku || '';
+        if (newProdPrice) newProdPrice.value = (firstVar.price !== undefined && firstVar.price !== '') ? firstVar.price : (p.price || '');
+        if (newProdStock) newProdStock.value = (firstVar.stock !== undefined && firstVar.stock !== '') ? firstVar.stock : (p.stock || '0');
 
         if (prodModal) prodModal.classList.add('open');
     };
@@ -686,6 +686,9 @@
                 badge,
                 desc,
                 image,
+                price: price,
+                stock: stock,
+                sku: sku,
                 variants: [
                     { sku, label: varLabel, price, stock }
                 ]
@@ -701,6 +704,9 @@
                 badge,
                 desc,
                 image,
+                price: price,
+                stock: stock,
+                sku: sku,
                 status: 'active',
                 variants: [
                     { sku, label: varLabel, price, stock }
@@ -725,9 +731,9 @@
                         products.unshift(prodData);
                     }
                     localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
+                    await loadCatalogFromServer();
                     updateSyncStatus('synced', 'Đã lưu sản phẩm lên máy chủ');
                     closeModals();
-                    renderAll();
                     return;
                 }
             }
