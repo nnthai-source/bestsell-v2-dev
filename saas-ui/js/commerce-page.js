@@ -624,9 +624,14 @@
 
         updateSyncStatus('saving', 'Đang xóa sản phẩm...');
         try {
-            const res = await fetch(`/api/tenant/products?id=${encodeURIComponent(p.id)}&storeId=${encodeURIComponent(STORE_ID)}`, {
+            let res = await fetch(`/api/tenant/products/${encodeURIComponent(p.id)}?storeId=${encodeURIComponent(STORE_ID)}`, {
                 method: 'DELETE'
             });
+            if (!res.ok) {
+                res = await fetch(`/api/tenant/products?id=${encodeURIComponent(p.id)}&storeId=${encodeURIComponent(STORE_ID)}`, {
+                    method: 'DELETE'
+                });
+            }
             if (res.ok) {
                 products.splice(idx, 1);
                 localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));

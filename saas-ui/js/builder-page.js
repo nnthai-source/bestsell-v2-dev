@@ -4,13 +4,32 @@
 
         let currentPage = ['home','products','about','landing','contact'].includes(new URLSearchParams(location.search).get('page')) ? new URLSearchParams(location.search).get('page') : 'home';
         let selectedBlockId = null;
-        let selectedTemplateIndustry = 'all';
+        function getInitialIndustry() {
+            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+            const shop = typeof window !== 'undefined' ? new URLSearchParams(location.search).get('shop') : '';
+            if (host.includes('hongto') || shop === 'shophongto') {
+                return 'ecommerce';
+            }
+            return 'all';
+        }
+        function getTenantDomain() {
+            const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+            const shop = params ? (params.get('shop') || params.get('storeId')) : '';
+            if (shop) return `${shop}.bestsell.vn`;
+            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+            const hostParts = host.split('.');
+            if (hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+                return `${hostParts[0]}.bestsell.vn`;
+            }
+            return host.endsWith('bestsell.vn') ? host : 'shophongto.bestsell.vn';
+        }
+        let selectedTemplateIndustry = getInitialIndustry();
         let activeTemplateId = 're-horizon';
         const pickedTemplateIds = new Set();
         const blockUiState = new Map(); // per-block interactive state (loan calc, floorplan tab, code tab, booking slot)
         let canvasViewMode = 'edit'; // 'edit' | 'demo'
         let activeDemoUrl = 'demos/real-estate/index.html';
-        let activeDomain = 'the-horizon.bestsell.vn';
+        let activeDomain = getTenantDomain();
 
         const TPL_LIB = window.BestSellBuilderTemplates;
 
@@ -1869,7 +1888,7 @@
                         <div class="canvas-block ${isSelected ? 'selected' : ''}" data-block-id="${escapeStudioText(b.id)}" data-block-index="${idx + 1}" data-block-type="${escapeStudioText(b.type)}" data-b-select-block="${b.id}" style="background:${b.bg};padding:${sectionPad};border-bottom:1px solid rgba(148,163,184,0.22);">
                             <span class="canvas-block-active-pill"><span class="live-dot"></span>Đang sửa · #${idx + 1} ${escapeStudioText(b.name)} →</span>
                             <span class="canvas-block-hover-hint">✎ Bấm để sửa Khối #${idx + 1}</span>
-                            <div class="canvas-block-overlay" data-b-stop="1">
+                            <div class="canvas-block-overlay">
                                 <span class="canvas-block-chip">#${idx + 1} · ${escapeStudioText(b.name)}</span>
                                 <div class="block-toolbar">
                                     <button type="button" data-b-stop="1" data-b-move-block="${b.id}:-1" title="Đưa lên"><i class="fa-solid fa-arrow-up"></i></button>

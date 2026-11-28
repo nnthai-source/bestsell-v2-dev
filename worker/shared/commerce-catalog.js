@@ -184,7 +184,8 @@ export async function ensureCommerceCatalogTables(db) {
 export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
   if (!db) return;
   const countRow = await db.prepare("SELECT COUNT(*) as c FROM tenant_categories WHERE store_id = ?").bind(storeId).first();
-  if (countRow && countRow.c > 0) return;
+  const settingsRow = await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
+  if ((countRow && countRow.c > 0) || settingsRow) return;
 
   const now = new Date().toISOString();
   // 1. Settings
@@ -395,6 +396,18 @@ export async function handleCommerceCatalogApi(request, env, url) {
 
   // 3. Products CRUD
   if (pathname === "/api/tenant/products") {
+    if (method === "DELETE") {
+      const prodId = url.searchParams.get("id");
+      if (!prodId) {
+        return new Response(JSON.stringify({ ok: false, error: "Thiếu id sản phẩm cần xóa." }), { status: 400 });
+      }
+      await env.DB.prepare("DELETE FROM tenant_products WHERE id = ? AND store_id = ?").bind(prodId, storeId).run();
+      return new Response(JSON.stringify({ ok: true, message: "Đã xóa sản phẩm thành công.", id: prodId }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
     if (method === "GET") {
       const catId = url.searchParams.get("categoryId");
       let query = "SELECT p.*, c.name as category_name FROM tenant_products p LEFT JOIN tenant_categories c ON c.id = p.category_id WHERE p.store_id = ?";
