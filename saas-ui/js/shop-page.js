@@ -1,6 +1,7 @@
 (function () {
+    'use strict';
+
     const urlParams = new URLSearchParams(window.location.search);
-    // Detect storeId from subdomain or query param
     let storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
     if (!storeId) {
         const hostParts = window.location.hostname.split('.');
@@ -10,19 +11,56 @@
     }
     if (!storeId) storeId = 'shophongto';
 
+    const CART_KEY = 'bestsell_cart_' + storeId;
+    const ORDERS_KEY = 'bestsell_tenant_orders_' + storeId;
+
+    // State
     let state = {
         storeId,
         settings: null,
         categories: [],
         products: [],
         activeCategory: 'all',
-        selectedProduct: null
+        searchQuery: '',
+        sortBy: 'default',
+        priceFilter: 'all',
+        cart: [],
+        quickViewProduct: null,
+        quickViewVariantIdx: 0,
+        quickViewQty: 1
     };
+
+    // Load Cart from localStorage
+    try {
+        const savedCart = localStorage.getItem(CART_KEY);
+        if (savedCart) state.cart = JSON.parse(savedCart);
+    } catch (e) {
+        console.warn('Error reading cart', e);
+    }
+
+    function saveCart() {
+        try {
+            localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+        } catch (e) {}
+        updateCartBadge();
+        renderCartDrawer();
+    }
 
     function formatVnd(num) {
         return (Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
     }
 
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // 1. Fetch Catalog from Server (Server-First)
     async function loadCatalog() {
         try {
             const res = await fetch(`/api/tenant/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
@@ -30,218 +68,675 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                state.settings = data.settings;
+                state.settings = data.settings || {};
                 state.categories = data.categories || [];
                 state.products = data.products || [];
                 renderStore();
                 return;
             }
         } catch (e) {
-            console.warn('Cannot fetch catalog from server, using fallback');
+            console.warn('[Storefront] Cannot fetch catalog, falling back to local cache:', e);
+        }
+
+        // Fallback to local cache if offline
+        try {
+            const cachedCats = localStorage.getItem('bestsell_tenant_categories_' + state.storeId);
+            const cachedProds = localStorage.getItem('bestsell_tenant_products_' + state.storeId);
+            if (cachedCats) state.categories = JSON.parse(cachedCats);
+            if (cachedProds) state.products = JSON.parse(cachedProds);
+        } catch (e) {}
+        renderStore();
+    }
+
+    // 2. Main Store Render
+    function renderStore() {
+        applySettings();
+        renderCategoryChips();
+        renderProducts();
+        updateCartBadge();
+    }
+
+    function applySettings() {
+        if (!state.settings) return;
+        const s = state.settings;
+        if (s.store_name) {
+            document.title = s.store_name + ' – Nước hoa & Quà Tết 2026';
+            const el = document.getElementById('shopName');
+            if (el) el.textContent = s.store_name;
+            const fEl = document.getElementById('footerShopName');
+            if (fEl) fEl.textContent = s.store_name;
+        }
+        if (s.hotline) {
+            const cleanHotline = s.hotline.replace(/\s+/g, '');
+            const pText = document.getElementById('headerPhoneText');
+            if (pText) pText.textContent = s.hotline;
+            const pBtn = document.getElementById('headerPhoneBtn');
+            if (pBtn) pBtn.href = 'tel:' + cleanHotline;
+            const tLink = document.getElementById('topHotlineLink');
+            if (tLink) {
+                tLink.textContent = s.hotline;
+                tLink.href = 'tel:' + cleanHotline;
+            }
+            const fPhone = document.getElementById('footerPhone');
+            if (fPhone) fPhone.innerHTML = '<i class="fa-solid fa-phone"></i> Hotline: ' + s.hotline;
+        }
+        if (s.zalo) {
+            const cleanZalo = s.zalo.replace(/\s+/g, '');
+            const zBtn = document.getElementById('headerZaloBtn');
+            if (zBtn) zBtn.href = 'https://zalo.me/' + cleanZalo;
+        }
+        if (s.address) {
+            const fAddr = document.getElementById('footerAddress');
+            if (fAddr) fAddr.innerHTML = '<i class="fa-solid fa-location-dot"></i> ' + s.address;
+        }
+        if (s.email) {
+            const fEmail = document.getElementById('footerEmail');
+            if (fEmail) fEmail.innerHTML = '<i class="fa-solid fa-envelope"></i> ' + s.email;
         }
     }
 
-    function renderStore() {
-        // Settings
-        if (state.settings) {
-            const s = state.settings;
-            if (s.store_name) {
-                document.title = s.store_name + ' – Cửa hàng trực tuyến';
-                const el = document.getElementById('shopName');
-                if (el) el.textContent = s.store_name;
-                const fEl = document.getElementById('footerShopName');
-                if (fEl) fEl.textContent = s.store_name;
-            }
-            if (s.hotline) {
-                const pText = document.getElementById('headerPhoneText');
-                if (pText) pText.textContent = s.hotline;
-                const pBtn = document.getElementById('headerPhoneBtn');
-                if (pBtn) pBtn.href = 'tel:' + s.hotline.replace(/\s+/g, '');
-                const tLink = document.getElementById('topHotlineLink');
-                if (tLink) {
-                    tLink.textContent = s.hotline;
-                    tLink.href = 'tel:' + s.hotline.replace(/\s+/g, '');
-                }
-                const fPhone = document.getElementById('footerPhone');
-                if (fPhone) fPhone.innerHTML = '<i class="fa-solid fa-phone"></i> Hotline: ' + s.hotline;
-            }
-            if (s.zalo) {
-                const cleanZalo = s.zalo.replace(/\s+/g, '');
-                const zBtn = document.getElementById('headerZaloBtn');
-                if (zBtn) zBtn.href = 'https://zalo.me/' + cleanZalo;
-            }
-            if (s.address) {
-                const fAddr = document.getElementById('footerAddress');
-                if (fAddr) fAddr.innerHTML = '<i class="fa-solid fa-location-dot"></i> ' + s.address;
-            }
-            if (s.email) {
-                const fEmail = document.getElementById('footerEmail');
-                if (fEmail) fEmail.innerHTML = '<i class="fa-solid fa-envelope"></i> ' + s.email;
-            }
-        }
-
-        // Render Category Chips
+    function renderCategoryChips() {
         const navContainer = document.getElementById('categoryNavChips');
-        if (navContainer) {
-            let chipsHtml = `
-                <button class="cat-chip ${state.activeCategory === 'all' ? 'active' : ''}" data-cat-id="all">
-                    <i class="fa-solid fa-border-all"></i> Tất cả sản phẩm (${state.products.length})
+        if (!navContainer) return;
+
+        let chipsHtml = `
+            <button type="button" class="cat-chip-btn ${state.activeCategory === 'all' ? 'active' : ''}" data-cat-id="all">
+                <i class="fa-solid fa-border-all"></i> Tất cả sản phẩm (${state.products.length})
+            </button>
+        `;
+
+        state.categories.forEach(c => {
+            const isAct = state.activeCategory === c.id || state.activeCategory === c.name;
+            const icon = c.icon || 'fa-solid fa-folder';
+            const count = state.products.filter(p => p.category === c.name || p.category_id === c.id).length;
+            chipsHtml += `
+                <button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-cat-id="${escapeHtml(c.id)}" data-cat-name="${escapeHtml(c.name)}">
+                    <i class="${escapeHtml(icon)}"></i> ${escapeHtml(c.name)} (${count})
                 </button>
             `;
-            state.categories.forEach(c => {
-                const isAct = state.activeCategory === c.id;
-                const icon = c.icon || 'fa-solid fa-folder';
-                chipsHtml += `
-                    <button class="cat-chip ${isAct ? 'active' : ''}" data-cat-id="${c.id}">
-                        <i class="${icon}"></i> ${c.name} (${c.product_count || 0})
-                    </button>
-                `;
-            });
-            navContainer.innerHTML = chipsHtml;
+        });
+
+        navContainer.innerHTML = chipsHtml;
+    }
+
+    function renderProducts() {
+        const grid = document.getElementById('productsGrid');
+        if (!grid) return;
+
+        // Filter by Category
+        let list = state.products.slice();
+        if (state.activeCategory !== 'all') {
+            const curCat = state.categories.find(c => c.id === state.activeCategory || c.name === state.activeCategory);
+            const targetName = curCat ? curCat.name : state.activeCategory;
+            list = list.filter(p => p.category === targetName || p.category_id === state.activeCategory);
         }
 
-        // Filter Products
-        const filtered = state.activeCategory === 'all'
-            ? state.products
-            : state.products.filter(p => p.category_id === state.activeCategory);
+        // Filter by Search Query
+        if (state.searchQuery) {
+            const q = state.searchQuery.toLowerCase().trim();
+            list = list.filter(p => {
+                const name = (p.name || '').toLowerCase();
+                const desc = (p.desc || '').toLowerCase();
+                const brand = (p.brand || '').toLowerCase();
+                const cat = (p.category || '').toLowerCase();
+                return name.includes(q) || desc.includes(q) || brand.includes(q) || cat.includes(q);
+            });
+        }
 
+        // Filter by Price range
+        if (state.priceFilter === 'under-1m') {
+            list = list.filter(p => getProductPrice(p) < 1000000);
+        } else if (state.priceFilter === '1m-2m') {
+            list = list.filter(p => {
+                const pr = getProductPrice(p);
+                return pr >= 1000000 && pr <= 2000000;
+            });
+        } else if (state.priceFilter === 'above-2m') {
+            list = list.filter(p => getProductPrice(p) > 2000000);
+        }
+
+        // Sort
+        if (state.sortBy === 'price-asc') {
+            list.sort((a, b) => getProductPrice(a) - getProductPrice(b));
+        } else if (state.sortBy === 'price-desc') {
+            list.sort((a, b) => getProductPrice(b) - getProductPrice(a));
+        } else if (state.sortBy === 'name') {
+            list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        }
+
+        // Update counts & headings
         const countNum = document.getElementById('prodCountNumber');
-        if (countNum) countNum.textContent = filtered.length;
+        if (countNum) countNum.textContent = list.length;
 
-        // Heading
         const headingEl = document.getElementById('currentCategoryHeading');
         const descEl = document.getElementById('currentCategoryDesc');
         if (state.activeCategory === 'all') {
-            if (headingEl) headingEl.textContent = 'Tất cả sản phẩm';
-            if (descEl) descEl.textContent = 'Xem toàn bộ sản phẩm chất lượng cao có sẵn tại cửa hàng';
+            if (headingEl) headingEl.textContent = state.searchQuery ? `Kết quả tìm kiếm cho "${state.searchQuery}"` : 'Tất cả sản phẩm';
+            if (descEl) descEl.textContent = state.searchQuery ? `Tìm thấy ${list.length} sản phẩm phù hợp` : 'Xem toàn bộ sản phẩm nước hoa và hộp quà Tết chất lượng cao tại cửa hàng';
         } else {
-            const curCat = state.categories.find(c => c.id === state.activeCategory);
+            const curCat = state.categories.find(c => c.id === state.activeCategory || c.name === state.activeCategory);
             if (headingEl) headingEl.textContent = curCat ? curCat.name : 'Danh mục sản phẩm';
             if (descEl) descEl.textContent = curCat && curCat.desc ? curCat.desc : 'Danh sách sản phẩm thuộc nhóm này';
         }
 
-        // Render Product Cards
-        const grid = document.getElementById('productsGrid');
-        if (grid) {
-            if (!filtered.length) {
-                grid.innerHTML = '<div style="grid-column: 1/-1; text-align:center; padding:40px; color:var(--muted);"><i class="fa-solid fa-box-open" style="font-size:2rem; margin-bottom:8px; display:block;"></i>Hiện chưa có sản phẩm nào trong danh mục này.</div>';
-                return;
-            }
+        if (list.length === 0) {
+            grid.innerHTML = `
+                <div style="grid-column: 1/-1; text-align:center; padding:60px 20px; color:var(--muted); background:#fff; border-radius:12px; border:1px dashed var(--border-light);">
+                    <i class="fa-solid fa-magnifying-glass" style="font-size:2.5rem; color:#cbd5e1; margin-bottom:12px; display:block;"></i>
+                    <h3 style="font-size:1.1rem; color:var(--ink); margin-bottom:6px;">Không tìm thấy sản phẩm phù hợp</h3>
+                    <p style="font-size:0.85rem; margin-bottom:16px;">Vui lòng thử tìm với từ khóa khác hoặc xóa bộ lọc.</p>
+                    <button type="button" class="btn-card-addcart" style="display:inline-flex;padding:8px 16px;" onclick="window.resetFilters()">
+                        <i class="fa-solid fa-rotate-left"></i> Đặt lại bộ lọc
+                    </button>
+                </div>
+            `;
+            return;
+        }
 
-            grid.innerHTML = filtered.map((p, idx) => {
-                const img = p.image || 'assets/images/shophongto/lancome-tresor.png';
-                const badge = p.badge ? `<span class="card-badge">${p.badge}</span>` : '';
-                const compare = p.compare_price > p.price ? `<span class="card-compare-price">${formatVnd(p.compare_price)}</span>` : '';
-                const zaloLink = state.settings && state.settings.zalo ? `https://zalo.me/${state.settings.zalo.replace(/\s+/g, '')}` : 'https://zalo.me/0903178339';
+        grid.innerHTML = list.map((p) => {
+            const img = p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png';
+            const price = getProductPrice(p);
+            const comparePrice = p.compare_price || (price * 1.15);
+            const badge = p.badge ? `<span class="card-badge">${escapeHtml(p.badge)}</span>` : '';
+            const prodIdx = state.products.indexOf(p);
 
-                return `
-                    <div class="product-card">
-                        <div class="card-thumb-wrap">
-                            <img src="${img}" alt="${p.name}" onerror="this.src='assets/images/shophongto/lancome-tresor.png'">
-                            ${badge}
+            return `
+                <div class="product-card" data-prod-id="${escapeHtml(p.id)}">
+                    <div class="card-thumb-wrap" onclick="window.openQuickView(${prodIdx})">
+                        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" onerror="this.src='/saas-ui/assets/images/shophongto/lancome-tresor.png'">
+                        ${badge}
+                        <button type="button" class="card-quickview-btn">
+                            <i class="fa-solid fa-eye"></i> Xem nhanh
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <span class="card-brand">${escapeHtml(p.brand || 'Shop Hồng Tỏ')}</span>
+                        <h3 class="card-title" onclick="window.openQuickView(${prodIdx})">${escapeHtml(p.name)}</h3>
+                        <div class="card-rating">
+                            <span class="card-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>
+                            <span class="card-reviews-count">(5.0 • 48 đánh giá)</span>
                         </div>
-                        <div class="card-body">
-                            <span class="card-brand">${p.brand || 'CHÍNH HÃNG'}</span>
-                            <h3 class="card-title">${p.name}</h3>
-                            <p class="card-desc">${p.desc || ''}</p>
-                            <div class="card-price-row">
-                                <span class="card-price">${formatVnd(p.price)}</span>
-                                ${compare}
-                            </div>
-                            <div class="card-actions">
-                                <button type="button" class="btn-card-order" data-order-idx="${idx}">
-                                    <i class="fa-solid fa-cart-shopping"></i> Đặt Hàng
-                                </button>
-                                <a href="${zaloLink}" target="_blank" class="btn-card-zalo">
-                                    <i class="fa-solid fa-comment-dots"></i> Tư Vấn
-                                </a>
-                            </div>
+                        <p class="card-desc">${escapeHtml(p.desc || 'Sản phẩm chính hãng chất lượng cao.')}</p>
+                        <div class="card-price-row">
+                            <span class="card-price">${formatVnd(price)}</span>
+                            <span class="card-compare-price">${formatVnd(comparePrice)}</span>
+                        </div>
+                        <div class="card-actions">
+                            <button type="button" class="btn-card-addcart" onclick="window.addToCart(${prodIdx})">
+                                <i class="fa-solid fa-cart-plus"></i> Thêm giỏ
+                            </button>
+                            <button type="button" class="btn-card-buynow" onclick="window.buyNow(${prodIdx})">
+                                <i class="fa-solid fa-bolt"></i> Mua ngay
+                            </button>
                         </div>
                     </div>
-                `;
-            }).join('');
+                </div>
+            `;
+        }).join('');
+    }
+
+    function getProductPrice(p) {
+        if (p.price) return Number(p.price);
+        if (p.variants && p.variants.length > 0) {
+            return Number(p.variants[0].price) || 0;
         }
+        return 0;
     }
 
-    // Category click delegation
-    const navChips = document.getElementById('categoryNavChips');
-    if (navChips) {
-        navChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('[data-cat-id]');
-            if (!chip) return;
-            state.activeCategory = chip.getAttribute('data-cat-id');
-            renderStore();
-        });
+    // 3. Collection filtering
+    window.filterByCollection = function (colName) {
+        state.activeCategory = colName;
+        state.searchQuery = '';
+        const searchInput = document.getElementById('searchStoreInput');
+        if (searchInput) searchInput.value = '';
+
+        renderCategoryChips();
+        renderProducts();
+
+        const anchor = document.getElementById('catalogAnchor');
+        if (anchor) anchor.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.resetFilters = function () {
+        state.activeCategory = 'all';
+        state.searchQuery = '';
+        state.sortBy = 'default';
+        state.priceFilter = 'all';
+        const searchInput = document.getElementById('searchStoreInput');
+        if (searchInput) searchInput.value = '';
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect) sortSelect.value = 'default';
+        const priceFilterSelect = document.getElementById('priceFilterSelect');
+        if (priceFilterSelect) priceFilterSelect.value = 'all';
+
+        renderCategoryChips();
+        renderProducts();
+    };
+
+    // 4. QuickView Modal Logic
+    window.openQuickView = function (prodIdx) {
+        const p = state.products[prodIdx];
+        if (!p) return;
+
+        state.quickViewProduct = p;
+        state.quickViewVariantIdx = 0;
+        state.quickViewQty = 1;
+
+        const imgEl = document.getElementById('qvImage');
+        if (imgEl) imgEl.src = p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png';
+
+        const brandEl = document.getElementById('qvBrand');
+        if (brandEl) brandEl.textContent = p.brand || 'Shop Hồng Tỏ';
+
+        const nameEl = document.getElementById('qvName');
+        if (nameEl) nameEl.textContent = p.name;
+
+        const descEl = document.getElementById('qvDesc');
+        if (descEl) descEl.textContent = p.desc || '';
+
+        const qtyInput = document.getElementById('qvQtyInput');
+        if (qtyInput) qtyInput.value = 1;
+
+        renderQuickViewVariants(p);
+        updateQuickViewPrice();
+
+        const modal = document.getElementById('quickViewModal');
+        if (modal) modal.classList.add('open');
+    };
+
+    function renderQuickViewVariants(p) {
+        const wrap = document.getElementById('qvVariantChips');
+        if (!wrap) return;
+
+        const variants = p.variants && p.variants.length > 0
+            ? p.variants
+            : [{ label: 'Tiêu chuẩn', price: p.price || 0 }];
+
+        wrap.innerHTML = variants.map((v, i) => `
+            <div class="qv-variant-chip ${i === state.quickViewVariantIdx ? 'active' : ''}" onclick="window.selectQuickViewVariant(${i})">
+                ${escapeHtml(v.label || 'Mặc định')} • ${formatVnd(v.price)}
+            </div>
+        `).join('');
     }
 
-    // Product order click delegation
-    const pGrid = document.getElementById('productsGrid');
-    if (pGrid) {
-        pGrid.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-order-idx]');
-            if (!btn) return;
-            const idx = Number(btn.getAttribute('data-order-idx'));
-            const filtered = state.activeCategory === 'all'
-                ? state.products
-                : state.products.filter(p => p.category_id === state.activeCategory);
-            const p = filtered[idx];
-            if (!p) return;
-            openOrderModal(p);
-        });
+    window.selectQuickViewVariant = function (idx) {
+        state.quickViewVariantIdx = idx;
+        const p = state.quickViewProduct;
+        if (p) renderQuickViewVariants(p);
+        updateQuickViewPrice();
+    };
+
+    function updateQuickViewPrice() {
+        const p = state.quickViewProduct;
+        if (!p) return;
+        const variants = p.variants && p.variants.length > 0 ? p.variants : [{ price: p.price || 0 }];
+        const curVar = variants[state.quickViewVariantIdx] || variants[0];
+        const priceEl = document.getElementById('qvPrice');
+        if (priceEl) priceEl.textContent = formatVnd(curVar.price);
     }
 
-    // Order Modal logic
-    function openOrderModal(prod) {
-        state.selectedProduct = prod;
-        const mName = document.getElementById('orderModalName');
-        if (mName) mName.textContent = prod.name;
-        const mPrice = document.getElementById('orderModalPrice');
-        if (mPrice) mPrice.textContent = formatVnd(prod.price);
-        const mThumb = document.getElementById('orderModalThumb');
-        if (mThumb) mThumb.src = prod.image || 'assets/images/shophongto/lancome-tresor.png';
-        const vBox = document.getElementById('vietqrBox');
+    function closeQuickView() {
+        const modal = document.getElementById('quickViewModal');
+        if (modal) modal.classList.remove('open');
+    }
+
+    // 5. Cart Management & Drawer
+    window.addToCart = function (prodIdx, variantIdx = 0, qty = 1) {
+        const p = state.products[prodIdx];
+        if (!p) return;
+
+        const variants = p.variants && p.variants.length > 0 ? p.variants : [{ label: 'Tiêu chuẩn', price: p.price || 0, sku: 'STD' }];
+        const selectedVariant = variants[variantIdx] || variants[0];
+
+        const existingItem = state.cart.find(item => item.productId === p.id && item.variantLabel === selectedVariant.label);
+        if (existingItem) {
+            existingItem.quantity += qty;
+        } else {
+            state.cart.push({
+                productId: p.id,
+                name: p.name,
+                image: p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png',
+                brand: p.brand || 'Shop Hồng Tỏ',
+                variantLabel: selectedVariant.label || 'Mặc định',
+                price: Number(selectedVariant.price) || 0,
+                quantity: qty
+            });
+        }
+
+        saveCart();
+        openCartDrawer();
+    };
+
+    window.buyNow = function (prodIdx, variantIdx = 0, qty = 1) {
+        const p = state.products[prodIdx];
+        if (!p) return;
+
+        const variants = p.variants && p.variants.length > 0 ? p.variants : [{ label: 'Tiêu chuẩn', price: p.price || 0, sku: 'STD' }];
+        const selectedVariant = variants[variantIdx] || variants[0];
+
+        // Directly open checkout modal for this item
+        openCheckoutModal([{
+            productId: p.id,
+            name: p.name,
+            variantLabel: selectedVariant.label || 'Mặc định',
+            price: Number(selectedVariant.price) || 0,
+            quantity: qty
+        }]);
+    };
+
+    function updateCartBadge() {
+        const totalQty = state.cart.reduce((acc, item) => acc + (Number(item.quantity) || 1), 0);
+        const badge1 = document.getElementById('cartBadgeCount');
+        if (badge1) badge1.textContent = totalQty;
+        const badge2 = document.getElementById('drawerCartCount');
+        if (badge2) badge2.textContent = totalQty;
+    }
+
+    function openCartDrawer() {
+        renderCartDrawer();
+        const drawer = document.getElementById('cartDrawer');
+        const backdrop = document.getElementById('cartDrawerBackdrop');
+        if (drawer) drawer.classList.add('open');
+        if (backdrop) backdrop.classList.add('open');
+    }
+
+    function closeCartDrawer() {
+        const drawer = document.getElementById('cartDrawer');
+        const backdrop = document.getElementById('cartDrawerBackdrop');
+        if (drawer) drawer.classList.remove('open');
+        if (backdrop) backdrop.classList.remove('open');
+    }
+
+    function renderCartDrawer() {
+        const body = document.getElementById('cartDrawerBody');
+        const footer = document.getElementById('cartDrawerFooter');
+        if (!body) return;
+
+        if (state.cart.length === 0) {
+            body.innerHTML = `
+                <div class="cart-empty-state">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <h4 style="color:var(--ink);margin-bottom:6px;">Giỏ hàng còn trống</h4>
+                    <p style="font-size:0.82rem;">Hãy chọn những set quà Tết hoặc nước hoa yêu thích để thêm vào giỏ nhé!</p>
+                </div>
+            `;
+            if (footer) footer.style.display = 'none';
+            return;
+        }
+
+        if (footer) footer.style.display = 'block';
+
+        let subtotal = 0;
+        body.innerHTML = state.cart.map((item, idx) => {
+            const itemTotal = item.price * item.quantity;
+            subtotal += itemTotal;
+            return `
+                <div class="cart-item">
+                    <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="cart-item-thumb">
+                    <div class="cart-item-info">
+                        <div class="cart-item-title">${escapeHtml(item.name)}</div>
+                        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">Quy cách: ${escapeHtml(item.variantLabel)}</div>
+                        <div class="cart-item-price">${formatVnd(item.price)}</div>
+                        <div class="cart-item-bottom">
+                            <div class="qty-control" style="transform:scale(0.85);transform-origin:left center;">
+                                <button type="button" class="qty-btn" onclick="window.changeCartQty(${idx}, -1)">-</button>
+                                <input type="number" class="qty-input" value="${item.quantity}" readonly>
+                                <button type="button" class="qty-btn" onclick="window.changeCartQty(${idx}, 1)">+</button>
+                            </div>
+                            <button type="button" class="cart-item-remove" onclick="window.removeCartItem(${idx})">
+                                <i class="fa-solid fa-trash-can"></i> Xóa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const totalEl = document.getElementById('drawerCartTotal');
+        if (totalEl) totalEl.textContent = formatVnd(subtotal);
+    }
+
+    window.changeCartQty = function (idx, delta) {
+        if (!state.cart[idx]) return;
+        state.cart[idx].quantity += delta;
+        if (state.cart[idx].quantity <= 0) {
+            state.cart.splice(idx, 1);
+        }
+        saveCart();
+    };
+
+    window.removeCartItem = function (idx) {
+        state.cart.splice(idx, 1);
+        saveCart();
+    };
+
+    // 6. Checkout Modal Logic
+    let currentCheckoutItems = [];
+
+    function openCheckoutModal(itemsToCheckout) {
+        currentCheckoutItems = itemsToCheckout && itemsToCheckout.length > 0 ? itemsToCheckout : state.cart;
+        if (currentCheckoutItems.length === 0) {
+            alert('Giỏ hàng trống! Vui lòng chọn sản phẩm trước khi thanh toán.');
+            return;
+        }
+
+        const summaryText = currentCheckoutItems.map(i => `${i.quantity}x ${i.name} (${i.variantLabel})`).join(', ');
+        const total = currentCheckoutItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+
+        const summaryEl = document.getElementById('coOrderSummary');
+        if (summaryEl) summaryEl.textContent = summaryText;
+
+        const totalEl = document.getElementById('coOrderTotal');
+        if (totalEl) totalEl.textContent = formatVnd(total);
+
+        const vBox = document.getElementById('coVietqrBox');
         if (vBox) vBox.style.display = 'none';
-        const modal = document.getElementById('orderModal');
+
+        closeCartDrawer();
+        const modal = document.getElementById('checkoutModal');
         if (modal) modal.classList.add('open');
     }
 
-    const cBtn = document.getElementById('modalCloseBtn');
-    if (cBtn) {
-        cBtn.addEventListener('click', () => {
-            const modal = document.getElementById('orderModal');
-            if (modal) modal.classList.remove('open');
-        });
+    function closeCheckoutModal() {
+        const modal = document.getElementById('checkoutModal');
+        if (modal) modal.classList.remove('open');
     }
 
-    const confBtn = document.getElementById('btnConfirmOrder');
-    if (confBtn) {
-        confBtn.addEventListener('click', () => {
-            const nameEl = document.getElementById('custName');
-            const phoneEl = document.getElementById('custPhone');
-            const addrEl = document.getElementById('custAddress');
-            const qtyEl = document.getElementById('custQty');
+    async function confirmFinalOrder() {
+        const nameEl = document.getElementById('coName');
+        const phoneEl = document.getElementById('coPhone');
+        const addrEl = document.getElementById('coAddress');
+        const noteEl = document.getElementById('coNote');
 
-            const name = nameEl ? nameEl.value.trim() : '';
-            const phone = phoneEl ? phoneEl.value.trim() : '';
-            const addr = addrEl ? addrEl.value.trim() : '';
-            const qty = Number(qtyEl ? qtyEl.value : 1) || 1;
+        const name = nameEl ? nameEl.value.trim() : '';
+        const phone = phoneEl ? phoneEl.value.trim() : '';
+        const addr = addrEl ? addrEl.value.trim() : '';
+        const note = noteEl ? noteEl.value.trim() : '';
 
-            if (!name || !phone || !addr) {
-                alert('Vui lòng điền đầy đủ Họ tên, Số điện thoại và Địa chỉ nhận hàng.');
-                return;
-            }
+        if (!name || !phone || !addr) {
+            alert('Vui lòng điền đầy đủ Họ và tên, Số điện thoại và Địa chỉ nhận hàng.');
+            return;
+        }
 
-            const total = (state.selectedProduct?.price || 0) * qty;
-            const qrBox = document.getElementById('vietqrBox');
-            const qrImg = document.getElementById('vietqrImage');
-            const qrUrl = `https://img.vietqr.io/image/970436-0903178339-compact.png?amount=${total}&addInfo=DH%20${encodeURIComponent(state.selectedProduct?.name?.slice(0, 15) || 'SHOP')}&accountName=HONG%20TO`;
+        const total = currentCheckoutItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+        const orderId = 'DH-' + Date.now().toString().slice(-6);
+        const payMethodEl = document.querySelector('input[name="coPayment"]:checked');
+        const payMethod = payMethodEl ? payMethodEl.value : 'vietqr';
+
+        const orderData = {
+            id: orderId,
+            customerName: name,
+            customerPhone: phone,
+            customerAddress: addr,
+            note,
+            items: currentCheckoutItems,
+            productName: currentCheckoutItems.map(i => i.name).join(', '),
+            totalAmount: total,
+            paymentMethod: payMethod === 'vietqr' ? 'VietQR Tự Động' : 'Tiền mặt khi nhận hàng (COD)',
+            status: 'Chờ xử lý',
+            createdAt: new Date().toISOString()
+        };
+
+        // Save order to localStorage
+        try {
+            let savedOrders = [];
+            const cached = localStorage.getItem(ORDERS_KEY);
+            if (cached) savedOrders = JSON.parse(cached);
+            savedOrders.push(orderData);
+            localStorage.setItem(ORDERS_KEY, JSON.stringify(savedOrders));
+        } catch (e) {}
+
+        // Send to Server API if available
+        try {
+            fetch('/api/tenant/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ storeId: state.storeId, order: orderData })
+            }).catch(console.warn);
+        } catch (e) {}
+
+        if (payMethod === 'vietqr') {
+            const qrBox = document.getElementById('coVietqrBox');
+            const qrImg = document.getElementById('coVietqrImage');
+            const qrUrl = `https://img.vietqr.io/image/970436-0903178339-compact.png?amount=${total}&addInfo=${encodeURIComponent(orderId + ' ' + name)}&accountName=HONG%20TO`;
             if (qrImg) qrImg.src = qrUrl;
             if (qrBox) qrBox.style.display = 'block';
 
-            alert(`Cảm ơn quý khách ${name}! Đơn hàng cho ${qty}x "${state.selectedProduct?.name}" (Tổng tiền: ${formatVnd(total)}) đã được ghi nhận. Quý khách có thể chuyển khoản qua mã VietQR bên dưới hoặc thanh toán tiền mặt khi nhận hàng.`);
-        });
+            alert(`✅ Đặt hàng thành công! Mã đơn: ${orderId}. Quý khách vui lòng quét mã VietQR bên dưới để thanh toán chuyển khoản ${formatVnd(total)}.`);
+        } else {
+            alert(`✅ Đặt hàng thành công! Mã đơn: ${orderId}. Shop Hồng Tỏ sẽ liên hệ quý khách qua số ${phone} để xác nhận và giao hàng tận nơi. Quý khách thanh toán tiền mặt khi nhận hàng.`);
+            closeCheckoutModal();
+        }
+
+        // Clear cart if all items were checked out
+        if (currentCheckoutItems === state.cart) {
+            state.cart = [];
+            saveCart();
+        }
     }
 
-    // Start loading
+    // 7. Event Listeners Setup
+    function setupEvents() {
+        // Search Input
+        const searchInput = document.getElementById('searchStoreInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim();
+                renderProducts();
+            });
+        }
+
+        // Sort Dropdown
+        const sortSelect = document.getElementById('sortSelect');
+        if (sortSelect) {
+            sortSelect.addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                renderProducts();
+            });
+        }
+
+        // Price Filter Dropdown
+        const priceFilterSelect = document.getElementById('priceFilterSelect');
+        if (priceFilterSelect) {
+            priceFilterSelect.addEventListener('change', (e) => {
+                state.priceFilter = e.target.value;
+                renderProducts();
+            });
+        }
+
+        // Category Chips Delegation
+        const navContainer = document.getElementById('categoryNavChips');
+        if (navContainer) {
+            navContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('.cat-chip-btn');
+                if (!btn) return;
+                const catId = btn.getAttribute('data-cat-id');
+                const catName = btn.getAttribute('data-cat-name') || catId;
+                state.activeCategory = catId === 'all' ? 'all' : catName;
+                renderCategoryChips();
+                renderProducts();
+            });
+        }
+
+        // Cart Drawer Open / Close
+        const openCartBtn = document.getElementById('openCartDrawerBtn');
+        if (openCartBtn) openCartBtn.addEventListener('click', openCartDrawer);
+
+        const closeCartBtn = document.getElementById('closeCartDrawerBtn');
+        if (closeCartBtn) closeCartBtn.addEventListener('click', closeCartDrawer);
+
+        const cartBackdrop = document.getElementById('cartDrawerBackdrop');
+        if (cartBackdrop) cartBackdrop.addEventListener('click', closeCartDrawer);
+
+        const drawerCheckoutBtn = document.getElementById('drawerCheckoutBtn');
+        if (drawerCheckoutBtn) {
+            drawerCheckoutBtn.addEventListener('click', () => openCheckoutModal(state.cart));
+        }
+
+        // QuickView Modal buttons
+        const closeQvBtn = document.getElementById('closeQvBtn');
+        if (closeQvBtn) closeQvBtn.addEventListener('click', closeQuickView);
+
+        const qvModal = document.getElementById('quickViewModal');
+        if (qvModal) {
+            qvModal.addEventListener('click', (e) => {
+                if (e.target === qvModal) closeQuickView();
+            });
+        }
+
+        const qvQtyMinus = document.getElementById('qvQtyMinus');
+        if (qvQtyMinus) {
+            qvQtyMinus.addEventListener('click', () => {
+                if (state.quickViewQty > 1) {
+                    state.quickViewQty--;
+                    const input = document.getElementById('qvQtyInput');
+                    if (input) input.value = state.quickViewQty;
+                }
+            });
+        }
+
+        const qvQtyPlus = document.getElementById('qvQtyPlus');
+        if (qvQtyPlus) {
+            qvQtyPlus.addEventListener('click', () => {
+                state.quickViewQty++;
+                const input = document.getElementById('qvQtyInput');
+                if (input) input.value = state.quickViewQty;
+            });
+        }
+
+        const qvBtnAddCart = document.getElementById('qvBtnAddCart');
+        if (qvBtnAddCart) {
+            qvBtnAddCart.addEventListener('click', () => {
+                if (!state.quickViewProduct) return;
+                const idx = state.products.indexOf(state.quickViewProduct);
+                if (idx >= 0) {
+                    window.addToCart(idx, state.quickViewVariantIdx, state.quickViewQty);
+                    closeQuickView();
+                }
+            });
+        }
+
+        const qvBtnBuyNow = document.getElementById('qvBtnBuyNow');
+        if (qvBtnBuyNow) {
+            qvBtnBuyNow.addEventListener('click', () => {
+                if (!state.quickViewProduct) return;
+                const idx = state.products.indexOf(state.quickViewProduct);
+                if (idx >= 0) {
+                    closeQuickView();
+                    window.buyNow(idx, state.quickViewVariantIdx, state.quickViewQty);
+                }
+            });
+        }
+
+        // Checkout Modal Close & Confirm
+        const closeCheckoutBtn = document.getElementById('closeCheckoutModalBtn');
+        if (closeCheckoutBtn) closeCheckoutBtn.addEventListener('click', closeCheckoutModal);
+
+        const confirmFinalBtn = document.getElementById('btnConfirmFinalOrder');
+        if (confirmFinalBtn) confirmFinalBtn.addEventListener('click', confirmFinalOrder);
+    }
+
+    // Init
+    setupEvents();
     loadCatalog();
 })();
