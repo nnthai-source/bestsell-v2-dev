@@ -106,6 +106,13 @@
       "when": 1795380000000,
       "tag": "0014_add_idempotency_keys",
       "breakpoints": false
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1795840000000,
+      "tag": "0016_add_inventory_ledger",
+      "breakpoints": false
     }
   ]
 }
