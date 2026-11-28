@@ -4069,6 +4069,19 @@
             setTimeout(applyStudioViewport, 220);
         }
 
+        function toggleNextStepsGuide() {
+            const body = document.getElementById('guidedNextStepsBody');
+            const icon = document.getElementById('iconNextStepsToggle');
+            const text = document.getElementById('textNextStepsToggle');
+            if (body) {
+                const isHidden = body.style.display === 'none';
+                body.style.display = isHidden ? 'grid' : 'none';
+                if (icon) icon.className = isHidden ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+                if (text) text.textContent = isHidden ? 'Thu gọn' : 'Xem hướng dẫn';
+                try { localStorage.setItem('bestsell_next_steps_hidden', isHidden ? '0' : '1'); } catch {}
+            }
+        }
+
         function syncActiveTemplateFromBlocks(blocks) {
             if (!TPL_LIB || !Array.isArray(blocks) || !blocks.length) return;
             const hay = blocks.map(b => `${b.id || ''} ${b.name || ''} ${b.heading || ''} ${b.subtitle || ''}`).join(' ').toLocaleLowerCase('vi');
@@ -4267,6 +4280,7 @@
                 if (el.hasAttribute('data-b-act')) {
                     const a = el.getAttribute('data-b-act');
                     if (a === 'toggle-rail') toggleStudioRail();
+                    else if (a === 'toggle-next-steps') toggleNextStepsGuide();
                     else if (a === 'open-media') openBuilderMediaModal();
                     else if (a === 'open-draft-preview') openDraftPreviewModal();
                     else if (a === 'toggle-tpl-ribbon') toggleTemplateRibbon();
