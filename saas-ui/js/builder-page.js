@@ -2223,13 +2223,10 @@
                 } else if (currentPage !== page) {
                     return;
                 } else if (publishing) {
-                    const link = document.createElement('a');
-                    link.href = data.url;
-                    link.target = '_blank';
-                    link.rel = 'noopener';
-                    link.className = 'btn btn-primary btn-sm';
-                    link.textContent = 'Mở trang đã xuất bản';
-                    studioFeedback.replaceChildren(link);
+                    const storeId = window.BestSellStore.get()?.storeId || 'shophongto';
+                    const targetUrl = '/saas-ui/shop.html?shop=' + encodeURIComponent(storeId);
+                    studioFeedback.innerHTML = '<span style="color:#059669;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Đã xuất bản lên Website thành công!</span> ' +
+                        '<a href="' + targetUrl + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-left:8px;background:#059669;border-color:#047857;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Xem Website thực tế</a>';
                     builderJourney?.mark('published', journeyToken);
                 } else {
                     checkStudioDraft();
@@ -4333,7 +4330,12 @@
             // Do not select parent block if user clicked inside an interactive stopPropagation widget
             if (e.target.closest('[data-b-stop]')) return;
             const selBlk = e.target.closest('[data-b-select-block]');
-            if (selBlk) selectBlock(selBlk.getAttribute('data-b-select-block'));
+            if (selBlk) {
+                const id = selBlk.getAttribute('data-b-select-block');
+                const fromLayers = !selBlk.classList.contains('canvas-block');
+                selectBlock(id);
+                if (fromLayers) scrollToBlock(id);
+            }
         });
 
         document.addEventListener('keydown', (e) => {

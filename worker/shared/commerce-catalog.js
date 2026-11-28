@@ -275,6 +275,41 @@ export async function handleCommerceCatalogApi(request, env, url) {
   // 1. GET full catalog for store
   if (pathname === "/api/tenant/catalog" && (method === "GET" || method === "HEAD")) {
     const settings = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
+    let studioHero = null;
+    let studioHeader = null;
+    try {
+      const pageRow = await env.DB.prepare(
+        "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = 'home' ORDER BY CASE revision_kind WHEN 'published' THEN 1 ELSE 2 END ASC LIMIT 1"
+      ).bind(storeId).first();
+      if (pageRow && pageRow.blocks_json) {
+        const blocks = JSON.parse(pageRow.blocks_json);
+        if (Array.isArray(blocks)) {
+          const hBlock = blocks.find(b => b && b.type === 'hero');
+          if (hBlock) {
+            studioHero = {
+              heading: hBlock.heading || '',
+              subtitle: hBlock.subtitle || hBlock.description || '',
+              badge: hBlock.badge || hBlock.eyebrow || '',
+              cta: hBlock.cta || '',
+              cta2: hBlock.cta2 || '',
+              image: hBlock.image || '',
+              bg: hBlock.bg || ''
+            };
+          }
+          const hdrBlock = blocks.find(b => b && b.type === 'header');
+          if (hdrBlock) {
+            studioHeader = {
+              heading: hdrBlock.heading || '',
+              subtitle: hdrBlock.subtitle || '',
+              cta: hdrBlock.cta || '',
+              bg: hdrBlock.bg || ''
+            };
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[Catalog] Error fetching studio blocks:', e);
+    }
     const categories = await env.DB.prepare(`
       SELECT c.*, (SELECT COUNT(*) FROM tenant_products p WHERE p.category_id = c.id AND p.store_id = c.store_id) as product_count
       FROM tenant_categories c
@@ -305,14 +340,18 @@ export async function handleCommerceCatalogApi(request, env, url) {
     return new Response(JSON.stringify({
       ok: true,
       storeId,
-      settings: settings || {
-        store_id: storeId,
-        store_name: "Cửa hàng " + storeId,
-        hotline: "",
-        zalo: "",
-        email: "",
-        address: "",
-        theme_color: "#e11d48"
+      settings: {
+        ...(settings || {
+          store_id: storeId,
+          store_name: "Cửa hàng " + storeId,
+          hotline: "",
+          zalo: "",
+          email: "",
+          address: "",
+          theme_color: "#e11d48"
+        }),
+        builder_hero: studioHero,
+        builder_header: studioHeader
       },
       categories: categories.results || [],
       products: formattedProducts,

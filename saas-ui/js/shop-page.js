@@ -61,13 +61,16 @@
     }
 
     // 1. Fetch Catalog from Server (Server-First)
+    let catalogRequest = 0;
     async function loadCatalog() {
+        const request = ++catalogRequest;
         try {
             const res = await fetch(`/api/tenant/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
                 cache: 'no-store', headers: { 'Accept': 'application/json' }
             });
             if (res.ok) {
                 const data = await res.json();
+                if (request !== catalogRequest) return;
                 state.settings = data.settings || {};
                 state.categories = data.categories || [];
                 state.products = data.products || [];
@@ -75,17 +78,14 @@
                 return;
             }
         } catch (e) {
-            console.warn('[Storefront] Cannot fetch catalog, falling back to local cache:', e);
+            console.warn('[Storefront] Catalog unavailable', e);
         }
-
-        // Fallback to local cache if offline
-        try {
-            const cachedCats = localStorage.getItem('bestsell_tenant_categories_' + state.storeId);
-            const cachedProds = localStorage.getItem('bestsell_tenant_products_' + state.storeId);
-            if (cachedCats) state.categories = JSON.parse(cachedCats);
-            if (cachedProds) state.products = JSON.parse(cachedProds);
-        } catch (e) {}
+        if (request !== catalogRequest) return;
+        state.products = [];
+        state.categories = [];
         renderStore();
+        const grid = document.getElementById('productsGrid');
+        if (grid) grid.textContent = 'Chưa tải được danh mục. Vui lòng tải lại trang.';
     }
 
     // 2. Main Store Render
@@ -105,6 +105,58 @@
             if (el) el.textContent = s.store_name;
             const fEl = document.getElementById('footerShopName');
             if (fEl) fEl.textContent = s.store_name;
+        }
+
+        // Đồng bộ trực tiếp tiêu đề, mô tả, nút bấm từ AI Builder ra Mặt tiền Storefront
+        if (s.builder_hero) {
+            const h = s.builder_hero;
+            if (h.heading) {
+                const hEl = document.getElementById('heroTitle') || document.querySelector('.hero-title');
+                if (hEl) hEl.textContent = h.heading;
+            }
+            if (h.subtitle) {
+                const subEl = document.getElementById('heroSubtitle') || document.querySelector('.hero-subtitle');
+                if (subEl) subEl.textContent = h.subtitle;
+            }
+            if (h.badge) {
+                const bEl = document.getElementById('heroBadgeText') || document.querySelector('.hero-badge-tag');
+                if (bEl) bEl.innerHTML = '<i class="fa-solid fa-sparkles"></i> ' + escapeHtml(h.badge);
+            }
+            if (h.cta) {
+                const cta1 = document.getElementById('heroCtaPrimary') || document.querySelector('.btn-cta-primary');
+                if (cta1) {
+                    const textSpan = cta1.querySelector('span');
+                    if (textSpan) textSpan.textContent = h.cta;
+                    else cta1.innerHTML = '<i class="fa-solid fa-gift"></i> ' + escapeHtml(h.cta);
+                }
+            }
+            if (h.cta2) {
+                const cta2 = document.getElementById('heroCtaSecondary') || document.querySelector('.btn-cta-secondary');
+                if (cta2) {
+                    const textSpan = cta2.querySelector('span');
+                    if (textSpan) textSpan.textContent = h.cta2;
+                    else cta2.innerHTML = '<i class="fa-solid fa-comment-medical"></i> ' + escapeHtml(h.cta2);
+                }
+            }
+            if (h.bg && h.bg !== '#ffffff' && h.bg !== '#fff1f2') {
+                const heroSec = document.querySelector('.shop-hero');
+                if (heroSec) heroSec.style.background = h.bg;
+            }
+        }
+
+        if (s.builder_header) {
+            const hdr = s.builder_header;
+            if (hdr.bg && hdr.bg !== '#ffffff') {
+                const hdrEl = document.querySelector('header.shop-header');
+                if (hdrEl) {
+                    hdrEl.style.backgroundColor = hdr.bg;
+                    if (hdr.bg.toLowerCase().startsWith('#7') || hdr.bg.toLowerCase().startsWith('#8') || hdr.bg.toLowerCase().startsWith('#5') || hdr.bg.toLowerCase().startsWith('#4')) {
+                        hdrEl.style.color = '#ffffff';
+                        const nEl = document.getElementById('shopName');
+                        if (nEl) nEl.style.color = '#ffffff';
+                    }
+                }
+            }
         }
         if (s.hotline) {
             const cleanHotline = s.hotline.replace(/\s+/g, '');
@@ -829,6 +881,9 @@
     setupEvents();
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) loadCatalog();
+    });
+    window.addEventListener('storage', event => {
+        if (event.key === 'bestsell_tenant_products_' + state.storeId) loadCatalog();
     });
     window.addEventListener('pageshow', event => {
         if (event.persisted) loadCatalog();
