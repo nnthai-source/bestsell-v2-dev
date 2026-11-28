@@ -3,13 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Sản phẩm, Biến thể, Tồn kho &amp; Đơn hàng – BestSell</title>
+    <title>Quản lý Sản phẩm, Danh mục, Kho hàng &amp; Đơn hàng – BestSell</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/app.css">
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
+    <style>
+        .prod-card-thumb {
+            width: 88px;
+            height: 88px;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: #fff;
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        .prod-card-thumb:hover {
+            transform: scale(1.05);
+        }
+        .media-pick-item {
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 4px;
+            cursor: pointer;
+            background: #fff;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+        .media-pick-item:hover {
+            border-color: var(--primary-accent);
+            box-shadow: 0 4px 12px rgba(37,99,235,0.18);
+        }
+        .media-pick-item img {
+            width: 100%;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+        .media-pick-item span {
+            font-size: 0.72rem;
+            display: block;
+            margin-top: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
     <div class="ws-layout">
@@ -20,70 +66,91 @@
             <main class="ws-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div>
-                        <h1 class="h1-page">Sản phẩm, Biến thể, Tồn kho &amp; Đơn hàng</h1>
-                        <p class="muted-text">Quản lý danh mục SKU đa biến thể, theo dõi tồn kho thời gian thực và xử lý đơn hàng thanh toán trực tiếp về cửa hàng.</p>
+                        <h1 class="h1-page">Quản lý Sản phẩm, Danh mục &amp; Tồn kho</h1>
+                        <p class="muted-text">Quản lý danh mục hàng hóa, hình ảnh sản phẩm, lời giới thiệu chi tiết, nhập hàng vào kho và theo dõi đơn hàng.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button type="button" class="btn btn-secondary btn-sm" data-com-act="poster"><i class="fa-solid fa-qrcode"></i> Tạo ảnh quảng cáo Zalo, Facebook</button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-com-act="ai-tag"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Phân loại ảnh &amp; SEO (-10 Cr)</button>
-                        <button type="button" class="btn btn-primary btn-sm" id="btnAddProd" data-com-act="open-modal"><i class="fa-solid fa-plus"></i> Thêm sản phẩm</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.resetHongToCatalog()" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;" title="Khôi phục danh sách 6 sản phẩm chuẩn của Shop Hồng Tỏ">
+                            <i class="fa-solid fa-arrows-rotate"></i> <strong>Khôi phục SP Shop Hồng Tỏ</strong>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnOpenStockInward" data-com-act="open-stock-modal">
+                            <i class="fa-solid fa-boxes-packing" style="color:var(--primary-accent);"></i> <strong>Nhập hàng vào kho</strong>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-com-act="ai-tag">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Tối ưu SEO (-10 Cr)
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnAddProd" data-com-act="open-modal">
+                            <i class="fa-solid fa-plus"></i> <strong>Thêm sản phẩm mới</strong>
+                        </button>
                     </div>
                 </div>
 
                 <div class="notice-bar notice-info">
                     <i class="fa-solid fa-building-columns"></i>
-                    <div><strong>Dòng tiền đơn hàng:</strong> Tiền khách hàng thanh toán trên website chảy trực tiếp vào <strong>tài khoản riêng của cửa hàng</strong> (`VietQR / TK Ngân hàng / COD` cấu hình trong Tenant Admin).</div>
+                    <div><strong>Dòng tiền trực tiếp:</strong> Tiền khách hàng thanh toán trên website chảy thẳng vào <strong>tài khoản riêng của cửa hàng</strong> (`VietQR / Chuyển khoản / COD` cấu hình trong Quản trị Shop).</div>
                 </div>
 
                 <!-- Summary KPIs -->
                 <div class="grid-4">
                     <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Tổng sản phẩm (Mẫu)</div>
-                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comTotalProds">4</div>
-                        <span class="pill pill-proto">Kèm biến thể SKU</span>
+                        <div class="muted-text" style="font-size:0.78rem;">Tổng sản phẩm</div>
+                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comTotalProds">0</div>
+                        <span class="pill pill-proto">Có hình ảnh &amp; mô tả</span>
                     </div>
                     <div class="card">
                         <div class="muted-text" style="font-size:0.78rem;">Tổng biến thể SKU</div>
-                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comTotalSkus">9</div>
-                        <span class="pill pill-neutral">Size / Dung tích / Combo</span>
+                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comTotalSkus">0</div>
+                        <span class="pill pill-neutral">Dung tích / Quy cách / Set</span>
                     </div>
                     <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Cảnh báo sắp hết hàng (&le; 5)</div>
-                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;color:#d97706;" id="comLowStock">2 SKU</div>
-                        <span class="pill pill-plan">Cần nhập bổ sung</span>
+                        <div class="muted-text" style="font-size:0.78rem;">Cảnh báo tồn thấp (&le; 5)</div>
+                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;color:#d97706;" id="comLowStock">0 SKU</div>
+                        <span class="pill pill-plan">Cần nhập thêm hàng</span>
                     </div>
                     <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Đơn hàng đang xử lý (Mẫu)</div>
-                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comOpenOrders">3</div>
-                        <span class="pill pill-live">Tiền về TK Cửa hàng</span>
+                        <div class="muted-text" style="font-size:0.78rem;">Đơn hàng đang xử lý</div>
+                        <div style="font-size:1.55rem;font-weight:800;margin:4px 0;" id="comOpenOrders">0</div>
+                        <span class="pill pill-live">Tiền về TK Shop</span>
                     </div>
                 </div>
 
                 <div class="card" style="padding:0;overflow:hidden;">
                     <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
-                        <button class="tab-btn active" data-com-tab="products">1. Sản phẩm &amp; Biến thể SKU</button>
-                        <button class="tab-btn" data-com-tab="inventory">2. Kiểm soát Tồn kho</button>
-                        <button class="tab-btn" data-com-tab="orders">3. Đơn hàng &amp; Người mua</button>
+                        <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách Sản phẩm &amp; Giới thiệu</button>
+                        <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 2. Kiểm soát Tồn kho &amp; Nhập hàng</button>
+                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 3. Đơn hàng &amp; Khách mua</button>
                     </div>
 
                     <div style="padding:20px;">
                         <!-- Tab 1: Products & Variants -->
                         <div class="tab-panel active" id="com-products">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
+                                <div style="display:flex;gap:8px;align-items:center;flex:1;max-width:400px;">
+                                    <input type="search" id="prodSearchInput" class="input" placeholder="Tìm sản phẩm theo tên, danh mục, SKU..." style="font-size:0.82rem;">
+                                </div>
+                                <div style="display:flex;gap:6px;align-items:center;">
+                                    <button type="button" class="btn btn-secondary btn-xs" id="btnSyncHongToProds" title="Tải nhanh 6 sản phẩm mẫu của Shop Hồng Tỏ"><i class="fa-solid fa-rotate"></i> Nạp 6 sản phẩm mẫu của Shop</button>
+                                </div>
+                            </div>
                             <div id="productsListContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
                         </div>
 
                         <!-- Tab 2: Inventory -->
                         <div class="tab-panel" id="com-inventory">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+                                <p class="muted-text" style="font-size:0.82rem;margin:0;">Theo dõi tồn kho theo từng biến thể SKU. Bấm <strong>"Nhập hàng"</strong> để tăng tồn kho khi có hàng mới về.</p>
+                                <button type="button" class="btn btn-primary btn-xs" data-com-act="open-stock-modal"><i class="fa-solid fa-plus"></i> Nhập hàng vào kho</button>
+                            </div>
                             <div class="table-wrap">
                                 <table class="data-table">
                                     <thead>
                                         <tr>
                                             <th>Mã SKU</th>
-                                            <th>Sản phẩm &amp; Biến thể</th>
-                                            <th>Giá bán</th>
-                                            <th>Tồn kho hiện tại</th>
-                                            <th>Cảnh báo</th>
-                                            <th style="text-align:right;">Điều chỉnh nhanh</th>
+                                            <th>Sản phẩm &amp; Quy cách</th>
+                                            <th>Giá niêm yết</th>
+                                            <th>Tồn kho</th>
+                                            <th>Trạng thái kho</th>
+                                            <th style="text-align:right;">Thao tác nhanh</th>
                                         </tr>
                                     </thead>
                                     <tbody id="inventoryTableBody"></tbody>
@@ -98,10 +165,10 @@
                                     <thead>
                                         <tr>
                                             <th>Mã đơn</th>
-                                            <th>Khách mua (Mẫu)</th>
+                                            <th>Khách mua</th>
                                             <th>Chi tiết sản phẩm</th>
                                             <th>Tổng tiền</th>
-                                            <th>Thanh toán &amp; Dòng tiền</th>
+                                            <th>Thanh toán</th>
                                             <th>Trạng thái xử lý</th>
                                         </tr>
                                     </thead>
@@ -115,46 +182,137 @@
         </div>
     </div>
 
-    <!-- Add Product Modal -->
+    <!-- Modal Thêm / Chỉnh sửa Sản phẩm -->
     <div class="modal-backdrop" id="prodModal">
-        <div class="modal-dialog">
+        <div class="modal-dialog" style="max-width:680px;">
             <div class="modal-header">
-                <h3 class="h3-card">Thêm sản phẩm &amp; biến thể SKU mới</h3>
+                <h3 class="h3-card" id="prodModalTitle">Thêm sản phẩm mới</h3>
                 <button type="button" class="btn btn-ghost btn-xs" data-com-act="close-modal"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
+                <input type="hidden" id="editProdIndex" value="-1">
+
+                <!-- Ảnh sản phẩm & Tải ảnh -->
+                <div style="display:flex;gap:16px;align-items:center;background:var(--bg-canvas);padding:14px;border-radius:12px;border:1px dashed var(--border-color);margin-bottom:14px;">
+                    <img id="prodImagePreview" src="assets/images/prod_combo_hop_qua.jpg" alt="Xem trước ảnh" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--border-color);background:#fff;flex-shrink:0;">
+                    <div style="flex:1;">
+                        <label class="field-label" style="margin-bottom:6px;">Hình ảnh sản phẩm *</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+                            <label class="btn btn-secondary btn-xs" style="cursor:pointer;" title="Chọn file ảnh PNG/JPG từ máy tính">
+                                <i class="fa-solid fa-arrow-up-from-bracket"></i> Tải ảnh từ máy
+                                <input type="file" id="prodImageFileInput" accept="image/*" style="display:none;">
+                            </label>
+                            <button type="button" class="btn btn-secondary btn-xs" id="btnPickFromMediaHub"><i class="fa-solid fa-images"></i> Chọn từ Thư viện ảnh Shop</button>
+                        </div>
+                        <input type="text" id="prodImageUrl" class="input" placeholder="Hoặc dán đường dẫn ảnh / URL ảnh tại đây" style="font-size:0.78rem;">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">Tên sản phẩm *</label>
+                        <input type="text" id="newProdName" class="input" placeholder="Ví dụ: Lancôme Trésor Eau de Parfum">
+                    </div>
+                    <div>
+                        <label class="field-label">Thương hiệu / Xuất xứ</label>
+                        <input type="text" id="newProdBrand" class="input" placeholder="Ví dụ: Lancôme (Pháp) hoặc Khánh Hòa">
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">Danh mục ngành hàng *</label>
+                        <input type="text" id="newProdCat" class="input" list="catSuggestions" placeholder="Chọn hoặc nhập danh mục">
+                        <datalist id="catSuggestions">
+                            <option value="Mỹ phẩm & Nước hoa">
+                            <option value="Thực phẩm & Quà Tết">
+                            <option value="Yến sào cao cấp">
+                            <option value="Chăm sóc sắc đẹp">
+                            <option value="Đặc sản vùng miền">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="field-label">Nhãn nổi bật (Badge)</label>
+                        <input type="text" id="newProdBadge" class="input" placeholder="Ví dụ: Bán chạy nhất, Quà Tết 2026, Hương thanh lịch">
+                    </div>
+                </div>
+
                 <div>
-                    <label class="field-label">Tên sản phẩm *</label>
-                    <input type="text" id="newProdName" class="input" placeholder="Ví dụ: Trà thảo mộc Mộc Vị">
+                    <label class="field-label">Lời giới thiệu &amp; Mô tả sản phẩm</label>
+                    <textarea id="newProdDesc" class="input" rows="3" placeholder="Giới thiệu phong cách, mùi hương, thành phần, công dụng hoặc quy cách đóng gói..."></textarea>
                 </div>
-                <div class="grid-2">
+
+                <div class="grid-3">
                     <div>
-                        <label class="field-label">Danh mục</label>
-                        <input type="text" id="newProdCat" class="input" value="Đặc sản hữu cơ">
+                        <label class="field-label">Biến thể / Quy cách</label>
+                        <input type="text" id="newProdVar" class="input" placeholder="VD: Chai 50ml, Hộp VIP">
                     </div>
-                    <div>
-                        <label class="field-label">Tên biến thể đầu tiên</label>
-                        <input type="text" id="newProdVar" class="input" value="Hộp 20 gói">
-                    </div>
-                </div>
-                <div class="grid-2">
                     <div>
                         <label class="field-label">Mã SKU</label>
-                        <input type="text" id="newProdSku" class="input" value="MV-TR-020">
+                        <input type="text" id="newProdSku" class="input mono" placeholder="Tự sinh nếu để trống">
                     </div>
                     <div>
-                        <label class="field-label">Giá bán (VNĐ)</label>
-                        <input type="number" id="newProdPrice" class="input" value="185000">
+                        <label class="field-label">Giá bán (VNĐ) *</label>
+                        <input type="number" id="newProdPrice" class="input" placeholder="1140000">
                     </div>
                 </div>
+
                 <div>
-                    <label class="field-label">Tồn kho ban đầu</label>
-                    <input type="number" id="newProdStock" class="input" value="30">
+                    <label class="field-label">Số lượng tồn kho</label>
+                    <input type="number" id="newProdStock" class="input" placeholder="20" min="0">
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary btn-sm" data-com-act="close-modal">Hủy</button>
-                <button type="button" class="btn btn-primary btn-sm" data-com-act="save-prod">Lưu sản phẩm</button>
+                <button type="button" class="btn btn-primary btn-sm" data-com-act="save-prod"><i class="fa-solid fa-check"></i> Lưu sản phẩm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nhập Hàng Vào Kho -->
+    <div class="modal-backdrop" id="stockInwardModal">
+        <div class="modal-dialog" style="max-width:540px;">
+            <div class="modal-header">
+                <h3 class="h3-card"><i class="fa-solid fa-boxes-packing" style="color:var(--primary-accent);margin-right:6px;"></i> Nhập hàng vào kho</h3>
+                <button type="button" class="btn btn-ghost btn-xs" data-com-act="close-stock-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <label class="field-label">Chọn sản phẩm &amp; biến thể cần nhập hàng *</label>
+                    <select id="stockInwardSkuSelect" class="select"></select>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">Số lượng nhập thêm *</label>
+                        <input type="number" id="stockInwardQty" class="input" value="10" min="1">
+                    </div>
+                    <div>
+                        <label class="field-label">Tồn kho sau khi nhập</label>
+                        <input type="text" id="stockInwardPreview" class="input" readonly style="background:var(--bg-subtle);font-weight:700;">
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">Ghi chú nhập hàng / Nhà cung cấp</label>
+                    <input type="text" id="stockInwardNote" class="input" placeholder="Ví dụ: Nhập hàng đợt Tết 2026, bổ sung lô mới...">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-com-act="close-stock-modal">Hủy</button>
+                <button type="button" class="btn btn-primary btn-sm" data-com-act="confirm-stock-inward"><i class="fa-solid fa-check"></i> Xác nhận nhập kho</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Chọn ảnh từ Media Hub -->
+    <div class="modal-backdrop" id="mediaPickerModal" style="z-index:1002;">
+        <div class="modal-dialog" style="max-width:740px;">
+            <div class="modal-header">
+                <h3 class="h3-card"><i class="fa-solid fa-images" style="color:var(--primary-accent);margin-right:6px;"></i> Chọn ảnh từ Thư viện ảnh của Shop</h3>
+                <button type="button" class="btn btn-ghost btn-xs" data-com-act="close-media-picker"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="muted-text" style="font-size:0.8rem;margin:0 0 12px;">Nhấp vào ảnh bên dưới để gắn trực tiếp làm ảnh đại diện cho sản phẩm:</p>
+                <div id="mediaPickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));gap:12px;max-height:380px;overflow-y:auto;padding:4px;"></div>
             </div>
         </div>
     </div>
@@ -163,6 +321,6 @@
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/poster-qr-kit.js"></script>
-    <script src="js/commerce-page.js"></script>
+    <script src="js/commerce-page.js?v=20261128-v4"></script>
 </body>
 </html>

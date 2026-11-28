@@ -1462,6 +1462,102 @@
             ]
         },
         {
+            id: 'ecom-hongto',
+            industry: 'ecommerce',
+            industryLabel: 'Mỹ phẩm & Quà Tết',
+            name: 'Shop Hồng Tỏ Thân Thiện',
+            tag: 'Nước hoa chính hãng · Hộp quà Tết yến sào',
+            domain: 'shophongto.bestsell.vn',
+            demoUrl: 'site.php?shop=shophongto',
+            thumb: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png',
+            palette: ['#991b1b', '#d97706', '#fffbeb'],
+            accent: '#b91c1c',
+            highlights: ['Lancôme & Elizabeth Arden', 'Yến sào đỏ ánh kim', 'Quà Tết hoa xanh / đỏ'],
+            prompt: 'Website bán hàng Shop Hồng Tỏ thân thiện chuyên nước hoa Pháp, Mỹ chính hãng và hộp quà Tết yến sào thượng hạng 2026.',
+            blocks: [
+                {
+                    id: 'tpl-ht-nav',
+                    type: 'header',
+                    name: 'Header Shop Hồng Tỏ',
+                    heading: 'SHOP HỒNG TỎ THÂN THIỆN',
+                    subtitle: 'Trang chủ • Nước hoa chính hãng • Hộp quà Tết Yến sào • Tư vấn 0903178339',
+                    cta: 'Nhắn Zalo tư vấn',
+                    bg: '#7f1d1d',
+                    pad: '16px',
+                    accent: '#f59e0b'
+                },
+                {
+                    id: 'tpl-ht-hero',
+                    type: 'hero',
+                    name: 'Hero Quà Tết & Nước hoa',
+                    badge: 'MỸ PHẨM CHÍNH HÃNG · QUÀ TẾT SUM VẦY 2026',
+                    heading: 'Trao gửi yêu thương & tri ân đẳng cấp dịp Tết 2026',
+                    subtitle: 'Shop Hồng Tỏ mang đến các set quà Tết yến sào thượng phẩm, hộp tròn hoa xanh hoa đỏ trang nhã cùng bộ sưu tập nước hoa Lancôme Trésor, Elizabeth Arden White Tea chính hãng.',
+                    cta: 'Khám phá bộ sưu tập',
+                    secondaryCta: 'Tư vấn quà tặng',
+                    image: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png',
+                    bg: '#7f1d1d',
+                    pad: '48px',
+                    accent: '#f59e0b',
+                    metrics: [
+                        { v: '100%', l: 'Chính hãng kiểm định' },
+                        { v: 'Giao hỏa tốc', l: 'Nội thành & Toàn quốc' },
+                        { v: 'Thiết kế riêng', l: 'Theo ngân sách doanh nghiệp' },
+                        { v: '5.0 ★', l: 'Khách hàng tin chọn' }
+                    ]
+                },
+                {
+                    id: 'tpl-ht-products',
+                    type: 'ecommerce',
+                    name: 'Sản phẩm & Quà Tết nổi bật',
+                    badge: 'BỘ SƯU TẬP NỔI BẬT DỊP TẾT 2026',
+                    heading: 'Chọn món quà hoàn hảo cho người bạn trân quý',
+                    subtitle: 'Nhắn Shop Hồng Tỏ để được tư vấn dung tích nước hoa, thành phần set yến sào và mức giá ưu đãi theo số lượng.',
+                    cta: 'Đặt hàng nhanh',
+                    bg: '#fffbeb',
+                    pad: '40px',
+                    accent: '#b91c1c',
+                    items: [
+                        { title: 'Lancôme Trésor Eau de Parfum', price: '1.140.000đ', meta: 'Nữ tính và cổ điển, sắc hổ phách và chai thủy tinh bắt sáng', tag: 'Bán chạy nhất', image: '/saas-ui/assets/images/shophongto/lancome-tresor.png', cta: 'Tư vấn ngay' },
+                        { title: 'Elizabeth Arden White Tea', price: '950.000đ', meta: 'Hương thanh nhẹ, tươi mát thanh lịch cho ngày đi làm, hẹn hò', tag: 'Hương thanh lịch', image: '/saas-ui/assets/images/shophongto/elizabeth-arden-white-tea.png', cta: 'Tư vấn ngay' },
+                        { title: 'Hộp quà Tết yến sào đỏ ánh kim', price: '1.850.000đ', meta: 'Hộp đỏ nổi bật, viền vàng sang trọng, biếu người thân & đối tác', tag: 'Thượng hạng', image: '/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png', cta: 'Xem chi tiết' },
+                        { title: 'Hộp quà Tết tròn hoa xanh', price: '1.650.000đ', meta: 'Sắc xanh nổi bật trên nền hộp đậm phối quai tre và chữ vàng', tag: 'Thanh tao', image: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png', cta: 'Xem chi tiết' },
+                        { title: 'Hộp quà Tết tròn hoa đỏ', price: '1.650.000đ', meta: 'Hoa đỏ nền đỏ trầm, điểm chữ vàng và quai tre rực rỡ', tag: 'May mắn', image: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-do.png', cta: 'Xem chi tiết' },
+                        { title: 'Bộ sưu tập Quà Tết Sum Vầy 2026', price: '2.200.000đ', meta: 'Đóng gói theo ngân sách yêu cầu, quà tặng đối tác & nhân viên', tag: 'Bộ sưu tập 2026', image: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png', cta: 'Báo giá nhanh' }
+                    ]
+                },
+                {
+                    id: 'tpl-ht-form',
+                    type: 'form',
+                    name: 'Liên hệ tư vấn quà Tết',
+                    badge: 'TƯ VẤN NHANH TRONG 10 PHÚT',
+                    heading: 'Để lại thông tin để Shop Hồng Tỏ tư vấn mẫu quà phù hợp',
+                    subtitle: 'Hỗ trợ in thiệp chúc mừng, đóng gói sang trọng và giao tận nơi theo yêu cầu.',
+                    cta: 'Gửi yêu cầu tư vấn',
+                    bg: '#ffffff',
+                    pad: '40px',
+                    accent: '#b91c1c',
+                    bullets: [
+                        'Cam kết 100% yến sào thật, nước hoa chính hãng nguyên seal',
+                        'Chiết khấu hấp dẫn cho đơn quà tặng số lượng lớn của công ty',
+                        'Giao hàng đúng hẹn, kiểm tra hàng trước khi thanh toán'
+                    ],
+                    fields: ['Họ tên của bạn', 'Số điện thoại / Zalo', 'Mẫu quà hoặc nước hoa bạn quan tâm']
+                },
+                {
+                    id: 'tpl-ht-footer',
+                    type: 'footer',
+                    name: 'Footer Shop Hồng Tỏ',
+                    heading: 'SHOP HỒNG TỎ THÂN THIỆN',
+                    subtitle: 'Hotline / Zalo: 0903 178 339 • Email: hongto2411@gmail.com • Website: shophongto.bestsell.vn',
+                    cta: 'Gọi ngay: 0903178339',
+                    bg: '#450a0a',
+                    pad: '32px',
+                    accent: '#f59e0b'
+                }
+            ]
+        },
+        {
             id: 'ecom-aurasleep',
             industry: 'ecommerce',
             industryLabel: 'TMĐT & Bán lẻ',
