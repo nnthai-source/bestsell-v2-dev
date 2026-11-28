@@ -239,7 +239,7 @@
                 const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
 
                 tableRows += `
-                    <tr style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;" onmouseover="this.style.background='#fafafa'" onmouseout="this.style.background='transparent'">
+                    <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;">
                         <td style="padding:10px 12px;vertical-align:middle;">
                             <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                         </td>
