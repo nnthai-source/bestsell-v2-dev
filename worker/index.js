@@ -2539,6 +2539,12 @@ async function handleAuthV2Routes(request, env, url) {
   if (path === "/api/account/profile") {
     if (method === "GET") {
       const memberships = await getUserMemberships(db, userId, session);
+      let salesPhone = "";
+      if (session.store_id) {
+        const ss = await db.prepare("SELECT hotline FROM tenant_store_settings WHERE store_id = ?").bind(session.store_id).first().catch(() => null);
+        if (ss && ss.hotline) salesPhone = ss.hotline;
+      }
+      if (!salesPhone) salesPhone = dbUser ? (dbUser.phone || "") : "";
       return jsonResponse(200, {
         ok: true,
         profile: {
@@ -2546,6 +2552,7 @@ async function handleAuthV2Routes(request, env, url) {
           email: dbUser ? dbUser.email : session.email,
           alias: dbUser ? (dbUser.alias || "") : session.name,
           phone: dbUser ? (dbUser.phone || "") : "",
+          salesPhone: salesPhone,
           organizationName: dbUser ? (dbUser.organization_name || session.store_name) : session.store_name,
           platformRole: dbUser ? dbUser.platform_role : "user",
           emailVerified: Boolean(dbUser?.email_verified_at || true),
@@ -2564,12 +2571,19 @@ async function handleAuthV2Routes(request, env, url) {
       if (error) return error;
       const alias = Object.hasOwn(body, "alias") ? trimMax(body.alias, 80) : (dbUser?.alias || "");
       const phone = Object.hasOwn(body, "phone") ? trimMax(body.phone, 30) : (dbUser?.phone || "");
+      const salesPhone = Object.hasOwn(body, "salesPhone") ? trimMax(body.salesPhone, 30) : "";
       const organizationName = Object.hasOwn(body, "organizationName") ? trimMax(body.organizationName, 120) : (dbUser?.organization_name || "");
       const now = new Date().toISOString();
       if (dbUser) {
         await db.prepare(
           "UPDATE users SET alias = ?, phone = ?, organization_name = ?, updated_at = ? WHERE id = ?"
         ).bind(alias, phone, organizationName, now, dbUser.id).run();
+      }
+      if (session.store_id) {
+        const finalSalesPhone = salesPhone || phone;
+        await db.prepare(
+          "UPDATE tenant_store_settings SET hotline = ?, updated_at = ? WHERE store_id = ?"
+        ).bind(finalSalesPhone, now, session.store_id).run().catch(() => null);
       }
       const nextDisplay = alias || session.email;
       await db.prepare("UPDATE staging_sessions SET name = ? WHERE user_id = ?").bind(nextDisplay, userId).run();
@@ -4222,6 +4236,12 @@ async function handleApi(request, env, url) {
     const dbUser = await env.DB.prepare("SELECT id, email, alias, phone, organization_name, platform_role, email_verified_at, mfa_enabled FROM users WHERE id = ? OR email = ? LIMIT 1")
       .bind(session.user_id, session.email.toLowerCase()).first().catch(() => null);
     const memberships = await getUserMemberships(env.DB, dbUser?.id || session.user_id, session);
+    let salesPhone = "";
+    if (session.store_id) {
+      const ss = await env.DB.prepare("SELECT hotline FROM tenant_store_settings WHERE store_id = ?").bind(session.store_id).first().catch(() => null);
+      if (ss && ss.hotline) salesPhone = ss.hotline;
+    }
+    if (!salesPhone) salesPhone = dbUser?.phone || baseUser.phone || "";
     return jsonResponse(200, {
       ok: true,
       authenticated: true,
@@ -4229,6 +4249,7 @@ async function handleApi(request, env, url) {
         ...baseUser,
         alias: dbUser?.alias ?? baseUser.name,
         phone: dbUser?.phone || "",
+        salesPhone: salesPhone,
         organizationName: dbUser?.organization_name || baseUser.storeName,
         platformRole: dbUser?.platform_role || "user",
         emailVerified: Boolean(dbUser?.email_verified_at || true),

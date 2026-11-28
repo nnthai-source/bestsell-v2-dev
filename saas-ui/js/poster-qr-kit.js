@@ -672,7 +672,7 @@
             fy += 26;
             ctx.fillStyle = theme.accent;
             ctx.font = `800 34px ${FONT_SANS}`;
-            ctx.fillText(state.hotline || '0819 005 040', rx, fy, qrX - rx - 20);
+            ctx.fillText(state.hotline || (location.hostname.includes('shophongto') ? '0903 178 339' : '0819 005 040'), rx, fy, qrX - rx - 20);
             fy += 46;
             ctx.fillStyle = theme.subtext;
             ctx.font = `600 17px ${FONT_SANS}`;
@@ -788,7 +788,7 @@
             fy += 32;
             ctx.fillStyle = theme.accent;
             ctx.font = `800 46px ${FONT_SANS}`;
-            ctx.fillText(state.hotline || '0819 005 040', pad, fy, qrX - pad - 24);
+            ctx.fillText(state.hotline || (location.hostname.includes('shophongto') ? '0903 178 339' : '0819 005 040'), pad, fy, qrX - pad - 24);
             fy += 60;
             ctx.fillStyle = theme.subtext;
             ctx.font = `600 22px ${FONT_SANS}`;
@@ -903,7 +903,7 @@
             fy += 24;
             ctx.fillStyle = theme.accent;
             ctx.font = `800 38px ${FONT_SANS}`;
-            ctx.fillText(state.hotline || '0819 005 040', pad, fy, leftColW);
+            ctx.fillText(state.hotline || (location.hostname.includes('shophongto') ? '0903 178 339' : '0819 005 040'), pad, fy, leftColW);
             fy += 46;
             ctx.fillStyle = theme.subtext;
             ctx.font = `600 18px ${FONT_SANS}`;

@@ -46,6 +46,8 @@
             elEm.title = profile.email;
             document.getElementById('profAlias').value = profile.alias || '';
             document.getElementById('profPhone').value = profile.phone || '';
+            const salesInput = document.getElementById('profSalesPhone');
+            if (salesInput) salesInput.value = profile.salesPhone || profile.phone || '';
             document.getElementById('profOrg').value = profile.organizationName || '';
             renderMfaState(profile);
 
@@ -88,6 +90,7 @@
             const res = await apiJson('/api/account/profile', 'PATCH', {
                 alias: document.getElementById('profAlias').value.trim(),
                 phone: document.getElementById('profPhone').value.trim(),
+                salesPhone: document.getElementById('profSalesPhone') ? document.getElementById('profSalesPhone').value.trim() : '',
                 organizationName: document.getElementById('profOrg').value.trim()
             });
             setAlert('msgProfile', 'ok', res.message);

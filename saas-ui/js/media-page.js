@@ -276,11 +276,14 @@
 
         function openPosterFromMedia(opts) {
             const o = opts || {};
+            const storePhone = (currentUser && (currentUser.salesPhone || currentUser.hotline || currentUser.phone))
+                || (location.hostname.includes('shophongto') ? '0903 178 339' : '');
             window.BestSellPosterStudio.openShop({
                 user: currentUser,
                 imageUrl: o.imageUrl,
                 title: o.title,
                 industry: o.industry,
+                hotline: storePhone,
                 onSavedToLibrary: () => {
                     loadShopMedia();
                     toast('Đã lưu Poster + QR vào Kho ảnh cửa hàng!');
