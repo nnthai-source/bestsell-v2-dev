@@ -23,12 +23,20 @@
             }
             return host.endsWith('bestsell.vn') ? host : 'shophongto.bestsell.vn';
         }
+        function getInitialTemplateId() {
+            const host = typeof window !== 'undefined' ? window.location.hostname : '';
+            const shop = typeof window !== 'undefined' ? new URLSearchParams(location.search).get('shop') : '';
+            if (host.includes('hongto') || shop === 'shophongto') {
+                return 'ecom-hongto';
+            }
+            return 're-horizon';
+        }
         let selectedTemplateIndustry = getInitialIndustry();
-        let activeTemplateId = 're-horizon';
+        let activeTemplateId = getInitialTemplateId();
         const pickedTemplateIds = new Set();
         const blockUiState = new Map(); // per-block interactive state (loan calc, floorplan tab, code tab, booking slot)
         let canvasViewMode = 'edit'; // 'edit' | 'demo'
-        let activeDemoUrl = 'demos/real-estate/index.html';
+        let activeDemoUrl = activeTemplateId === 'ecom-hongto' ? 'site.php?shop=shophongto' : 'demos/real-estate/index.html';
         let activeDomain = getTenantDomain();
 
         const TPL_LIB = window.BestSellBuilderTemplates;
@@ -572,7 +580,7 @@
             activeTemplateId = tpl.id;
             pickedTemplateIds.add(tpl.id);
             activeDemoUrl = tpl.demoUrl;
-            activeDomain = tpl.domain;
+            activeDomain = getTenantDomain() || tpl.domain;
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
 
@@ -605,7 +613,7 @@
             activeTemplateId = tpl.id;
             pickedTemplateIds.add(tpl.id);
             activeDemoUrl = tpl.demoUrl;
-            activeDomain = tpl.domain;
+            activeDomain = getTenantDomain() || tpl.domain;
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
 
@@ -4009,7 +4017,7 @@
             }
             if (matched) {
                 activeTemplateId = matched.id;
-                activeDomain = matched.domain;
+                activeDomain = getTenantDomain() || matched.domain;
                 activeDemoUrl = matched.demoUrl;
                 const demoLink = document.getElementById('btnOpenFullDemo');
                 if (demoLink) demoLink.href = matched.demoUrl;
@@ -4064,13 +4072,14 @@
                     );
                 }
                 if (!pick) {
-                    const detected = urlPrompt ? TPL_LIB.detectIndustryFromPrompt(urlPrompt) : 'realestate';
+                    const defaultInd = (window.location.hostname.includes('hongto') || new URLSearchParams(location.search).get('shop') === 'shophongto') ? 'ecommerce' : 'realestate';
+                    const detected = urlPrompt ? TPL_LIB.detectIndustryFromPrompt(urlPrompt) : defaultInd;
                     pick = (detected !== 'all' ? TPL_LIB.getByIndustry(detected)[0] : null) || TPL_LIB.TEMPLATES[0];
                 }
                 if (pick) {
                     activeTemplateId = pick.id;
                     activeDemoUrl = pick.demoUrl;
-                    activeDomain = pick.domain;
+                    activeDomain = getTenantDomain() || pick.domain;
                     applyStudioTemplate(pick.id, urlPrompt || null, true);
                     return;
                 }

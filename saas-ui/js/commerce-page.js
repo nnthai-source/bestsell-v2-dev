@@ -624,30 +624,20 @@
 
         updateSyncStatus('saving', 'Đang xóa sản phẩm...');
         try {
-            let res = await fetch(`/api/tenant/products/${encodeURIComponent(p.id)}?storeId=${encodeURIComponent(STORE_ID)}`, {
-                method: 'DELETE'
-            });
-            if (!res.ok) {
-                res = await fetch(`/api/tenant/products?id=${encodeURIComponent(p.id)}&storeId=${encodeURIComponent(STORE_ID)}`, {
-                    method: 'DELETE'
-                });
-            }
-            if (res.ok) {
-                products.splice(idx, 1);
-                localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
-                updateSyncStatus('synced', 'Đã xóa sản phẩm trên máy chủ');
-                renderAll();
-                return;
-            }
+            const res = await fetch(`/api/tenant/products?id=${encodeURIComponent(p.id)}&storeId=${encodeURIComponent(STORE_ID)}`, { method: 'DELETE' });
+            const result = await res.json();
+            if (!res.ok || !result.ok) throw new Error('Delete failed');
+            products = products.filter(item => item.id !== p.id);
+            localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
+            updateSyncStatus('synced', 'Đã xóa sản phẩm trên máy chủ');
+            renderAll();
+            return;
         } catch (e) {
             console.warn('[Delete Prod Error]', e);
         }
 
-        // Fallback local
-        products.splice(idx, 1);
-        localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
-        updateSyncStatus('offline', 'Đã xóa cục bộ (chưa đồng bộ)');
-        renderAll();
+        updateSyncStatus('offline', 'Chưa xóa được trên máy chủ');
+        alert('Chưa xác nhận được thao tác xóa. Hãy tải lại danh sách trước khi thử lại.');
     };
 
     async function saveProductFromModal() {
@@ -677,7 +667,7 @@
         }
 
         const idx = Number(editProdIndex ? editProdIndex.value : -1);
-        const image = (prodImageUrl ? prodImageUrl.value : '').trim() || (prodImagePreview ? prodImagePreview.src : '') || 'assets/images/prod_combo_hop_qua.jpg';
+        const image = (prodImageUrl ? prodImageUrl.value : '').trim();
         const brand = (newProdBrand ? newProdBrand.value : '').trim();
         const badge = (newProdBadge ? newProdBadge.value : '').trim();
         const desc = (newProdDesc ? newProdDesc.value : '').trim();
@@ -721,10 +711,10 @@
         updateSyncStatus('saving', 'Đang lưu sản phẩm lên máy chủ...');
 
         try {
-            const res = await fetch('/api/tenant/products', {
+            const res = await fetch('/api/tenant/products?storeId=' + encodeURIComponent(STORE_ID), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ storeId: STORE_ID, product: prodData })
+                body: JSON.stringify({ ...prodData, price, stock, sku, categoryId: categories.find(c => c.name === cat || c.id === cat)?.id, storeId: STORE_ID, product: prodData })
             });
             if (res.ok) {
                 const data = await res.json();
@@ -745,16 +735,8 @@
             console.warn('[Save Prod API]', e);
         }
 
-        // Fallback local
-        if (idx >= 0) {
-            products[idx] = prodData;
-        } else {
-            products.unshift(prodData);
-        }
-        localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
-        updateSyncStatus('offline', 'Đã lưu cục bộ (chưa đồng bộ)');
-        closeModals();
-        renderAll();
+        updateSyncStatus('offline', 'Chưa lưu được trên máy chủ');
+        alert('Máy chủ chưa xác nhận thay đổi. Nội dung vẫn còn trong cửa sổ chỉnh sửa.');
     }
 
     // Category Modal Actions

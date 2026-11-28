@@ -64,7 +64,7 @@
     async function loadCatalog() {
         try {
             const res = await fetch(`/api/tenant/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
-                headers: { 'Accept': 'application/json' }
+                cache: 'no-store', headers: { 'Accept': 'application/json' }
             });
             if (res.ok) {
                 const data = await res.json();
@@ -253,7 +253,7 @@
         }
 
         grid.innerHTML = list.map((p) => {
-            const img = p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png';
+            const img = p.image || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
             const price = getProductPrice(p);
             const comparePrice = p.compare_price || (price * 1.15);
             const badge = p.badge ? `<span class="card-badge">${escapeHtml(p.badge)}</span>` : '';
@@ -342,7 +342,7 @@
         state.quickViewQty = 1;
 
         const imgEl = document.getElementById('qvImage');
-        if (imgEl) imgEl.src = p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png';
+        if (imgEl) imgEl.src = p.image || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
 
         const brandEl = document.getElementById('qvBrand');
         if (brandEl) brandEl.textContent = p.brand || 'Shop Hồng Tỏ';
@@ -414,7 +414,7 @@
             state.cart.push({
                 productId: p.id,
                 name: p.name,
-                image: p.image || '/saas-ui/assets/images/shophongto/lancome-tresor.png',
+                image: p.image || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E',
                 brand: p.brand || 'Shop Hồng Tỏ',
                 variantLabel: selectedVariant.label || 'Mặc định',
                 price: Number(selectedVariant.price) || 0,
@@ -757,5 +757,11 @@
 
     // Init
     setupEvents();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadCatalog();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) loadCatalog();
+    });
     loadCatalog();
 })();

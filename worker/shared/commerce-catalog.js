@@ -437,7 +437,7 @@ export async function handleCommerceCatalogApi(request, env, url) {
       const brand = (body.brand || "").trim();
       const badge = (body.badge || "").trim();
       const desc = (body.desc || "").trim();
-      const image = (body.image || "/saas-ui/assets/images/shophongto/lancome-tresor.png").trim();
+      const image = (body.image || "").trim();
       const price = Number(body.price) || 0;
       const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
       const stock = Number(body.stock) || 0;
@@ -455,6 +455,7 @@ export async function handleCommerceCatalogApi(request, env, url) {
           badge = excluded.badge,
           desc = excluded.desc,
           image = excluded.image,
+          images_json = excluded.images_json,
           price = excluded.price,
           compare_price = excluded.compare_price,
           stock = excluded.stock,
@@ -462,7 +463,7 @@ export async function handleCommerceCatalogApi(request, env, url) {
           variants_json = excluded.variants_json,
           updated_at = excluded.updated_at
       `).bind(
-        id, storeId, categoryId, name, slug, brand, badge, desc, image, JSON.stringify([image]),
+        id, storeId, categoryId, name, slug, brand, badge, desc, image, JSON.stringify(image ? [image] : []),
         price, comparePrice, stock, sku, variantsJson, now, now
       ).run();
 
