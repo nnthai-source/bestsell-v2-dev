@@ -4483,7 +4483,7 @@
         // CSP script-src 'self' safe delegated event bindings (zero inline handlers)
         document.getElementById('tplRibbonCards')?.addEventListener('scroll', () => updateTplStripArrows());
 
-        document.addEventListener('click', (e) => {
+        document.addEventListener('click', async (e) => {
             const bd = e.target.getAttribute?.('data-b-backdrop');
             if (bd) {
                 if (bd === 'media') closeBuilderMediaModal();
