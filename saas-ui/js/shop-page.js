@@ -244,7 +244,7 @@
                     <i class="fa-solid fa-magnifying-glass" style="font-size:2.5rem; color:#cbd5e1; margin-bottom:12px; display:block;"></i>
                     <h3 style="font-size:1.1rem; color:var(--ink); margin-bottom:6px;">Không tìm thấy sản phẩm phù hợp</h3>
                     <p style="font-size:0.85rem; margin-bottom:16px;">Vui lòng thử tìm với từ khóa khác hoặc xóa bộ lọc.</p>
-                    <button type="button" class="btn-card-addcart" style="display:inline-flex;padding:8px 16px;" onclick="window.resetFilters()">
+                    <button type="button" class="btn-card-addcart" style="display:inline-flex;padding:8px 16px;" data-act="reset-filters">
                         <i class="fa-solid fa-rotate-left"></i> Đặt lại bộ lọc
                     </button>
                 </div>
@@ -261,16 +261,16 @@
 
             return `
                 <div class="product-card" data-prod-id="${escapeHtml(p.id)}">
-                    <div class="card-thumb-wrap" onclick="window.openQuickView(${prodIdx})">
-                        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" onerror="this.src='/saas-ui/assets/images/shophongto/lancome-tresor.png'">
+                    <div class="card-thumb-wrap" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">
+                        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" >
                         ${badge}
-                        <button type="button" class="card-quickview-btn">
+                        <button type="button" class="card-quickview-btn" data-act="quick-view" data-idx="${prodIdx}">
                             <i class="fa-solid fa-eye"></i> Xem nhanh
                         </button>
                     </div>
                     <div class="card-body">
                         <span class="card-brand">${escapeHtml(p.brand || 'Shop Hồng Tỏ')}</span>
-                        <h3 class="card-title" onclick="window.openQuickView(${prodIdx})">${escapeHtml(p.name)}</h3>
+                        <h3 class="card-title" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">${escapeHtml(p.name)}</h3>
                         <div class="card-rating">
                             <span class="card-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>
                             <span class="card-reviews-count">(5.0 • 48 đánh giá)</span>
@@ -281,10 +281,10 @@
                             <span class="card-compare-price">${formatVnd(comparePrice)}</span>
                         </div>
                         <div class="card-actions">
-                            <button type="button" class="btn-card-addcart" onclick="window.addToCart(${prodIdx})">
+                            <button type="button" class="btn-card-addcart" data-act="add-to-cart" data-idx="${prodIdx}">
                                 <i class="fa-solid fa-cart-plus"></i> Thêm giỏ
                             </button>
-                            <button type="button" class="btn-card-buynow" onclick="window.buyNow(${prodIdx})">
+                            <button type="button" class="btn-card-buynow" data-act="buy-now" data-idx="${prodIdx}">
                                 <i class="fa-solid fa-bolt"></i> Mua ngay
                             </button>
                         </div>
@@ -372,7 +372,7 @@
             : [{ label: 'Tiêu chuẩn', price: p.price || 0 }];
 
         wrap.innerHTML = variants.map((v, i) => `
-            <div class="qv-variant-chip ${i === state.quickViewVariantIdx ? 'active' : ''}" onclick="window.selectQuickViewVariant(${i})">
+            <div class="qv-variant-chip ${i === state.quickViewVariantIdx ? 'active' : ''}" data-act="select-qv-variant" data-idx="${i}">
                 ${escapeHtml(v.label || 'Mặc định')} • ${formatVnd(v.price)}
             </div>
         `).join('');
@@ -498,11 +498,11 @@
                         <div class="cart-item-price">${formatVnd(item.price)}</div>
                         <div class="cart-item-bottom">
                             <div class="qty-control" style="transform:scale(0.85);transform-origin:left center;">
-                                <button type="button" class="qty-btn" onclick="window.changeCartQty(${idx}, -1)">-</button>
+                                <button type="button" class="qty-btn" data-act="change-qty" data-idx="${idx}" data-delta="-1">-</button>
                                 <input type="number" class="qty-input" value="${item.quantity}" readonly>
-                                <button type="button" class="qty-btn" onclick="window.changeCartQty(${idx}, 1)">+</button>
+                                <button type="button" class="qty-btn" data-act="change-qty" data-idx="${idx}" data-delta="1">+</button>
                             </div>
-                            <button type="button" class="cart-item-remove" onclick="window.removeCartItem(${idx})">
+                            <button type="button" class="cart-item-remove" data-act="remove-item" data-idx="${idx}">
                                 <i class="fa-solid fa-trash-can"></i> Xóa
                             </button>
                         </div>
@@ -636,6 +636,76 @@
 
     // 7. Event Listeners Setup
     function setupEvents() {
+        // Event delegation for Product Grid (Add to Cart, Buy Now, Quick View)
+        const productsGridEl = document.getElementById('productsGrid');
+        if (productsGridEl) {
+            productsGridEl.addEventListener('click', (e) => {
+                const addBtn = e.target.closest('[data-act="add-to-cart"]');
+                if (addBtn) {
+                    const idx = parseInt(addBtn.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.addToCart(idx);
+                    return;
+                }
+                const buyBtn = e.target.closest('[data-act="buy-now"]');
+                if (buyBtn) {
+                    const idx = parseInt(buyBtn.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.buyNow(idx);
+                    return;
+                }
+                const qvEl = e.target.closest('[data-act="quick-view"]');
+                if (qvEl) {
+                    const idx = parseInt(qvEl.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.openQuickView(idx);
+                    return;
+                }
+                const resetBtn = e.target.closest('[data-act="reset-filters"]');
+                if (resetBtn) {
+                    window.resetFilters();
+                    return;
+                }
+            });
+        }
+
+        // Event delegation for QuickView variant chips
+        const qvVariantChipsEl = document.getElementById('qvVariantChips');
+        if (qvVariantChipsEl) {
+            qvVariantChipsEl.addEventListener('click', (e) => {
+                const chip = e.target.closest('[data-act="select-qv-variant"]');
+                if (chip) {
+                    const idx = parseInt(chip.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.selectQuickViewVariant(idx);
+                }
+            });
+        }
+
+        // Event delegation for Cart Drawer (Qty dec/inc, Remove)
+        const cartItemsListEl = document.getElementById('cartItemsList');
+        if (cartItemsListEl) {
+            cartItemsListEl.addEventListener('click', (e) => {
+                const qtyBtn = e.target.closest('[data-act="change-qty"], [data-act="cart-qty-dec"], [data-act="cart-qty-inc"]');
+                if (qtyBtn) {
+                    const idx = parseInt(qtyBtn.getAttribute('data-idx'), 10);
+                    const delta = parseInt(qtyBtn.getAttribute('data-delta'), 10) || (qtyBtn.getAttribute('data-act') === 'cart-qty-inc' ? 1 : -1);
+                    if (!isNaN(idx)) window.changeCartQty(idx, delta);
+                    return;
+                }
+                const remBtn = e.target.closest('[data-act="remove-item"], [data-act="cart-remove"]');
+                if (remBtn) {
+                    const idx = parseInt(remBtn.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.removeCartItem(idx);
+                    return;
+                }
+            });
+        }
+
+        // Global collection click delegation
+        document.addEventListener('click', (e) => {
+            const colEl = e.target.closest('[data-act="filter-collection"]');
+            if (colEl) {
+                const col = colEl.getAttribute('data-collection');
+                if (col) window.filterByCollection(col);
+            }
+        });
         // Search Input
         const searchInput = document.getElementById('searchStoreInput');
         if (searchInput) {
