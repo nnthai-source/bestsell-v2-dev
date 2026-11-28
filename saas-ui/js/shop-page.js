@@ -140,7 +140,16 @@
             }
             if (h.bg && h.bg !== '#ffffff' && h.bg !== '#fff1f2') {
                 const heroSec = document.querySelector('.shop-hero');
-                if (heroSec) heroSec.style.background = h.bg;
+                if (heroSec) {
+                    heroSec.style.background = h.bg;
+                    const isDark = h.bg.toLowerCase().startsWith('#7') || h.bg.toLowerCase().startsWith('#8') || h.bg.toLowerCase().startsWith('#6') || h.bg.toLowerCase().startsWith('#5') || h.bg.toLowerCase().startsWith('#4') || h.bg.toLowerCase().startsWith('#3') || h.bg.toLowerCase().startsWith('#2') || h.bg.toLowerCase().startsWith('#1') || h.bg.toLowerCase().startsWith('#0');
+                    if (isDark) {
+                        const hEl = document.getElementById('heroTitle') || document.querySelector('.hero-title');
+                        if (hEl) hEl.style.color = '#ffffff';
+                        const subEl = document.getElementById('heroSubtitle') || document.querySelector('.hero-subtitle');
+                        if (subEl) subEl.style.color = '#fecdd3';
+                    }
+                }
             }
         }
 
