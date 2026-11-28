@@ -1634,6 +1634,64 @@
             <main class="ws-content">
                 <section id="publishJourney" aria-label="Hành trình xuất bản website"></section>
 
+                <!-- 1. THANH ĐIỀU HƯỚNG NHANH DÀNH CHO CHỦ CỬA HÀNG -->
+                <div class="card" style="padding:10px 16px;margin-bottom:12px;background:#ffffff;border:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;box-shadow:var(--shadow-sm);">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <a href="tenant-admin.html" class="btn btn-secondary btn-sm font-semibold" style="display:inline-flex;align-items:center;gap:6px;color:#1e293b;border-color:#cbd5e1;">
+                            <i class="fa-solid fa-arrow-left"></i> Về Trang quản trị Shop
+                        </a>
+                        <div style="height:20px;width:1px;background:#e2e8f0;"></div>
+                        <span style="font-size:0.85rem;font-weight:700;color:#0f172a;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-store" style="color:#e11d48;"></i> Shop Hồng Tỏ Thân Thiện
+                        </span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <a href="commerce.html" class="btn btn-secondary btn-sm" style="font-size:0.82rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-box-open" style="color:#2563eb;"></i> 1. Sản phẩm &amp; Đơn hàng
+                        </a>
+                        <span class="btn btn-primary btn-sm" style="font-size:0.82rem;font-weight:700;background:#2563eb;border-color:#1d4ed8;cursor:default;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-pen-ruler"></i> 2. Thiết kế Website (Đang ở đây)
+                        </span>
+                        <a href="/saas-ui/shop.html?shop=shophongto" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="font-size:0.82rem;font-weight:600;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-arrow-up-right-from-square" style="color:#059669;"></i> 3. Xem Website thực tế
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 2. HƯỚNG DẪN 4 BƯỚC TIẾP THEO RÕ RÀNG CHO CHỦ SHOP -->
+                <div class="card" style="padding:14px 18px;margin-bottom:12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #2563eb;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <div style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.88rem;color:#0f172a;">
+                            <i class="fa-solid fa-compass" style="color:#2563eb;"></i> Lộ trình 4 bước đơn giản: Bạn cần làm gì tiếp theo?
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-xs" data-b-act="toggle-next-steps" style="font-size:0.75rem;padding:3px 8px;">
+                            <i class="fa-solid fa-chevron-up" id="iconNextStepsToggle"></i> <span id="textNextStepsToggle">Thu gọn</span>
+                        </button>
+                    </div>
+                    <div id="guidedNextStepsBody" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:10px;">
+                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;">
+                            <div style="font-size:0.72rem;font-weight:700;color:#2563eb;margin-bottom:3px;"><i class="fa-solid fa-1"></i>. CHỈNH SỬA KHỐI</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:#1e293b;margin-bottom:2px;">Bấm trực tiếp vào khối</div>
+                            <div style="font-size:0.74rem;color:#64748b;line-height:1.35;">Bấm chuột vào tiêu đề hoặc ảnh ở khung giữa để sửa nội dung ở cột bên phải.</div>
+                        </div>
+                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;">
+                            <div style="font-size:0.72rem;font-weight:700;color:#6366f1;margin-bottom:3px;"><i class="fa-solid fa-2"></i>. XEM TRƯỚC GIAO DIỆN</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:#1e293b;margin-bottom:2px;">Đổi cỡ màn hình</div>
+                            <div style="font-size:0.74rem;color:#64748b;line-height:1.35;">Bấm nút <strong>390px</strong> ở thanh trên để xem website trên điện thoại di động.</div>
+                        </div>
+                        <div style="background:#ffffff;border:1px solid #059669;border-radius:8px;padding:10px 12px;">
+                            <div style="font-size:0.72rem;font-weight:700;color:#059669;margin-bottom:3px;"><i class="fa-solid fa-3"></i>. ĐƯA LÊN MẶT TIỀN</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:#1e293b;margin-bottom:2px;">Bấm "Xuất bản ra Website"</div>
+                            <div style="font-size:0.74rem;color:#64748b;line-height:1.35;">Nhấn nút xanh lá ở góc trên để cập nhật ngay nội dung ra website thật.</div>
+                        </div>
+                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;">
+                            <div style="font-size:0.72rem;font-weight:700;color:#d97706;margin-bottom:3px;"><i class="fa-solid fa-4"></i>. MỞ BÁN &amp; QUẢN LÝ</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:#1e293b;margin-bottom:2px;">Về Trang quản trị Shop</div>
+                            <div style="font-size:0.74rem;color:#64748b;line-height:1.35;">Bấm nút <strong>Về Trang quản trị Shop</strong> để xem đơn hàng, cài đặt giá và kho.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Studio Header Controls -->
                 <div class="card studio-header-card" style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">

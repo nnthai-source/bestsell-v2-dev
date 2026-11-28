@@ -584,6 +584,12 @@
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
 
+            const currentBlocks = getBlocks();
+            if (!silent && currentBlocks.length > 0 && currentBlocks.some(b => b.heading && !b.heading.includes('The Horizon') && !b.heading.includes('Mộc Vị'))) {
+                if (!confirm(`Bạn có chắc muốn áp dụng mẫu "${tpl.name}"? Dữ liệu bạn vừa tự sửa sẽ được thay thế bằng mẫu mới này.`)) {
+                    return;
+                }
+            }
             const newBlocks = TPL_LIB.cloneTemplateBlocks(tpl, customPrompt);
             window.BestSellStore.update(st => {
                 if (!st.studioPages) st.studioPages = {};
@@ -617,21 +623,13 @@
             const demoLink = document.getElementById('btnOpenFullDemo');
             if (demoLink) demoLink.href = tpl.demoUrl;
 
-            // Đồng bộ ngay khối của mẫu vào bộ nhớ store để khi xuất bản (publish) luôn đúng mẫu đang xem
-            const newBlocks = TPL_LIB.cloneTemplateBlocks(tpl);
-            window.BestSellStore.update(st => {
-                if (!st.studioPages) st.studioPages = {};
-                st.studioPages[currentPage] = newBlocks;
-            });
-            builderPrompt.value = tpl.prompt;
-            selectedBlockId = newBlocks[1]?.id || newBlocks[0]?.id || null;
-
+            // Giữ nguyên bản thiết kế người dùng đang làm dở, chỉ bật chế độ xem iframe demo
             canvasViewMode = 'demo';
             syncCanvasViewModeButtons();
             renderTemplateRibbon();
             renderStudio();
             document.getElementById('studioCanvasShell')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            window.showToast(`Đang xem trang demo thật: ${tpl.name}`);
+            window.showToast(`Đang xem trang demo thật: ${tpl.name} — Bấm "Quay lại chỉnh sửa" để tiếp tục làm trang của bạn.`);
         }
 
         function syncCanvasViewModeButtons() {
@@ -1888,6 +1886,19 @@
                     }
                 }
             } catch {}
+        }
+
+        function toggleNextStepsGuide() {
+            const body = document.getElementById('guidedNextStepsBody');
+            const icon = document.getElementById('iconNextStepsToggle');
+            const text = document.getElementById('textNextStepsToggle');
+            if (body) {
+                const isHidden = body.style.display === 'none';
+                body.style.display = isHidden ? 'grid' : 'none';
+                if (icon) icon.className = isHidden ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+                if (text) text.textContent = isHidden ? 'Thu gọn' : 'Xem hướng dẫn';
+                try { localStorage.setItem('bestsell_next_steps_hidden', isHidden ? '0' : '1'); } catch {}
+            }
         }
 
         function renderStudio() {
