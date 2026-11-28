@@ -215,6 +215,35 @@
         }
     }
 
+    function matchesCategory(p, target) {
+        if (!target || target === 'all') return true;
+        const norm = String(target).trim().toLowerCase();
+        const pCatId = String(p.category_id || '').trim().toLowerCase();
+        const pCatName = String(p.category_name || p.category || '').trim().toLowerCase();
+        const pCatSlug = String(p.category_slug || '').trim().toLowerCase();
+
+        // 1. Khớp trực tiếp với các thuộc tính của sản phẩm
+        if (pCatId && pCatId === norm) return true;
+        if (pCatName && pCatName === norm) return true;
+        if (pCatSlug && pCatSlug === norm) return true;
+
+        // 2. Tra cứu alias từ state.categories
+        const matched = (state.categories || []).find(c => 
+            (c.id && c.id.toLowerCase() === norm) ||
+            (c.name && c.name.toLowerCase() === norm) ||
+            (c.slug && c.slug.toLowerCase() === norm)
+        );
+        if (matched) {
+            const mId = (matched.id || '').toLowerCase();
+            const mName = (matched.name || '').toLowerCase();
+            const mSlug = (matched.slug || '').toLowerCase();
+            if (pCatId && pCatId === mId) return true;
+            if (pCatName && pCatName === mName) return true;
+            if (pCatSlug && mSlug && pCatSlug === mSlug) return true;
+        }
+        return false;
+    }
+
     function renderCategoryChips() {
         const navContainer = document.getElementById('categoryNavChips');
         if (!navContainer) return;
@@ -226,9 +255,13 @@
         `;
 
         state.categories.forEach(c => {
-            const isAct = state.activeCategory === c.id || state.activeCategory === c.name;
+            const isAct = state.activeCategory !== 'all' && (
+                state.activeCategory === c.id || 
+                state.activeCategory === c.name || 
+                matchesCategory({ category_id: c.id, category_name: c.name, category_slug: c.slug }, state.activeCategory)
+            );
             const icon = c.icon || 'fa-solid fa-folder';
-            const count = state.products.filter(p => p.category === c.name || p.category_id === c.id).length;
+            const count = state.products.filter(p => matchesCategory(p, c.id)).length;
             chipsHtml += `
                 <button type="button" class="cat-chip-btn ${isAct ? 'active' : ''}" data-cat-id="${escapeHtml(c.id)}" data-cat-name="${escapeHtml(c.name)}">
                     <i class="${escapeHtml(icon)}"></i> ${escapeHtml(c.name)} (${count})
@@ -246,9 +279,7 @@
         // Filter by Category
         let list = state.products.slice();
         if (state.activeCategory !== 'all') {
-            const curCat = state.categories.find(c => c.id === state.activeCategory || c.name === state.activeCategory);
-            const targetName = curCat ? curCat.name : state.activeCategory;
-            list = list.filter(p => p.category === targetName || p.category_id === state.activeCategory);
+            list = list.filter(p => matchesCategory(p, state.activeCategory));
         }
 
         // Filter by Search Query
@@ -294,8 +325,13 @@
             if (headingEl) headingEl.textContent = state.searchQuery ? `Kết quả tìm kiếm cho "${state.searchQuery}"` : 'Tất cả sản phẩm';
             if (descEl) descEl.textContent = state.searchQuery ? `Tìm thấy ${list.length} sản phẩm phù hợp` : 'Xem toàn bộ sản phẩm nước hoa và hộp quà Tết chất lượng cao tại cửa hàng';
         } else {
-            const curCat = state.categories.find(c => c.id === state.activeCategory || c.name === state.activeCategory);
-            if (headingEl) headingEl.textContent = curCat ? curCat.name : 'Danh mục sản phẩm';
+            const curCat = state.categories.find(c => 
+                c.id === state.activeCategory || 
+                c.name === state.activeCategory ||
+                (c.slug && c.slug === state.activeCategory) ||
+                matchesCategory({ category_id: c.id, category_name: c.name }, state.activeCategory)
+            );
+            if (headingEl) headingEl.textContent = curCat ? curCat.name : state.activeCategory;
             if (descEl) descEl.textContent = curCat && curCat.desc ? curCat.desc : 'Danh sách sản phẩm thuộc nhóm này';
         }
 
@@ -801,8 +837,7 @@
                 const btn = e.target.closest('.cat-chip-btn');
                 if (!btn) return;
                 const catId = btn.getAttribute('data-cat-id');
-                const catName = btn.getAttribute('data-cat-name') || catId;
-                state.activeCategory = catId === 'all' ? 'all' : catName;
+                state.activeCategory = (!catId || catId === 'all') ? 'all' : catId;
                 renderCategoryChips();
                 renderProducts();
             });
