@@ -939,9 +939,23 @@
             }
         });
 
+        function normalizeLegacyProductImage(block) {
+            if (block.type !== 'feature' || typeof block.subtitle !== 'string') return block;
+            const marker = /\s*\[Ảnh sản phẩm:\s*(\/saas-ui\/assets\/images\/[\w./%-]+\.(?:png|jpe?g|webp|avif))\]\s*(?:•\s*)?/i;
+            const match = block.subtitle.match(marker);
+            if (!match) return block;
+            const path = match[1];
+            if (path.split('/').some(part => part === '.' || part === '..') || /%/.test(path)) return block;
+            return {
+                ...block,
+                image: block.image || path,
+                subtitle: block.subtitle.replace(marker, ' • ').replace(/^\s*•\s*|\s*•\s*$/g, '').trim()
+            };
+        }
+
         function getBlocks() {
             const st = window.BestSellStore.get();
-            return (st.studioPages && st.studioPages[currentPage]) ? st.studioPages[currentPage] : [];
+            return (st.studioPages?.[currentPage] || []).map(normalizeLegacyProductImage);
         }
 
         function switchStudioPage(pageKey) {
@@ -2263,7 +2277,11 @@
                 document.getElementById('propImage').value = imgVal;
                 const thumb = document.getElementById('propImgThumb');
                 const clr = document.getElementById('btnClearPropImg');
-                if (thumb) { thumb.src = imgVal || 'assets/images/farm_hero_banner.jpg'; thumb.style.display = imgVal ? 'block' : 'none'; }
+                if (thumb) {
+                    if (imgVal) thumb.src = imgVal;
+                    else thumb.removeAttribute('src');
+                    thumb.style.display = imgVal ? 'block' : 'none';
+                }
                 if (clr) clr.style.display = imgVal ? 'inline-flex' : 'none';
                 renderMediaInspector(active);
             } else {
@@ -2314,8 +2332,12 @@
             if (showEditGuide) dismissBuilderGuide(true);
             window.BestSellStore.update(st => {
                 const list = st.studioPages[currentPage] || [];
-                const blk = list.find(b => b.id === selectedBlockId);
-                if (blk) blk[field] = val;
+                const index = list.findIndex(b => b.id === selectedBlockId);
+                if (index >= 0) {
+                    const block = normalizeLegacyProductImage(list[index]);
+                    block[field] = val;
+                    list[index] = block;
+                }
             });
             renderStudio();
         }
@@ -2493,16 +2515,9 @@
             const restoring = action === 'restore';
             const publishing = action === 'publish';
 
-            // Bảo đảm nếu đang xem demo thật hoặc vừa chọn mẫu, dữ liệu gửi lên máy chủ luôn chuẩn mẫu đang hiển thị
-            if (publishing && canvasViewMode === 'demo' && activeTemplateId && TPL_LIB) {
-                const curTpl = TPL_LIB.getById(activeTemplateId);
-                if (curTpl) {
-                    const cloned = TPL_LIB.cloneTemplateBlocks(curTpl);
-                    window.BestSellStore.update(st => {
-                        if (!st.studioPages) st.studioPages = {};
-                        st.studioPages[page] = cloned;
-                    });
-                }
+            if (publishing && canvasViewMode === 'demo') {
+                studioFeedback.textContent = 'Đang xem mẫu demo. Hãy quay lại chỉnh sửa hoặc áp dụng mẫu trước khi công bố.';
+                return;
             }
 
             const storeId = getStoreId();
