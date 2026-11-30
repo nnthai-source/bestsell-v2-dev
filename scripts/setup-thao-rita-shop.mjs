@@ -205,15 +205,21 @@ const blocks = [
   {
     id: 'sdv_features',
     type: 'features',
-    name: 'Ưu điểm thiết bị hàng hải SDVICO',
-    badge: 'TIÊU CHUẨN HÀNG HẢI QUỐC TẾ',
-    heading: 'Trang thiết bị hàng hải tiêu chuẩn quốc tế',
-    subtitle: 'Cung cấp và bảo hành chính hãng thiết bị viễn thông biển, cứu sinh hàng hải trên toàn quốc.',
+    name: 'Cam kết & Dịch vụ trạm bờ',
+    badge: 'CHẤT LƯỢNG TIÊU CHUẨN',
+    heading: 'Cam kết chất lượng & Hỗ trợ kỹ thuật hàng hải',
+    subtitle: 'Đồng hành cùng đội tàu trên mọi hải trình xa bờ.',
     items: [
-      { title: 'Đạt chuẩn Nghị định 26', desc: 'Thiết bị VMS Viettel S-Tracking truyền dữ liệu vị trí liên tục về Chi cục Thủy sản.' },
-      { title: 'Vệ tinh phủ sóng toàn cầu', desc: 'Hệ thống Thuraya Marine Star đàm thoại thông suốt ngoài khơi xa không phụ thuộc sóng di động.' },
-      { title: 'Chống nước biển khắc nghiệt', desc: 'Tiêu chuẩn IP67/IP55 chịu được sương muối, rung lắc và bão gió trên biển.' },
-      { title: 'Hỗ trợ kỹ thuật tại bến', desc: 'Đội ngũ kỹ thuật hỗ trợ lắp đặt, bảo dưỡng trạm bờ tại Hải Phòng, Đà Nẵng, TP.HCM.' }
+      {
+        icon: 'fa-shield-halved',
+        title: '100% chính hãng',
+        desc: 'Đầy đủ kiểm định & CO/CQ hàng hải'
+      },
+      {
+        icon: 'fa-headset',
+        title: 'Kỹ thuật & Trạm bờ 24/7',
+        desc: 'Bảo hành & hỗ trợ kỹ thuật tại Hải Phòng & TP.HCM'
+      }
     ]
   },
   {

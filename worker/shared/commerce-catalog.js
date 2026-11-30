@@ -342,6 +342,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     const settings = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
     let studioHero = null;
     let studioHeader = null;
+    let studioFeatures = null;
+    let studioTestimonials = null;
     try {
       const pageRow = await env.DB.prepare(
         "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = 'home' ORDER BY CASE revision_kind WHEN 'published' THEN 1 ELSE 2 END ASC LIMIT 1"
@@ -368,6 +370,22 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
               subtitle: hdrBlock.subtitle || '',
               cta: hdrBlock.cta || '',
               bg: hdrBlock.bg || ''
+            };
+          }
+          const featBlock = blocks.find(b => b && b.type === 'features');
+          if (featBlock) {
+            studioFeatures = {
+              heading: featBlock.heading || '',
+              subtitle: featBlock.subtitle || '',
+              items: Array.isArray(featBlock.items) ? featBlock.items : []
+            };
+          }
+          const testBlock = blocks.find(b => b && b.type === 'testimonials');
+          if (testBlock) {
+            studioTestimonials = {
+              heading: testBlock.heading || '',
+              subtitle: testBlock.subtitle || '',
+              reviews: Array.isArray(testBlock.reviews) ? testBlock.reviews : []
             };
           }
         }
@@ -436,7 +454,9 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           theme_color: "#e11d48"
         }),
         builder_hero: studioHero,
-        builder_header: studioHeader
+        builder_header: studioHeader,
+        builder_features: studioFeatures,
+        builder_testimonials: studioTestimonials
       },
       categories: categories.results || [],
       products: formattedProducts,

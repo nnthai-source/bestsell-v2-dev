@@ -1180,7 +1180,7 @@
                             <h3>${escapeStudioText(b.heading)}</h3>
                             <p style="color:${subColor};">${escapeStudioText(b.subtitle)}</p>
                         </div>
-                        <div class="ws-card-grid-4">
+                        <div class="${items.length === 2 ? 'ws-card-grid-2' : items.length === 3 ? 'ws-card-grid-3' : 'ws-card-grid-4'}" style="${items.length <= 3 ? `display:grid;grid-template-columns:repeat(${items.length}, 1fr);gap:16px;` : ''}">
                             ${items.map(it => `
                                 <div class="ws-feat-card">
                                     <span class="ws-feat-icon" style="background:${accent};"><i class="fa-solid ${escapeStudioText(it.icon || 'fa-check')}"></i></span>
@@ -1483,7 +1483,7 @@
                             <p style="color:${subColor};">${escapeStudioText(b.subtitle)}</p>
                         </div>
                         ${b.image ? `<img src="${escapeStudioText(b.image)}" alt="${escapeStudioText(b.heading)}" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:14px;display:block;">` : ''}
-                        <div class="ws-card-grid-4">
+                        <div class="${items.length === 2 ? 'ws-card-grid-2' : items.length === 3 ? 'ws-card-grid-3' : 'ws-card-grid-4'}" style="${items.length <= 3 ? `display:grid;grid-template-columns:repeat(${items.length}, 1fr);gap:16px;` : ''}">
                             ${metrics.map(m => `
                                 <div class="ws-feat-card" style="text-align:center;">
                                     <div style="font-size:1.3rem;font-weight:900;color:${accent};margin-bottom:4px;">${escapeStudioText(m.v)}</div>
@@ -1808,7 +1808,7 @@
                             <h3>${escapeStudioText(b.heading)}</h3>
                             <p style="color:${subColor};">${escapeStudioText(b.subtitle)}</p>
                         </div>
-                        <div class="ws-card-grid-4">
+                        <div class="${items.length === 2 ? 'ws-card-grid-2' : items.length === 3 ? 'ws-card-grid-3' : 'ws-card-grid-4'}" style="${items.length <= 3 ? `display:grid;grid-template-columns:repeat(${items.length}, 1fr);gap:16px;` : ''}">
                             ${steps.map(s => `
                                 <div class="ws-feat-card">
                                     <span class="ws-feat-icon" style="background:${accent};font-weight:900;font-size:0.78rem;">${escapeStudioText(s.step)}</span>

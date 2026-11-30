@@ -125,80 +125,59 @@
             const footerBottom = document.querySelector('.footer-bottom div');
             if (footerBottom && s.store_name) footerBottom.textContent = '© 2026 ' + s.store_name + '. Nền tảng bán hàng trực tuyến cung cấp bởi BestSell.vn';
 
-            // 2 Khối Cam kết đẹp mắt (thay thế 4 khối cũ theo yêu cầu người dùng)
-            const trustGrid = document.querySelector('.trust-grid');
-            if (trustGrid) {
-                trustGrid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-                trustGrid.innerHTML = `
-                    <div class="trust-card" style="background:#ffffff;border-color:#bfdbfe;box-shadow:var(--shadow-sm);">
-                        <div class="trust-icon" style="background:#eff6ff;color:#1d4ed8;font-size:1.15rem;"><i class="fa-solid fa-shield-halved"></i></div>
-                        <div class="trust-text">
-                            <h4 style="color:#0f172a;font-weight:700;">100% chính hãng</h4>
-                            <p style="color:#64748b;">Đầy đủ kiểm định &amp; CO/CQ hàng hải</p>
-                        </div>
-                    </div>
-                    <div class="trust-card" style="background:#ffffff;border-color:#a7f3d0;box-shadow:var(--shadow-sm);">
-                        <div class="trust-icon" style="background:#ecfdf5;color:#047857;font-size:1.15rem;"><i class="fa-solid fa-headset"></i></div>
-                        <div class="trust-text">
-                            <h4 style="color:#0f172a;font-weight:700;">Kỹ thuật &amp; Trạm bờ 24/7</h4>
-                            <p style="color:#64748b;">Bảo hành &amp; hỗ trợ kỹ thuật tại Hải Phòng &amp; TP.HCM</p>
-                        </div>
-                    </div>
-                `;
-            }
-
             // Đổi nút phụ Zalo thành Tư vấn kỹ thuật hàng hải
             const ctaZalo = document.getElementById('headerZaloBtn') || document.querySelector('.btn-cta-secondary');
             if (ctaZalo && !s.builder_hero?.cta2) {
                 ctaZalo.innerHTML = '<i class="fa-solid fa-headset"></i> Tư vấn kỹ thuật hàng hải 24/7';
             }
+        }
 
-            // Đổi phần Đánh giá khách hàng phù hợp ngành hàng hải
+        // 1. ĐỒNG BỘ ĐỘNG KHỐI CAM KẾT / ĐIỂM NỔI BẬT TỪ AI BUILDER
+        if (s.builder_features && Array.isArray(s.builder_features.items) && s.builder_features.items.length > 0) {
+            const trustGrid = document.querySelector('.trust-grid');
+            if (trustGrid) {
+                const fItems = s.builder_features.items;
+                const cols = Math.min(Math.max(fItems.length, 1), 4);
+                trustGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+                trustGrid.innerHTML = fItems.map(it => `
+                    <div class="trust-card" style="background:#ffffff;box-shadow:var(--shadow-sm);">
+                        <div class="trust-icon" style="font-size:1.15rem;"><i class="fa-solid ${escapeHtml(it.icon || 'fa-check')}"></i></div>
+                        <div class="trust-text">
+                            <h4 style="color:#0f172a;font-weight:700;">${escapeHtml(it.title || '')}</h4>
+                            <p style="color:#64748b;">${escapeHtml(it.desc || it.description || '')}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 2. ĐỒNG BỘ ĐỘNG KHỐI ĐÁNH GIÁ KHÁCH HÀNG TỪ AI BUILDER
+        if (s.builder_testimonials && Array.isArray(s.builder_testimonials.reviews) && s.builder_testimonials.reviews.length > 0) {
+            const tReviews = s.builder_testimonials.reviews;
             const reviewsHead = document.querySelector('.reviews-section .section-headline');
             if (reviewsHead) {
                 reviewsHead.innerHTML = `
-                    <h2>Cảm nhận từ Thuyền trưởng &amp; Chủ tàu</h2>
-                    <p>Sự hài lòng và an tâm của bà con ngư dân cùng đội tàu vận tải trên mọi hải trình xa bờ</p>
+                    <h2>${escapeHtml(s.builder_testimonials.heading || 'Cảm nhận từ khách hàng')}</h2>
+                    <p>${escapeHtml(s.builder_testimonials.subtitle || 'Sự tin cậy và hài lòng của khách hàng')}</p>
                 `;
             }
             const reviewsGrid = document.querySelector('.reviews-grid');
             if (reviewsGrid) {
-                reviewsGrid.innerHTML = `
+                reviewsGrid.innerHTML = tReviews.map(r => `
                     <div class="review-card">
                         <div class="review-header">
-                            <div class="review-avatar" style="background:#1e3a8a;color:#fff;">VH</div>
+                            <div class="review-avatar" style="background:#1e3a8a;color:#fff;">${escapeHtml((r.author || r.name || 'KH').slice(0, 2).toUpperCase())}</div>
                             <div class="review-user">
-                                <h4>Thuyền trưởng Nguyễn Văn Hải</h4>
-                                <p>Đội tàu đánh bắt xa bờ Bạch Long Vĩ</p>
+                                <h4>${escapeHtml(r.author || r.name || '')}</h4>
+                                <p>${escapeHtml(r.role || '')}</p>
                             </div>
                         </div>
                         <div class="card-stars" style="margin-bottom:8px;"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                        <p class="review-text">"Thiết bị Thuraya Marine Star MNB-01 gắn trên tàu liên lạc rất trong và ổn định, ra ngoài khơi 150 hải lý vẫn gọi về gia đình và trạm bờ rõ mồn một. Rất yên tâm khi đi biển mùa gió chướng."</p>
+                        <p class="review-text">"${escapeHtml(r.text || r.quote || '')}"</p>
                     </div>
-                    <div class="review-card">
-                        <div class="review-header">
-                            <div class="review-avatar" style="background:#047857;color:#fff;">QD</div>
-                            <div class="review-user">
-                                <h4>Ông Trần Quốc Dũng</h4>
-                                <p>Chủ HTX Khai thác thủy sản Kiên Giang</p>
-                            </div>
-                        </div>
-                        <div class="card-stars" style="margin-bottom:8px;"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                        <p class="review-text">"Đã trang bị thiết bị GSHT VIETTEL S-Tracking cho 12 tàu đánh bắt cá. Thiết bị đạt chuẩn kiểm tra của Chi cục Thủy sản, tín hiệu báo vị trí đều đặn, không bị đứt quãng."</p>
-                    </div>
-                    <div class="review-card">
-                        <div class="review-header">
-                            <div class="review-avatar" style="background:#b45309;color:#fff;">MT</div>
-                            <div class="review-user">
-                                <h4>Kỹ sư Lê Minh Trí</h4>
-                                <p>Công ty vận tải biển Cửu Long</p>
-                            </div>
-                        </div>
-                        <div class="card-stars" style="margin-bottom:8px;"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-                        <p class="review-text">"Thảo Rita và đội ngũ SDVICO tư vấn rất tận tình, bàn giao thiết bị bộ đàm VHF và phao EPIRB SF-50 có đầy đủ chứng chỉ kiểm định hàng hải. Dịch vụ bảo hành chu đáo."</p>
-                    </div>
-                `;
+                `).join('');
             }
+        }
         }
 
         // Đồng bộ trực tiếp tiêu đề, mô tả, nút bấm từ AI Builder ra Mặt tiền Storefront
