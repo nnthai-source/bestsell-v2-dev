@@ -471,7 +471,7 @@
                 </div>
                 ${p.b2b_quote_enabled ? `
                     <button type="button" class="btn-b2b-link" style="width:100%;margin-top:8px;background:#f8fafc;border:1px dashed #cbd5e1;color:#1e293b;border-radius:6px;padding:6px 10px;font-size:0.75rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;" data-act="open-quote-modal" data-idx="${prodIdx}">
-                        <i class="fa-solid fa-building" style="color:var(--primary);"></i> Báo giá Doanh nghiệp / Mua sỉ
+                        <i class="fa-solid fa-building" style="color:var(--primary);"></i> Báo giá doanh nghiệp / mua sỉ
                     </button>
                 ` : ''}
             `;

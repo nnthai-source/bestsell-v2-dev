@@ -121,11 +121,11 @@
 
                 <div class="card" style="padding:0;overflow:hidden;">
                     <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
-                        <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách Sản phẩm</button>
+                        <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách sản phẩm</button>
                         <button class="tab-btn" data-com-tab="categories"><i class="fa-solid fa-folder-tree"></i> 2. Danh mục ngành hàng</button>
-                        <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 3. Kiểm soát Tồn kho &amp; Nhập hàng</button>
-                        <button class="tab-btn" data-com-tab="quotes"><i class="fa-solid fa-file-invoice-dollar"></i> 4. Báo giá B2B &amp; Khách đoàn</button>
-                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 5. Đơn hàng &amp; Khách mua</button>
+                        <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 3. Kiểm soát tồn kho &amp; nhập hàng</button>
+                        <button class="tab-btn" data-com-tab="quotes"><i class="fa-solid fa-file-invoice-dollar"></i> 4. Báo giá B2B &amp; khách đoàn</button>
+                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 5. Đơn hàng &amp; khách mua</button>
                     </div>
 
                     <div style="padding:20px;">
@@ -207,7 +207,7 @@
                         <div class="tab-panel" id="com-quotes">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
                                 <div>
-                                    <h3 class="h3-card" style="margin-bottom:4px;">Yêu cầu Báo giá B2B &amp; Đơn hàng Doanh nghiệp</h3>
+                                    <h3 class="h3-card" style="margin-bottom:4px;">Yêu cầu báo giá B2B &amp; đơn hàng doanh nghiệp</h3>
                                     <p class="muted-text" style="font-size:0.82rem;margin:0;">Tổng hợp yêu cầu báo giá từ các công ty, trường học và khách đoàn gửi từ website.</p>
                                 </div>
                                 <button type="button" class="btn btn-secondary btn-xs" id="btnRefreshQuotes"><i class="fa-solid fa-rotate"></i> Làm mới</button>
@@ -217,11 +217,11 @@
                                     <thead>
                                         <tr>
                                             <th>Mã báo giá</th>
-                                            <th>Khách hàng / Doanh nghiệp</th>
+                                            <th>Khách hàng / doanh nghiệp</th>
                                             <th>Sản phẩm quan tâm</th>
                                             <th>Số lượng</th>
-                                            <th>Xuất VAT</th>
-                                            <th>Ghi chú / Yêu cầu</th>
+                                            <th>Xuất hóa đơn VAT</th>
+                                            <th>Ghi chú / yêu cầu</th>
                                             <th>Trạng thái</th>
                                             <th style="text-align:right;">Thao tác</th>
                                         </tr>
@@ -354,7 +354,7 @@
                         <div style="margin-top:10px;padding:10px 12px;background:#fff;border-radius:8px;border:1px solid var(--border-color);">
                             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--text-primary);margin-bottom:0;">
                                 <input type="checkbox" id="newProdB2bQuote" style="width:16px;height:16px;accent-color:var(--primary-accent);">
-                                <span><i class="fa-solid fa-building" style="color:var(--primary-accent);margin-right:4px;"></i> Hỗ trợ Báo giá Doanh nghiệp / Mua sỉ &amp; Xuất VAT</span>
+                                <span><i class="fa-solid fa-building" style="color:var(--primary-accent);margin-right:4px;"></i> Hỗ trợ báo giá doanh nghiệp / mua sỉ &amp; xuất hóa đơn VAT</span>
                             </label>
                             <div id="sectionB2bNote" style="display:none;margin-top:8px;">
                                 <input type="text" id="newProdB2bNote" class="input" style="font-size:0.8rem;" placeholder="VD: Chiết khấu 15-25% cho đơn từ 20 hộp, hỗ trợ xuất hóa đơn VAT và in logo doanh nghiệp">
@@ -389,7 +389,7 @@
                 <div style="background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:14px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
                         <div>
-                            <label class="field-label" style="margin:0;font-weight:700;"><i class="fa-solid fa-sliders" style="color:var(--primary-accent);margin-right:6px;"></i> Thuộc tính &amp; Thông số kỹ thuật linh hoạt</label>
+                            <label class="field-label" style="margin:0;font-weight:700;"><i class="fa-solid fa-sliders" style="color:var(--primary-accent);margin-right:6px;"></i> Thuộc tính &amp; thông số kỹ thuật linh hoạt</label>
                             <span style="font-size:0.75rem;color:var(--text-muted);">Tùy biến thông số theo đặc thù từng ngành hàng</span>
                         </div>
                         <div style="display:flex;gap:6px;align-items:center;">

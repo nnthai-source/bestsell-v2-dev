@@ -480,11 +480,11 @@
                                         ${escapeHtml(p.name)}
                                     </h3>
                                     ${p.brand ? `<div class="muted-text" style="font-size:0.8rem;margin-bottom:6px;"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</div>` : ''}
-                                    ${p.b2b_quote_enabled ? `<div style="margin-top:2px;"><span class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.68rem;padding:1px 6px;"><i class="fa-solid fa-building"></i> Báo giá Doanh nghiệp / VAT</span></div>` : ''}
+                                    ${p.b2b_quote_enabled ? `<div style="margin-top:2px;"><span class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.68rem;padding:1px 6px;"><i class="fa-solid fa-building"></i> Báo giá doanh nghiệp / VAT</span></div>` : ''}
                                 </div>
                                 <div style="text-align:right;">
                                     ${p.selling_mode === 'quote' ?
-                                        `<div style="font-size:1.05rem;font-weight:800;color:#0284c7;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</div><div class="muted-text" style="font-size:0.75rem;">Chế độ Báo giá</div>` :
+                                        `<div style="font-size:1.05rem;font-weight:800;color:#0284c7;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</div><div class="muted-text" style="font-size:0.75rem;">Chế độ báo giá</div>` :
                                         `<div style="font-size:1.15rem;font-weight:800;color:#e11d48;">${formatMoney(minPrice)} đ</div><div class="muted-text" style="font-size:0.75rem;">${(p.variants || []).length} quy cách / phân loại</div>`
                                     }
                                 </div>
