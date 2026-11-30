@@ -130,7 +130,19 @@ async function runTests() {
   assert(dataInflow1.transaction.weighted_avg_cost_vnd === 900000, 'Weighted Average Cost correctly calculated as 900,000 VND');
 
   // Replay exact same request with same idempotency_key
-  const resInflowReplay = await handleCommerceCatalogApi(reqInflow1, env, new URL(reqInflow1.url), mockGetSession);
+  const reqInflowReplay = new Request('http://localhost/api/tenant/inventory/inflow', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      storeId: 'shophongto',
+      sku: 'SKU-YEN-01',
+      qty: 10,
+      unit_cost_vnd: 1000000,
+      idempotency_key: idempotencyKey,
+      note: 'Nhập lô hàng tết 1'
+    })
+  });
+  const resInflowReplay = await handleCommerceCatalogApi(reqInflowReplay, env, new URL(reqInflowReplay.url), mockGetSession);
   const dataReplay = await resInflowReplay.json();
   assert(resInflowReplay.status === 200 && dataReplay.replayed === true, 'Replay with same idempotency_key returned 200 OK (replayed: true)');
   assert(dataReplay.transaction.running_stock === 20, 'Stock did not duplicate on idempotency replay (remained 20)');
