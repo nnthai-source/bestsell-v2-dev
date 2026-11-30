@@ -25,6 +25,102 @@
             .acc-grid { grid-template-columns: 1fr; }
         }
 
+        /* 4. Staff Management & Card Decoration - Responsive Desktop & iPhone */
+        .staff-invite-panel {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+            margin-bottom: 20px;
+        }
+        .staff-form-box {
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            margin-bottom: 22px;
+        }
+        .staff-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .staff-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .staff-card-item {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.2s ease;
+        }
+        .staff-card-item:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        }
+        .staff-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+        .staff-avatar.owner {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+        }
+        .staff-avatar.manager {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+        }
+        .staff-notes-badge {
+            margin-top: 6px;
+            padding: 5px 10px;
+            background: #fefce8;
+            border: 1px solid #fef08a;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            color: #854d0e;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            word-break: break-word;
+        }
+        .staff-actions-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 768px) {
+            .staff-grid-3, .staff-grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .staff-card-item {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .staff-actions-bar {
+                margin-top: 10px;
+                justify-content: flex-end;
+            }
+        }
+
         /* Shop Quick Navigation Banner - Mobile First for iPhone Safari */
         .shop-quick-nav-card {
             background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
@@ -406,29 +502,104 @@
                             </div>
                         </section>
 
-                        <!-- 4. STAFF INVITES (OWNER / MANAGER) -->
-                        <section class="card" id="staffInviteCard">
-                            <h2 class="h3-card" style="margin:0 0 4px;">4. Mời nhân viên tham gia cửa hàng</h2>
-                            <p class="muted-text" style="font-size:0.78rem;margin:0 0 12px;">Gửi email mời có liên kết 1 lần (72 giờ) gắn vai trò cụ thể cho cửa hàng đang mở.</p>
-                            <form id="inviteForm" style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
-                                <div class="grid-2">
-                                    <div>
-                                        <label class="field-label" for="invEmail">Email nhân viên *</label>
-                                        <input type="email" id="invEmail" class="input" required placeholder="nhanvien@congty.vn">
-                                    </div>
-                                    <div>
-                                        <label class="field-label" for="invRole">Vai trò tại cửa hàng *</label>
-                                        <select id="invRole" class="select">
-                                            <option value="sales_agent">Chuyên viên Sale (sales_agent)</option>
-                                            <option value="content_editor">Biên tập nội dung (content_editor)</option>
-                                            <option value="store_manager">Quản lý cửa hàng (store_manager)</option>
-                                        </select>
-                                    </div>
+                        <!-- 4. STAFF MANAGEMENT & INVITES (RBAC STRICT) -->
+                        <section class="card staff-invite-panel" id="staffInviteCard">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                                <h2 class="h3-card" style="margin:0;display:flex;align-items:center;gap:8px;">
+                                    <i class="fa-solid fa-users-gear" style="color:var(--primary-accent,#2563eb);"></i>
+                                    <span>4. Quản lý nhân sự &amp; Mời nhân viên</span>
+                                </h2>
+                                <span class="pill pill-live" id="staffStoreBadge" style="font-size:0.75rem;">
+                                    <i class="fa-solid fa-store"></i> <span id="staffStoreName">Đang tải...</span>
+                                </span>
+                            </div>
+                            <p class="muted-text" style="font-size:0.82rem;margin:0 0 16px;line-height:1.5;">
+                                Mời nhân viên tham gia quản trị gian hàng với phân quyền rõ ràng (Sales Agent, Biên tập nội dung, Quản lý cửa hàng).
+                                <span style="color:#0369a1;font-weight:600;"><i class="fa-solid fa-shield-halved"></i> Bảo mật RBAC:</span>
+                                Nhân viên có thể tự cập nhật họ tên &amp; SĐT của mình; <strong>không thể xem hoặc chỉnh sửa ghi chú nội bộ</strong> của Chủ cửa hàng.
+                            </p>
+
+                            <!-- FORM MỜI NHÂN VIÊN MỚI -->
+                            <div class="staff-form-box" id="staffInviteFormBox">
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+                                    <i class="fa-solid fa-envelope-open-text" style="color:#2563eb;"></i>
+                                    <strong style="font-size:0.9rem;color:#1e293b;">Mời nhân viên mới vào gian hàng</strong>
                                 </div>
-                                <div id="msgInvite" class="acc-alert" role="status"></div>
-                                <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-start;"><i class="fa-solid fa-paper-plane"></i> Gửi email mời nhân viên</button>
-                            </form>
-                            <div id="invitesList" class="acc-list"></div>
+                                <form id="inviteForm" style="display:flex;flex-direction:column;gap:12px;">
+                                    <div class="staff-grid-3">
+                                        <div>
+                                            <label class="field-label" for="invEmail"><i class="fa-regular fa-envelope"></i> Email nhân viên *</label>
+                                            <input type="email" id="invEmail" class="input" required placeholder="nhanvien@congty.vn" autocomplete="email">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="invFullName"><i class="fa-regular fa-user"></i> Họ và tên nhân viên</label>
+                                            <input type="text" id="invFullName" class="input" placeholder="Nguyễn Văn A" autocomplete="name">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="invPhone"><i class="fa-solid fa-phone"></i> Số điện thoại liên hệ</label>
+                                            <input type="tel" id="invPhone" class="input" placeholder="0901234567" autocomplete="tel">
+                                        </div>
+                                    </div>
+
+                                    <div class="staff-grid-2">
+                                        <div>
+                                            <label class="field-label" for="invRole"><i class="fa-solid fa-id-badge"></i> Vai trò tại cửa hàng *</label>
+                                            <select id="invRole" class="select">
+                                                <option value="sales_agent">Chuyên viên Sale (sales_agent) - Tiếp nhận khách &amp; đơn hàng</option>
+                                                <option value="content_editor">Biên tập nội dung (content_editor) - Quản lý sản phẩm &amp; giao diện</option>
+                                                <option value="store_manager">Quản lý cửa hàng (store_manager) - Quản trị vận hành toàn diện</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="invNotes">
+                                                <i class="fa-solid fa-note-sticky"></i> Ghi chú nội bộ (Chỉ Owner/Manager thấy)
+                                                <i class="fa-solid fa-lock" style="font-size:0.75rem;color:#d97706;" title="Nhân viên không thể xem hay chỉnh sửa"></i>
+                                            </label>
+                                            <input type="text" id="invNotes" class="input" placeholder="Ví dụ: Phụ trách ca sáng, Thử việc 1 tháng, Chi nhánh HCM...">
+                                        </div>
+                                    </div>
+
+                                    <div id="msgInvite" class="acc-alert" role="status"></div>
+
+                                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                                        <button type="submit" class="btn btn-primary btn-sm" id="btnSubmitInvite" style="min-height:42px;padding:0 20px;">
+                                            <i class="fa-solid fa-paper-plane"></i> Gửi email mời nhân viên
+                                        </button>
+                                        <span class="muted-text" style="font-size:0.76rem;">
+                                            <i class="fa-solid fa-clock-rotate-left"></i> Liên kết mời có hiệu lực trong 72 giờ.
+                                        </span>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- SUB-SECTION 4.1: DANH SÁCH NHÂN SỰ ĐANG QUẢN TRỊ -->
+                            <div style="margin-bottom:20px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                                    <div style="font-weight:700;font-size:0.88rem;color:#1e293b;display:flex;align-items:center;gap:6px;">
+                                        <i class="fa-solid fa-users" style="color:#059669;"></i>
+                                        <span>Đội ngũ nhân sự đang tham gia gian hàng</span>
+                                        <span class="pill pill-live" id="staffMembersCount" style="font-size:0.7rem;">0 thành viên</span>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-xs" id="btnRefreshStaffList">
+                                        <i class="fa-solid fa-rotate"></i> Làm mới
+                                    </button>
+                                </div>
+                                <div id="storeMembersList" class="acc-list">
+                                    <div class="muted-text" style="font-size:0.8rem;padding:8px 0;">Đang tải danh sách nhân sự...</div>
+                                </div>
+                            </div>
+
+                            <!-- SUB-SECTION 4.2: LỜI MỜI ĐANG CHỜ XÁC NHẬN -->
+                            <div>
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                                    <div style="font-weight:700;font-size:0.88rem;color:#1e293b;display:flex;align-items:center;gap:6px;">
+                                        <i class="fa-solid fa-envelope-open" style="color:#d97706;"></i>
+                                        <span>Lời mời đang chờ xác nhận (72 giờ)</span>
+                                    </div>
+                                    <span class="pill pill-proto" id="pendingInvitesCount" style="font-size:0.7rem;">0 lời mời</span>
+                                </div>
+                                <div id="invitesList" class="acc-list"></div>
+                            </div>
                         </section>
                     </div>
 

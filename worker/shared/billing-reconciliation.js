@@ -1,11 +1,14 @@
-const offers = [
+﻿const offers = [
   { sku: "test-topup", type: "topup", planTier: null, creditsGrant: 200, walletTarget: "topup", durationMonths: 0, amountVnd: 10000 },
   { sku: "topup-100", type: "topup", planTier: null, creditsGrant: 100, walletTarget: "topup", durationMonths: 0, amountVnd: 10000 },
   { sku: "topup-500", type: "topup", planTier: null, creditsGrant: 500, walletTarget: "topup", durationMonths: 0, amountVnd: 199000 },
   { sku: "topup-2000", type: "topup", planTier: null, creditsGrant: 2000, walletTarget: "topup", durationMonths: 0, amountVnd: 599000 },
-  ...[["starter", 199000], ["pro_agency", 499000], ["enterprise", 1999000]].map(([tier, price]) => ({
-    sku: "plan-" + tier, type: "plan_renewal", planTier: tier, creditsGrant: 0, walletTarget: "plan", durationMonths: 1, amountVnd: price
-  }))
+  ...[["starter", 199000, 3], ["pro_agency", 399000, 3], ["enterprise", 999000, 3]].map(([tier, price, months]) => ({
+    sku: "plan-" + tier, type: "plan_renewal", planTier: tier, creditsGrant: 0, walletTarget: "plan", durationMonths: months, amountVnd: price
+  })),
+  { sku: "plan-pro_agency-1m", type: "plan_renewal", planTier: "pro_agency", creditsGrant: 0, walletTarget: "plan", durationMonths: 1, amountVnd: 499000 },
+  { sku: "plan-enterprise-1m", type: "plan_renewal", planTier: "enterprise", creditsGrant: 0, walletTarget: "plan", durationMonths: 1, amountVnd: 1999000 },
+  { sku: "plan-starter-1m", type: "plan_renewal", planTier: "starter", creditsGrant: 0, walletTarget: "plan", durationMonths: 1, amountVnd: 199000 }
 ];
 
 export function billingOffer(body, testEnabled) {

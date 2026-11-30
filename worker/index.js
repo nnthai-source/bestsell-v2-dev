@@ -2249,6 +2249,9 @@ async function handleAuthV2Routes(request, env, url) {
     const storeName = payload.storeName || storeId;
     const role = AUTH_ALLOWED_ROLES.has(payload.role) ? payload.role : "sales_agent";
     const invitedEmail = consumed.email.toLowerCase();
+    const fullName = payload.fullName || "";
+    const phone = payload.phone || "";
+    const notes = payload.notes || "";
     const now = new Date().toISOString();
 
     let user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(invitedEmail).first();
@@ -2260,22 +2263,31 @@ async function handleAuthV2Routes(request, env, url) {
         return errorResponse(400, "PASSWORD_REQUIRED_FOR_NEW_STAFF", "Email chưa có tài khoản BestSell. Vui lòng đặt mật khẩu mạnh (>= 8 ký tự gồm chữ và số) để nhận lời mời.");
       }
       const userId = "usr-" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
-      const alias = trimMax(body.alias, 80);
+      const alias = trimMax(body.alias || fullName, 80);
+      const userPhone = trimMax(body.phone || phone, 30);
       const hash = await hashPasswordPbkdf2(pwdCheck.value);
       await db.prepare(
         "INSERT INTO users (id, email, alias, phone, organization_name, password_hash, platform_role, email_verified_at, mfa_enabled, status, created_at, updated_at) " +
-        "VALUES (?, ?, ?, '', ?, ?, 'user', ?, 0, 'active', ?, ?)"
-      ).bind(userId, invitedEmail, alias, storeName, hash, now, now, now).run();
+        "VALUES (?, ?, ?, ?, ?, ?, 'user', ?, 0, 'active', ?, ?)"
+      ).bind(userId, invitedEmail, alias, userPhone, storeName, hash, now, now, now).run();
       user = await db.prepare("SELECT * FROM users WHERE id = ?").bind(userId).first();
-    } else if (!user.email_verified_at) {
-      await db.prepare("UPDATE users SET email_verified_at = ?, status = 'active', updated_at = ? WHERE id = ?").bind(now, now, user.id).run();
+    } else {
+      if (!user.email_verified_at) {
+        await db.prepare("UPDATE users SET email_verified_at = ?, status = 'active', updated_at = ? WHERE id = ?").bind(now, now, user.id).run();
+      }
+      if ((!user.alias || user.alias === "") && fullName) {
+        await db.prepare("UPDATE users SET alias = ?, updated_at = ? WHERE id = ?").bind(fullName, now, user.id).run();
+      }
+      if ((!user.phone || user.phone === "") && phone) {
+        await db.prepare("UPDATE users SET phone = ?, updated_at = ? WHERE id = ?").bind(phone, now, user.id).run();
+      }
     }
 
     await db.prepare(
-      "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
-      "VALUES (?, ?, ?, ?, ?, 'active', ?, ?) " +
-      "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name"
-    ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, payload.invitedBy || null, now).run();
+      "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, notes, invited_by, created_at) " +
+      "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?) " +
+      "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name, notes = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE store_memberships.notes END"
+    ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, notes, payload.invitedBy || null, now).run();
 
     await logAuthEvent(db, { userId: user.id, email: invitedEmail, storeId, eventType: "STAFF_INVITE_ACCEPTED", ip, ua, meta: { role } });
     return jsonResponse(200, {
@@ -2863,7 +2875,19 @@ async function handleAuthV2Routes(request, env, url) {
         invites: results.map(r => {
           let p = {};
           try { p = JSON.parse(r.payloadJson || "{}"); } catch {}
-          return { id: r.id, email: r.email, role: p.role || "sales_agent", storeId: p.storeId, storeName: p.storeName, usedAt: r.usedAt, expiresAt: r.expiresAt, createdAt: r.createdAt };
+          return {
+            id: r.id,
+            email: r.email,
+            role: p.role || "sales_agent",
+            fullName: p.fullName || "",
+            phone: p.phone || "",
+            notes: p.notes || "",
+            storeId: p.storeId,
+            storeName: p.storeName,
+            usedAt: r.usedAt,
+            expiresAt: r.expiresAt,
+            createdAt: r.createdAt
+          };
         }),
       });
     }
@@ -2878,11 +2902,15 @@ async function handleAuthV2Routes(request, env, url) {
       if (!AUTH_ALLOWED_ROLES.has(role) || (role === "platform_admin" && session.role !== "platform_admin")) {
         return errorResponse(400, "INVALID_ROLE", "Vai trò nhân viên không hợp lệ.");
       }
+      const fullName = trimMax(body.fullName || body.alias || "", 80);
+      const phone = trimMax(body.phone || "", 30);
+      const notes = trimMax(body.notes || body.internalNotes || "", 500);
+
       const { rawToken, expiresAt } = await issueAuthToken(db, {
         purpose: "staff_invite",
         userId: null,
         email: inviteEmail,
-        payload: { storeId: session.store_id, storeName: session.store_name, role, invitedBy: userId },
+        payload: { storeId: session.store_id, storeName: session.store_name, role, fullName, phone, notes, invitedBy: userId },
         ttlMinutes: 72 * 60,
       });
       const inviteUrl = `${url.origin}/auth?tab=invite&token=${rawToken}`;
@@ -2892,16 +2920,37 @@ async function handleAuthV2Routes(request, env, url) {
         actionUrl: inviteUrl,
         context: { inviterName: dbUser?.alias || session.name, storeId: session.store_id, storeName: session.store_name, role },
       });
-      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "STAFF_INVITED", ip, ua, meta: { inviteEmail, role } });
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "STAFF_INVITED", ip, ua, meta: { inviteEmail, role, fullName } });
       const outboxHeaders = await buildMergedOutboxScopeHeaders(request, env, [inviteEmail]);
       return jsonResponse(201, {
         ok: true,
         inviteEmail,
         role,
+        fullName,
+        phone,
+        notes,
         storeId: session.store_id,
         expiresAt,
-        message: `Đã gửi email mời ${inviteEmail} tham gia ${session.store_name} (${role}).`,
+        message: `Đã gửi email mời ${fullName ? fullName + ' (' + inviteEmail + ')' : inviteEmail} tham gia ${session.store_name} (${role}).`,
       }, outboxHeaders);
+    }
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+
+  const inviteRevokeRoute = /^\/api\/account\/invites\/([^/]+)$/.exec(path);
+  if (inviteRevokeRoute) {
+    const memErr = requireActiveStoreMembership(session);
+    if (memErr) return memErr;
+    if (!isManagerRole(session.role) && session.role !== "platform_admin") {
+      return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ Chủ shop, Quản lý hoặc Platform Admin được hủy lời mời.");
+    }
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+    const inviteId = decodeURIComponent(inviteRevokeRoute[1]).trim();
+    if (method === "DELETE") {
+      await db.prepare("DELETE FROM auth_tokens WHERE id = ? AND purpose = 'staff_invite' AND json_extract(payload_json, '$.storeId') = ?").bind(inviteId, session.store_id).run();
+      await logAuthEvent(db, { userId, email: session.email, storeId: session.store_id, eventType: "STAFF_INVITE_REVOKED", ip, ua, meta: { inviteId } });
+      return jsonResponse(200, { ok: true, message: "Đã thu hồi lời mời nhân viên." });
     }
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
   }
@@ -2925,9 +2974,11 @@ async function handleAuthV2Routes(request, env, url) {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const memErr = requireActiveStoreMembership(session);
     if (memErr) return memErr;
+    const canManage = isManagerRole(session.role) || session.role === "platform_admin";
+    const isOwner = session.role === "tenant_owner" || session.role === "platform_admin";
     const { results } = await db.prepare(
-      "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, " +
-      "u.email, u.alias, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
+      "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, COALESCE(m.notes, '') AS notes, " +
+      "u.email, u.alias, u.phone, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
       "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
       "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
     ).bind(session.store_id).all();
@@ -2935,14 +2986,16 @@ async function handleAuthV2Routes(request, env, url) {
       ok: true,
       storeId: session.store_id,
       storeName: session.store_name,
-      canManage: isManagerRole(session.role) || session.role === "platform_admin",
-      isOwner: session.role === "tenant_owner" || session.role === "platform_admin",
+      canManage,
+      isOwner,
       members: results.map(r => ({
         userId: r.userId,
         email: r.email || "",
         alias: r.alias || "",
+        phone: r.phone || "",
         role: r.role,
         status: r.status,
+        notes: canManage ? (r.notes || "") : "", // RBAC: only owner/manager can view internal notes
         mfaEnabled: Boolean(r.mfaEnabled && r.mfaTotpConfigured),
         joinedAt: r.joinedAt,
         isSelf: r.userId === userId,
@@ -2964,7 +3017,7 @@ async function handleAuthV2Routes(request, env, url) {
       return errorResponse(400, "CANNOT_MODIFY_SELF", "Không thể tự thay đổi vai trò hoặc tự gỡ chính mình khỏi cửa hàng.");
     }
     const existingMem = await db.prepare(
-      "SELECT m.id, m.user_id, m.role, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+      "SELECT m.id, m.user_id, m.role, COALESCE(m.notes, '') AS notes, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
       "WHERE m.store_id = ? AND m.user_id = ? AND m.status = 'active' LIMIT 1"
     ).bind(session.store_id, targetUserId).first();
     if (!existingMem) {
@@ -2979,18 +3032,29 @@ async function handleAuthV2Routes(request, env, url) {
       if (error) return error;
       const nextRole = typeof body.role === "string" ? body.role.trim() : "";
       const editableRoles = new Set(["sales_agent", "content_editor", "store_manager"]);
-      if (!editableRoles.has(nextRole)) {
-        return errorResponse(400, "INVALID_ROLE", "Vai trò hợp lệ gồm: sales_agent, content_editor, store_manager.");
+      if (nextRole) {
+        if (!editableRoles.has(nextRole)) {
+          return errorResponse(400, "INVALID_ROLE", "Vai trò hợp lệ gồm: sales_agent, content_editor, store_manager.");
+        }
+        if (nextRole === "store_manager" && session.role !== "tenant_owner" && session.role !== "platform_admin") {
+          return errorResponse(403, "OWNER_REQUIRED_FOR_MANAGER", "Chỉ Chủ cửa hàng mới được bổ nhiệm Quản lý cửa hàng (store_manager).");
+        }
+        await db.prepare(
+          "UPDATE store_memberships SET role = ? WHERE store_id = ? AND user_id = ?"
+        ).bind(nextRole, session.store_id, targetUserId).run();
+        await db.prepare(
+          "UPDATE staging_sessions SET role = ? WHERE store_id = ? AND user_id = ?"
+        ).bind(nextRole, session.store_id, targetUserId).run();
       }
-      if (nextRole === "store_manager" && session.role !== "tenant_owner" && session.role !== "platform_admin") {
-        return errorResponse(403, "OWNER_REQUIRED_FOR_MANAGER", "Chỉ Chủ cửa hàng mới được bổ nhiệm Quản lý cửa hàng (store_manager).");
+
+      let updatedNotes = existingMem.notes;
+      if (Object.hasOwn(body, "notes")) {
+        updatedNotes = trimMax(body.notes, 500);
+        await db.prepare(
+          "UPDATE store_memberships SET notes = ? WHERE store_id = ? AND user_id = ?"
+        ).bind(updatedNotes, session.store_id, targetUserId).run();
       }
-      await db.prepare(
-        "UPDATE store_memberships SET role = ? WHERE store_id = ? AND user_id = ?"
-      ).bind(nextRole, session.store_id, targetUserId).run();
-      await db.prepare(
-        "UPDATE staging_sessions SET role = ? WHERE store_id = ? AND user_id = ?"
-      ).bind(nextRole, session.store_id, targetUserId).run();
+
       await logAuthEvent(db, {
         userId,
         email: session.email,
@@ -2998,13 +3062,14 @@ async function handleAuthV2Routes(request, env, url) {
         eventType: "STORE_MEMBER_ROLE_UPDATED",
         ip,
         ua,
-        meta: { targetUserId, targetEmail: existingMem.email, previousRole: existingMem.role, nextRole },
+        meta: { targetUserId, targetEmail: existingMem.email, previousRole: existingMem.role, nextRole: nextRole || existingMem.role, notesUpdated: Object.hasOwn(body, "notes") },
       });
       return jsonResponse(200, {
         ok: true,
         userId: targetUserId,
-        role: nextRole,
-        message: `Đã cập nhật vai trò của ${existingMem.email || targetUserId} thành ${nextRole}.`,
+        role: nextRole || existingMem.role,
+        notes: updatedNotes,
+        message: `Đã cập nhật thông tin nhân viên ${existingMem.email || targetUserId}.`,
       });
     }
 

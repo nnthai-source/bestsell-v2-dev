@@ -117,13 +117,22 @@
                 </div>`;
             }).join('');
 
-            const canInvite = profile.activeStore.role === 'tenant_owner' || profile.activeStore.role === 'store_manager' || profile.activeStore.role === 'platform_admin';
-            document.getElementById('staffInviteCard').style.display = canInvite ? 'block' : 'none';
+            const canManage = profile.activeStore.role === 'tenant_owner' || profile.activeStore.role === 'store_manager' || profile.activeStore.role === 'platform_admin';
+            document.getElementById('staffInviteCard').style.display = 'block';
+            const inviteFormBox = document.getElementById('staffInviteFormBox');
+            if (inviteFormBox) {
+                inviteFormBox.style.display = canManage ? 'block' : 'none';
+            }
+            const storeNameEl = document.getElementById('staffStoreName');
+            if (storeNameEl) {
+                storeNameEl.textContent = profile.activeStore.storeName || profile.activeStore.storeId;
+            }
 
             await Promise.all([
                 loadSessions(),
                 loadAuditLogs(),
-                canInvite ? loadInvites() : Promise.resolve()
+                loadStoreMembers(),
+                canManage ? loadInvites() : Promise.resolve()
             ]);
         } catch {
             currentProfile = null;
@@ -329,35 +338,165 @@
         }
     }
 
+    async function loadStoreMembers() {
+        const box = document.getElementById('storeMembersList');
+        if (!box) return;
+        try {
+            const data = await apiJson('/api/account/store-members');
+            const members = data.members || [];
+            const countEl = document.getElementById('staffMembersCount');
+            if (countEl) countEl.textContent = members.length + ' thành viên';
+
+            if (!members.length) {
+                box.innerHTML = '<div class="muted-text" style="font-size:0.8rem;padding:8px 0;">Chưa có nhân sự nào trong gian hàng.</div>';
+                return;
+            }
+
+            box.innerHTML = members.map(m => {
+                const initials = (m.alias || m.email || 'NV').trim().slice(0, 2).toUpperCase();
+                const isOwner = m.role === 'tenant_owner';
+                const isMgr = m.role === 'store_manager';
+                const avatarClass = isOwner ? 'staff-avatar owner' : isMgr ? 'staff-avatar manager' : 'staff-avatar';
+
+                let rolePill = '';
+                if (isOwner) {
+                    rolePill = '<span class="pill pill-live" style="font-size:0.7rem;"><i class="fa-solid fa-crown"></i> Chủ gian hàng</span>';
+                } else if (isMgr) {
+                    rolePill = '<span class="pill pill-proto" style="font-size:0.7rem;"><i class="fa-solid fa-user-shield"></i> Quản lý</span>';
+                } else if (m.role === 'content_editor') {
+                    rolePill = '<span class="pill pill-neutral" style="font-size:0.7rem;"><i class="fa-solid fa-pen-nib"></i> Biên tập</span>';
+                } else {
+                    rolePill = '<span class="pill pill-neutral" style="font-size:0.7rem;"><i class="fa-solid fa-headset"></i> Sale</span>';
+                }
+
+                const joinedStr = m.joinedAt ? new Date(m.joinedAt).toLocaleDateString('vi-VN') : 'Đang hoạt động';
+
+                // Strict RBAC: Notes only visible to owner/manager
+                let notesHtml = '';
+                if (data.canManage) {
+                    notesHtml = `
+                        <div class="staff-notes-badge" title="Ghi chú nội bộ dành cho chủ shop">
+                            <i class="fa-solid fa-lock" style="color:#d97706;"></i>
+                            <span>${m.notes ? esc(m.notes) : '<em>(Chưa có ghi chú)</em>'}</span>
+                        </div>
+                    `;
+                }
+
+                // Action buttons (Change role, Edit notes, Remove)
+                let actionsHtml = '';
+                if (data.canManage && !m.isSelf && !isOwner) {
+                    actionsHtml = `
+                        <div class="staff-actions-bar">
+                            <button type="button" class="btn btn-secondary btn-xs" data-edit-staff-role="${esc(m.userId)}" data-current-role="${esc(m.role)}" title="Đổi vai trò">
+                                <i class="fa-solid fa-user-pen"></i> Vai trò
+                            </button>
+                            <button type="button" class="btn btn-secondary btn-xs" data-edit-staff-notes="${esc(m.userId)}" data-current-notes="${esc(m.notes || '')}" title="Sửa ghi chú nội bộ">
+                                <i class="fa-solid fa-pen-to-square"></i> Ghi chú
+                            </button>
+                            <button type="button" class="btn btn-danger-outline btn-xs" data-remove-staff="${esc(m.userId)}" data-staff-email="${esc(m.email)}" title="Gỡ nhân sự">
+                                <i class="fa-solid fa-trash-can"></i> Gỡ
+                            </button>
+                        </div>
+                    `;
+                } else if (m.isSelf) {
+                    actionsHtml = '<span class="pill pill-live" style="font-size:0.68rem;"><i class="fa-solid fa-check"></i> Bạn</span>';
+                }
+
+                return `
+                    <div class="staff-card-item">
+                        <div style="display:flex;align-items:flex-start;gap:12px;min-width:0;flex:1;">
+                            <div class="${avatarClass}">${esc(initials)}</div>
+                            <div style="min-width:0;flex:1;">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+                                    <strong style="font-size:0.88rem;color:#0f172a;">${esc(m.alias || 'Chưa đặt họ tên')}</strong>
+                                    ${rolePill}
+                                </div>
+                                <div style="font-size:0.78rem;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:2px;">
+                                    <span><i class="fa-regular fa-envelope"></i> ${esc(m.email)}</span>
+                                    <span><i class="fa-solid fa-phone"></i> ${esc(m.phone || 'Chưa có SĐT')}</span>
+                                    <span><i class="fa-regular fa-calendar"></i> ${joinedStr}</span>
+                                </div>
+                                ${notesHtml}
+                            </div>
+                        </div>
+                        ${actionsHtml}
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            box.innerHTML = `<div class="muted-text">${esc(err.message)}</div>`;
+        }
+    }
+
     async function loadInvites() {
         const box = document.getElementById('invitesList');
+        if (!box) return;
         try {
             const { invites } = await apiJson('/api/account/invites');
-            box.innerHTML = invites.slice(0, 8).map(inv => `
-                <div class="acc-row" style="padding:8px 10px;">
-                    <div>
-                        <strong class="mono" style="font-size:0.8rem;">${esc(inv.email)}</strong>
-                        <div class="muted-text" style="font-size:0.74rem;">Vai trò: ${esc(inv.role)} • ${inv.usedAt ? 'Đã nhận lời mời' : 'Đang chờ xác nhận'}</div>
+            const pending = (invites || []).filter(i => !i.usedAt);
+            const countEl = document.getElementById('pendingInvitesCount');
+            if (countEl) countEl.textContent = pending.length + ' lời mời';
+
+            if (!pending.length) {
+                box.innerHTML = '<div class="muted-text" style="font-size:0.78rem;padding:6px 0;">Không có lời mời nào đang chờ.</div>';
+                return;
+            }
+
+            box.innerHTML = pending.slice(0, 10).map(inv => {
+                const isExpired = inv.expiresAt && new Date(inv.expiresAt) < new Date();
+                const notesStr = inv.notes ? `<div class="staff-notes-badge"><i class="fa-solid fa-lock" style="color:#d97706;"></i> <span>${esc(inv.notes)}</span></div>` : '';
+                return `
+                    <div class="staff-card-item">
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px;">
+                                <strong class="mono" style="font-size:0.84rem;color:#1e293b;">${esc(inv.email)}</strong>
+                                <span class="pill pill-neutral" style="font-size:0.68rem;">${esc(inv.role)}</span>
+                                <span class="pill ${isExpired ? 'pill-err' : 'pill-proto'}" style="font-size:0.68rem;">
+                                    ${isExpired ? 'Đã hết hạn' : 'Đang chờ (72h)'}
+                                </span>
+                            </div>
+                            <div style="font-size:0.76rem;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;margin-top:2px;">
+                                ${inv.fullName ? `<span><i class="fa-regular fa-user"></i> ${esc(inv.fullName)}</span>` : ''}
+                                ${inv.phone ? `<span><i class="fa-solid fa-phone"></i> ${esc(inv.phone)}</span>` : ''}
+                            </div>
+                            ${notesStr}
+                        </div>
+                        <div class="staff-actions-bar">
+                            <button type="button" class="btn btn-danger-outline btn-xs" data-revoke-invite="${esc(inv.id)}" title="Thu hồi lời mời">
+                                <i class="fa-solid fa-xmark"></i> Thu hồi
+                            </button>
+                        </div>
                     </div>
-                    <span class="pill ${inv.usedAt ? 'pill-live' : 'pill-proto'}" style="font-size:0.68rem;">${inv.usedAt ? 'Đã tham gia' : 'Chờ nhận'}</span>
-                </div>
-            `).join('') || '<div class="muted-text" style="font-size:0.78rem;">Chưa có lời mời nhân viên nào.</div>';
-        } catch {}
+                `;
+            }).join('');
+        } catch {
+            box.innerHTML = '<div class="muted-text" style="font-size:0.78rem;">Không thể tải danh sách lời mời.</div>';
+        }
     }
 
     async function submitStaffInvite(e) {
         e.preventDefault();
         setAlert('msgInvite', '', '');
+        const btn = document.getElementById('btnSubmitInvite');
+        if (btn) btn.disabled = true;
         try {
             const res = await apiJson('/api/account/invites', 'POST', {
                 email: document.getElementById('invEmail').value.trim(),
-                role: document.getElementById('invRole').value
+                fullName: document.getElementById('invFullName').value.trim(),
+                phone: document.getElementById('invPhone').value.trim(),
+                role: document.getElementById('invRole').value,
+                notes: document.getElementById('invNotes').value.trim()
             });
             document.getElementById('invEmail').value = '';
-            setAlert('msgInvite', 'ok', res.message + ' (Có thể xem liên kết mời trong Hộp thư Staging tại trang /auth)');
-            await Promise.all([loadInvites(), loadAuditLogs()]);
+            document.getElementById('invFullName').value = '';
+            document.getElementById('invPhone').value = '';
+            document.getElementById('invNotes').value = '';
+            setAlert('msgInvite', 'ok', res.message + ' (Đã gửi liên kết kích hoạt vào email nhân viên).');
+            await Promise.all([loadInvites(), loadStoreMembers(), loadAuditLogs()]);
         } catch (err) {
             setAlert('msgInvite', 'err', err.message);
+        } finally {
+            if (btn) btn.disabled = false;
         }
     }
 
@@ -372,6 +511,10 @@
     document.getElementById('btnCopyMfaSecret')?.addEventListener('click', () => copyTextField('mfaSecretOut'));
     document.getElementById('btnRevokeOtherSessions')?.addEventListener('click', revokeOtherSessions);
     document.getElementById('btnRefreshAuditLogs')?.addEventListener('click', loadAuditLogs);
+    document.getElementById('btnRefreshStaffList')?.addEventListener('click', () => {
+        loadStoreMembers();
+        loadInvites();
+    });
 
     document.getElementById('profileForm')?.addEventListener('submit', saveAccountProfile);
     document.getElementById('emailChangeForm')?.addEventListener('submit', submitRequestEmailChange);
@@ -380,7 +523,7 @@
     document.getElementById('disableTotpForm')?.addEventListener('submit', submitDisableTotp);
     document.getElementById('inviteForm')?.addEventListener('submit', submitStaffInvite);
 
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', async (e) => {
         const sw = e.target.closest('[data-acc-switch-store]');
         if (sw) {
             switchStore(sw.getAttribute('data-acc-switch-store'));
@@ -389,6 +532,68 @@
         const rv = e.target.closest('[data-acc-revoke-session]');
         if (rv) {
             revokeOneSession(rv.getAttribute('data-acc-revoke-session'));
+            return;
+        }
+
+        const roleBtn = e.target.closest('[data-edit-staff-role]');
+        if (roleBtn) {
+            const targetId = roleBtn.getAttribute('data-edit-staff-role');
+            const curRole = roleBtn.getAttribute('data-current-role');
+            const next = window.prompt("Nhập vai trò mới (sales_agent, content_editor, store_manager):", curRole);
+            if (next && next !== curRole) {
+                try {
+                    await apiJson(`/api/account/store-members/${encodeURIComponent(targetId)}`, 'PATCH', { role: next });
+                    await loadStoreMembers();
+                } catch (err) {
+                    alert("Lỗi cập nhật vai trò: " + err.message);
+                }
+            }
+            return;
+        }
+
+        const notesBtn = e.target.closest('[data-edit-staff-notes]');
+        if (notesBtn) {
+            const targetId = notesBtn.getAttribute('data-edit-staff-notes');
+            const curNotes = notesBtn.getAttribute('data-current-notes');
+            const next = window.prompt("Nhập ghi chú nội bộ cho nhân viên này (chỉ Chủ shop/Quản lý thấy):", curNotes);
+            if (next !== null && next !== curNotes) {
+                try {
+                    await apiJson(`/api/account/store-members/${encodeURIComponent(targetId)}`, 'PATCH', { notes: next });
+                    await loadStoreMembers();
+                } catch (err) {
+                    alert("Lỗi cập nhật ghi chú: " + err.message);
+                }
+            }
+            return;
+        }
+
+        const remBtn = e.target.closest('[data-remove-staff]');
+        if (remBtn) {
+            const targetId = remBtn.getAttribute('data-remove-staff');
+            const email = remBtn.getAttribute('data-staff-email');
+            if (window.confirm(`Bạn có chắc chắn muốn gỡ nhân viên ${email} khỏi cửa hàng không?`)) {
+                try {
+                    await apiJson(`/api/account/store-members/${encodeURIComponent(targetId)}`, 'DELETE');
+                    await loadStoreMembers();
+                } catch (err) {
+                    alert("Lỗi gỡ nhân viên: " + err.message);
+                }
+            }
+            return;
+        }
+
+        const revBtn = e.target.closest('[data-revoke-invite]');
+        if (revBtn) {
+            const inviteId = revBtn.getAttribute('data-revoke-invite');
+            if (window.confirm("Bạn có chắc chắn muốn thu hồi lời mời này không?")) {
+                try {
+                    await apiJson(`/api/account/invites/${encodeURIComponent(inviteId)}`, 'DELETE');
+                    await loadInvites();
+                } catch (err) {
+                    alert("Lỗi thu hồi lời mời: " + err.message);
+                }
+            }
+            return;
         }
     });
 

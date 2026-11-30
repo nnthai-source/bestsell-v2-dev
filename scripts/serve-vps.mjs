@@ -29,6 +29,13 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_studio_backups_store ON staging_studio_backups(store_id, page_key, created_at DESC);
 `);
 
+try {
+  const memberCols = db.prepare('PRAGMA table_info(store_memberships)').all().map(c => c.name);
+  if (memberCols.length > 0 && !memberCols.includes('notes')) {
+    db.exec("ALTER TABLE store_memberships ADD COLUMN notes TEXT DEFAULT '';");
+  }
+} catch {}
+
 // Idempotently apply all Drizzle migrations 0000..0014
 const drizzleDir = join(ROOT, 'drizzle');
 const journal = JSON.parse(readFileSync(join(drizzleDir, 'meta/_journal.json'), 'utf8'));
