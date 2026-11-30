@@ -257,7 +257,7 @@
                 tableRows += `
                     <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;">
                         <td style="padding:10px 12px;vertical-align:middle;">
-                            <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
+                            <img src="${escapeHtml(p.image || getDefaultThumb())}" onerror="this.onerror=null; this.src=getDefaultThumb();" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;">
                             <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" data-com-act="edit-prod" data-idx="${originalIdx}">
@@ -343,7 +343,7 @@
             html += `
                 <div class="card" style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#fff;transition:box-shadow 0.15s ease;">
                     <div style="display:flex;gap:16px;align-items:flex-start;">
-                        <img src="${escapeHtml(p.image || 'assets/images/prod_combo_hop_qua.jpg')}" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
+                        <img src="${escapeHtml(p.image || getDefaultThumb())}" onerror="this.onerror=null; this.src=getDefaultThumb();" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
                                 <div>
@@ -575,7 +575,10 @@
         }
 
         // Reset inputs
-        if (prodImagePreview) prodImagePreview.src = 'assets/images/prod_combo_hop_qua.jpg';
+        if (prodImagePreview) {
+            prodImagePreview.src = getDefaultThumb();
+            prodImagePreview.onerror = function () { this.src = getDefaultThumb(); };
+        }
         if (prodImageUrl) prodImageUrl.value = '';
         if (newProdName) newProdName.value = '';
         if (newProdBrand) newProdBrand.value = 'Shop Hồng Tỏ';
@@ -609,7 +612,10 @@
         if (editProdIndex) editProdIndex.value = idx;
         if (prodModalTitle) prodModalTitle.textContent = 'Chỉnh sửa sản phẩm: ' + (p.name || '');
 
-        if (prodImagePreview) prodImagePreview.src = p.image || 'assets/images/prod_combo_hop_qua.jpg';
+        if (prodImagePreview) {
+            prodImagePreview.src = p.image || getDefaultThumb();
+            prodImagePreview.onerror = function () { this.src = getDefaultThumb(); };
+        }
         if (prodImageUrl) prodImageUrl.value = p.image || '';
         if (newProdName) newProdName.value = p.name || '';
         if (newProdBrand) newProdBrand.value = p.brand || '';
@@ -1023,24 +1029,44 @@
         }
     }
 
+    function getDefaultThumb() {
+        return (STORE_ID === 'thao-rita') ? '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg' : '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';
+    }
+
     // Image Picker from Media Hub
-    const HONG_TO_MEDIA_ASSETS = [
-        { name: 'Lancôme Trésor', url: '/saas-ui/assets/images/shophongto/lancome-tresor.png' },
-        { name: 'Elizabeth Arden White Tea', url: '/saas-ui/assets/images/shophongto/elizabeth-arden-white-tea.png' },
-        { name: 'Hộp yến sào đỏ ánh kim', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png' },
-        { name: 'Hộp quà Tết hoa xanh', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png' },
-        { name: 'Hộp quà Tết hoa đỏ', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-do.png' },
-        { name: 'Bộ sưu tập Tết 2026', url: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png' },
-        { name: 'Combo Hộp Quà Tết Mẫu', url: 'assets/images/prod_combo_hop_qua.jpg' },
-        { name: 'Nước hoa Eau De Parfum', url: 'assets/images/prod_nuoc_hoa.jpg' },
-        { name: 'Trà Thảo Mộc Thượng Hạng', url: 'assets/images/prod_tra_thao_moc.jpg' }
-    ];
+    const SHOP_MEDIA_LIBRARIES = {
+        'shophongto': [
+            { name: 'Lancôme Trésor', url: '/saas-ui/assets/images/shophongto/lancome-tresor.png' },
+            { name: 'Elizabeth Arden White Tea', url: '/saas-ui/assets/images/shophongto/elizabeth-arden-white-tea.png' },
+            { name: 'Hộp yến sào đỏ ánh kim', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png' },
+            { name: 'Hộp quà Tết hoa xanh', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png' },
+            { name: 'Hộp quà Tết hoa đỏ', url: '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-do.png' },
+            { name: 'Bộ sưu tập Tết 2026', url: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png' }
+        ],
+        'thao-rita': [
+            { name: 'Thuraya Marine Star MNB-01', url: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg' },
+            { name: 'GSHT Viettel S-Tracking VMS', url: '/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg' },
+            { name: 'Điện thoại vệ tinh Thuraya XT-Pro', url: '/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg' },
+            { name: 'Bộ đàm hàng hải VHF SEA-40', url: '/saas-ui/demos/sdvico/images/sea-40.jpg' },
+            { name: 'Phao EPIRB SF-50 GPS', url: '/saas-ui/demos/sdvico/images/sf-50.jpg' }
+        ]
+    };
 
     function openMediaPicker() {
         if (!mediaPickerGrid) return;
-        mediaPickerGrid.innerHTML = HONG_TO_MEDIA_ASSETS.map(item => `
+        const fallbackList = SHOP_MEDIA_LIBRARIES[STORE_ID] || SHOP_MEDIA_LIBRARIES['shophongto'];
+        const existingUrls = new Set(fallbackList.map(item => item.url));
+        const combined = [...fallbackList];
+        (products || []).forEach(p => {
+            if (p.image && !existingUrls.has(p.image) && !p.image.includes('prod_combo_hop_qua') && !p.image.includes('prod_nuoc_hoa') && !p.image.includes('prod_tra_thao_moc')) {
+                existingUrls.add(p.image);
+                combined.push({ name: p.name || 'Ảnh sản phẩm', url: p.image });
+            }
+        });
+        const defaultFallback = getDefaultThumb();
+        mediaPickerGrid.innerHTML = combined.map(item => `
             <div class="media-pick-item" data-com-act="select-media-url" data-url="${escapeHtml(item.url)}">
-                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}">
+                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null; this.src='${defaultFallback}';">
                 <span>${escapeHtml(item.name)}</span>
             </div>
         `).join('');

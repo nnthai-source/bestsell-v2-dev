@@ -442,7 +442,7 @@
             return `
                 <div class="product-card" data-prod-id="${escapeHtml(p.id)}">
                     <div class="card-thumb-wrap" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">
-                        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" >
+                        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null; this.src='/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';">
                         ${badge}
                         <button type="button" class="card-quickview-btn" data-act="quick-view" data-idx="${prodIdx}">
                             <i class="fa-solid fa-eye"></i> Xem nhanh
@@ -522,7 +522,10 @@
         state.quickViewQty = 1;
 
         const imgEl = document.getElementById('qvImage');
-        if (imgEl) imgEl.src = p.image || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
+        if (imgEl) {
+            imgEl.src = p.image || '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';
+            imgEl.onerror = function () { this.src = '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png'; };
+        }
 
         const brandEl = document.getElementById('qvBrand');
         if (brandEl) brandEl.textContent = p.brand || 'Shop Hồng Tỏ';
@@ -671,7 +674,7 @@
             subtotal += itemTotal;
             return `
                 <div class="cart-item">
-                    <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="cart-item-thumb">
+                    <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="cart-item-thumb" onerror="this.onerror=null; this.src='/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';">
                     <div class="cart-item-info">
                         <div class="cart-item-title">${escapeHtml(item.name)}</div>
                         <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">Quy cách: ${escapeHtml(item.variantLabel)}</div>
