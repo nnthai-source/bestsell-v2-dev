@@ -156,6 +156,8 @@ export async function ensureCommerceCatalogTables(db) {
       sku TEXT DEFAULT '',
       variants_json TEXT DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'active',
+      cost_price INTEGER DEFAULT 0,
+      weighted_avg_cost INTEGER DEFAULT 0,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       UNIQUE(store_id, slug)
@@ -179,6 +181,30 @@ export async function ensureCommerceCatalogTables(db) {
       updated_at TEXT NOT NULL
     );
   `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS inventory_ledgers (
+      id TEXT PRIMARY KEY,
+      store_id TEXT NOT NULL,
+      sku TEXT NOT NULL,
+      movement_type TEXT NOT NULL DEFAULT 'inward' CHECK (movement_type IN ('inward', 'outward', 'adjustment')),
+      qty_change INTEGER NOT NULL,
+      unit_cost_vnd INTEGER NOT NULL DEFAULT 0,
+      running_stock INTEGER NOT NULL,
+      weighted_avg_cost_vnd INTEGER NOT NULL DEFAULT 0,
+      idempotency_key TEXT UNIQUE,
+      note TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+  `).run();
+  await db.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_inventory_store_sku ON inventory_ledgers (store_id, sku, created_at DESC);
+  `).run();
+  await db.prepare(`
+    CREATE INDEX IF NOT EXISTS idx_inventory_idempotency ON inventory_ledgers (store_id, idempotency_key);
+  `).run();
+
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN cost_price INTEGER DEFAULT 0").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN weighted_avg_cost INTEGER DEFAULT 0").run(); } catch {}
 }
 
 export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
@@ -253,7 +279,21 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
   }
 }
 
-export async function handleCommerceCatalogApi(request, env, url) {
+async function verifyStoreAccess(request, env, targetStoreId, getSessionFn) {
+  if (typeof getSessionFn !== "function") return { ok: true };
+  const session = await getSessionFn(request, env);
+  if (!session) {
+    return { ok: false, status: 401, error: "UNAUTHENTICATED", message: "Yêu cầu đăng nhập để thực hiện thao tác này." };
+  }
+  const isPlatform = session.role === "platform_admin";
+  const isAuthorizedStore = session.store_id === targetStoreId;
+  if (!isPlatform && !isAuthorizedStore) {
+    return { ok: false, status: 403, error: "FORBIDDEN", message: `Không có quyền thao tác trên cửa hàng '${targetStoreId}'.` };
+  }
+  return { ok: true, session };
+}
+
+export async function handleCommerceCatalogApi(request, env, url, getSessionFn = null) {
   if (!env?.DB) {
     return new Response(JSON.stringify({ ok: false, error: "DB_UNAVAILABLE", message: "Chưa kết nối cơ sở dữ liệu." }), {
       status: 503,
@@ -272,8 +312,8 @@ export async function handleCommerceCatalogApi(request, env, url) {
     await seedShopHongToIfNeeded(env.DB, "shophongto");
   }
 
-  // 1. GET full catalog for store
-  if (pathname === "/api/tenant/catalog" && (method === "GET" || method === "HEAD")) {
+  // 1. GET full catalog for store (Public Storefront & Tenant Admin)
+  if ((pathname === "/api/tenant/catalog" || pathname === "/api/public/catalog") && (method === "GET" || method === "HEAD")) {
     const settings = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
     let studioHero = null;
     let studioHeader = null;
@@ -325,15 +365,35 @@ export async function handleCommerceCatalogApi(request, env, url) {
       ORDER BY p.created_at DESC
     `).bind(storeId).all();
 
+    // DTO Whitelist Projection: sanitize sensitive internal data (cost_price, weighted_avg_cost, internal notes)
     const formattedProducts = (products.results || []).map(row => {
       let variants = [];
       try { variants = JSON.parse(row.variants_json || "[]"); } catch {}
       let images = [];
       try { images = JSON.parse(row.images_json || "[]"); } catch {}
       return {
-        ...row,
-        variants: variants.length ? variants : [{ sku: row.sku, label: "Tiêu chuẩn", price: row.price, stock: row.stock }],
-        images
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        brand: row.brand || "",
+        badge: row.badge || "",
+        desc: row.desc || "",
+        image: row.image || "",
+        images: images,
+        price: Number(row.price) || 0,
+        compare_price: Number(row.compare_price) || 0,
+        stock: Number(row.stock) || 0,
+        sku: row.sku || "",
+        category_id: row.category_id || null,
+        category_name: row.category_name || "",
+        category_slug: row.category_slug || "",
+        variants: variants.length ? variants.map(v => ({
+          sku: v.sku || row.sku,
+          label: v.label || "Tiêu chuẩn",
+          price: Number(v.price) || Number(row.price) || 0,
+          stock: Number(v.stock) || 0
+        })) : [{ sku: row.sku, label: "Tiêu chuẩn", price: Number(row.price) || 0, stock: Number(row.stock) || 0 }],
+        status: row.status || "active"
       };
     });
 
@@ -380,9 +440,18 @@ export async function handleCommerceCatalogApi(request, env, url) {
     if (method === "POST") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
+      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
       const name = (body.name || "").trim();
       if (!name) {
-        return new Response(JSON.stringify({ ok: false, error: "Tên danh mục không được để trống." }), { status: 400 });
+        return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Tên danh mục không được để trống." }), { status: 400 });
       }
       const rawSlug = (body.slug || name).trim().toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -398,22 +467,29 @@ export async function handleCommerceCatalogApi(request, env, url) {
         INSERT INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
         ON CONFLICT (id) DO UPDATE SET name = excluded.name, icon = excluded.icon, desc = excluded.desc, display_order = excluded.display_order, updated_at = excluded.updated_at
-      `).bind(id, storeId, name, slug, icon, "", desc, displayOrder, now, now).run();
+      `).bind(id, targetStore, name, slug, icon, "", desc, displayOrder, now, now).run();
 
-      return new Response(JSON.stringify({ ok: true, id, name, slug, icon, storeId }), {
+      return new Response(JSON.stringify({ ok: true, id, name, slug, icon, storeId: targetStore }), {
         status: 201,
         headers: { "Content-Type": "application/json; charset=utf-8" }
       });
     }
   }
 
-  // Delete Category
+  // Delete / Update Category
   const catDelMatch = /^\/api\/tenant\/categories\/([^/]+)$/.exec(pathname);
   if (catDelMatch) {
     const catId = catDelMatch[1];
+    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    if (!auth.ok && (method === "DELETE" || method === "PUT")) {
+      return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+        status: auth.status,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM tenant_categories WHERE id = ? AND store_id = ?").bind(catId, storeId).run();
-      // Detach category from products
       await env.DB.prepare("UPDATE tenant_products SET category_id = NULL WHERE category_id = ? AND store_id = ?").bind(catId, storeId).run();
       return new Response(JSON.stringify({ ok: true, message: "Đã xóa danh mục thành công." }), { status: 200 });
     }
@@ -438,7 +514,14 @@ export async function handleCommerceCatalogApi(request, env, url) {
     if (method === "DELETE") {
       const prodId = url.searchParams.get("id");
       if (!prodId) {
-        return new Response(JSON.stringify({ ok: false, error: "Thiếu id sản phẩm cần xóa." }), { status: 400 });
+        return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Thiếu id sản phẩm cần xóa." }), { status: 400 });
+      }
+      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
       }
       await env.DB.prepare("DELETE FROM tenant_products WHERE id = ? AND store_id = ?").bind(prodId, storeId).run();
       return new Response(JSON.stringify({ ok: true, message: "Đã xóa sản phẩm thành công.", id: prodId }), {
@@ -458,14 +541,41 @@ export async function handleCommerceCatalogApi(request, env, url) {
       query += " ORDER BY p.created_at DESC";
       const stmt = env.DB.prepare(query);
       const res = await stmt.bind(...params).all();
-      return new Response(JSON.stringify({ ok: true, products: res.results || [] }), { status: 200 });
+
+      const sanitizedList = (res.results || []).map(row => ({
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        brand: row.brand || "",
+        badge: row.badge || "",
+        desc: row.desc || "",
+        image: row.image || "",
+        price: Number(row.price) || 0,
+        compare_price: Number(row.compare_price) || 0,
+        stock: Number(row.stock) || 0,
+        sku: row.sku || "",
+        category_id: row.category_id,
+        category_name: row.category_name,
+        status: row.status || "active"
+      }));
+
+      return new Response(JSON.stringify({ ok: true, products: sanitizedList }), { status: 200 });
     }
 
     if (method === "POST") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
+      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
       const name = (body.name || "").trim();
-      if (!name) return new Response(JSON.stringify({ ok: false, error: "Tên sản phẩm không được để trống." }), { status: 400 });
+      if (!name) return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Tên sản phẩm không được để trống." }), { status: 400 });
 
       const id = body.id || ("PRD-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
       const categoryId = body.categoryId || body.category_id || null;
@@ -502,11 +612,11 @@ export async function handleCommerceCatalogApi(request, env, url) {
           variants_json = excluded.variants_json,
           updated_at = excluded.updated_at
       `).bind(
-        id, storeId, categoryId, name, slug, brand, badge, desc, image, JSON.stringify(image ? [image] : []),
+        id, targetStore, categoryId, name, slug, brand, badge, desc, image, JSON.stringify(image ? [image] : []),
         price, comparePrice, stock, sku, variantsJson, now, now
       ).run();
 
-      return new Response(JSON.stringify({ ok: true, id, name, categoryId, price, stock, sku, storeId }), {
+      return new Response(JSON.stringify({ ok: true, id, name, categoryId, price, stock, sku, storeId: targetStore }), {
         status: 201,
         headers: { "Content-Type": "application/json; charset=utf-8" }
       });
@@ -517,6 +627,14 @@ export async function handleCommerceCatalogApi(request, env, url) {
   const prodMatch = /^\/api\/tenant\/products\/([^/]+)$/.exec(pathname);
   if (prodMatch) {
     const prodId = prodMatch[1];
+    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    if (!auth.ok && (method === "DELETE" || method === "PUT")) {
+      return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+        status: auth.status,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM tenant_products WHERE id = ? AND store_id = ?").bind(prodId, storeId).run();
       return new Response(JSON.stringify({ ok: true, message: "Đã xóa sản phẩm thành công." }), { status: 200 });
@@ -552,7 +670,119 @@ export async function handleCommerceCatalogApi(request, env, url) {
     }
   }
 
-  // 4. Tenant Settings
+  // 4. Inventory Inflow API (Immutable Ledger & Idempotency)
+  if (pathname === "/api/tenant/inventory/inflow" && method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { body = {}; }
+    const targetStore = (body.storeId || storeId).trim().toLowerCase();
+    const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+    if (!auth.ok) {
+      return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+        status: auth.status,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
+    const sku = (body.sku || "").trim();
+    const qty = Math.floor(Number(body.qty) || 0);
+    const unitCost = Math.max(0, Math.floor(Number(body.unit_cost_vnd) || 0));
+    const idempotencyKey = (body.idempotency_key || body.idempotencyKey || "").trim();
+    const note = (body.note || "").trim();
+
+    if (!sku) {
+      return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Mã SKU không được để trống." }), { status: 400 });
+    }
+    if (qty <= 0) {
+      return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Số lượng nhập kho phải lớn hơn 0." }), { status: 400 });
+    }
+    if (!idempotencyKey) {
+      return new Response(JSON.stringify({ ok: false, error: "MISSING_IDEMPOTENCY_KEY", message: "Yêu cầu cung cấp idempotency_key để chống ghi trùng lặp giao dịch." }), { status: 400 });
+    }
+
+    // Check idempotency in ledger
+    const existing = await env.DB.prepare(
+      "SELECT * FROM inventory_ledgers WHERE store_id = ? AND idempotency_key = ?"
+    ).bind(targetStore, idempotencyKey).first();
+
+    if (existing) {
+      return new Response(JSON.stringify({
+        ok: true,
+        replayed: true,
+        message: "Giao dịch đã được ghi nhận trước đó (Idempotent Replay).",
+        transaction: existing
+      }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
+    // Find product
+    const product = await env.DB.prepare(
+      "SELECT * FROM tenant_products WHERE store_id = ? AND sku = ?"
+    ).bind(targetStore, sku).first();
+
+    if (!product) {
+      return new Response(JSON.stringify({ ok: false, error: "NOT_FOUND", message: `Không tìm thấy sản phẩm có SKU '${sku}' trong cửa hàng.` }), { status: 404 });
+    }
+
+    const currentStock = Number(product.stock) || 0;
+    const currentWac = Number(product.weighted_avg_cost || product.cost_price) || 0;
+    const nextStock = currentStock + qty;
+    const nextWac = nextStock > 0 ? Math.round(((currentStock * currentWac) + (qty * unitCost)) / nextStock) : unitCost;
+
+    const ledgerId = "led-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const now = new Date().toISOString();
+
+    // Insert immutable ledger
+    await env.DB.prepare(`
+      INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd, running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
+      VALUES (?, ?, ?, 'inward', ?, ?, ?, ?, ?, ?, ?)
+    `).bind(ledgerId, targetStore, sku, qty, unitCost, nextStock, nextWac, idempotencyKey, note, now).run();
+
+    // Atomic update product stock & cost
+    let variants = [];
+    try { variants = JSON.parse(product.variants_json || "[]"); } catch {}
+    let updatedVariants = false;
+    if (Array.isArray(variants)) {
+      variants.forEach(v => {
+        if (v && (v.sku === sku || !v.sku)) {
+          v.stock = (Number(v.stock) || 0) + qty;
+          updatedVariants = true;
+        }
+      });
+    }
+
+    await env.DB.prepare(`
+      UPDATE tenant_products
+      SET stock = stock + ?, cost_price = ?, weighted_avg_cost = ?, variants_json = ?, updated_at = ?
+      WHERE id = ? AND store_id = ?
+    `).bind(qty, nextWac, nextWac, updatedVariants ? JSON.stringify(variants) : product.variants_json, now, product.id, targetStore).run();
+
+    return new Response(JSON.stringify({
+      ok: true,
+      replayed: false,
+      message: "Nhập kho thành công và đã ghi sổ giao dịch bất biến.",
+      transaction: {
+        id: ledgerId,
+        store_id: targetStore,
+        sku,
+        movement_type: "inward",
+        qty_change: qty,
+        unit_cost_vnd: unitCost,
+        previous_stock: currentStock,
+        running_stock: nextStock,
+        weighted_avg_cost_vnd: nextWac,
+        idempotency_key: idempotencyKey,
+        note,
+        created_at: now
+      }
+    }), {
+      status: 201,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+  }
+
+  // 5. Tenant Settings
   if (pathname === "/api/tenant/settings") {
     if (method === "GET") {
       const row = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
@@ -561,6 +791,15 @@ export async function handleCommerceCatalogApi(request, env, url) {
     if (method === "POST" || method === "PUT") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
+      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
       const storeName = (body.storeName || body.store_name || "Shop Hồng Tỏ Thân Thiện").trim();
       const logo = (body.logo || "").trim();
       const banner = (body.banner || "").trim();
@@ -584,9 +823,9 @@ export async function handleCommerceCatalogApi(request, env, url) {
           address = excluded.address,
           theme_color = excluded.theme_color,
           updated_at = excluded.updated_at
-      `).bind(storeId, storeName, logo, banner, hotline, zalo, email, address, storeId, themeColor, now).run();
+      `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, now).run();
 
-      return new Response(JSON.stringify({ ok: true, storeId, storeName, hotline, zalo }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo }), { status: 200 });
     }
   }
 

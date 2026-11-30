@@ -8841,7 +8841,7 @@ export default {
         }
       }
       if (url.pathname.startsWith("/api/tenant/")) {
-        return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url));
+        return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url, getAuthenticatedSession));
       }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
