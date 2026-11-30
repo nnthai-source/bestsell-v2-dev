@@ -100,11 +100,30 @@
         if (!state.settings) return;
         const s = state.settings;
         if (s.store_name) {
-            document.title = s.store_name + ' – Nước hoa & Quà Tết 2026';
+            document.title = s.store_name + (s.builder_hero?.subtitle ? ' – ' + s.builder_hero.subtitle.slice(0, 50) : ' – Cửa hàng trực tuyến');
             const el = document.getElementById('shopName');
             if (el) el.textContent = s.store_name;
             const fEl = document.getElementById('footerShopName');
             if (fEl) fEl.textContent = s.store_name;
+        }
+
+        if (state.storeId !== 'shophongto') {
+            const combosEl = document.getElementById('combosTet2026');
+            if (combosEl) combosEl.style.display = 'none';
+            const storySec = document.querySelector('.story-section');
+            if (storySec) storySec.style.display = 'none';
+            const colGrid = document.querySelector('.collections-grid');
+            if (colGrid && colGrid.parentElement) colGrid.parentElement.style.display = 'none';
+            const searchInput = document.getElementById('searchStoreInput');
+            if (searchInput) searchInput.placeholder = 'Tìm kiếm thiết bị, sản phẩm...';
+            const catDesc = document.getElementById('currentCategoryDesc');
+            if (catDesc && s.store_name) catDesc.textContent = 'Danh mục và trang thiết bị chính hãng tại ' + s.store_name;
+            const subTitle = document.querySelector('.shop-name-block p');
+            if (subTitle) subTitle.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + escapeHtml(s.builder_hero?.subtitle || 'Thiết bị hàng hải chính hãng');
+            const footerNote = document.querySelector('.footer-col p');
+            if (footerNote && s.store_name) footerNote.textContent = s.store_name + ' – Cung cấp thiết bị hàng hải, giải pháp kết nối vệ tinh và giám sát hành trình.';
+            const footerBottom = document.querySelector('.footer-bottom div');
+            if (footerBottom && s.store_name) footerBottom.textContent = '© 2026 ' + s.store_name + '. Nền tảng bán hàng trực tuyến cung cấp bởi BestSell.vn';
         }
 
         // Đồng bộ trực tiếp tiêu đề, mô tả, nút bấm từ AI Builder ra Mặt tiền Storefront

@@ -106,6 +106,21 @@
         }
     }
 
+    function updateLiveShopLink(storeName) {
+        const liveBtn = document.getElementById('btnViewLiveShop');
+        if (liveBtn) {
+            const hostParts = window.location.hostname.split('.');
+            let targetUrl = '/saas-ui/shop.html';
+            if (hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+                targetUrl = '/saas-ui/shop.html';
+            } else {
+                targetUrl = '/saas-ui/shop.html?shop=' + encodeURIComponent(STORE_ID);
+            }
+            liveBtn.href = targetUrl;
+            liveBtn.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (${storeName || STORE_ID})</strong>`;
+        }
+    }
+
     async function loadCatalogFromServer() {
         updateSyncStatus('saving', 'Đang tải dữ liệu...');
         try {
@@ -117,6 +132,7 @@
                     products = (data.products || []).map(normalizeProduct);
                     localStorage.setItem(LS_CATS_KEY, JSON.stringify(categories));
                     localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
+                    updateLiveShopLink(data.settings?.store_name);
                     updateSyncStatus('synced', 'Đã kết nối máy chủ');
                     renderAll();
                     return;
