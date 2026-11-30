@@ -206,12 +206,12 @@ const blocksJson = JSON.stringify(blocks);
 for (const rev of ['published', 'draft']) {
   db.prepare(`
     INSERT INTO staging_studio_pages (
-      page_id, store_id, page_key, revision_kind, blocks_json, created_at, updated_at
-    ) VALUES (?, ?, 'home', ?, ?, ?, ?)
-    ON CONFLICT(page_id) DO UPDATE SET
+      store_id, page_key, revision_kind, blocks_json, updated_at
+    ) VALUES (?, 'home', ?, ?, ?)
+    ON CONFLICT(store_id, page_key, revision_kind) DO UPDATE SET
       blocks_json = excluded.blocks_json,
       updated_at = excluded.updated_at
-  `).run(`page_${storeId}_home_${rev}`, storeId, rev, blocksJson, now, now);
+  `).run(storeId, rev, blocksJson, now);
 }
 console.log('4. staging_studio_pages published row created for home.');
 
