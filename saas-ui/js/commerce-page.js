@@ -1309,6 +1309,10 @@
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách yêu cầu báo giá...</td></tr>';
         try {
             const res = await fetch('/api/tenant/b2b-quotes?storeId=' + encodeURIComponent(STORE_ID));
+            if (res.status === 401) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);"><i class="fa-solid fa-lock" style="color:#f59e0b;margin-right:6px;"></i> Vui lòng <a href="/saas-ui/auth.html" style="color:var(--primary-accent);font-weight:700;">Đăng nhập quản trị</a> để xem danh sách yêu cầu báo giá B2B.</td></tr>';
+                return;
+            }
             if (res.ok) {
                 const data = await res.json();
                 const quotes = data.quotes || [];

@@ -3,12 +3,9 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const hostParts = window.location.hostname.split('.');
-    let storeId = '';
-    if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+    let storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
+    if (!storeId && hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
         storeId = hostParts[0];
-    }
-    if (!storeId) {
-        storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
     }
     if (!storeId) storeId = 'shophongto';
 
