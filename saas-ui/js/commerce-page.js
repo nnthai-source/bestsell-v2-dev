@@ -601,12 +601,24 @@
         if (newProdDesc) newProdDesc.value = p.desc || '';
 
         populateCategorySelect();
+        const curCat = p.category || p.category_name || (categories.find(c => c.id === (p.category_id || p.categoryId))?.name) || '';
         if (newProdCatSelect) {
-            newProdCatSelect.value = p.category || '';
+            if (curCat) {
+                const exists = Array.from(newProdCatSelect.options).some(opt => opt.value === curCat);
+                if (!exists) {
+                    const opt = document.createElement('option');
+                    opt.value = curCat;
+                    opt.textContent = curCat;
+                    newProdCatSelect.appendChild(opt);
+                }
+                newProdCatSelect.value = curCat;
+            } else {
+                newProdCatSelect.value = '';
+            }
             newProdCatSelect.disabled = false;
         }
         if (lockedCatNotice) lockedCatNotice.style.display = 'none';
-        if (newProdCat) newProdCat.value = p.category || '';
+        if (newProdCat) newProdCat.value = curCat;
 
         const firstVar = (p.variants && p.variants[0]) || {};
         if (newProdVar) newProdVar.value = firstVar.label || 'Tiêu chuẩn';
@@ -716,11 +728,24 @@
 
         updateSyncStatus('saving', 'Đang lưu sản phẩm lên máy chủ...');
 
+        const targetCat = categories.find(c => c.name === cat || c.id === cat);
+        const resolvedCatId = targetCat ? targetCat.id : (cat.startsWith('cat') ? cat : null);
         try {
             const res = await fetch('/api/tenant/products?storeId=' + encodeURIComponent(STORE_ID), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...prodData, price, stock, sku, categoryId: categories.find(c => c.name === cat || c.id === cat)?.id, storeId: STORE_ID, product: prodData })
+                body: JSON.stringify({
+                    ...prodData,
+                    price,
+                    stock,
+                    sku,
+                    category: cat,
+                    categoryName: cat,
+                    category_id: resolvedCatId,
+                    categoryId: resolvedCatId,
+                    storeId: STORE_ID,
+                    product: prodData
+                })
             });
             if (res.ok) {
                 const data = await res.json();
@@ -828,7 +853,7 @@
             const res = await fetch('/api/tenant/categories', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ storeId: STORE_ID, category: catData })
+                body: JSON.stringify({ storeId: STORE_ID, ...catData, category: catData })
             });
             if (res.ok) {
                 const data = await res.json();
@@ -905,16 +930,21 @@
         fetch('/api/tenant/categories', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ storeId: STORE_ID, category: newCat })
+            body: JSON.stringify({ storeId: STORE_ID, ...newCat, category: newCat })
         }).then(r => r.json()).then(data => {
-            categories.push(newCat);
+            const addedCat = data && data.ok ? { ...newCat, id: data.id || newCat.id } : newCat;
+            if (!categories.some(c => c.id === addedCat.id || c.name === addedCat.name)) {
+                categories.push(addedCat);
+            }
             localStorage.setItem(LS_CATS_KEY, JSON.stringify(categories));
             populateCategorySelect();
             if (newProdCatSelect) newProdCatSelect.value = cleanName;
             renderCategoryChips();
             renderCategoriesList();
         }).catch(err => {
-            categories.push(newCat);
+            if (!categories.some(c => c.id === newCat.id || c.name === newCat.name)) {
+                categories.push(newCat);
+            }
             localStorage.setItem(LS_CATS_KEY, JSON.stringify(categories));
             populateCategorySelect();
             if (newProdCatSelect) newProdCatSelect.value = cleanName;

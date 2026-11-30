@@ -462,10 +462,28 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       });
     }
 
+    if (method === "DELETE") {
+      const catId = url.searchParams.get("id");
+      if (!catId) {
+        return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Thiếu id danh mục cần xóa." }), { status: 400 });
+      }
+      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      await env.DB.prepare("DELETE FROM tenant_categories WHERE id = ? AND store_id = ?").bind(catId, storeId).run();
+      await env.DB.prepare("UPDATE tenant_products SET category_id = NULL WHERE category_id = ? AND store_id = ?").bind(catId, storeId).run();
+      return new Response(JSON.stringify({ ok: true, message: "Đã xóa danh mục thành công.", id: catId }), { status: 200 });
+    }
+
     if (method === "POST") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
-      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const catObj = (body.category && typeof body.category === "object") ? body.category : body;
+      const targetStore = (catObj.storeId || body.storeId || storeId).trim().toLowerCase();
       const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
@@ -474,18 +492,18 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         });
       }
 
-      const name = (body.name || "").trim();
+      const name = (catObj.name || body.name || "").trim();
       if (!name) {
         return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Tên danh mục không được để trống." }), { status: 400 });
       }
-      const rawSlug = (body.slug || name).trim().toLowerCase()
+      const rawSlug = (catObj.slug || body.slug || name).trim().toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
       const slug = rawSlug || ("cat-" + Date.now());
-      const id = body.id || ("cat-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      const icon = (body.icon || "fa-solid fa-folder").trim();
-      const desc = (body.desc || "").trim();
-      const displayOrder = Number(body.displayOrder) || 0;
+      const id = catObj.id || body.id || ("cat-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+      const icon = (catObj.icon || body.icon || "fa-solid fa-folder").trim();
+      const desc = (catObj.desc || body.desc || "").trim();
+      const displayOrder = Number(catObj.sortOrder || catObj.displayOrder || catObj.display_order || body.displayOrder || body.sortOrder) || 0;
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
@@ -501,7 +519,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     }
   }
 
-  // Delete / Update Category
+  // Delete / Update Category (Path Param)
   const catDelMatch = /^\/api\/tenant\/categories\/([^/]+)$/.exec(pathname);
   if (catDelMatch) {
     const catId = catDelMatch[1];
@@ -603,7 +621,26 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       if (!name) return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Tên sản phẩm không được để trống." }), { status: 400 });
 
       const id = body.id || ("PRD-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      const categoryId = body.categoryId || body.category_id || null;
+      let categoryId = body.categoryId || body.category_id || null;
+      if (!categoryId && (body.category || body.categoryName || body.category_name)) {
+        const catName = String(body.category || body.categoryName || body.category_name).trim();
+        if (catName) {
+          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(targetStore, catName, catName).first();
+          if (found) {
+            categoryId = found.id;
+          } else {
+            // Auto-create category if missing
+            const newCatId = "cat_" + Date.now().toString(36);
+            const newCatSlug = catName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            const nowTime = new Date().toISOString();
+            await env.DB.prepare(`
+              INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+              VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
+            `).bind(newCatId, targetStore, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
+            categoryId = newCatId;
+          }
+        }
+      }
       const rawSlug = (body.slug || name).trim().toLowerCase()
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -668,7 +705,26 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       let body;
       try { body = await request.json(); } catch { body = {}; }
       const name = (body.name || "").trim();
-      const categoryId = body.categoryId || body.category_id || null;
+      let categoryId = body.categoryId || body.category_id || null;
+      if (!categoryId && (body.category || body.categoryName || body.category_name)) {
+        const catName = String(body.category || body.categoryName || body.category_name).trim();
+        if (catName) {
+          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(targetStore, catName, catName).first();
+          if (found) {
+            categoryId = found.id;
+          } else {
+            // Auto-create category if missing
+            const newCatId = "cat_" + Date.now().toString(36);
+            const newCatSlug = catName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+            const nowTime = new Date().toISOString();
+            await env.DB.prepare(`
+              INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+              VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
+            `).bind(newCatId, targetStore, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
+            categoryId = newCatId;
+          }
+        }
+      }
       const brand = (body.brand || "").trim();
       const badge = (body.badge || "").trim();
       const desc = (body.desc || "").trim();
