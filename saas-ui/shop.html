@@ -1764,7 +1764,26 @@
                         <span class="card-reviews-count">(5.0 • Đánh giá chuẩn)</span>
                     </div>
                     <div class="qv-price" id="qvPrice">0 ₫</div>
+                    
+                    <!-- Banner B2B & Khách đoàn -->
+                    <div id="qvB2bBanner" style="display:none;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:0.8rem;color:#92400e;">
+                        <div style="font-weight:700;display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+                            <i class="fa-solid fa-building"></i> Chính sách Doanh nghiệp &amp; Khách đoàn
+                        </div>
+                        <div id="qvB2bNoteText">Hỗ trợ chiết khấu số lượng lớn và xuất hóa đơn VAT đầy đủ.</div>
+                    </div>
+
                     <p class="qv-desc" id="qvDesc">Mô tả sản phẩm...</p>
+
+                    <!-- Thông số kỹ thuật & Đặc tính -->
+                    <div id="qvAttrsWrap" style="display:none;margin-top:10px;margin-bottom:12px;border-top:1px dashed var(--border-light);padding-top:10px;">
+                        <h4 style="font-size:0.82rem;font-weight:700;margin-bottom:6px;color:var(--ink);display:flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-sliders" style="color:var(--primary);"></i> Thông số kỹ thuật &amp; Đặc tính
+                        </h4>
+                        <table style="width:100%;border-collapse:collapse;font-size:0.78rem;background:#f8fafc;border-radius:6px;overflow:hidden;border:1px solid var(--border-light);">
+                            <tbody id="qvAttrsTableBody"></tbody>
+                        </table>
+                    </div>
 
                     <!-- Biến thể -->
                     <div class="qv-variants" id="qvVariantsWrap">
@@ -1773,7 +1792,7 @@
                     </div>
 
                     <!-- Số lượng -->
-                    <div class="qv-qty-row">
+                    <div class="qv-qty-row" id="qvQtyRow">
                         <label style="font-size:0.8rem;font-weight:700;">Số lượng:</label>
                         <div class="qty-control">
                             <button type="button" class="qty-btn" id="qvQtyMinus">-</button>
@@ -1782,7 +1801,7 @@
                         </div>
                     </div>
 
-                    <div class="qv-cta-group">
+                    <div class="qv-cta-group" id="qvCtaGroup">
                         <button type="button" class="btn-card-addcart" id="qvBtnAddCart" style="padding:12px;font-size:0.9rem;">
                             <i class="fa-solid fa-cart-plus"></i> Thêm vào giỏ
                         </button>
@@ -1790,6 +1809,88 @@
                             <i class="fa-solid fa-bolt"></i> Mua ngay
                         </button>
                     </div>
+
+                    <!-- Nút Báo giá chuyên nghiệp -->
+                    <button type="button" class="btn-card-buynow" id="qvBtnQuoteOnly" style="display:none;width:100%;padding:14px;font-size:0.95rem;background:#0284c7;border:none;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;margin-top:6px;">
+                        <i class="fa-solid fa-file-invoice"></i> Yêu cầu tư vấn &amp; Báo giá ngay
+                    </button>
+
+                    <!-- Nút B2B phụ cho hàng bán niêm yết -->
+                    <button type="button" class="btn-qv-b2b" id="qvBtnOpenB2bQuote" style="display:none;width:100%;margin-top:8px;padding:10px;background:#f8fafc;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;font-weight:700;font-size:0.85rem;cursor:pointer;">
+                        <i class="fa-solid fa-building" style="color:var(--primary);"></i> Nhận báo giá Doanh nghiệp / Mua sỉ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. MODAL YÊU CẦU BÁO GIÁ SẢN PHẨM & B2B -->
+    <div class="modal-backdrop" id="quoteModal">
+        <div class="qv-dialog" style="max-width:520px;padding:24px;border-radius:16px;">
+            <button type="button" class="qv-close-btn" id="closeQuoteModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            <div style="margin-bottom:16px;">
+                <span class="pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.75rem;font-weight:700;margin-bottom:6px;display:inline-block;">
+                    <i class="fa-solid fa-file-invoice-dollar"></i> Nhận tư vấn &amp; Báo giá ưu đãi
+                </span>
+                <h3 id="quoteModalProdName" style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:4px 0 4px 0;">Yêu cầu báo giá</h3>
+                <p id="quoteModalSub" style="font-size:0.8rem;color:var(--muted);margin:0;">Vui lòng điền thông tin để shop liên hệ gửi bảng báo giá chi tiết và chính sách chiết khấu tốt nhất.</p>
+            </div>
+
+            <form id="quoteForm" style="display:flex;flex-direction:column;gap:12px;">
+                <input type="hidden" id="quoteProdId" value="">
+                <input type="hidden" id="quoteProdName" value="">
+                <input type="hidden" id="quoteProdSku" value="">
+
+                <div>
+                    <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Họ và tên của bạn *</label>
+                    <input type="text" id="quoteCustName" required class="input" style="width:100%;padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.88rem;" placeholder="VD: Nguyễn Văn A">
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                        <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Số điện thoại / Zalo *</label>
+                        <input type="tel" id="quoteCustPhone" required class="input" style="width:100%;padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.88rem;" placeholder="VD: 0903xxxxxx">
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Số lượng dự kiến</label>
+                        <input type="number" id="quoteQuantity" class="input" value="1" min="1" style="width:100%;padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.88rem;">
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <div>
+                        <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Tên cơ quan / Công ty</label>
+                        <input type="text" id="quoteOrgName" class="input" style="width:100%;padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.88rem;" placeholder="Tùy chọn">
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Email nhận file báo giá</label>
+                        <input type="email" id="quoteCustEmail" class="input" style="width:100%;padding:10px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.88rem;" placeholder="Tùy chọn">
+                    </div>
+                </div>
+
+                <div style="background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid var(--border-light);">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--ink);margin:0;">
+                        <input type="checkbox" id="quoteNeedVat" style="width:16px;height:16px;accent-color:var(--primary);">
+                        <span>Yêu cầu xuất hóa đơn đỏ VAT (Hóa đơn điện tử)</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label style="font-size:0.8rem;font-weight:700;color:var(--ink);display:block;margin-bottom:4px;">Ghi chú hoặc yêu cầu cụ thể</label>
+                    <textarea id="quoteNotes" rows="2" class="input" style="width:100%;padding:8px 12px;border:1px solid var(--border-light);border-radius:8px;font-size:0.85rem;" placeholder="VD: Cần in logo nhũ kim quà tặng, thời gian giao hàng..."></textarea>
+                </div>
+
+                <div id="quoteStatusMsg" style="display:none;padding:10px;border-radius:8px;font-size:0.85rem;text-align:center;"></div>
+
+                <div style="display:flex;gap:10px;margin-top:6px;">
+                    <button type="button" class="btn btn-secondary" id="btnCancelQuote" style="flex:1;padding:12px;border-radius:8px;border:1px solid var(--border-light);cursor:pointer;background:#fff;font-weight:600;">Hủy</button>
+                    <button type="submit" class="btn-card-buynow" id="btnSubmitQuote" style="flex:2;padding:12px;border-radius:8px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
+                        <i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu ngay
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
                 </div>
             </div>
         </div>

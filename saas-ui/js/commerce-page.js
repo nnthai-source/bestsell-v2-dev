@@ -20,6 +20,18 @@
     function normalizeProduct(p) {
         if (!p) return p;
         p.category = p.category || p.category_name || '';
+        p.selling_mode = p.selling_mode || 'listed';
+        p.price_display_text = p.price_display_text || '';
+        p.b2b_quote_enabled = Number(p.b2b_quote_enabled) || 0;
+        p.b2b_quote_note = p.b2b_quote_note || '';
+        if (typeof p.attributes === 'string') {
+            try { p.attributes = JSON.parse(p.attributes); } catch (e) { p.attributes = []; }
+        } else if (p.attributes_json && !p.attributes) {
+            try { p.attributes = JSON.parse(p.attributes_json); } catch (e) { p.attributes = []; }
+        }
+        if (!Array.isArray(p.attributes)) {
+            p.attributes = [];
+        }
         if (typeof p.variants === 'string') {
             try { p.variants = JSON.parse(p.variants); } catch (e) { p.variants = []; }
         }
@@ -27,6 +39,106 @@
             p.variants = [];
         }
         return p;
+    }
+
+    const ATTRIBUTE_PRESETS = {
+        waterbottle: [
+            { key: 'Dung tích', value: '19 Lít' },
+            { key: 'Loại bình', value: 'Bình úp (Dùng cho máy nóng lạnh)' },
+            { key: 'Thương hiệu', value: 'La Vie (Tập đoàn Nestlé Waters)' },
+            { key: 'Nguồn khoáng', value: 'Nước khoáng thiên nhiên Long An' },
+            { key: 'Hạn sử dụng', value: '12 tháng kể từ ngày sản xuất' },
+            { key: 'Giao hàng', value: 'Giao tận nơi miễn phí từ 3 bình' }
+        ],
+        birdnest: [
+            { key: 'Trọng lượng yến', value: '100g yến tinh chế sợi dài' },
+            { key: 'Tỉ lệ yến thật', value: '100% yến đảo Khánh Hòa nguyên chất' },
+            { key: 'Phụ kiện kèm', value: 'Hộp sơn mài đỏ, táo đỏ hữu cơ, đường phèn, nhíp gắp' },
+            { key: 'Hạn sử dụng', value: '24 tháng ở nhiệt độ phòng thoáng mát' },
+            { key: 'Chính sách sỉ', value: 'In logo kim nhũ, thiệp chúc Tết, xuất VAT đầy đủ' }
+        ],
+        perfume: [
+            { key: 'Dung tích', value: '100ml' },
+            { key: 'Nồng độ', value: 'Eau de Parfum (EDP)' },
+            { key: 'Độ lưu hương', value: 'Lâu - 7 giờ đến 12 giờ' },
+            { key: 'Nhóm hương', value: 'Hương hoa cỏ phương đông (Oriental Floral)' },
+            { key: 'Xuất xứ', value: 'Pháp (Nhập khẩu chính ngạch)' }
+        ],
+        machinery: [
+            { key: 'Tiêu chuẩn hàng hải', value: 'Chuẩn VMS Nghị định 26/2019/NĐ-CP' },
+            { key: 'Phương thức liên lạc', value: 'Vệ tinh Inmarsat / Thuraya toàn cầu' },
+            { key: 'Nguồn điện cấp', value: '12V - 24V DC hoặc Pin dự phòng 72h' },
+            { key: 'Chuẩn kháng nước', value: 'IP67 chống ngập nước mặn' },
+            { key: 'Bảo hành chính hãng', value: '24 tháng 1 đổi 1 tận nơi' }
+        ]
+    };
+
+    function renderDynamicAttrs(attrs = []) {
+        const container = document.getElementById('dynamicAttrsList');
+        if (!container) return;
+        if (!attrs.length) {
+            container.innerHTML = '<div style="color:var(--text-muted);font-size:0.78rem;font-style:italic;padding:4px 0;">Chưa có thuộc tính nào. Bấm "+ Thêm trường" hoặc chọn mẫu ngành hàng phía trên.</div>';
+            return;
+        }
+        container.innerHTML = attrs.map((item, idx) => `
+            <div style="display:flex;gap:8px;align-items:center;">
+                <input type="text" class="input attr-key-input" style="flex:1;font-size:0.8rem;padding:6px 10px;" placeholder="Tên thông số (VD: Dung tích...)" value="${escapeHtml(item.key || '')}">
+                <input type="text" class="input attr-val-input" style="flex:2;font-size:0.8rem;padding:6px 10px;" placeholder="Giá trị (VD: 100ml, 19L...)" value="${escapeHtml(item.value || '')}">
+                <button type="button" class="btn btn-ghost btn-xs" data-com-act="remove-attr-row" data-idx="${idx}" style="color:#ef4444;" title="Xóa trường này">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function getDynamicAttrs() {
+        const container = document.getElementById('dynamicAttrsList');
+        if (!container) return [];
+        const rows = container.querySelectorAll('div[style*="display:flex"]');
+        const list = [];
+        rows.forEach(r => {
+            const keyEl = r.querySelector('.attr-key-input');
+            const valEl = r.querySelector('.attr-val-input');
+            const key = keyEl ? keyEl.value.trim() : '';
+            const val = valEl ? valEl.value.trim() : '';
+            if (key) {
+                list.push({ key, value: val });
+            }
+        });
+        return list;
+    }
+
+    function setProductModalMode(mode) {
+        const btnModeListed = document.getElementById('btnModeListed');
+        const btnModeQuote = document.getElementById('btnModeQuote');
+        const newProdSellingMode = document.getElementById('newProdSellingMode');
+        const sectionListedMode = document.getElementById('sectionListedMode');
+        const sectionQuoteMode = document.getElementById('sectionQuoteMode');
+
+        if (newProdSellingMode) newProdSellingMode.value = mode;
+        if (mode === 'quote') {
+            if (btnModeQuote) {
+                btnModeQuote.style.background = 'var(--primary-accent)';
+                btnModeQuote.style.color = '#fff';
+            }
+            if (btnModeListed) {
+                btnModeListed.style.background = 'transparent';
+                btnModeListed.style.color = 'var(--text-secondary)';
+            }
+            if (sectionListedMode) sectionListedMode.style.display = 'none';
+            if (sectionQuoteMode) sectionQuoteMode.style.display = 'block';
+        } else {
+            if (btnModeListed) {
+                btnModeListed.style.background = 'var(--primary-accent)';
+                btnModeListed.style.color = '#fff';
+            }
+            if (btnModeQuote) {
+                btnModeQuote.style.background = 'transparent';
+                btnModeQuote.style.color = 'var(--text-secondary)';
+            }
+            if (sectionListedMode) sectionListedMode.style.display = 'block';
+            if (sectionQuoteMode) sectionQuoteMode.style.display = 'none';
+        }
     }
 
     let currentViewMode = localStorage.getItem('bestsell_view_mode_' + STORE_ID) || 'card';
@@ -254,6 +366,11 @@
 
                 const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
 
+                const isQuote = p.selling_mode === 'quote';
+                const priceCell = isQuote ?
+                    `<span class="pill" style="background:#eff6ff;color:#0284c7;border:1px solid #bae6fd;font-weight:700;font-size:0.75rem;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Báo giá')}</span>` :
+                    `<strong style="color:#e11d48;font-size:0.95rem;">${formatMoney(minPrice)} đ</strong>`;
+
                 tableRows += `
                     <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;">
                         <td style="padding:10px 12px;vertical-align:middle;">
@@ -263,9 +380,10 @@
                             <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" data-com-act="edit-prod" data-idx="${originalIdx}">
                                 ${escapeHtml(p.name)}
                             </div>
-                            <div style="display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.75rem;">
+                            <div style="display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.75rem;flex-wrap:wrap;">
                                 ${p.brand ? `<span class="muted-text"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</span>` : ''}
                                 ${p.badge ? `<span class="pill" style="background:#fdf2f8;color:#be185d;border:1px solid #fbcfe8;font-size:0.68rem;padding:1px 6px;">${escapeHtml(p.badge)}</span>` : ''}
+                                ${p.b2b_quote_enabled ? `<span class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.68rem;padding:1px 6px;"><i class="fa-solid fa-building"></i> B2B / VAT</span>` : ''}
                             </div>
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;">
@@ -279,7 +397,7 @@
                             </div>
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;text-align:right;">
-                            <strong style="color:#e11d48;font-size:0.95rem;">${formatMoney(minPrice)} đ</strong>
+                            ${priceCell}
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;text-align:center;">
                             <strong>${totalStock}</strong>
@@ -358,10 +476,13 @@
                                         ${escapeHtml(p.name)}
                                     </h3>
                                     ${p.brand ? `<div class="muted-text" style="font-size:0.8rem;margin-bottom:6px;"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</div>` : ''}
+                                    ${p.b2b_quote_enabled ? `<div style="margin-top:2px;"><span class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.68rem;padding:1px 6px;"><i class="fa-solid fa-building"></i> Báo giá Doanh nghiệp / VAT</span></div>` : ''}
                                 </div>
                                 <div style="text-align:right;">
-                                    <div style="font-size:1.15rem;font-weight:800;color:#e11d48;">${formatMoney(minPrice)} đ</div>
-                                    <div class="muted-text" style="font-size:0.75rem;">${(p.variants || []).length} quy cách / phân loại</div>
+                                    ${p.selling_mode === 'quote' ?
+                                        `<div style="font-size:1.05rem;font-weight:800;color:#0284c7;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</div><div class="muted-text" style="font-size:0.75rem;">Chế độ Báo giá</div>` :
+                                        `<div style="font-size:1.15rem;font-weight:800;color:#e11d48;">${formatMoney(minPrice)} đ</div><div class="muted-text" style="font-size:0.75rem;">${(p.variants || []).length} quy cách / phân loại</div>`
+                                    }
                                 </div>
                             </div>
 
@@ -369,13 +490,20 @@
                                 ${escapeHtml(p.desc || 'Chưa có mô tả chi tiết.')}
                             </p>
 
+                            <!-- Dynamic Attributes preview -->
+                            ${(p.attributes && p.attributes.length) ? `
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                                    ${p.attributes.map(a => `<span style="font-size:0.72rem;background:#f8fafc;border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;color:#475569;">${escapeHtml(a.key)}: <strong>${escapeHtml(a.value)}</strong></span>`).join('')}
+                                </div>
+                            ` : ''}
+
                             <!-- Variants list -->
                             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
                                 ${(p.variants || []).map(v => `
                                     <div style="font-size:0.76rem;background:var(--bg-canvas);border:1px solid var(--border-color);padding:3px 8px;border-radius:6px;display:inline-flex;gap:6px;align-items:center;">
                                         <span class="mono" style="font-weight:600;color:#475569;">${escapeHtml(v.sku || 'SKU')}</span>
                                         <span>${escapeHtml(v.label || 'Mặc định')}</span>
-                                        <strong style="color:#e11d48;">${formatMoney(v.price)} đ</strong>
+                                        ${p.selling_mode === 'quote' ? '' : `<strong style="color:#e11d48;">${formatMoney(v.price)} đ</strong>`}
                                         <span class="muted-text">(Kho: ${v.stock || 0})</span>
                                     </div>
                                 `).join('')}
@@ -383,7 +511,7 @@
 
                             <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border-color);padding-top:10px;">
                                 <div style="display:flex;gap:6px;align-items:center;">
-                                    <a href="/shop/shophongto#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);" title="Xem sản phẩm trên web shop">
+                                    <a href="/shop/${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);" title="Xem sản phẩm trên web shop">
                                         <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trên Shop
                                     </a>
                                 </div>
@@ -589,6 +717,22 @@
         if (newProdPrice) newProdPrice.value = '';
         if (newProdStock) newProdStock.value = '10';
 
+        setProductModalMode('listed');
+        const newProdPriceDisplay = document.getElementById('newProdPriceDisplay');
+        const newProdQuoteSku = document.getElementById('newProdQuoteSku');
+        const newProdB2bQuote = document.getElementById('newProdB2bQuote');
+        const sectionB2bNote = document.getElementById('sectionB2bNote');
+        const newProdB2bNote = document.getElementById('newProdB2bNote');
+        const presetSelect = document.getElementById('presetSelect');
+
+        if (newProdPriceDisplay) newProdPriceDisplay.value = '';
+        if (newProdQuoteSku) newProdQuoteSku.value = '';
+        if (newProdB2bQuote) newProdB2bQuote.checked = false;
+        if (sectionB2bNote) sectionB2bNote.style.display = 'none';
+        if (newProdB2bNote) newProdB2bNote.value = '';
+        if (presetSelect) presetSelect.value = '';
+        renderDynamicAttrs([]);
+
         populateCategorySelect();
         if (categoryName && newProdCatSelect) {
             newProdCatSelect.value = categoryName;
@@ -648,6 +792,23 @@
         if (newProdPrice) newProdPrice.value = (firstVar.price !== undefined && firstVar.price !== '') ? firstVar.price : (p.price || '');
         if (newProdStock) newProdStock.value = (firstVar.stock !== undefined && firstVar.stock !== '') ? firstVar.stock : (p.stock || '0');
 
+        const mode = p.selling_mode === 'quote' ? 'quote' : 'listed';
+        setProductModalMode(mode);
+        const editPriceDisplay = document.getElementById('newProdPriceDisplay');
+        const editQuoteSku = document.getElementById('newProdQuoteSku');
+        const editB2bQuote = document.getElementById('newProdB2bQuote');
+        const editSectionB2bNote = document.getElementById('sectionB2bNote');
+        const editB2bNote = document.getElementById('newProdB2bNote');
+        const editPresetSelect = document.getElementById('presetSelect');
+
+        if (editPriceDisplay) editPriceDisplay.value = p.price_display_text || '';
+        if (editQuoteSku) editQuoteSku.value = p.sku || '';
+        if (editB2bQuote) editB2bQuote.checked = !!p.b2b_quote_enabled;
+        if (editSectionB2bNote) editSectionB2bNote.style.display = p.b2b_quote_enabled ? 'block' : 'none';
+        if (editB2bNote) editB2bNote.value = p.b2b_quote_note || '';
+        if (editPresetSelect) editPresetSelect.value = '';
+        renderDynamicAttrs(p.attributes || []);
+
         if (prodModal) prodModal.classList.add('open');
     };
 
@@ -693,20 +854,36 @@
             return;
         }
 
-        const price = Number(newProdPrice ? newProdPrice.value : 0) || 0;
-        if (price <= 0) {
-            alert('Vui lòng nhập giá bán hợp lệ.');
-            if (newProdPrice) newProdPrice.focus();
-            return;
+        const mode = (document.getElementById('newProdSellingMode')?.value || 'listed');
+        let price = 0;
+        let varLabel = 'Tiêu chuẩn';
+        let sku = '';
+
+        if (mode === 'quote') {
+            const quoteSku = (document.getElementById('newProdQuoteSku')?.value || '').trim();
+            sku = quoteSku || ('QUOTE-' + Date.now().toString().slice(-6));
+            price = 0;
+        } else {
+            price = Number(newProdPrice ? newProdPrice.value : 0) || 0;
+            if (price <= 0) {
+                alert('Vui lòng nhập giá bán hợp lệ cho sản phẩm bán niêm yết.');
+                if (newProdPrice) newProdPrice.focus();
+                return;
+            }
+            varLabel = (newProdVar ? newProdVar.value : '').trim() || 'Mặc định';
+            sku = (newProdSku ? newProdSku.value : '').trim() || ('SKU-' + Date.now().toString().slice(-6));
         }
+
+        const priceDisplayText = (document.getElementById('newProdPriceDisplay')?.value || '').trim();
+        const b2bQuoteEnabled = document.getElementById('newProdB2bQuote')?.checked ? 1 : 0;
+        const b2bQuoteNote = (document.getElementById('newProdB2bNote')?.value || '').trim();
+        const dynamicAttrs = getDynamicAttrs();
 
         const idx = Number(editProdIndex ? editProdIndex.value : -1);
         const image = (prodImageUrl ? prodImageUrl.value : '').trim();
         const brand = (newProdBrand ? newProdBrand.value : '').trim();
         const badge = (newProdBadge ? newProdBadge.value : '').trim();
         const desc = (newProdDesc ? newProdDesc.value : '').trim();
-        const varLabel = (newProdVar ? newProdVar.value : '').trim() || 'Mặc định';
-        const sku = (newProdSku ? newProdSku.value : '').trim() || ('SKU-' + Date.now().toString().slice(-6));
         const stock = Number(newProdStock ? newProdStock.value : 0) || 0;
 
         let prodData = null;
@@ -723,6 +900,11 @@
                 price: price,
                 stock: stock,
                 sku: sku,
+                selling_mode: mode,
+                price_display_text: priceDisplayText,
+                b2b_quote_enabled: b2bQuoteEnabled,
+                b2b_quote_note: b2bQuoteNote,
+                attributes: dynamicAttrs,
                 variants: [
                     { sku, label: varLabel, price, stock }
                 ]
@@ -742,6 +924,11 @@
                 stock: stock,
                 sku: sku,
                 status: 'active',
+                selling_mode: mode,
+                price_display_text: priceDisplayText,
+                b2b_quote_enabled: b2bQuoteEnabled,
+                b2b_quote_note: b2bQuoteNote,
+                attributes: dynamicAttrs,
                 variants: [
                     { sku, label: varLabel, price, stock }
                 ]
@@ -761,6 +948,11 @@
                     price,
                     stock,
                     sku,
+                    selling_mode: mode,
+                    price_display_text: priceDisplayText,
+                    b2b_quote_enabled: b2bQuoteEnabled,
+                    b2b_quote_note: b2bQuoteNote,
+                    attributes: dynamicAttrs,
                     category: cat,
                     categoryName: cat,
                     category_id: resolvedCatId,
@@ -1111,6 +1303,60 @@
         return (Number(n) || 0).toLocaleString('vi-VN');
     }
 
+    async function loadQuotesList() {
+        const tbody = document.getElementById('quotesTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-muted);"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách yêu cầu báo giá...</td></tr>';
+        try {
+            const res = await fetch('/api/tenant/b2b-quotes?storeId=' + encodeURIComponent(STORE_ID));
+            if (res.ok) {
+                const data = await res.json();
+                const quotes = data.quotes || [];
+                if (quotes.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted);"><i class="fa-solid fa-file-invoice" style="font-size:2rem;color:#cbd5e1;margin-bottom:8px;display:block;"></i>Chưa có yêu cầu báo giá nào từ khách hàng.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = quotes.map(q => {
+                    const statusBadge = q.status === 'NEW' ?
+                        '<span class="pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-weight:700;"><i class="fa-solid fa-clock"></i> Mới nhận</span>' :
+                        (q.status === 'CONTACTED' ?
+                        '<span class="pill" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;"><i class="fa-solid fa-phone"></i> Đã liên hệ</span>' :
+                        (q.status === 'COMPLETED' ?
+                        '<span class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;"><i class="fa-solid fa-check"></i> Đã chốt đơn</span>' :
+                        `<span class="pill" style="background:#f1f5f9;color:#64748b;">${escapeHtml(q.status)}</span>`));
+
+                    return `
+                        <tr style="border-bottom:1px solid var(--border-color,#e2e8f0);">
+                            <td style="padding:10px 12px;font-family:monospace;font-weight:700;font-size:0.8rem;">${escapeHtml(q.id)}</td>
+                            <td style="padding:10px 12px;">
+                                <div style="font-weight:700;">${escapeHtml(q.customer_name)}</div>
+                                <div style="font-size:0.75rem;color:var(--primary-accent);"><i class="fa-solid fa-phone"></i> ${escapeHtml(q.customer_phone)}</div>
+                                ${q.organization_name ? `<div style="font-size:0.75rem;color:var(--text-muted);"><i class="fa-solid fa-building"></i> ${escapeHtml(q.organization_name)}</div>` : ''}
+                            </td>
+                            <td style="padding:10px 12px;font-weight:600;">${escapeHtml(q.product_name || 'Yêu cầu chung')}</td>
+                            <td style="padding:10px 12px;text-align:center;font-weight:700;">${q.quantity || 1}</td>
+                            <td style="padding:10px 12px;text-align:center;">
+                                ${q.need_vat ? '<span class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:0.7rem;">Có VAT</span>' : '<span style="color:var(--text-muted);font-size:0.75rem;">Không</span>'}
+                            </td>
+                            <td style="padding:10px 12px;font-size:0.8rem;max-width:240px;color:var(--text-secondary);">${escapeHtml(q.notes || '—')}</td>
+                            <td style="padding:10px 12px;text-align:center;">${statusBadge}</td>
+                            <td style="padding:10px 12px;text-align:right;white-space:nowrap;">
+                                <button type="button" class="btn btn-secondary btn-xs" data-quote-act="status" data-id="${escapeHtml(q.id)}" data-status="CONTACTED" title="Đã gọi điện tư vấn">
+                                    <i class="fa-solid fa-phone"></i>
+                                </button>
+                                <button type="button" class="btn btn-primary btn-xs" data-quote-act="status" data-id="${escapeHtml(q.id)}" data-status="COMPLETED" title="Đã gửi báo giá / chốt hợp đồng">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#dc2626;">Lỗi tải dữ liệu báo giá.</td></tr>';
+        }
+    }
+
     // Setup Event Listeners
     function setupEvents() {
         // Event delegation for CSP-compliant category chips
@@ -1287,6 +1533,79 @@
             btnSyncHongToProds.addEventListener('click', window.resetHongToCatalog);
         }
 
+        // Mode switchers
+        const btnModeListed = document.getElementById('btnModeListed');
+        const btnModeQuote = document.getElementById('btnModeQuote');
+        if (btnModeListed) btnModeListed.addEventListener('click', () => setProductModalMode('listed'));
+        if (btnModeQuote) btnModeQuote.addEventListener('click', () => setProductModalMode('quote'));
+
+        // B2B checkbox
+        const newProdB2bQuote = document.getElementById('newProdB2bQuote');
+        const sectionB2bNote = document.getElementById('sectionB2bNote');
+        if (newProdB2bQuote && sectionB2bNote) {
+            newProdB2bQuote.addEventListener('change', () => {
+                sectionB2bNote.style.display = newProdB2bQuote.checked ? 'block' : 'none';
+            });
+        }
+
+        // Dynamic Attributes & Presets
+        const presetSelect = document.getElementById('presetSelect');
+        if (presetSelect) {
+            presetSelect.addEventListener('change', (e) => {
+                const val = e.target.value;
+                if (val && ATTRIBUTE_PRESETS[val]) {
+                    renderDynamicAttrs(ATTRIBUTE_PRESETS[val]);
+                }
+            });
+        }
+        const btnAddDynamicAttr = document.getElementById('btnAddDynamicAttr');
+        if (btnAddDynamicAttr) {
+            btnAddDynamicAttr.addEventListener('click', () => {
+                const current = getDynamicAttrs();
+                current.push({ key: '', value: '' });
+                renderDynamicAttrs(current);
+            });
+        }
+        const dynamicAttrsList = document.getElementById('dynamicAttrsList');
+        if (dynamicAttrsList) {
+            dynamicAttrsList.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('[data-com-act="remove-attr-row"]');
+                if (delBtn) {
+                    const row = delBtn.closest('div[style*="display:flex"]');
+                    if (row) row.remove();
+                }
+            });
+        }
+
+        // B2B Quotes tab events
+        const btnRefreshQuotes = document.getElementById('btnRefreshQuotes');
+        if (btnRefreshQuotes) btnRefreshQuotes.addEventListener('click', loadQuotesList);
+
+        const quotesTableBody = document.getElementById('quotesTableBody');
+        if (quotesTableBody) {
+            quotesTableBody.addEventListener('click', async (e) => {
+                const actBtn = e.target.closest('[data-quote-act="status"]');
+                if (actBtn) {
+                    const id = actBtn.getAttribute('data-id');
+                    const status = actBtn.getAttribute('data-status');
+                    updateSyncStatus('saving', 'Đang cập nhật báo giá...');
+                    try {
+                        const res = await fetch('/api/tenant/b2b-quotes?storeId=' + encodeURIComponent(STORE_ID), {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id, status })
+                        });
+                        if (res.ok) {
+                            updateSyncStatus('synced', 'Đã cập nhật trạng thái');
+                            loadQuotesList();
+                        }
+                    } catch (err) {
+                        console.warn(err);
+                    }
+                }
+            });
+        }
+
         // Tab switching
         document.querySelectorAll('.tab-btn[data-com-tab], .tab-btn[data-tab]').forEach(btn => {
             btn.addEventListener('click', function () {
@@ -1296,6 +1615,9 @@
                 this.classList.add('active');
                 const targetPanel = document.getElementById('com-' + tabTarget) || document.getElementById(tabTarget);
                 if (targetPanel) targetPanel.classList.add('active');
+                if (tabTarget === 'quotes') {
+                    loadQuotesList();
+                }
             });
         });
 

@@ -433,17 +433,57 @@
         }
 
         grid.innerHTML = list.map((p) => {
-            const img = p.image || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E';
+            const img = p.image || '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';
+            const isQuote = p.selling_mode === 'quote';
             const price = getProductPrice(p);
             const comparePrice = p.compare_price || (price * 1.15);
-            const badge = p.badge ? `<span class="card-badge">${escapeHtml(p.badge)}</span>` : '';
+            let badgeHtml = '';
+            if (p.badge) {
+                badgeHtml += `<span class="card-badge">${escapeHtml(p.badge)}</span>`;
+            }
+            if (p.b2b_quote_enabled && !isQuote) {
+                badgeHtml += `<span class="card-badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;left:auto;right:10px;"><i class="fa-solid fa-building"></i> B2B / VAT</span>`;
+            }
             const prodIdx = state.products.indexOf(p);
+
+            const priceRowHtml = isQuote ? `
+                <div class="card-price-row" style="align-items:center;">
+                    <span class="card-price" style="color:#0284c7;font-size:1.05rem;"><i class="fa-solid fa-file-invoice" style="font-size:0.9rem;"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</span>
+                </div>
+            ` : `
+                <div class="card-price-row">
+                    <span class="card-price">${formatVnd(price)}</span>
+                    <span class="card-compare-price">${formatVnd(comparePrice)}</span>
+                </div>
+            `;
+
+            const actionsHtml = isQuote ? `
+                <div class="card-actions">
+                    <button type="button" class="btn-card-buynow" style="background:#0284c7;border:none;flex:1;padding:10px;font-size:0.85rem;" data-act="open-quote-modal" data-idx="${prodIdx}">
+                        <i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá
+                    </button>
+                </div>
+            ` : `
+                <div class="card-actions">
+                    <button type="button" class="btn-card-addcart" data-act="add-to-cart" data-idx="${prodIdx}">
+                        <i class="fa-solid fa-cart-plus"></i> Thêm giỏ
+                    </button>
+                    <button type="button" class="btn-card-buynow" data-act="buy-now" data-idx="${prodIdx}">
+                        <i class="fa-solid fa-bolt"></i> Mua ngay
+                    </button>
+                </div>
+                ${p.b2b_quote_enabled ? `
+                    <button type="button" class="btn-b2b-link" style="width:100%;margin-top:8px;background:#f8fafc;border:1px dashed #cbd5e1;color:#1e293b;border-radius:6px;padding:6px 10px;font-size:0.75rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;" data-act="open-quote-modal" data-idx="${prodIdx}">
+                        <i class="fa-solid fa-building" style="color:var(--primary);"></i> Báo giá Doanh nghiệp / Mua sỉ
+                    </button>
+                ` : ''}
+            `;
 
             return `
                 <div class="product-card" data-prod-id="${escapeHtml(p.id)}">
                     <div class="card-thumb-wrap" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">
                         <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null; this.src='/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';">
-                        ${badge}
+                        ${badgeHtml}
                         <button type="button" class="card-quickview-btn" data-act="quick-view" data-idx="${prodIdx}">
                             <i class="fa-solid fa-eye"></i> Xem nhanh
                         </button>
@@ -456,18 +496,8 @@
                             <span class="card-reviews-count">(5.0 • 48 đánh giá)</span>
                         </div>
                         <p class="card-desc">${escapeHtml(p.desc || 'Sản phẩm chính hãng chất lượng cao.')}</p>
-                        <div class="card-price-row">
-                            <span class="card-price">${formatVnd(price)}</span>
-                            <span class="card-compare-price">${formatVnd(comparePrice)}</span>
-                        </div>
-                        <div class="card-actions">
-                            <button type="button" class="btn-card-addcart" data-act="add-to-cart" data-idx="${prodIdx}">
-                                <i class="fa-solid fa-cart-plus"></i> Thêm giỏ
-                            </button>
-                            <button type="button" class="btn-card-buynow" data-act="buy-now" data-idx="${prodIdx}">
-                                <i class="fa-solid fa-bolt"></i> Mua ngay
-                            </button>
-                        </div>
+                        ${priceRowHtml}
+                        ${actionsHtml}
                     </div>
                 </div>
             `;
@@ -539,8 +569,74 @@
         const qtyInput = document.getElementById('qvQtyInput');
         if (qtyInput) qtyInput.value = 1;
 
-        renderQuickViewVariants(p);
-        updateQuickViewPrice();
+        const isQuote = p.selling_mode === 'quote';
+        const qvVariantsWrap = document.getElementById('qvVariantsWrap');
+        const qvQtyRow = document.getElementById('qvQtyRow');
+        const qvCtaGroup = document.getElementById('qvCtaGroup');
+        const qvBtnQuoteOnly = document.getElementById('qvBtnQuoteOnly');
+        const qvBtnOpenB2bQuote = document.getElementById('qvBtnOpenB2bQuote');
+        const qvB2bBanner = document.getElementById('qvB2bBanner');
+        const qvB2bNoteText = document.getElementById('qvB2bNoteText');
+        const qvAttrsWrap = document.getElementById('qvAttrsWrap');
+        const qvAttrsTableBody = document.getElementById('qvAttrsTableBody');
+
+        // B2B policy banner
+        if (qvB2bBanner) {
+            if (p.b2b_quote_enabled) {
+                qvB2bBanner.style.display = 'block';
+                if (qvB2bNoteText) qvB2bNoteText.textContent = p.b2b_quote_note || 'Hỗ trợ chiết khấu số lượng lớn và xuất hóa đơn VAT đầy đủ.';
+            } else {
+                qvB2bBanner.style.display = 'none';
+            }
+        }
+
+        // Technical specs & attributes
+        if (qvAttrsWrap && qvAttrsTableBody) {
+            const validAttrs = (p.attributes || []).filter(a => a && a.key && a.value);
+            if (validAttrs.length > 0) {
+                qvAttrsWrap.style.display = 'block';
+                qvAttrsTableBody.innerHTML = validAttrs.map(a => `
+                    <tr style="border-bottom:1px solid var(--border-light);">
+                        <td style="padding:6px 10px;font-weight:600;color:var(--muted);width:40%;background:#f1f5f9;">${escapeHtml(a.key)}</td>
+                        <td style="padding:6px 10px;color:var(--ink);">${escapeHtml(a.value)}</td>
+                    </tr>
+                `).join('');
+            } else {
+                qvAttrsWrap.style.display = 'none';
+            }
+        }
+
+        if (isQuote) {
+            if (qvVariantsWrap) qvVariantsWrap.style.display = 'none';
+            if (qvQtyRow) qvQtyRow.style.display = 'none';
+            if (qvCtaGroup) qvCtaGroup.style.display = 'none';
+            if (qvBtnOpenB2bQuote) qvBtnOpenB2bQuote.style.display = 'none';
+            if (qvBtnQuoteOnly) {
+                qvBtnQuoteOnly.style.display = 'block';
+                qvBtnQuoteOnly.onclick = () => {
+                    closeQuickView();
+                    openQuoteModal(p);
+                };
+            }
+            const priceEl = document.getElementById('qvPrice');
+            if (priceEl) {
+                priceEl.innerHTML = `<span style="color:#0284c7;font-size:1.35rem;"><i class="fa-solid fa-file-invoice" style="font-size:1.1rem;margin-right:4px;"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</span>`;
+            }
+        } else {
+            if (qvVariantsWrap) qvVariantsWrap.style.display = 'block';
+            if (qvQtyRow) qvQtyRow.style.display = 'flex';
+            if (qvCtaGroup) qvCtaGroup.style.display = 'flex';
+            if (qvBtnQuoteOnly) qvBtnQuoteOnly.style.display = 'none';
+            if (qvBtnOpenB2bQuote) {
+                qvBtnOpenB2bQuote.style.display = p.b2b_quote_enabled ? 'block' : 'none';
+                qvBtnOpenB2bQuote.onclick = () => {
+                    closeQuickView();
+                    openQuoteModal(p);
+                };
+            }
+            renderQuickViewVariants(p);
+            updateQuickViewPrice();
+        }
 
         const modal = document.getElementById('quickViewModal');
         if (modal) modal.classList.add('open');
@@ -866,6 +962,113 @@
         }
     }
 
+    // Quote Modal Logic
+    window.openQuoteModal = function (p) {
+        if (!p) return;
+        const modal = document.getElementById('quoteModal');
+        if (!modal) return;
+
+        const prodNameEl = document.getElementById('quoteModalProdName');
+        const prodIdInput = document.getElementById('quoteProdId');
+        const prodNameInput = document.getElementById('quoteProdName');
+        const prodSkuInput = document.getElementById('quoteProdSku');
+        const statusMsg = document.getElementById('quoteStatusMsg');
+
+        if (prodNameEl) prodNameEl.textContent = p.name;
+        if (prodIdInput) prodIdInput.value = p.id;
+        if (prodNameInput) prodNameInput.value = p.name;
+        if (prodSkuInput) prodSkuInput.value = p.sku || '';
+        if (statusMsg) statusMsg.style.display = 'none';
+
+        modal.classList.add('open');
+    };
+
+    window.closeQuoteModal = function () {
+        const modal = document.getElementById('quoteModal');
+        if (modal) modal.classList.remove('open');
+    };
+
+    async function handleQuoteSubmit(e) {
+        e.preventDefault();
+        const custName = document.getElementById('quoteCustName')?.value.trim();
+        const custPhone = document.getElementById('quoteCustPhone')?.value.trim();
+        const orgName = document.getElementById('quoteOrgName')?.value.trim();
+        const custEmail = document.getElementById('quoteCustEmail')?.value.trim();
+        const quantity = Number(document.getElementById('quoteQuantity')?.value) || 1;
+        const needVat = document.getElementById('quoteNeedVat')?.checked ? 1 : 0;
+        const notes = document.getElementById('quoteNotes')?.value.trim();
+        const productId = document.getElementById('quoteProdId')?.value;
+        const productName = document.getElementById('quoteProdName')?.value;
+        const sku = document.getElementById('quoteProdSku')?.value;
+        const statusMsg = document.getElementById('quoteStatusMsg');
+        const btnSubmit = document.getElementById('btnSubmitQuote');
+
+        if (!custName || !custPhone) {
+            alert('Vui lòng điền họ tên và số điện thoại liên hệ.');
+            return;
+        }
+
+        if (btnSubmit) {
+            btnSubmit.disabled = true;
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang gửi...';
+        }
+
+        try {
+            const res = await fetch('/api/tenant/b2b-quotes?storeId=' + encodeURIComponent(state.storeId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    storeId: state.storeId,
+                    productId,
+                    productName,
+                    sku,
+                    customerName: custName,
+                    customerPhone: custPhone,
+                    organizationName: orgName,
+                    customerEmail: custEmail,
+                    quantity,
+                    needVat,
+                    notes
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+                if (statusMsg) {
+                    statusMsg.style.display = 'block';
+                    statusMsg.style.background = '#ecfdf5';
+                    statusMsg.style.color = '#047857';
+                    statusMsg.style.border = '1px solid #a7f3d0';
+                    statusMsg.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + (data.message || 'Yêu cầu báo giá của bạn đã được gửi thành công!');
+                }
+                setTimeout(() => {
+                    closeQuoteModal();
+                    if (statusMsg) statusMsg.style.display = 'none';
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu ngay';
+                    }
+                    const form = document.getElementById('quoteForm');
+                    if (form) form.reset();
+                }, 2200);
+                return;
+            } else {
+                throw new Error(data.message || 'Gửi yêu cầu thất bại');
+            }
+        } catch (err) {
+            if (statusMsg) {
+                statusMsg.style.display = 'block';
+                statusMsg.style.background = '#fef2f2';
+                statusMsg.style.color = '#b91c1c';
+                statusMsg.style.border = '1px solid #fecaca';
+                statusMsg.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + err.message;
+            }
+            if (btnSubmit) {
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Thử lại';
+            }
+        }
+    }
+
     // 7. Event Listeners Setup
     function setupEvents() {
         // Event delegation for Product Grid (Add to Cart, Buy Now, Quick View)
@@ -882,6 +1085,14 @@
                 if (buyBtn) {
                     const idx = parseInt(buyBtn.getAttribute('data-idx'), 10);
                     if (!isNaN(idx)) window.buyNow(idx);
+                    return;
+                }
+                const quoteBtn = e.target.closest('[data-act="open-quote-modal"]');
+                if (quoteBtn) {
+                    const idx = parseInt(quoteBtn.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx) && state.products[idx]) {
+                        window.openQuoteModal(state.products[idx]);
+                    }
                     return;
                 }
                 const qvEl = e.target.closest('[data-act="quick-view"]');
@@ -1054,6 +1265,25 @@
 
         const confirmFinalBtn = document.getElementById('btnConfirmFinalOrder');
         if (confirmFinalBtn) confirmFinalBtn.addEventListener('click', confirmFinalOrder);
+
+        // Quote Modal listeners
+        const closeQuoteModalBtn = document.getElementById('closeQuoteModalBtn');
+        if (closeQuoteModalBtn) closeQuoteModalBtn.addEventListener('click', window.closeQuoteModal);
+
+        const btnCancelQuote = document.getElementById('btnCancelQuote');
+        if (btnCancelQuote) btnCancelQuote.addEventListener('click', window.closeQuoteModal);
+
+        const quoteModal = document.getElementById('quoteModal');
+        if (quoteModal) {
+            quoteModal.addEventListener('click', (e) => {
+                if (e.target === quoteModal) window.closeQuoteModal();
+            });
+        }
+
+        const quoteForm = document.getElementById('quoteForm');
+        if (quoteForm) {
+            quoteForm.addEventListener('submit', handleQuoteSubmit);
+        }
     }
 
     // Init

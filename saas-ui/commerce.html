@@ -124,7 +124,8 @@
                         <button class="tab-btn active" data-com-tab="products"><i class="fa-solid fa-tag"></i> 1. Danh sách Sản phẩm</button>
                         <button class="tab-btn" data-com-tab="categories"><i class="fa-solid fa-folder-tree"></i> 2. Danh mục ngành hàng</button>
                         <button class="tab-btn" data-com-tab="inventory"><i class="fa-solid fa-warehouse"></i> 3. Kiểm soát Tồn kho &amp; Nhập hàng</button>
-                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 4. Đơn hàng &amp; Khách mua</button>
+                        <button class="tab-btn" data-com-tab="quotes"><i class="fa-solid fa-file-invoice-dollar"></i> 4. Báo giá B2B &amp; Khách đoàn</button>
+                        <button class="tab-btn" data-com-tab="orders"><i class="fa-solid fa-receipt"></i> 5. Đơn hàng &amp; Khách mua</button>
                     </div>
 
                     <div style="padding:20px;">
@@ -202,7 +203,35 @@
                             </div>
                         </div>
 
-                        <!-- Tab 3: Orders -->
+                        <!-- Tab 4: B2B Quotes Management -->
+                        <div class="tab-panel" id="com-quotes">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+                                <div>
+                                    <h3 class="h3-card" style="margin-bottom:4px;">Yêu cầu Báo giá B2B &amp; Đơn hàng Doanh nghiệp</h3>
+                                    <p class="muted-text" style="font-size:0.82rem;margin:0;">Tổng hợp yêu cầu báo giá từ các công ty, trường học và khách đoàn gửi từ website.</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-xs" id="btnRefreshQuotes"><i class="fa-solid fa-rotate"></i> Làm mới</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Mã báo giá</th>
+                                            <th>Khách hàng / Doanh nghiệp</th>
+                                            <th>Sản phẩm quan tâm</th>
+                                            <th>Số lượng</th>
+                                            <th>Xuất VAT</th>
+                                            <th>Ghi chú / Yêu cầu</th>
+                                            <th>Trạng thái</th>
+                                            <th style="text-align:right;">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="quotesTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tab 5: Orders -->
                         <div class="tab-panel" id="com-orders">
                             <div class="table-wrap">
                                 <table class="data-table">
@@ -290,24 +319,95 @@
                     <textarea id="newProdDesc" class="input" rows="3" placeholder="Giới thiệu phong cách, mùi hương, thành phần, công dụng hoặc quy cách đóng gói..."></textarea>
                 </div>
 
-                <div class="grid-3">
-                    <div>
-                        <label class="field-label">Biến thể / Quy cách</label>
-                        <input type="text" id="newProdVar" class="input" placeholder="VD: Chai 50ml, Hộp VIP">
+                <!-- Khối Cách bán & Thiết lập Giá -->
+                <div style="background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                        <label class="field-label" style="margin:0;font-weight:700;"><i class="fa-solid fa-tag" style="color:var(--primary-accent);margin-right:6px;"></i> Cách bán sản phẩm *</label>
+                        <div style="display:inline-flex;background:var(--surface,#fff);border:1px solid var(--border-color);border-radius:8px;padding:2px;">
+                            <button type="button" id="btnModeListed" class="btn btn-xs" style="border:none;border-radius:6px;font-weight:600;padding:4px 10px;background:var(--primary-accent);color:#fff;cursor:pointer;">
+                                <i class="fa-solid fa-cart-shopping"></i> Bán niêm yết
+                            </button>
+                            <button type="button" id="btnModeQuote" class="btn btn-xs" style="border:none;border-radius:6px;font-weight:600;padding:4px 10px;background:transparent;color:var(--text-secondary);cursor:pointer;">
+                                <i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá
+                            </button>
+                        </div>
+                        <input type="hidden" id="newProdSellingMode" value="listed">
                     </div>
-                    <div>
-                        <label class="field-label">Mã SKU</label>
-                        <input type="text" id="newProdSku" class="input mono" placeholder="Tự sinh nếu để trống">
+
+                    <!-- Cụm thiết lập cho Bán niêm yết -->
+                    <div id="sectionListedMode">
+                        <div class="grid-3">
+                            <div>
+                                <label class="field-label">Biến thể / Quy cách</label>
+                                <input type="text" id="newProdVar" class="input" placeholder="VD: Chai 50ml, Hộp VIP">
+                            </div>
+                            <div>
+                                <label class="field-label">Mã SKU</label>
+                                <input type="text" id="newProdSku" class="input mono" placeholder="Tự sinh nếu để trống">
+                            </div>
+                            <div>
+                                <label class="field-label">Giá bán niêm yết (VNĐ) *</label>
+                                <input type="number" id="newProdPrice" class="input" placeholder="1140000">
+                            </div>
+                        </div>
+
+                        <div style="margin-top:10px;padding:10px 12px;background:#fff;border-radius:8px;border:1px solid var(--border-color);">
+                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--text-primary);margin-bottom:0;">
+                                <input type="checkbox" id="newProdB2bQuote" style="width:16px;height:16px;accent-color:var(--primary-accent);">
+                                <span><i class="fa-solid fa-building" style="color:var(--primary-accent);margin-right:4px;"></i> Hỗ trợ Báo giá Doanh nghiệp / Mua sỉ &amp; Xuất VAT</span>
+                            </label>
+                            <div id="sectionB2bNote" style="display:none;margin-top:8px;">
+                                <input type="text" id="newProdB2bNote" class="input" style="font-size:0.8rem;" placeholder="VD: Chiết khấu 15-25% cho đơn từ 20 hộp, hỗ trợ xuất hóa đơn VAT và in logo doanh nghiệp">
+                            </div>
+                        </div>
                     </div>
-                    <div>
-                        <label class="field-label">Giá bán (VNĐ) *</label>
-                        <input type="number" id="newProdPrice" class="input" placeholder="1140000">
+
+                    <!-- Cụm thiết lập cho Yêu cầu báo giá -->
+                    <div id="sectionQuoteMode" style="display:none;">
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">Mã SKU / Model</label>
+                                <input type="text" id="newProdQuoteSku" class="input mono" placeholder="VD: MNB-01-VMS">
+                            </div>
+                            <div>
+                                <label class="field-label">Mức giá tham khảo ước lượng (Tùy chọn)</label>
+                                <input type="text" id="newProdPriceDisplay" class="input" placeholder="VD: Khoảng 120.000.000 đ hoặc Từ 80.000.000 đ">
+                            </div>
+                        </div>
+                        <div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;line-height:1.4;">
+                            <i class="fa-solid fa-circle-info" style="color:#0284c7;"></i> Dành cho máy móc, giải pháp hoặc hàng giá trị cao. Khách hàng sẽ thấy nút <strong>[ 📋 Yêu cầu báo giá ]</strong> thay vì nút mua giỏ hàng. Nếu để trống giá tham khảo, hệ thống sẽ hiện <strong>"Liên hệ báo giá"</strong> (tuyệt đối không suy thành 0 đ).
+                        </div>
                     </div>
                 </div>
 
-                <div>
+                <div style="margin-bottom:14px;">
                     <label class="field-label">Số lượng tồn kho</label>
                     <input type="number" id="newProdStock" class="input" placeholder="20" min="0">
+                </div>
+
+                <!-- Khối Thuộc tính động & Thông số kỹ thuật -->
+                <div style="background:var(--bg-canvas);border:1px solid var(--border-color);border-radius:12px;padding:14px;margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+                        <div>
+                            <label class="field-label" style="margin:0;font-weight:700;"><i class="fa-solid fa-sliders" style="color:var(--primary-accent);margin-right:6px;"></i> Thuộc tính &amp; Thông số kỹ thuật linh hoạt</label>
+                            <span style="font-size:0.75rem;color:var(--text-muted);">Tùy biến thông số theo đặc thù từng ngành hàng</span>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <select id="presetSelect" class="select" style="font-size:0.78rem;padding:4px 8px;height:30px;">
+                                <option value="">-- Mẫu thuộc tính ngành --</option>
+                                <option value="waterbottle">Bình nước &amp; Nước khoáng</option>
+                                <option value="birdnest">Yến sào &amp; Quà biếu Tết</option>
+                                <option value="perfume">Nước hoa &amp; Mỹ phẩm</option>
+                                <option value="machinery">Thiết bị &amp; Máy móc hàng hải</option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-xs" id="btnAddDynamicAttr"><i class="fa-solid fa-plus"></i> Thêm trường</button>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách thuộc tính Key - Value -->
+                    <div id="dynamicAttrsList" style="display:flex;flex-direction:column;gap:8px;">
+                        <!-- Tự sinh các dòng thuộc tính tại đây -->
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">

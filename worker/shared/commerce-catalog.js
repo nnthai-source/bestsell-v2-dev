@@ -209,6 +209,36 @@ export async function ensureCommerceCatalogTables(db) {
 
   try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN cost_price INTEGER DEFAULT 0").run(); } catch {}
   try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN weighted_avg_cost INTEGER DEFAULT 0").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN product_type TEXT DEFAULT 'general'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN selling_mode TEXT DEFAULT 'listed'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN price_display_text TEXT DEFAULT ''").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN attributes_json TEXT DEFAULT '[]'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN b2b_quote_enabled INTEGER DEFAULT 0").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN b2b_quote_note TEXT DEFAULT ''").run(); } catch {}
+  try {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS b2b_quote_requests (
+        id TEXT PRIMARY KEY,
+        store_id TEXT NOT NULL,
+        product_id TEXT,
+        product_name TEXT NOT NULL,
+        sku TEXT DEFAULT '',
+        customer_name TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        customer_email TEXT DEFAULT '',
+        organization_name TEXT DEFAULT '',
+        quantity INTEGER DEFAULT 1,
+        need_vat INTEGER DEFAULT 0,
+        notes TEXT DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'NEW',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    `).run();
+    await db.prepare(`
+      CREATE INDEX IF NOT EXISTS idx_b2b_quotes_store ON b2b_quote_requests (store_id, status, created_at DESC);
+    `).run();
+  } catch {}
   try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_name TEXT DEFAULT 'VietinBank'").run(); } catch {}
   try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_no TEXT DEFAULT '0903178339'").run(); } catch {}
   try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_name TEXT DEFAULT 'HỒNG TỎ'").run(); } catch {}
@@ -438,6 +468,12 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         category_id: row.category_id || null,
         category_name: row.category_name || "",
         category_slug: row.category_slug || "",
+        product_type: row.product_type || "general",
+        selling_mode: row.selling_mode || "listed",
+        price_display_text: row.price_display_text || "",
+        attributes: (() => { try { return JSON.parse(row.attributes_json || "[]"); } catch { return []; } })(),
+        b2b_quote_enabled: Number(row.b2b_quote_enabled) || 0,
+        b2b_quote_note: row.b2b_quote_note || "",
         variants: variants.length ? variants.map(v => ({
           sku: v.sku || row.sku,
           label: v.label || "Tiêu chuẩn",
@@ -613,22 +649,33 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const stmt = env.DB.prepare(query);
       const res = await stmt.bind(...params).all();
 
-      const sanitizedList = (res.results || []).map(row => ({
-        id: row.id,
-        name: row.name,
-        slug: row.slug,
-        brand: row.brand || "",
-        badge: row.badge || "",
-        desc: row.desc || "",
-        image: row.image || "",
-        price: Number(row.price) || 0,
-        compare_price: Number(row.compare_price) || 0,
-        stock: Number(row.stock) || 0,
-        sku: row.sku || "",
-        category_id: row.category_id,
-        category_name: row.category_name,
-        status: row.status || "active"
-      }));
+      const sanitizedList = (res.results || []).map(row => {
+        let variants = [];
+        try { variants = JSON.parse(row.variants_json || "[]"); } catch {}
+        return {
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          brand: row.brand || "",
+          badge: row.badge || "",
+          desc: row.desc || "",
+          image: row.image || "",
+          price: Number(row.price) || 0,
+          compare_price: Number(row.compare_price) || 0,
+          stock: Number(row.stock) || 0,
+          sku: row.sku || "",
+          category_id: row.category_id,
+          category_name: row.category_name,
+          product_type: row.product_type || "general",
+          selling_mode: row.selling_mode || "listed",
+          price_display_text: row.price_display_text || "",
+          attributes: (() => { try { return JSON.parse(row.attributes_json || "[]"); } catch { return []; } })(),
+          b2b_quote_enabled: Number(row.b2b_quote_enabled) || 0,
+          b2b_quote_note: row.b2b_quote_note || "",
+          variants,
+          status: row.status || "active"
+        };
+      });
 
       return new Response(JSON.stringify({ ok: true, products: sanitizedList }), { status: 200 });
     }
@@ -682,11 +729,29 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const stock = Number(body.stock) || 0;
       const sku = (body.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim();
       const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
+      const productType = (body.product_type || body.productType || "general").trim();
+      const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
+      const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
+      let attributesJson = "[]";
+      if (Array.isArray(body.attributes)) {
+        attributesJson = JSON.stringify(body.attributes);
+      } else if (typeof body.attributes === "string" && body.attributes.trim()) {
+        attributesJson = body.attributes.trim();
+      } else if (typeof body.attributes_json === "string" && body.attributes_json.trim()) {
+        attributesJson = body.attributes_json.trim();
+      }
+      const b2bQuoteEnabled = (body.b2b_quote_enabled || body.b2bQuoteEnabled) ? 1 : 0;
+      const b2bQuoteNote = (body.b2b_quote_note || body.b2bQuoteNote || "").trim();
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
-        INSERT INTO tenant_products (id, store_id, category_id, name, slug, brand, badge, desc, image, images_json, price, compare_price, stock, sku, variants_json, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
+        INSERT INTO tenant_products (
+          id, store_id, category_id, name, slug, brand, badge, desc, image, images_json,
+          price, compare_price, stock, sku, variants_json, status,
+          product_type, selling_mode, price_display_text, attributes_json, b2b_quote_enabled, b2b_quote_note,
+          created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (id) DO UPDATE SET
           category_id = excluded.category_id,
           name = excluded.name,
@@ -700,10 +765,18 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           stock = excluded.stock,
           sku = excluded.sku,
           variants_json = excluded.variants_json,
+          product_type = excluded.product_type,
+          selling_mode = excluded.selling_mode,
+          price_display_text = excluded.price_display_text,
+          attributes_json = excluded.attributes_json,
+          b2b_quote_enabled = excluded.b2b_quote_enabled,
+          b2b_quote_note = excluded.b2b_quote_note,
           updated_at = excluded.updated_at
       `).bind(
         id, targetStore, categoryId, name, slug, brand, badge, desc, image, JSON.stringify(image ? [image] : []),
-        price, comparePrice, stock, sku, variantsJson, now, now
+        price, comparePrice, stock, sku, variantsJson,
+        productType, sellingMode, priceDisplayText, attributesJson, b2bQuoteEnabled, b2bQuoteNote,
+        now, now
       ).run();
 
       return new Response(JSON.stringify({ ok: true, id, name, categoryId, price, stock, sku, storeId: targetStore }), {
@@ -762,16 +835,35 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const stock = Number(body.stock) || 0;
       const sku = (body.sku || "").trim();
       const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
+      const productType = (body.product_type || body.productType || "general").trim();
+      const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
+      const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
+      let attributesJson = "[]";
+      if (Array.isArray(body.attributes)) {
+        attributesJson = JSON.stringify(body.attributes);
+      } else if (typeof body.attributes === "string" && body.attributes.trim()) {
+        attributesJson = body.attributes.trim();
+      } else if (typeof body.attributes_json === "string" && body.attributes_json.trim()) {
+        attributesJson = body.attributes_json.trim();
+      }
+      const b2bQuoteEnabled = (body.b2b_quote_enabled || body.b2bQuoteEnabled) ? 1 : 0;
+      const b2bQuoteNote = (body.b2b_quote_note || body.b2bQuoteNote || "").trim();
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
         UPDATE tenant_products SET
           category_id = ?, name = ?, brand = ?, badge = ?, desc = ?, image = ?,
-          price = ?, compare_price = ?, stock = ?, sku = ?, variants_json = ?, updated_at = ?
+          price = ?, compare_price = ?, stock = ?, sku = ?, variants_json = ?,
+          product_type = ?, selling_mode = ?, price_display_text = ?, attributes_json = ?,
+          b2b_quote_enabled = ?, b2b_quote_note = ?,
+          updated_at = ?
         WHERE id = ? AND store_id = ?
       `).bind(
         categoryId, name, brand, badge, desc, image,
-        price, comparePrice, stock, sku, variantsJson, now,
+        price, comparePrice, stock, sku, variantsJson,
+        productType, sellingMode, priceDisplayText, attributesJson,
+        b2bQuoteEnabled, b2bQuoteNote,
+        now,
         prodId, storeId
       ).run();
 
@@ -943,6 +1035,94 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, bankName, bankAccountNo, bankAccountName, bankBin, now).run();
 
       return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo, bankName, bankAccountNo }), { status: 200 });
+    }
+  }
+
+  // 6. B2B Quotes Management & Public Request
+  if (pathname === "/api/tenant/b2b-quotes" || pathname === "/api/public/b2b-quotes") {
+    if (method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { body = {}; }
+      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const customerName = (body.customerName || body.name || "").trim();
+      const customerPhone = (body.customerPhone || body.phone || "").trim();
+      if (!customerName || !customerPhone) {
+        return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Vui lòng nhập họ tên và số điện thoại liên hệ." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      const quoteId = "QUOTE-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const now = new Date().toISOString();
+      await env.DB.prepare(`
+        INSERT INTO b2b_quote_requests (
+          id, store_id, product_id, product_name, sku, customer_name, customer_phone,
+          customer_email, organization_name, quantity, need_vat, notes, status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', ?, ?)
+      `).bind(
+        quoteId,
+        targetStore,
+        body.productId || "",
+        body.productName || "Yêu cầu báo giá",
+        body.sku || "",
+        customerName,
+        customerPhone,
+        (body.customerEmail || body.email || "").trim(),
+        (body.organizationName || body.orgName || "").trim(),
+        Number(body.quantity) || 1,
+        body.needVat ? 1 : 0,
+        (body.notes || body.note || "").trim(),
+        now,
+        now
+      ).run();
+
+      return new Response(JSON.stringify({
+        ok: true,
+        id: quoteId,
+        message: "Yêu cầu báo giá đã được ghi nhận thành công! Shop sẽ liên hệ với bạn trong thời gian sớm nhất."
+      }), {
+        status: 201,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
+    if (method === "GET") {
+      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      const rows = await env.DB.prepare(`
+        SELECT * FROM b2b_quote_requests WHERE store_id = ? ORDER BY created_at DESC LIMIT 100
+      `).bind(storeId).all();
+      return new Response(JSON.stringify({ ok: true, quotes: rows.results || [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+
+    if (method === "PATCH" || method === "PUT") {
+      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      let body;
+      try { body = await request.json(); } catch { body = {}; }
+      const quoteId = (body.id || url.searchParams.get("id") || "").trim();
+      const status = (body.status || "NEW").trim().toUpperCase();
+      if (!quoteId) {
+        return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Thiếu mã yêu cầu báo giá." }), { status: 400 });
+      }
+      const now = new Date().toISOString();
+      await env.DB.prepare(`
+        UPDATE b2b_quote_requests SET status = ?, updated_at = ? WHERE id = ? AND store_id = ?
+      `).bind(status, now, quoteId, storeId).run();
+      return new Response(JSON.stringify({ ok: true, id: quoteId, status }), { status: 200 });
     }
   }
 

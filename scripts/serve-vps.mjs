@@ -27,7 +27,38 @@ db.exec(`
     created_at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_studio_backups_store ON staging_studio_backups(store_id, page_key, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS b2b_quote_requests (
+    id TEXT PRIMARY KEY,
+    store_id TEXT NOT NULL,
+    product_id TEXT,
+    product_name TEXT NOT NULL,
+    sku TEXT DEFAULT '',
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    customer_email TEXT DEFAULT '',
+    organization_name TEXT DEFAULT '',
+    quantity INTEGER DEFAULT 1,
+    need_vat INTEGER DEFAULT 0,
+    notes TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'NEW',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_b2b_quotes_store ON b2b_quote_requests (store_id, status, created_at DESC);
 `);
+
+try {
+  const prodCols = db.prepare('PRAGMA table_info(tenant_products)').all().map(c => c.name);
+  if (prodCols.length > 0) {
+    if (!prodCols.includes('product_type')) db.exec("ALTER TABLE tenant_products ADD COLUMN product_type TEXT DEFAULT 'general';");
+    if (!prodCols.includes('selling_mode')) db.exec("ALTER TABLE tenant_products ADD COLUMN selling_mode TEXT DEFAULT 'listed';");
+    if (!prodCols.includes('price_display_text')) db.exec("ALTER TABLE tenant_products ADD COLUMN price_display_text TEXT DEFAULT '';");
+    if (!prodCols.includes('attributes_json')) db.exec("ALTER TABLE tenant_products ADD COLUMN attributes_json TEXT DEFAULT '[]';");
+    if (!prodCols.includes('b2b_quote_enabled')) db.exec("ALTER TABLE tenant_products ADD COLUMN b2b_quote_enabled INTEGER DEFAULT 0;");
+    if (!prodCols.includes('b2b_quote_note')) db.exec("ALTER TABLE tenant_products ADD COLUMN b2b_quote_note TEXT DEFAULT '';");
+  }
+} catch {}
 
 try {
   const memberCols = db.prepare('PRAGMA table_info(store_memberships)').all().map(c => c.name);
