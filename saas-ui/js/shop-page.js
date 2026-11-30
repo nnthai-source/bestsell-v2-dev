@@ -455,8 +455,8 @@
             `;
 
             const actionsHtml = isQuote ? `
-                <div class="card-actions">
-                    <button type="button" class="btn-card-buynow" style="background:#0284c7;border:none;flex:1;padding:10px;font-size:0.85rem;" data-act="open-quote-modal" data-idx="${prodIdx}">
+                <div class="card-actions is-single" style="grid-template-columns: 1fr;">
+                    <button type="button" class="btn-card-quote" data-act="open-quote-modal" data-idx="${prodIdx}">
                         <i class="fa-solid fa-file-invoice"></i> Yêu cầu báo giá
                     </button>
                 </div>
