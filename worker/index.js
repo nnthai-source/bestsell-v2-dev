@@ -2283,11 +2283,23 @@ async function handleAuthV2Routes(request, env, url) {
       }
     }
 
-    await db.prepare(
-      "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, notes, invited_by, created_at) " +
-      "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?) " +
-      "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name, notes = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE store_memberships.notes END"
-    ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, notes, payload.invitedBy || null, now).run();
+    try {
+      await db.prepare(
+        "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, notes, invited_by, created_at) " +
+        "VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?) " +
+        "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name, notes = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE store_memberships.notes END"
+      ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, notes, payload.invitedBy || null, now).run();
+    } catch (e) {
+      if (String(e.message || "").includes("column") || String(e.message || "").includes("notes")) {
+        await db.prepare(
+          "INSERT INTO store_memberships (id, user_id, store_id, store_name, role, status, invited_by, created_at) " +
+          "VALUES (?, ?, ?, ?, ?, 'active', ?, ?) " +
+          "ON CONFLICT (user_id, store_id) DO UPDATE SET role = excluded.role, status = 'active', store_name = excluded.store_name"
+        ).bind(crypto.randomUUID(), user.id, storeId, storeName, role, payload.invitedBy || null, now).run();
+      } else {
+        throw e;
+      }
+    }
 
     await logAuthEvent(db, { userId: user.id, email: invitedEmail, storeId, eventType: "STAFF_INVITE_ACCEPTED", ip, ua, meta: { role } });
     return jsonResponse(200, {
@@ -2976,12 +2988,24 @@ async function handleAuthV2Routes(request, env, url) {
     if (memErr) return memErr;
     const canManage = isManagerRole(session.role) || session.role === "platform_admin";
     const isOwner = session.role === "tenant_owner" || session.role === "platform_admin";
-    const { results } = await db.prepare(
-      "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, COALESCE(m.notes, '') AS notes, " +
-      "u.email, u.alias, u.phone, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
-      "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
-      "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
-    ).bind(session.store_id).all();
+    let results = [];
+    try {
+      const q = await db.prepare(
+        "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, COALESCE(m.notes, '') AS notes, " +
+        "u.email, u.alias, u.phone, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
+        "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+        "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
+      ).bind(session.store_id).all();
+      results = q.results || [];
+    } catch {
+      const q = await db.prepare(
+        "SELECT m.user_id AS userId, m.role, m.status, m.created_at AS joinedAt, " +
+        "u.email, u.alias, u.phone, u.mfa_enabled AS mfaEnabled, (CASE WHEN u.mfa_secret IS NOT NULL THEN 1 ELSE 0 END) AS mfaTotpConfigured " +
+        "FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+        "WHERE m.store_id = ? AND m.status = 'active' ORDER BY m.created_at ASC"
+      ).bind(session.store_id).all();
+      results = (q.results || []).map(r => ({ ...r, notes: "" }));
+    }
     return jsonResponse(200, {
       ok: true,
       storeId: session.store_id,
@@ -3016,10 +3040,18 @@ async function handleAuthV2Routes(request, env, url) {
     if (targetUserId === userId) {
       return errorResponse(400, "CANNOT_MODIFY_SELF", "Không thể tự thay đổi vai trò hoặc tự gỡ chính mình khỏi cửa hàng.");
     }
-    const existingMem = await db.prepare(
-      "SELECT m.id, m.user_id, m.role, COALESCE(m.notes, '') AS notes, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
-      "WHERE m.store_id = ? AND m.user_id = ? AND m.status = 'active' LIMIT 1"
-    ).bind(session.store_id, targetUserId).first();
+    let existingMem = null;
+    try {
+      existingMem = await db.prepare(
+        "SELECT m.id, m.user_id, m.role, COALESCE(m.notes, '') AS notes, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+        "WHERE m.store_id = ? AND m.user_id = ? AND m.status = 'active' LIMIT 1"
+      ).bind(session.store_id, targetUserId).first();
+    } catch {
+      existingMem = await db.prepare(
+        "SELECT m.id, m.user_id, m.role, '' AS notes, u.email, u.alias FROM store_memberships m LEFT JOIN users u ON u.id = m.user_id " +
+        "WHERE m.store_id = ? AND m.user_id = ? AND m.status = 'active' LIMIT 1"
+      ).bind(session.store_id, targetUserId).first();
+    }
     if (!existingMem) {
       return errorResponse(404, "MEMBER_NOT_FOUND", "Không tìm thấy thành viên này trong cửa hàng hiện tại.");
     }
@@ -3047,12 +3079,14 @@ async function handleAuthV2Routes(request, env, url) {
         ).bind(nextRole, session.store_id, targetUserId).run();
       }
 
-      let updatedNotes = existingMem.notes;
+      let updatedNotes = existingMem.notes || "";
       if (Object.hasOwn(body, "notes")) {
         updatedNotes = trimMax(body.notes, 500);
-        await db.prepare(
-          "UPDATE store_memberships SET notes = ? WHERE store_id = ? AND user_id = ?"
-        ).bind(updatedNotes, session.store_id, targetUserId).run();
+        try {
+          await db.prepare(
+            "UPDATE store_memberships SET notes = ? WHERE store_id = ? AND user_id = ?"
+          ).bind(updatedNotes, session.store_id, targetUserId).run();
+        } catch {}
       }
 
       await logAuthEvent(db, {

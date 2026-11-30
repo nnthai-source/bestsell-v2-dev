@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS store_memberships (
   store_name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('platform_admin', 'tenant_owner', 'store_manager', 'content_editor', 'sales_agent')),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'revoked')),
+  notes TEXT DEFAULT '',
   invited_by TEXT,
   created_at TEXT NOT NULL,
   UNIQUE (user_id, store_id)
