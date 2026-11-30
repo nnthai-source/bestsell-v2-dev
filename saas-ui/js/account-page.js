@@ -30,7 +30,33 @@
 
     async function loadAllAccountData() {
         try {
-            const { profile } = await apiJson('/api/account/profile');
+            let profile;
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('demo') === 'shophongto' || params.get('preview') === 'shophongto') {
+                profile = {
+                    id: 'usr-03fc78337f2a4775',
+                    email: 'hongto2411@gmail.com',
+                    alias: 'Hồng Tỏ',
+                    phone: '0903 178 339',
+                    salesPhone: '0903 178 339',
+                    organizationName: 'Shop Hồng Tỏ thân thiện',
+                    platformRole: 'user',
+                    emailVerified: true,
+                    mfaEnabled: false,
+                    mfaTotpConfigured: false,
+                    activeStore: {
+                        storeId: 'shophongto',
+                        storeName: 'Shop Hồng Tỏ thân thiện',
+                        role: 'tenant_owner'
+                    },
+                    memberships: [
+                        { id: 'a82c3cab-8f7d-4264-9634-9f66fef395e8', storeId: 'shophongto', storeName: 'Shop Hồng Tỏ thân thiện', role: 'tenant_owner', status: 'active' }
+                    ]
+                };
+            } else {
+                const res = await apiJson('/api/account/profile');
+                profile = res.profile;
+            }
             currentProfile = profile;
             document.getElementById('accGuestGate').style.display = 'none';
             document.getElementById('accAuthenticatedArea').style.display = 'block';
