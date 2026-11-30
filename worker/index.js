@@ -73,6 +73,12 @@ const PICKUP_POINTS = {
       label: "AuraSleep Demo – Showroom Mẫu (88 Đường Mây Trắng, TP.HCM [Giả lập])",
     },
   ],
+  "shophongto": [
+    {
+      id: "hongto-store",
+      label: "Shop Hồng Tỏ Thân Thiện – Cửa hàng chính (TP. Hồ Chí Minh)",
+    },
+  ],
 };
 
 const LOCAL_DEFAULT_PASSWORDS = new Set([
@@ -92,6 +98,11 @@ const STORE_META = {
     storeName: "AuraSleep Demo Store",
     prefix: "AS",
   },
+  "shophongto": {
+    storeId: "shophongto",
+    storeName: "Shop Hồng Tỏ Thân Thiện",
+    prefix: "HT",
+  },
 };
 
 const CATALOGS = {
@@ -108,6 +119,17 @@ const CATALOGS = {
   },
   "aurasleep-demo": {
     "AS-GOI-STD": { sku: "AS-GOI-STD", productName: "Gối công thái học AuraSleep", variantLabel: "Tiêu chuẩn", priceVnd: 690000 },
+  },
+  "shophongto": {
+    "SKU-LANCOME-TRE":  { sku: "SKU-LANCOME-TRE",  productName: "Lancôme Trésor Eau de Parfum", variantLabel: "Chai 100ml", priceVnd: 1140000 },
+    "SKU-EA-WHITE-TEA": { sku: "SKU-EA-WHITE-TEA", productName: "Elizabeth Arden White Tea", variantLabel: "Chai 100ml", priceVnd: 950000 },
+    "SKU-TET-YEN-DO":   { sku: "SKU-TET-YEN-DO",   productName: "Hộp quà Tết yến sào đỏ ánh kim", variantLabel: "Hộp thượng hạng", priceVnd: 1850000 },
+    "SKU-TET-HOA-XANH": { sku: "SKU-TET-HOA-XANH", productName: "Hộp quà Tết tròn hoa xanh", variantLabel: "Hộp quai tre", priceVnd: 1650000 },
+    "SKU-TET-HOA-DO":   { sku: "SKU-TET-HOA-DO",   productName: "Hộp quà Tết tròn hoa đỏ", variantLabel: "Hộp quai tre", priceVnd: 1650000 },
+    "SKU-TET-SUM-VAY":  { sku: "SKU-TET-SUM-VAY",  productName: "Bộ sưu tập Quà Tết Sum Vầy 2026", variantLabel: "Set VIP", priceVnd: 2450000 },
+    "COMBO-SUM-VAY":    { sku: "COMBO-SUM-VAY",    productName: "Combo 1: Sum Vầy Đoàn Viên", variantLabel: "Bộ quà Tết 2026", priceVnd: 490000 },
+    "COMBO-TAI-LOC":    { sku: "COMBO-TAI-LOC",    productName: "Combo 2: Khởi Sắc Tài Lộc", variantLabel: "Bộ quà Tết 2026", priceVnd: 1250000 },
+    "COMBO-PHU-QUY":    { sku: "COMBO-PHU-QUY",    productName: "Combo 3: Vạn Sự Phú Quý", variantLabel: "Bộ quà Tết 2026", priceVnd: 2450000 },
   },
 };
 
@@ -1401,9 +1423,27 @@ async function handleCreateOrder(request, env, storeId) {
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
   }
-  const meta = STORE_META[storeId];
-  const catalog = CATALOGS[storeId];
-  if (!meta || !catalog) {
+  let meta = STORE_META[storeId];
+  if (!meta && storeId) {
+    meta = { storeId, storeName: storeId === "shophongto" ? "Shop Hồng Tỏ Thân Thiện" : storeId, prefix: storeId.slice(0, 2).toUpperCase() };
+  }
+  let catalog = CATALOGS[storeId] ? { ...CATALOGS[storeId] } : {};
+  try {
+    const dbProds = await env.DB.prepare("SELECT sku, name AS productName, price AS priceVnd FROM tenant_products WHERE store_id = ?").bind(storeId).all();
+    if (dbProds && dbProds.results && dbProds.results.length > 0) {
+      for (const p of dbProds.results) {
+        if (p.sku) {
+          catalog[p.sku.toUpperCase()] = {
+            sku: p.sku.toUpperCase(),
+            productName: p.productName,
+            variantLabel: "Tiêu chuẩn",
+            priceVnd: Number(p.priceVnd) || 0
+          };
+        }
+      }
+    }
+  } catch {}
+  if (!meta || Object.keys(catalog).length === 0) {
     return errorResponse(404, "STORE_NOT_FOUND", "Cửa hàng không tồn tại trên staging.");
   }
 
@@ -4279,6 +4319,38 @@ async function handleUpdateOrderStatus(request, env, url, orderCode, requestedSt
     .prepare("UPDATE staging_orders SET status = ? WHERE order_code = ? AND store_id = ?")
     .bind(nextStatus, orderCode, session.store_id)
     .run();
+
+  if ((nextStatus === "COMPLETED" || nextStatus === "DELIVERED") && row.status !== nextStatus) {
+    try {
+      let items = [];
+      try { items = JSON.parse(row.items_json || "[]"); } catch {}
+      for (const item of items) {
+        const itemSku = (item.sku || "").trim();
+        if (!itemSku) continue;
+        const prod = await env.DB.prepare(
+          "SELECT * FROM tenant_products WHERE store_id = ? AND UPPER(sku) = UPPER(?)"
+        ).bind(session.store_id, itemSku).first();
+        if (prod) {
+          const curStock = Number(prod.stock) || 0;
+          const wac = Number(prod.weighted_avg_cost || prod.cost_price) || 0;
+          const qty = Number(item.qty || item.quantity) || 1;
+          const nextStock = Math.max(0, curStock - qty);
+          const ledgerId = "led-out-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          const now = new Date().toISOString();
+          await env.DB.prepare(`
+            INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd, running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
+            VALUES (?, ?, ?, 'outward', ?, ?, ?, ?, ?, ?, ?)
+          `).bind(ledgerId, session.store_id, itemSku, -qty, wac, nextStock, wac, `order:${orderCode}:${itemSku}`, `Xuất kho đơn hàng ${orderCode}`, now).run().catch(() => {});
+
+          await env.DB.prepare(
+            "UPDATE tenant_products SET stock = ?, updated_at = ? WHERE id = ? AND store_id = ?"
+          ).bind(nextStock, now, prod.id, session.store_id).run().catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.warn('[WAC Outward] Error:', e.message);
+    }
+  }
 
   const updatedRow = await env.DB
     .prepare("SELECT * FROM staging_orders WHERE order_code = ?")

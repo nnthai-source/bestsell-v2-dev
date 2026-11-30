@@ -445,6 +445,223 @@
             gap: 6px;
         }
 
+        /* 4.1 COMBO QUÀ TẾT NÔNG SẢN & HƯƠNG SẮC HỒNG TỎ 2026 */
+        .combos-section {
+            max-width: 1240px;
+            margin: 44px auto 0;
+            padding: 24px 20px;
+            background: linear-gradient(135deg, #fff1f2 0%, #fffbeb 50%, #fff 100%);
+            border-radius: var(--radius-lg);
+            border: 1px solid #fecdd3;
+            box-shadow: 0 4px 20px rgba(225, 29, 72, 0.05);
+        }
+        .combos-headline {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .combos-headline .badge-festive {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            background: #e11d48;
+            color: #fff;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+        .combos-headline h2 {
+            font-size: 1.65rem;
+            font-weight: 850;
+            color: #881337;
+            margin-bottom: 6px;
+        }
+        .combos-headline p {
+            font-size: 0.88rem;
+            color: #9f1239;
+            max-width: 620px;
+            margin: 0 auto;
+        }
+        .combos-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        @media (max-width: 860px) { .combos-grid { grid-template-columns: 1fr; } }
+        .combo-card {
+            background: #fff;
+            border-radius: var(--radius-md);
+            border: 1px solid #fecdd3;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.25s ease;
+            position: relative;
+        }
+        .combo-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(225, 29, 72, 0.12);
+            border-color: #fb7185;
+        }
+        .combo-card.featured {
+            border: 2px solid #e11d48;
+            box-shadow: 0 8px 24px rgba(225, 29, 72, 0.15);
+        }
+        .combo-ribbon {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #e11d48;
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 6px;
+            z-index: 5;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        .combo-thumb {
+            height: 200px;
+            background: #fff;
+            overflow: hidden;
+            position: relative;
+        }
+        .combo-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+        .combo-card:hover .combo-thumb img {
+            transform: scale(1.05);
+        }
+        .combo-content {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            justify-content: space-between;
+        }
+        .combo-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        .combo-price-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .combo-price {
+            font-size: 1.25rem;
+            font-weight: 850;
+            color: #e11d48;
+        }
+        .combo-origin-price {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            text-decoration: line-through;
+        }
+        .combo-items-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 16px 0;
+            font-size: 0.8rem;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .combo-items-list li {
+            position: relative;
+            padding-left: 18px;
+            margin-bottom: 4px;
+        }
+        .combo-items-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #10b981;
+            font-weight: 800;
+        }
+        .btn-combo-buy {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #e11d48, #be123c);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+        .btn-combo-buy:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25);
+        }
+
+        /* 4.2 CAM KẾT CHẤT LƯỢNG 4 CHUẨN VÀNG */
+        .commitments-section {
+            max-width: 1240px;
+            margin: 36px auto 0;
+            padding: 0 20px;
+        }
+        .commitments-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        @media (max-width: 860px) { .commitments-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 480px) { .commitments-grid { grid-template-columns: 1fr; } }
+        .commitment-card {
+            background: #fff;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s;
+        }
+        .commitment-card:hover {
+            transform: translateY(-2px);
+            border-color: #cbd5e1;
+        }
+        .commitment-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #ffe4e6;
+            color: #e11d48;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+        .commitment-info h4 {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+        .commitment-info p {
+            font-size: 0.76rem;
+            color: #64748b;
+            line-height: 1.45;
+            margin: 0;
+        }
+
         /* 5. CATEGORY & SMART FILTER BAR */
         .category-filter-bar {
             background: #fff;
@@ -1367,6 +1584,128 @@
         </div>
     </section>
 
+    <!-- 4.1 COMBO QUÀ TẾT NÔNG SẢN & HƯƠNG SẮC HỒNG TỎ 2026 -->
+    <section class="combos-section" id="combosTet2026">
+        <div class="combos-headline">
+            <span class="badge-festive"><i class="fa-solid fa-fire"></i> Ưu đãi Tết Bính Ngọ 2026</span>
+            <h2>Combo Quà Tết Nông Sản &amp; Hương Sắc</h2>
+            <p>Trọn vẹn ân tình – Đóng gói sang trọng – Tiết kiệm lên đến 25% kèm thiệp chúc mừng thiết kế riêng</p>
+        </div>
+        <div class="combos-grid">
+            <!-- Combo 1 -->
+            <div class="combo-card">
+                <span class="combo-ribbon">Tiết kiệm 25%</span>
+                <div class="combo-thumb">
+                    <img src="/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png" alt="Combo 1 Sum Vầy Đoàn Viên">
+                </div>
+                <div class="combo-content">
+                    <div>
+                        <h3 class="combo-title">Combo 1: Sum Vầy Đoàn Viên</h3>
+                        <div class="combo-price-wrap">
+                            <span class="combo-price">490.000 ₫</span>
+                            <span class="combo-origin-price">650.000 ₫</span>
+                        </div>
+                        <ul class="combo-items-list">
+                            <li>Trà Shan Tuyết cổ thụ Tây Bắc thơm đượm</li>
+                            <li>Hạt điều rang củi Bình Phước vỏ lụa giòn béo</li>
+                            <li>Mứt gừng tiến vua xứ Huế ấm nồng ngày xuân</li>
+                            <li>Hộp quai tre đan mộc mạc kèm thiệp chúc tết</li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn-combo-buy" onclick="window.buyCombo('COMBO-SUM-VAY', 'Combo 1: Sum Vầy Đoàn Viên', 490000, '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png')">
+                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Combo 2 -->
+            <div class="combo-card featured">
+                <span class="combo-ribbon" style="background:#b91c1c;"><i class="fa-solid fa-crown"></i> Bán Chạy Nhất • -22%</span>
+                <div class="combo-thumb">
+                    <img src="/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png" alt="Combo 2 Khởi Sắc Tài Lộc">
+                </div>
+                <div class="combo-content">
+                    <div>
+                        <h3 class="combo-title">Combo 2: Khởi Sắc Tài Lộc</h3>
+                        <div class="combo-price-wrap">
+                            <span class="combo-price">1.250.000 ₫</span>
+                            <span class="combo-origin-price">1.600.000 ₫</span>
+                        </div>
+                        <ul class="combo-items-list">
+                            <li>06 Hũ Yến Chưng Thượng Hạng OCOP 4 sao Khánh Hòa</li>
+                            <li>Rượu vang nho Ninh Thuận ủ sồi thượng phẩm</li>
+                            <li>Hạt macca Đắk Lắk sấy nứt vỏ dinh dưỡng cao</li>
+                            <li>Hộp sơn mài đỏ ánh kim viền vàng hoàng gia quý phái</li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn-combo-buy" style="background:linear-gradient(135deg, #b91c1c, #991b1b);" onclick="window.buyCombo('COMBO-TAI-LOC', 'Combo 2: Khởi Sắc Tài Lộc', 1250000, '/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png')">
+                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Combo 3 -->
+            <div class="combo-card">
+                <span class="combo-ribbon">VIP Doanh Nghiệp • -21%</span>
+                <div class="combo-thumb">
+                    <img src="/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png" alt="Combo 3 Vạn Sự Phú Quý">
+                </div>
+                <div class="combo-content">
+                    <div>
+                        <h3 class="combo-title">Combo 3: Vạn Sự Phú Quý</h3>
+                        <div class="combo-price-wrap">
+                            <span class="combo-price">2.450.000 ₫</span>
+                            <span class="combo-origin-price">3.100.000 ₫</span>
+                        </div>
+                        <ul class="combo-items-list">
+                            <li>01 Chai Nước hoa Lancôme Trésor EDP 100ml chính hãng Pháp</li>
+                            <li>10 Hũ Yến Sào Hoàng Gia bồi bổ sinh khí trọn vẹn</li>
+                            <li>Hạt dinh dưỡng cao cấp &amp; Trà Oolong hảo hạng</li>
+                            <li>Hộp quà gỗ sang trọng, hỗ trợ in thiệp &amp; logo theo yêu cầu</li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn-combo-buy" onclick="window.buyCombo('COMBO-PHU-QUY', 'Combo 3: Vạn Sự Phú Quý', 2450000, '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png')">
+                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4.2 CAM KẾT CHẤT LƯỢNG 4 CHUẨN VÀNG -->
+    <section class="commitments-section">
+        <div class="commitments-grid">
+            <div class="commitment-card">
+                <div class="commitment-icon"><i class="fa-solid fa-leaf"></i></div>
+                <div class="commitment-info">
+                    <h4>Chuẩn VietGAP &amp; OCOP</h4>
+                    <p>100% nông sản, trà, yến sào đạt chứng nhận an toàn và kiểm định chuẩn mực.</p>
+                </div>
+            </div>
+            <div class="commitment-card">
+                <div class="commitment-icon"><i class="fa-solid fa-award"></i></div>
+                <div class="commitment-info">
+                    <h4>100% Chính Hãng Pháp</h4>
+                    <p>Nước hoa Lancôme, Elizabeth Arden nhập khẩu có tem phụ &amp; barcode sắc nét.</p>
+                </div>
+            </div>
+            <div class="commitment-card">
+                <div class="commitment-icon"><i class="fa-solid fa-qrcode"></i></div>
+                <div class="commitment-info">
+                    <h4>VietQR Trực Tiếp 0 Giây</h4>
+                    <p>Tiền thanh toán về thẳng tài khoản chủ shop VietinBank 0903178339 an tâm tuyệt đối.</p>
+                </div>
+            </div>
+            <div class="commitment-card">
+                <div class="commitment-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="commitment-info">
+                    <h4>Đổi Trả 7 Ngày Tận Tâm</h4>
+                    <p>Được đồng kiểm khi nhận hàng, đổi mới ngay nếu có bất kỳ khiếm khuyết nào.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- 5. CATEGORY & SMART FILTER BAR -->
     <div class="category-filter-bar" id="catalogAnchor">
         <div class="filter-bar-inner">
@@ -1527,12 +1866,12 @@
 
             <!-- Box VietQR -->
             <div id="coVietqrBox" style="display:none;margin-top:16px;text-align:center;padding:14px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
-                <h4 style="font-size:0.92rem;color:#0f172a;margin-bottom:6px;">Mã VietQR thanh toán tự động</h4>
-                <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">Quét mã bằng app ngân hàng bất kỳ để hoàn tất thanh toán.</p>
+                <h4 style="font-size:0.92rem;color:#0f172a;margin-bottom:6px;"><i class="fa-solid fa-qrcode text-rose-600"></i> Mã VietQR thanh toán tự động</h4>
+                <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">Quét mã bằng app ngân hàng bất kỳ để chuyển khoản trực tiếp cho cửa hàng.</p>
                 <img id="coVietqrImage" src="" alt="Mã VietQR" style="width:200px;height:200px;margin:0 auto 10px;border-radius:8px;border:1px solid #cbd5e1;">
-                <div style="font-size:0.8rem;color:#334155;">
-                    <div>Chủ TK: <strong>HỒNG TỎ</strong> • Ngân hàng: <strong>VietinBank</strong></div>
-                    <div>Số tài khoản: <strong>0903178339</strong></div>
+                <div style="font-size:0.82rem;color:#334155;line-height:1.5;">
+                    <div>Chủ TK: <strong id="coBankAccName">HỒNG TỎ</strong> • Ngân hàng: <strong id="coBankName">VietinBank</strong></div>
+                    <div>Số tài khoản: <strong id="coBankAccNo">0903178339</strong></div>
                 </div>
             </div>
         </div>
@@ -1664,6 +2003,6 @@
     </div>
 
     <!-- Script kết nối -->
-    <script defer src="js/shop-page.js?v=2.4"></script>
+    <script defer src="js/shop-page.js?v=2.5"></script>
 </body>
 </html>

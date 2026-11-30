@@ -662,6 +662,19 @@
         if (modal) modal.classList.remove('open');
     }
 
+    window.buyCombo = function(sku, name, price, image) {
+        currentCheckoutItems = [{
+            id: 'COMBO-' + sku,
+            name: name,
+            price: price,
+            sku: sku,
+            variantLabel: 'Bộ quà Tết 2026',
+            image: image || '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-do.png',
+            quantity: 1
+        }];
+        openCheckoutModal();
+    };
+
     async function confirmFinalOrder() {
         const nameEl = document.getElementById('coName');
         const phoneEl = document.getElementById('coPhone');
@@ -679,12 +692,44 @@
         }
 
         const total = currentCheckoutItems.reduce((acc, i) => acc + (i.price * i.quantity), 0);
-        const orderId = 'DH-' + Date.now().toString().slice(-6);
         const payMethodEl = document.querySelector('input[name="coPayment"]:checked');
         const payMethod = payMethodEl ? payMethodEl.value : 'vietqr';
 
+        // Prepare order for Server API (POST /api/public/stores/:storeId/orders)
+        const postPayload = {
+            items: currentCheckoutItems.map(i => ({
+                sku: (i.sku || 'SKU-LANCOME-TRE').toUpperCase(),
+                qty: i.quantity || 1
+            })),
+            fulfillmentMethod: 'delivery',
+            deliveryAddress: addr.length >= 6 ? addr : (addr + ', TP. Hồ Chí Minh'),
+            customerName: name,
+            customerPhone: phone,
+            customerNote: note,
+            paymentMethod: payMethod === 'vietqr' ? 'VIETQR' : 'COD'
+        };
+
+        let serverOrderCode = null;
+        try {
+            const res = await fetch(`/api/public/stores/${state.storeId}/orders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(postPayload)
+            });
+            if (res.ok) {
+                const resData = await res.json();
+                if (resData && resData.order && resData.order.orderCode) {
+                    serverOrderCode = resData.order.orderCode;
+                }
+            }
+        } catch (e) {
+            console.warn('[Order API Error]', e);
+        }
+
+        const finalOrderCode = serverOrderCode || ('DH-' + Date.now().toString().slice(-6));
+
         const orderData = {
-            id: orderId,
+            id: finalOrderCode,
             customerName: name,
             customerPhone: phone,
             customerAddress: addr,
@@ -706,25 +751,29 @@
             localStorage.setItem(ORDERS_KEY, JSON.stringify(savedOrders));
         } catch (e) {}
 
-        // Send to Server API if available
-        try {
-            fetch('/api/tenant/orders', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ storeId: state.storeId, order: orderData })
-            }).catch(console.warn);
-        } catch (e) {}
+        const bankBin = (state.settings && state.settings.bank_bin) ? String(state.settings.bank_bin).trim() : '970436';
+        const bankAcc = (state.settings && state.settings.bank_account_no) ? String(state.settings.bank_account_no).trim() : '0903178339';
+        const bankName = (state.settings && state.settings.bank_name) ? String(state.settings.bank_name).trim() : 'VietinBank';
+        const bankAccName = (state.settings && state.settings.bank_account_name) ? String(state.settings.bank_account_name).trim() : 'HỒNG TỎ';
 
         if (payMethod === 'vietqr') {
             const qrBox = document.getElementById('coVietqrBox');
             const qrImg = document.getElementById('coVietqrImage');
-            const qrUrl = `https://img.vietqr.io/image/970436-0903178339-compact.png?amount=${total}&addInfo=${encodeURIComponent(orderId + ' ' + name)}&accountName=HONG%20TO`;
+            const qrUrl = `https://img.vietqr.io/image/${bankBin}-${bankAcc}-compact.png?amount=${total}&addInfo=${encodeURIComponent(finalOrderCode + ' ' + name)}&accountName=${encodeURIComponent(bankAccName)}`;
             if (qrImg) qrImg.src = qrUrl;
+
+            const accNameEl = document.getElementById('coBankAccName');
+            if (accNameEl) accNameEl.textContent = bankAccName;
+            const bankNameEl = document.getElementById('coBankName');
+            if (bankNameEl) bankNameEl.textContent = bankName;
+            const accNoEl = document.getElementById('coBankAccNo');
+            if (accNoEl) accNoEl.textContent = bankAcc;
+
             if (qrBox) qrBox.style.display = 'block';
 
-            alert(`✅ Đặt hàng thành công! Mã đơn: ${orderId}. Quý khách vui lòng quét mã VietQR bên dưới để thanh toán chuyển khoản ${formatVnd(total)}.`);
+            alert(`✅ Đặt hàng thành công! Mã đơn: ${finalOrderCode}. Quý khách vui lòng quét mã VietQR bên dưới để thanh toán chuyển khoản ${formatVnd(total)}.`);
         } else {
-            alert(`✅ Đặt hàng thành công! Mã đơn: ${orderId}. Shop Hồng Tỏ sẽ liên hệ quý khách qua số ${phone} để xác nhận và giao hàng tận nơi. Quý khách thanh toán tiền mặt khi nhận hàng.`);
+            alert(`✅ Đặt hàng thành công! Mã đơn: ${finalOrderCode}. Shop Hồng Tỏ sẽ liên hệ quý khách qua số ${phone} để xác nhận và giao hàng tận nơi. Quý khách thanh toán tiền mặt khi nhận hàng.`);
             closeCheckoutModal();
         }
 

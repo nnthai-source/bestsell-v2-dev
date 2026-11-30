@@ -178,6 +178,10 @@ export async function ensureCommerceCatalogTables(db) {
       address TEXT DEFAULT '',
       subdomain TEXT DEFAULT '',
       theme_color TEXT DEFAULT '#e11d48',
+      bank_name TEXT DEFAULT 'VietinBank',
+      bank_account_no TEXT DEFAULT '0903178339',
+      bank_account_name TEXT DEFAULT 'HỒNG TỎ',
+      bank_bin TEXT DEFAULT '970436',
       updated_at TEXT NOT NULL
     );
   `).run();
@@ -205,10 +209,27 @@ export async function ensureCommerceCatalogTables(db) {
 
   try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN cost_price INTEGER DEFAULT 0").run(); } catch {}
   try { await db.prepare("ALTER TABLE tenant_products ADD COLUMN weighted_avg_cost INTEGER DEFAULT 0").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_name TEXT DEFAULT 'VietinBank'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_no TEXT DEFAULT '0903178339'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_name TEXT DEFAULT 'HỒNG TỎ'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_bin TEXT DEFAULT '970436'").run(); } catch {}
 }
 
 export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
   if (!db) return;
+  // Ensure default bank info for shophongto
+  if (storeId === "shophongto") {
+    try {
+      await db.prepare(`
+        UPDATE tenant_store_settings
+        SET bank_name = COALESCE(NULLIF(bank_name, ''), 'VietinBank'),
+            bank_account_no = COALESCE(NULLIF(bank_account_no, ''), '0903178339'),
+            bank_account_name = COALESCE(NULLIF(bank_account_name, ''), 'HỒNG TỎ'),
+            bank_bin = COALESCE(NULLIF(bank_bin, ''), '970436')
+        WHERE store_id = 'shophongto'
+      `).run();
+    } catch {}
+  }
   const countRow = await db.prepare("SELECT COUNT(*) as c FROM tenant_categories WHERE store_id = ?").bind(storeId).first();
   const settingsRow = await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
   if ((countRow && countRow.c > 0) || settingsRow) return;
@@ -216,8 +237,8 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
   const now = new Date().toISOString();
   // 1. Settings
   await db.prepare(`
-    INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     storeId,
     "Shop Hồng Tỏ Thân Thiện",
@@ -229,6 +250,10 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
     "TP. Hồ Chí Minh",
     storeId,
     "#e11d48",
+    "VietinBank",
+    "0903178339",
+    "HỒNG TỎ",
+    "970436",
     now
   ).run();
 
@@ -808,11 +833,15 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const email = (body.email || "").trim();
       const address = (body.address || "").trim();
       const themeColor = (body.themeColor || body.theme_color || "#e11d48").trim();
+      const bankName = (body.bankName || body.bank_name || "VietinBank").trim();
+      const bankAccountNo = (body.bankAccountNo || body.bank_account_no || "0903178339").trim();
+      const bankAccountName = (body.bankAccountName || body.bank_account_name || "HỒNG TỎ").trim();
+      const bankBin = (body.bankBin || body.bank_bin || "970436").trim();
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
-        INSERT INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(store_id) DO UPDATE SET
           store_name = excluded.store_name,
           logo = excluded.logo,
@@ -822,10 +851,14 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           email = excluded.email,
           address = excluded.address,
           theme_color = excluded.theme_color,
+          bank_name = excluded.bank_name,
+          bank_account_no = excluded.bank_account_no,
+          bank_account_name = excluded.bank_account_name,
+          bank_bin = excluded.bank_bin,
           updated_at = excluded.updated_at
-      `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, now).run();
+      `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, bankName, bankAccountNo, bankAccountName, bankBin, now).run();
 
-      return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo, bankName, bankAccountNo }), { status: 200 });
     }
   }
 
