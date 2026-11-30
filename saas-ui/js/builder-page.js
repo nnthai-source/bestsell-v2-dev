@@ -2547,8 +2547,9 @@
                 } else if (currentPage !== page) {
                     return;
                 } else if (publishing) {
-                    const storeId = window.BestSellStore.get()?.storeId || 'shophongto';
-                    const targetUrl = '/saas-ui/shop.html?shop=' + encodeURIComponent(storeId);
+                    const sId = getStoreId();
+                    const isSub = window.location.hostname.split('.').length > 2 && !window.location.hostname.startsWith('www');
+                    const targetUrl = isSub ? '/saas-ui/shop.html' : ('/saas-ui/shop.html?shop=' + encodeURIComponent(sId));
                     studioFeedback.innerHTML = '<span style="color:#059669;font-weight:700;"><i class="fa-solid fa-circle-check"></i> Đã xuất bản lên Website thành công!</span> ' +
                         '<a href="' + targetUrl + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="margin-left:8px;background:#059669;border-color:#047857;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Xem Website thực tế</a>';
                     builderJourney?.mark('published', journeyToken);
@@ -4372,9 +4373,11 @@
             try {
                 const badgeNameEl = document.getElementById('builderStoreBadgeName');
                 const liveBtn = document.getElementById('builderViewLiveShopBtn');
+                const mobBtn = document.getElementById('mobileBtnPreview');
                 const isSub = window.location.hostname.split('.').length > 2 && !window.location.hostname.startsWith('www');
                 const liveUrl = isSub ? '/saas-ui/shop.html' : ('/saas-ui/shop.html?shop=' + encodeURIComponent(storeId));
                 if (liveBtn) liveBtn.href = liveUrl;
+                if (mobBtn) mobBtn.href = liveUrl;
 
                 fetch('/api/tenant/settings?storeId=' + encodeURIComponent(storeId))
                     .then(r => r.json())
