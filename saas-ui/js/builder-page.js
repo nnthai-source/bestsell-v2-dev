@@ -382,7 +382,7 @@
                 TPL_LIB.INDUSTRY_SUGGESTED_KEYS.corporate = ['case_study', 'workflow', 'video_gallery', 'document_library', 'gallery', 'stats', 'testimonials', 'form'];
                 TPL_LIB.INDUSTRY_SUGGESTED_KEYS.tech = ['api_code', 'video_gallery', 'document_library', 'pricing', 'features', 'faq', 'cta'];
                 TPL_LIB.INDUSTRY_SUGGESTED_KEYS.services = ['booking', 'gallery', 'before_after', 'short_video', 'video_gallery', 'document_library', 'testimonials', 'pricing'];
-                TPL_LIB.INDUSTRY_SUGGESTED_KEYS.all = ['gallery', 'video_gallery', 'short_video', 'document_library', 'virtual_tour_360', 'before_after', 'loan', 'combo'];
+                TPL_LIB.INDUSTRY_SUGGESTED_KEYS.all = ['testimonials', 'combo', 'gallery', 'video_gallery', 'short_video', 'document_library', 'virtual_tour_360', 'before_after', 'loan'];
             }
         }
 
@@ -4367,6 +4367,25 @@
             const urlIndustry = params.get('industry');
             const urlTemplate = params.get('template');
             const storeId = getStoreId();
+
+            // Cập nhật nhãn cửa hàng và link xem web thực tế trên thanh điều hướng
+            try {
+                const badgeNameEl = document.getElementById('builderStoreBadgeName');
+                const liveBtn = document.getElementById('builderViewLiveShopBtn');
+                const isSub = window.location.hostname.split('.').length > 2 && !window.location.hostname.startsWith('www');
+                const liveUrl = isSub ? '/saas-ui/shop.html' : ('/saas-ui/shop.html?shop=' + encodeURIComponent(storeId));
+                if (liveBtn) liveBtn.href = liveUrl;
+
+                fetch('/api/tenant/settings?storeId=' + encodeURIComponent(storeId))
+                    .then(r => r.json())
+                    .then(data => {
+                        const sName = data?.settings?.store_name || (storeId === 'thao-rita' ? 'SDVICO – Thảo Rita' : (storeId === 'shophongto' ? 'Shop Hồng Tỏ Thân Thiện' : storeId));
+                        if (badgeNameEl) badgeNameEl.textContent = sName;
+                    })
+                    .catch(() => {
+                        if (badgeNameEl) badgeNameEl.textContent = storeId === 'thao-rita' ? 'SDVICO – Thảo Rita' : (storeId === 'shophongto' ? 'Shop Hồng Tỏ Thân Thiện' : storeId);
+                    });
+            } catch (e) {}
 
             // 1. Nếu người dùng chỉ định rõ template trong URL, áp dụng mẫu đó
             if (urlTemplate && TPL_LIB?.getById(urlTemplate)) {

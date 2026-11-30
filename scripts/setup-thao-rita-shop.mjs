@@ -182,23 +182,122 @@ console.log('3. tenant_products updated.');
 // 4. Staging Studio Pages (to make Tenant Admin show 5/5 milestones completed & published)
 const blocks = [
   {
+    id: 'sdv_header',
     type: 'header',
+    name: 'Header SDVICO – Thảo Rita',
     heading: 'SDVICO – Thảo Rita',
-    subtitle: 'Thiết bị hàng hải & Kết nối vệ tinh cho đội tàu',
-    contact: '0903 178 339'
+    subtitle: 'Thiết bị hàng hải & Kết nối vệ tinh cho đội tàu • Hotline: 0903 178 339 • Email: thao.rita@bestsell.vn',
+    cta: 'Yêu cầu báo giá',
+    bg: '#071426'
   },
   {
+    id: 'sdv_hero',
     type: 'hero',
+    name: 'Hero Banner Hàng Hải',
+    badge: 'CHÍNH HÃNG THURAYA & VIETTEL',
     heading: 'SDVICO – Thảo Rita',
-    subtitle: 'Giải pháp liên lạc vệ tinh và thiết bị giám sát hành trình VMS hàng đầu cho ngư dân và đội tàu vận tải biển.',
+    subtitle: 'Giải pháp liên lạc vệ tinh và thiết bị giám sát hành trình VMS hàng đầu cho ngư dân và đội tàu biển. Hotline: 0903 178 339.',
     image: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg',
-    bg: '#0b2545',
-    contact: '0903 178 339 • thao.rita@bestsell.vn'
+    cta: 'Xem sản phẩm & Báo giá',
+    cta2: 'Tư vấn kỹ thuật 24/7',
+    bg: '#0b2545'
   },
   {
+    id: 'sdv_features',
     type: 'features',
+    name: 'Ưu điểm thiết bị hàng hải SDVICO',
+    badge: 'TIÊU CHUẨN HÀNG HẢI QUỐC TẾ',
     heading: 'Trang thiết bị hàng hải tiêu chuẩn quốc tế',
-    subtitle: 'Cung cấp và bảo hành chính hãng thiết bị viễn thông biển, cứu sinh hàng hải.'
+    subtitle: 'Cung cấp và bảo hành chính hãng thiết bị viễn thông biển, cứu sinh hàng hải trên toàn quốc.',
+    items: [
+      { title: 'Đạt chuẩn Nghị định 26', desc: 'Thiết bị VMS Viettel S-Tracking truyền dữ liệu vị trí liên tục về Chi cục Thủy sản.' },
+      { title: 'Vệ tinh phủ sóng toàn cầu', desc: 'Hệ thống Thuraya Marine Star đàm thoại thông suốt ngoài khơi xa không phụ thuộc sóng di động.' },
+      { title: 'Chống nước biển khắc nghiệt', desc: 'Tiêu chuẩn IP67/IP55 chịu được sương muối, rung lắc và bão gió trên biển.' },
+      { title: 'Hỗ trợ kỹ thuật tại bến', desc: 'Đội ngũ kỹ thuật hỗ trợ lắp đặt, bảo dưỡng trạm bờ tại Hải Phòng, Đà Nẵng, TP.HCM.' }
+    ]
+  },
+  {
+    id: 'sdv_products',
+    type: 'ecommerce',
+    name: 'Danh mục sản phẩm nổi bật',
+    badge: 'DANH MỤC THIẾT BỊ HÀNG HẢI',
+    heading: 'Sản phẩm & Trang thiết bị Hàng hải Chính hãng',
+    subtitle: 'Thiết bị liên lạc vệ tinh, giám sát hành trình VMS và cứu sinh biển chuyên dụng.',
+    items: [
+      {
+        title: 'Thuraya Marine Star MNB-01',
+        price: '18.500.000 đ',
+        meta: 'Thoại vệ tinh • Tích hợp GPS • Vùng biển quốc tế',
+        tag: 'Bán chạy',
+        image: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg',
+        cta: 'Xem chi tiết'
+      },
+      {
+        title: 'VIETTEL S-Tracking VMS',
+        price: '14.800.000 đ',
+        meta: 'Chuẩn VMS NĐ 26 • Vệ tinh & 4G • Chống nước IP67',
+        tag: 'Chuẩn VMS',
+        image: '/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg',
+        cta: 'Xem chi tiết'
+      },
+      {
+        title: 'Điện thoại vệ tinh Thuraya XT-Pro',
+        price: '26.000.000 đ',
+        meta: 'Kính Gorilla Glass • Chống nước IP55 • Pin 9h',
+        tag: 'Cao cấp',
+        image: '/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg',
+        cta: 'Xem chi tiết'
+      },
+      {
+        title: 'Bộ đàm hàng hải VHF SEA-40',
+        price: '4.500.000 đ',
+        meta: 'Kênh hàng hải quốc tế • Công suất 5W • Chống nước biển',
+        tag: 'Thiết yếu',
+        image: '/saas-ui/demos/sdvico/images/sea-40.jpg',
+        cta: 'Xem chi tiết'
+      },
+      {
+        title: 'Phao vô tuyến EPIRB SF-50',
+        price: '12.000.000 đ',
+        meta: 'Cứu nạn 406MHz • Cospas-Sarsat • Tự kích hoạt',
+        tag: 'Cứu sinh',
+        image: '/saas-ui/demos/sdvico/images/sf-50.jpg',
+        cta: 'Xem chi tiết'
+      }
+    ]
+  },
+  {
+    id: 'sdv_testimonials',
+    type: 'testimonials',
+    name: 'Đánh giá từ khách hàng & Thuyền trưởng',
+    badge: 'CẢM NHẬN THỰC TẾ',
+    heading: 'Đánh giá từ Chủ tàu & Thuyền trưởng',
+    subtitle: 'Sự tin cậy và an tâm của bà con ngư dân cùng đội tàu vận tải trên mọi hải trình xa bờ.',
+    reviews: [
+      {
+        author: 'Thuyền trưởng Nguyễn Văn Hải',
+        role: 'Đội tàu đánh bắt xa bờ Bạch Long Vĩ',
+        text: 'Thiết bị Thuraya Marine Star MNB-01 gắn trên tàu liên lạc rất trong và ổn định, ra ngoài khơi 150 hải lý vẫn gọi về gia đình và trạm bờ rõ mồn một. Rất yên tâm khi đi biển mùa gió chướng.'
+      },
+      {
+        author: 'Ông Trần Quốc Dũng',
+        role: 'Chủ hợp tác xã khai thác thủy sản Kiên Giang',
+        text: 'Đã trang bị thiết bị GSHT VIETTEL S-Tracking cho 12 tàu đánh bắt cá. Thiết bị đạt chuẩn kiểm tra của Chi cục Thủy sản, tín hiệu báo vị trí đều đặn, không bị đứt quãng.'
+      },
+      {
+        author: 'Kỹ sư Lê Minh Trí',
+        role: 'Công ty vận tải biển Cửu Long',
+        text: 'Thảo Rita và đội ngũ SDVICO tư vấn rất tận tình, bàn giao thiết bị bộ đàm VHF và phao EPIRB SF-50 có đầy đủ chứng chỉ kiểm định hàng hải. Dịch vụ bảo hành chu đáo.'
+      }
+    ]
+  },
+  {
+    id: 'sdv_footer',
+    type: 'footer',
+    name: 'Footer SDVICO – Thảo Rita',
+    heading: 'SDVICO – THẢO RITA',
+    subtitle: 'Trạm dịch vụ kỹ thuật thiết bị viễn thông hàng hải • Hotline: 0903 178 339 • Email: thao.rita@bestsell.vn • Địa chỉ: Hải Phòng & TP. Hồ Chí Minh.',
+    bg: '#071426'
   }
 ];
 const blocksJson = JSON.stringify(blocks);
