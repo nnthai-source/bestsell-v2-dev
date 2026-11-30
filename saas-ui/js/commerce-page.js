@@ -220,16 +220,20 @@
 
     function updateLiveShopLink(storeName) {
         const liveBtn = document.getElementById('btnViewLiveShop');
+        const sName = storeName || (STORE_ID === 'thao-rita' ? 'SDVICO – Thảo Rita' : (STORE_ID === 'shophongto' ? 'Shop Hồng Tỏ Thân Thiện' : STORE_ID));
         if (liveBtn) {
-            const hostParts = window.location.hostname.split('.');
-            let targetUrl = '/saas-ui/shop.html';
-            if (hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-                targetUrl = '/saas-ui/shop.html';
-            } else {
-                targetUrl = '/saas-ui/shop.html?shop=' + encodeURIComponent(STORE_ID);
-            }
+            // Always include shop param to ensure proper tenant loading across subdomains
+            const targetUrl = '/saas-ui/shop.html?shop=' + encodeURIComponent(STORE_ID);
             liveBtn.href = targetUrl;
-            liveBtn.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (${storeName || STORE_ID})</strong>`;
+            liveBtn.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (${escapeHtml(sName)})</strong>`;
+        }
+        const resetBtn = document.getElementById('btnResetCatalog');
+        if (resetBtn) {
+            resetBtn.title = `Khôi phục danh mục và sản phẩm mẫu chuẩn của ${sName}`;
+        }
+        const syncBtn = document.getElementById('btnSyncHongToProds');
+        if (syncBtn) {
+            syncBtn.title = `Nạp lại sản phẩm mẫu chuẩn của ${sName}`;
         }
     }
 
@@ -1110,9 +1114,10 @@
         renderAll();
     }
 
-    // Reset Catalog to Default
-    window.resetHongToCatalog = async function () {
-        if (!confirm('Khôi phục danh mục và 6 sản phẩm chuẩn gốc của Shop Hồng Tỏ trên máy chủ? Thao tác này sẽ làm mới dữ liệu về trạng thái ban đầu.')) {
+    // Reset Catalog to Default Preset (Tenant-aware)
+    window.resetTenantCatalog = async function () {
+        const sName = (STORE_ID === 'thao-rita') ? 'SDVICO – Thảo Rita' : (STORE_ID === 'shophongto' ? 'Shop Hồng Tỏ' : STORE_ID);
+        if (!confirm(`Khôi phục danh mục và sản phẩm mẫu chuẩn của ${sName} trên máy chủ? Thao tác này sẽ làm mới dữ liệu về trạng thái ban đầu.`)) {
             return;
         }
         updateSyncStatus('saving', 'Đang khôi phục catalog chuẩn...');
@@ -1124,7 +1129,7 @@
             });
             if (res.ok) {
                 await loadCatalogFromServer();
-                alert('Đã khôi phục thành công danh mục và 6 sản phẩm chuẩn của Shop Hồng Tỏ!');
+                alert(`Đã khôi phục thành công danh mục và sản phẩm mẫu chuẩn của ${sName}!`);
                 return;
             }
         } catch (e) {
@@ -1132,6 +1137,7 @@
         }
         alert('Khôi phục thất bại, vui lòng kiểm tra kết nối mạng.');
     };
+    window.resetHongToCatalog = window.resetTenantCatalog;
 
     // Quick Add Category prompt
     function quickAddCategory() {
@@ -1239,8 +1245,8 @@
             { name: 'Thuraya Marine Star MNB-01', url: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg' },
             { name: 'GSHT Viettel S-Tracking VMS', url: '/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg' },
             { name: 'Điện thoại vệ tinh Thuraya XT-Pro', url: '/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg' },
-            { name: 'Bộ đàm hàng hải VHF SEA-40', url: '/saas-ui/demos/sdvico/images/sea-40.jpg' },
-            { name: 'Phao EPIRB SF-50 GPS', url: '/saas-ui/demos/sdvico/images/sf-50.jpg' }
+            { name: 'Máy lọc nước biển SEA-40 (RO 40L/h)', url: '/saas-ui/demos/sdvico/images/sea-40.jpg' },
+            { name: 'Thiết bị lọc dầu tách nước SF-50', url: '/saas-ui/demos/sdvico/images/sf-50.jpg' }
         ]
     };
 

@@ -117,6 +117,145 @@ export const DEFAULT_HONGTO_PRODUCTS = [
   }
 ];
 
+export const DEFAULT_SDVICO_CATEGORIES = [
+  {
+    id: "cat-thiet-bi-ve-tinh",
+    name: "Thiết bị vệ tinh & GSHT",
+    slug: "thiet-bi-ve-tinh-gsht",
+    icon: "fa-solid fa-satellite-dish",
+    desc: "Thiết bị liên lạc vệ tinh, điện thoại vệ tinh và giám sát hành trình tàu biển",
+    display_order: 1
+  },
+  {
+    id: "cat-ky-thuat-tau-bien",
+    name: "Kỹ thuật & Cơ điện tàu biển",
+    slug: "ky-thuat-tau-bien",
+    icon: "fa-solid fa-ship",
+    desc: "Máy lọc nước biển, thiết bị lọc dầu và vật tư kỹ thuật cho tàu xa bờ",
+    display_order: 2
+  }
+];
+
+export const DEFAULT_SDVICO_PRODUCTS = [
+  {
+    id: "prod_thao_01",
+    category_id: "cat-thiet-bi-ve-tinh",
+    name: "Thuraya Marine Star MNB-01 – Thiết bị liên lạc vệ tinh hàng hải",
+    slug: "thuraya-marine-star-mnb-01",
+    brand: "Thuraya",
+    badge: "Chuẩn VMS",
+    desc: "Thiết bị giám sát hành trình và liên lạc vệ tinh hai chiều chuyên dụng cho tàu cá và tàu hàng hải.",
+    image: "/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg",
+    price: 18500000,
+    compare_price: 21000000,
+    stock: 25,
+    sku: "MNB-01",
+    selling_mode: "listed",
+    product_type: "machinery",
+    b2b_quote_enabled: 1,
+    b2b_quote_note: "Chiết khấu cao cho hợp tác xã và đội tàu đánh bắt xa bờ",
+    attributes: [
+      { name: "Phạm vi phủ sóng", value: "Toàn bộ vùng biển Việt Nam & Châu Á - TBD" },
+      { name: "Chức năng", value: "Báo cáo vị trí tự động VMS, đàm thoại thoại, SOS" },
+      { name: "Nguồn điện", value: "12V - 24V DC tiêu chuẩn tàu biển" }
+    ]
+  },
+  {
+    id: "prod_thao_02",
+    category_id: "cat-thiet-bi-ve-tinh",
+    name: "Thiết bị GSHT tàu cá Viettel S-Tracking (Chuẩn VMS Nghị định 26)",
+    slug: "viettel-s-tracking-vms",
+    brand: "Viettel",
+    badge: "Hợp quy Tổng cục Thủy sản",
+    desc: "Hệ thống giám sát hành trình tàu cá định vị GPS/Vệ tinh, tích hợp cảnh báo vượt ranh giới trên biển.",
+    image: "/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg",
+    price: 15200000,
+    compare_price: 17500000,
+    stock: 30,
+    sku: "S-TRACKING",
+    selling_mode: "listed",
+    product_type: "machinery",
+    b2b_quote_enabled: 1,
+    b2b_quote_note: "Hỗ trợ thủ tục đăng kiểm và kết nối trạm bờ Chi cục Thủy sản",
+    attributes: [
+      { name: "Kênh truyền dẫn", value: "Vệ tinh Iridium / GSM" },
+      { name: "Tần suất định vị", value: "Tự động gửi vị trí mỗi 2 giờ theo luật" },
+      { name: "Pin dự phòng", value: "Lưu điện hoạt động tối thiểu 72 giờ khi mất nguồn chính" }
+    ]
+  },
+  {
+    id: "prod_thao_03",
+    category_id: "cat-thiet-bi-ve-tinh",
+    name: "Điện thoại vệ tinh Thuraya XT-Pro cao cấp chống nước IP55",
+    slug: "dien-thoai-ve-tinh-thuraya-xt-pro",
+    brand: "Thuraya",
+    badge: "Kính Gorilla Glass • Pin 9h",
+    desc: "Điện thoại vệ tinh bền bỉ nhất hiện nay, tích hợp GPS, BeiDou, Glonass; pin đàm thoại liên tục 9 giờ.",
+    image: "/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg",
+    price: 24500000,
+    compare_price: 27000000,
+    stock: 12,
+    sku: "XT-PRO",
+    selling_mode: "listed",
+    product_type: "machinery",
+    b2b_quote_enabled: 1,
+    b2b_quote_note: "Tặng kèm SIM vệ tinh kích hoạt sẵn",
+    attributes: [
+      { name: "Màn hình", value: "Kính cường lực Gorilla Glass chống chói nắng gắt" },
+      { name: "Độ bền", value: "Chống nước va đập IP55 / IK05" },
+      { name: "Hệ thống định vị", value: "GPS + BeiDou + Glonass đa kênh" }
+    ]
+  },
+  {
+    id: "prod_thao_04",
+    category_id: "cat-ky-thuat-tau-bien",
+    name: "Máy lọc nước biển SEA-40 (Công nghệ RO 40L/h)",
+    slug: "may-loc-nuoc-bien-sea-40",
+    brand: "SDVICO",
+    badge: "Công nghệ RO Biển",
+    desc: "Máy lọc nước biển thành nước ngọt công suất 40L/h ứng dụng màng lọc RO chịu áp cao, giúp tàu cá chủ động nguồn nước sạch dài ngày ngoài khơi.",
+    image: "/saas-ui/demos/sdvico/images/sea-40.jpg",
+    price: 45000000,
+    compare_price: 52000000,
+    price_display_text: "Liên hệ khảo sát & báo giá",
+    stock: 5,
+    sku: "SEA-40",
+    selling_mode: "quote",
+    product_type: "machinery",
+    b2b_quote_enabled: 1,
+    b2b_quote_note: "Khảo sát và lắp đặt tận tàu tại các cảng cá toàn quốc",
+    attributes: [
+      { name: "Công suất lọc", value: "40 Lít / giờ (khoảng 960L / ngày đêm)" },
+      { name: "Nguồn điện", value: "220VAC hoặc 380VAC (máy phát trên tàu)" },
+      { name: "Độ mặn nước đầu vào", value: "Lên đến 38.000 ppm (nước biển khơi)" },
+      { name: "Chất lượng nước ra", value: "Nước ngọt đạt chuẩn ăn uống trực tiếp QCVN" }
+    ]
+  },
+  {
+    id: "prod_thao_05",
+    category_id: "cat-ky-thuat-tau-bien",
+    name: "Thiết bị lọc dầu tách nước SF-50 (50L/h)",
+    slug: "thiet-bi-loc-dau-tach-nuoc-sf-50",
+    brand: "SDVICO",
+    badge: "Bảo vệ động cơ tàu",
+    desc: "Thiết bị lọc dầu Diesel và tách nước hiệu suất cao công suất 50L/h, loại bỏ trên 99.5% nước và tạp chất, bảo vệ kim phun và động cơ tàu.",
+    image: "/saas-ui/demos/sdvico/images/sf-50.jpg",
+    price: 16500000,
+    compare_price: 19000000,
+    stock: 10,
+    sku: "SF-50",
+    selling_mode: "listed",
+    product_type: "machinery",
+    b2b_quote_enabled: 1,
+    b2b_quote_note: "Bảo hành 24 tháng cho mọi chủng loại động cơ thủy",
+    attributes: [
+      { name: "Công suất lọc", value: "50 Lít / giờ" },
+      { name: "Hiệu suất tách nước", value: "Trên 99.5% nước lẫn trong nhiên liệu DO" },
+      { name: "Ứng dụng", value: "Động cơ thủy Yanmar, Cummins, Weichai, Mitsubishi" }
+    ]
+  }
+];
+
 export async function ensureCommerceCatalogTables(db) {
   if (!db) return;
   await db.prepare(`
@@ -245,27 +384,121 @@ export async function ensureCommerceCatalogTables(db) {
   try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_bin TEXT DEFAULT '970436'").run(); } catch {}
 }
 
-export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
+export async function seedTenantCatalog(db, storeId = "shophongto", forceReset = false) {
   if (!db) return;
-  // Ensure default bank info for shophongto
-  if (storeId === "shophongto") {
+  const now = new Date().toISOString();
+
+  // If forceReset is requested, clean up existing catalog for this store
+  if (forceReset) {
+    try {
+      await db.prepare("DELETE FROM tenant_products WHERE store_id = ?").bind(storeId).run();
+      await db.prepare("DELETE FROM tenant_categories WHERE store_id = ?").bind(storeId).run();
+    } catch (e) {
+      console.warn('[Catalog Reset] Error wiping old records:', e);
+    }
+  }
+
+  // 1. SDVICO - THẢO RITA
+  if (storeId === "thao-rita") {
     try {
       await db.prepare(`
-        UPDATE tenant_store_settings
-        SET bank_name = COALESCE(NULLIF(bank_name, ''), 'VietinBank'),
-            bank_account_no = COALESCE(NULLIF(bank_account_no, ''), '0903178339'),
-            bank_account_name = COALESCE(NULLIF(bank_account_name, ''), 'HỒNG TỎ'),
-            bank_bin = COALESCE(NULLIF(bank_bin, ''), '970436')
-        WHERE store_id = 'shophongto'
-      `).run();
+        INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        "thao-rita",
+        "SDVICO – Thảo Rita",
+        "/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg",
+        "/saas-ui/assets/images/re_en_harbor_shophouse_hero.jpg",
+        "0903 178 339",
+        "0903 178 339",
+        "thao.rita@bestsell.vn",
+        "Hải Phòng & TP. Hồ Chí Minh - Trạm dịch vụ kỹ thuật hàng hải SDVICO",
+        "thao-rita",
+        "#0b2545",
+        "VietinBank",
+        "0903178339",
+        "THẢO RITA",
+        "970436",
+        now
+      ).run();
     } catch {}
+
+    const countRow = await db.prepare("SELECT COUNT(*) as c FROM tenant_categories WHERE store_id = ?").bind(storeId).first();
+    if (!forceReset && countRow && countRow.c > 0) return;
+
+    for (const cat of DEFAULT_SDVICO_CATEGORIES) {
+      await db.prepare(`
+        INSERT OR REPLACE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+      `).bind(
+        cat.id,
+        "thao-rita",
+        cat.name,
+        cat.slug,
+        cat.icon,
+        "",
+        cat.desc,
+        cat.display_order,
+        now,
+        now
+      ).run();
+    }
+
+    for (const p of DEFAULT_SDVICO_PRODUCTS) {
+      const variants = [{ sku: p.sku, label: "Tiêu chuẩn", price: p.price, stock: p.stock }];
+      await db.prepare(`
+        INSERT OR REPLACE INTO tenant_products (
+          id, store_id, category_id, name, slug, brand, badge, desc, image, images_json,
+          price, compare_price, stock, sku, variants_json, status,
+          product_type, selling_mode, price_display_text, attributes_json, b2b_quote_enabled, b2b_quote_note,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        p.id,
+        "thao-rita",
+        p.category_id,
+        p.name,
+        p.slug,
+        p.brand,
+        p.badge,
+        p.desc,
+        p.image,
+        JSON.stringify([p.image]),
+        p.price,
+        p.compare_price,
+        p.stock,
+        p.sku,
+        JSON.stringify(variants),
+        p.product_type || "machinery",
+        p.selling_mode || "listed",
+        p.price_display_text || "",
+        JSON.stringify(p.attributes || []),
+        p.b2b_quote_enabled || 0,
+        p.b2b_quote_note || "",
+        now,
+        now
+      ).run();
+    }
+    return;
   }
+
+  // 2. SHOP HỒNG TỎ (Default)
+  try {
+    await db.prepare(`
+      UPDATE tenant_store_settings
+      SET bank_name = COALESCE(NULLIF(bank_name, ''), 'VietinBank'),
+          bank_account_no = COALESCE(NULLIF(bank_account_no, ''), '0903178339'),
+          bank_account_name = COALESCE(NULLIF(bank_account_name, ''), 'HỒNG TỎ'),
+          bank_bin = COALESCE(NULLIF(bank_bin, ''), '970436')
+      WHERE store_id = 'shophongto'
+    `).run();
+  } catch {}
+
   const countRow = await db.prepare("SELECT COUNT(*) as c FROM tenant_categories WHERE store_id = ?").bind(storeId).first();
   const settingsRow = await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
-  if ((countRow && countRow.c > 0) || settingsRow) return;
+  if (!forceReset && ((countRow && countRow.c > 0) || settingsRow)) return;
 
-  const now = new Date().toISOString();
-  // 1. Settings
+  // Settings
   await db.prepare(`
     INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -287,10 +520,10 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
     now
   ).run();
 
-  // 2. Categories
+  // Categories
   for (const cat of DEFAULT_HONGTO_CATEGORIES) {
     await db.prepare(`
-      INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+      INSERT OR REPLACE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
     `).bind(
       cat.id,
@@ -306,11 +539,11 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
     ).run();
   }
 
-  // 3. Products
+  // Products
   for (const p of DEFAULT_HONGTO_PRODUCTS) {
     const variants = [{ sku: p.sku, label: "Tiêu chuẩn", price: p.price, stock: p.stock }];
     await db.prepare(`
-      INSERT OR IGNORE INTO tenant_products (id, store_id, category_id, name, slug, brand, badge, desc, image, images_json, price, compare_price, stock, sku, variants_json, status, created_at, updated_at)
+      INSERT OR REPLACE INTO tenant_products (id, store_id, category_id, name, slug, brand, badge, desc, image, images_json, price, compare_price, stock, sku, variants_json, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
     `).bind(
       p.id,
@@ -332,6 +565,11 @@ export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
       now
     ).run();
   }
+}
+
+// Backward compatibility alias
+export async function seedShopHongToIfNeeded(db, storeId = "shophongto") {
+  return seedTenantCatalog(db, storeId, false);
 }
 
 async function verifyStoreAccess(request, env, targetStoreId, getSessionFn) {
@@ -370,9 +608,25 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   }
   if (!storeId) storeId = "shophongto";
 
-  // Auto seed default for shophongto on first call
-  if (storeId === "shophongto") {
-    await seedShopHongToIfNeeded(env.DB, "shophongto");
+  // Auto seed default for tenant on first call if needed
+  if (storeId === "shophongto" || storeId === "thao-rita") {
+    await seedTenantCatalog(env.DB, storeId, false);
+  }
+
+  // 0. RESET catalog to sample preset (tenant-aware)
+  if (pathname === "/api/tenant/catalog/reset" && method === "POST") {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const targetStore = (body.storeId || url.searchParams.get("storeId") || storeId || "shophongto").trim().toLowerCase();
+    await seedTenantCatalog(env.DB, targetStore, true);
+    return new Response(JSON.stringify({
+      ok: true,
+      message: `Đã khôi phục thành công danh mục và sản phẩm mẫu cho cửa hàng '${targetStore}'.`,
+      storeId: targetStore
+    }), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
   }
 
   // 1. GET full catalog for store (Public Storefront & Tenant Admin)

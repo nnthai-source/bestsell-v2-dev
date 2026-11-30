@@ -75,10 +75,10 @@
                         <p class="muted-text">Quản lý danh mục hàng hóa, hình ảnh sản phẩm, lời giới thiệu chi tiết, nhập hàng vào kho và theo dõi đơn hàng.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                        <a href="/shop/shophongto" target="_blank" class="btn btn-secondary btn-sm" id="btnViewLiveShop" style="color:#e11d48;border-color:#fecdd3;background:#fff1f2;">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (shophongto)</strong>
+                        <a href="/saas-ui/shop.html" target="_blank" class="btn btn-secondary btn-sm" id="btnViewLiveShop" style="color:#e11d48;border-color:#fecdd3;background:#fff1f2;">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> <strong id="btnViewLiveShopText">Xem Shop thực tế</strong>
                         </a>
-                        <button type="button" class="btn btn-secondary btn-sm" id="btnResetCatalog" data-com-act="reset-catalog" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;" title="Khôi phục danh sách 6 sản phẩm chuẩn của Shop Hồng Tỏ">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnResetCatalog" data-com-act="reset-catalog" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;" title="Khôi phục danh mục và sản phẩm mẫu chuẩn của Shop">
                             <i class="fa-solid fa-arrows-rotate"></i> Khôi phục SP Shop
                         </button>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnOpenStockInward" data-com-act="open-stock-modal">
@@ -158,7 +158,7 @@
                                     <button type="button" class="btn btn-primary btn-xs" id="btnAddProdInCat" data-com-act="open-modal-in-cat">
                                         <i class="fa-solid fa-plus"></i> <strong id="btnAddProdInCatText">+ Thêm sản phẩm vào danh mục này</strong>
                                     </button>
-                                    <button type="button" class="btn btn-secondary btn-xs" id="btnSyncHongToProds" title="Tải nhanh 6 sản phẩm mẫu của Shop Hồng Tỏ"><i class="fa-solid fa-rotate"></i> Nạp lại SP mẫu Shop</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" id="btnSyncHongToProds" title="Nạp lại sản phẩm mẫu chuẩn của Shop"><i class="fa-solid fa-rotate"></i> Nạp lại SP mẫu Shop</button>
                                 </div>
                             </div>
                             <div id="productsListContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
