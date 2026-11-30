@@ -137,6 +137,8 @@ const baseEnv = {
       if (!rel || rel.endsWith('/')) rel = rel + 'index.html';
       if (!extname(rel)) {
         if (existsSync(resolve(SAAS_ROOT, rel + '.html'))) rel = rel + '.html';
+      } else if (rel.endsWith('.htm') && !existsSync(resolve(SAAS_ROOT, rel))) {
+        if (existsSync(resolve(SAAS_ROOT, rel + 'l'))) rel = rel + 'l';
       }
       const target = resolve(SAAS_ROOT, normalize(rel));
       if (!target.startsWith(SAAS_ROOT) || !existsSync(target) || statSync(target).isDirectory()) {
