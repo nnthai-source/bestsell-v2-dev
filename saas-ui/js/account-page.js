@@ -51,6 +51,58 @@
             document.getElementById('profOrg').value = profile.organizationName || '';
             renderMfaState(profile);
 
+            // Populate Shop Quick Navigation (Mobile-first for Safari iPhone)
+            if (profile.activeStore) {
+                const roleKey = profile.activeStore.role || 'tenant_owner';
+                const roleInfo = (window.BestSellStore && typeof window.BestSellStore.getRoleInfo === 'function')
+                    ? window.BestSellStore.getRoleInfo(roleKey)
+                    : { label: roleKey, permissions: { manageCommerce: true, editBuilder: true } };
+                const perms = roleInfo.permissions || {};
+
+                const elStoreName = document.getElementById('quickNavStoreName');
+                if (elStoreName) {
+                    elStoreName.textContent = profile.activeStore.storeName || profile.activeStore.storeId || 'Gian hàng của bạn';
+                }
+                const elRoleBadge = document.getElementById('quickNavRoleBadge');
+                if (elRoleBadge) {
+                    elRoleBadge.textContent = roleInfo.label || roleKey;
+                }
+
+                const canCommerce = Boolean(perms.manageCommerce || roleKey === 'platform_admin' || roleKey === 'tenant_owner');
+                const canBuilder = Boolean(perms.editBuilder || roleKey === 'platform_admin' || roleKey === 'tenant_owner');
+                const storeParam = encodeURIComponent(profile.activeStore.storeId || '');
+
+                const elBtnCommerce = document.getElementById('btnQuickCommerce');
+                if (elBtnCommerce) {
+                    if (canCommerce) {
+                        elBtnCommerce.href = '/saas-ui/commerce.html?shop=' + storeParam;
+                        elBtnCommerce.classList.remove('disabled-by-rbac');
+                        elBtnCommerce.removeAttribute('aria-disabled');
+                        elBtnCommerce.title = 'Mở Quản lý Sản phẩm, Kho & Đơn hàng của ' + (profile.activeStore.storeName || storeParam);
+                    } else {
+                        elBtnCommerce.href = 'javascript:void(0)';
+                        elBtnCommerce.classList.add('disabled-by-rbac');
+                        elBtnCommerce.setAttribute('aria-disabled', 'true');
+                        elBtnCommerce.title = 'Tài khoản của bạn không có quyền Quản lý Sản phẩm & Kho hàng';
+                    }
+                }
+
+                const elBtnBuilder = document.getElementById('btnQuickBuilder');
+                if (elBtnBuilder) {
+                    if (canBuilder) {
+                        elBtnBuilder.href = '/saas-ui/builder.html?shop=' + storeParam;
+                        elBtnBuilder.classList.remove('disabled-by-rbac');
+                        elBtnBuilder.removeAttribute('aria-disabled');
+                        elBtnBuilder.title = 'Mở Chỉnh giao diện website của ' + (profile.activeStore.storeName || storeParam);
+                    } else {
+                        elBtnBuilder.href = 'javascript:void(0)';
+                        elBtnBuilder.classList.add('disabled-by-rbac');
+                        elBtnBuilder.setAttribute('aria-disabled', 'true');
+                        elBtnBuilder.title = 'Tài khoản của bạn không có quyền Chỉnh giao diện website';
+                    }
+                }
+            }
+
             const mems = profile.memberships || [];
             document.getElementById('membershipsList').innerHTML = mems.map(m => {
                 const isActive = m.storeId === profile.activeStore.storeId;

@@ -30,8 +30,8 @@ window.BestSellI18n = {
             // Workspace Nav
             ws_group_overview: 'Không gian cửa hàng',
             ws_tenant_dashboard: 'Tổng quan Tenant',
-            ws_builder: 'AI Website Builder',
-            ws_commerce: 'Sản phẩm, Kho & Đơn hàng',
+            ws_builder: 'Chỉnh giao diện website',
+            ws_commerce: 'Sản phẩm & Kho hàng',
             ws_billing: 'AI Credits & Thuê bao',
             ws_account: 'Tài khoản & Bảo mật',
             ws_group_platform: 'Quản trị nền tảng',

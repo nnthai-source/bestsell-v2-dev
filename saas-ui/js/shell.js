@@ -239,7 +239,7 @@
                                 <ul class="footer-links">
                                     <li><a href="platform-admin.html">Platform Admin Dashboard</a></li>
                                     <li><a href="tenant-admin.html">Tenant Admin Dashboard</a></li>
-                                    <li><a href="commerce.html">Sản phẩm, Kho & Đơn hàng</a></li>
+                                    <li><a href="commerce.html">Sản phẩm & Kho hàng</a></li>
                                     <li><a href="billing.html">AI Credits & Thanh toán</a></li>
                                     <li><a href="account.html">Tài khoản & Bảo mật</a></li>
                                 </ul>

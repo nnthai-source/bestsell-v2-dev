@@ -24,6 +24,152 @@
         @media (max-width: 860px) {
             .acc-grid { grid-template-columns: 1fr; }
         }
+
+        /* Shop Quick Navigation Banner - Mobile First for iPhone Safari */
+        .shop-quick-nav-card {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+            border: 2px solid #16a34a;
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.1);
+        }
+        .shop-quick-nav-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(22, 163, 74, 0.2);
+            flex-wrap: wrap;
+        }
+        .shop-quick-nav-title-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .shop-quick-nav-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: #16a34a;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+        .shop-quick-nav-meta {
+            display: flex;
+            flex-direction: column;
+        }
+        .shop-quick-nav-label {
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: #15803d;
+        }
+        .shop-quick-nav-name {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.3;
+        }
+        .shop-quick-nav-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .btn-quick-action {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            border-radius: 14px;
+            text-decoration: none !important;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            min-height: 64px;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            cursor: pointer;
+        }
+        .btn-quick-action:active {
+            transform: scale(0.98);
+        }
+        .btn-quick-commerce {
+            background: #0f172a;
+            color: #ffffff !important;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+        }
+        .btn-quick-commerce:hover {
+            background: #1e293b;
+            color: #ffffff !important;
+        }
+        .btn-quick-builder {
+            background: #2563eb;
+            color: #ffffff !important;
+            border: 1px solid #1d4ed8;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+        }
+        .btn-quick-builder:hover {
+            background: #1d4ed8;
+            color: #ffffff !important;
+        }
+        .btn-quick-icon {
+            font-size: 1.4rem;
+            flex-shrink: 0;
+            width: 32px;
+            text-align: center;
+        }
+        .btn-quick-body {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            min-width: 0;
+        }
+        .btn-quick-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .btn-quick-subtitle {
+            font-size: 0.78rem;
+            opacity: 0.88;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .btn-quick-arrow {
+            font-size: 1rem;
+            opacity: 0.75;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+        .btn-quick-action.disabled-by-rbac {
+            opacity: 0.45;
+            pointer-events: none;
+            filter: grayscale(1);
+            cursor: not-allowed;
+        }
+        @media (max-width: 768px) {
+            .shop-quick-nav-actions {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            .btn-quick-action {
+                padding: 16px 18px;
+                min-height: 64px;
+            }
+            .btn-quick-title {
+                font-size: 1.05rem;
+            }
+        }
     </style>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
@@ -59,6 +205,42 @@
 
                 <!-- AUTHENTICATED WORKSPACE -->
                 <div id="accAuthenticatedArea" style="display:none;">
+                    <!-- QUICK SHOP NAVIGATION: 2 LARGE ACTION BUTTONS (MOBILE FIRST FOR SAFARI IPHONE) -->
+                    <section id="shopQuickNavSection" class="shop-quick-nav-card" aria-label="Điều hướng nhanh gian hàng">
+                        <div class="shop-quick-nav-header">
+                            <div class="shop-quick-nav-title-group">
+                                <div class="shop-quick-nav-icon">
+                                    <i class="fa-solid fa-store"></i>
+                                </div>
+                                <div class="shop-quick-nav-meta">
+                                    <span class="shop-quick-nav-label">Gian hàng đang quản trị</span>
+                                    <strong id="quickNavStoreName" class="shop-quick-nav-name">Đang tải tên shop…</strong>
+                                </div>
+                            </div>
+                            <span id="quickNavRoleBadge" class="pill pill-live" style="font-size:0.78rem;">Đang tải vai trò…</span>
+                        </div>
+                        <div class="shop-quick-nav-actions">
+                            <!-- NÚT 1: SẢN PHẨM & KHO HÀNG -->
+                            <a id="btnQuickCommerce" href="/saas-ui/commerce.html" class="btn-quick-action btn-quick-commerce" title="Mở trang Quản lý Sản phẩm, Kho &amp; Đơn hàng">
+                                <i class="fa-solid fa-boxes-stacked btn-quick-icon"></i>
+                                <div class="btn-quick-body">
+                                    <span class="btn-quick-title">Sản phẩm &amp; Kho hàng</span>
+                                    <span class="btn-quick-subtitle">Quản lý tồn kho, danh mục &amp; cập nhật giá</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-right btn-quick-arrow"></i>
+                            </a>
+                            <!-- NÚT 2: CHỈNH GIAO DIỆN WEBSITE -->
+                            <a id="btnQuickBuilder" href="/saas-ui/builder.html" class="btn-quick-action btn-quick-builder" title="Mở công cụ Chỉnh sửa giao diện website">
+                                <i class="fa-solid fa-wand-magic-sparkles btn-quick-icon"></i>
+                                <div class="btn-quick-body">
+                                    <span class="btn-quick-title">Chỉnh giao diện website</span>
+                                    <span class="btn-quick-subtitle">Sửa giao diện, banner &amp; khối trưng bày</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-right btn-quick-arrow"></i>
+                            </a>
+                        </div>
+                    </section>
+
                     <div class="acc-grid" style="margin-bottom:16px;">
                         <!-- 1. PROFILE & ALIAS -->
                         <section class="card">
