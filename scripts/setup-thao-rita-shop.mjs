@@ -50,22 +50,23 @@ console.log('1. tenant_store_settings updated.');
 
 // 2. Categories
 const categories = [
-  { id: 'cat_thao_01', name: 'Thiết bị liên lạc vệ tinh', icon: 'fa-satellite-dish', display_order: 1 },
-  { id: 'cat_thao_02', name: 'Thiết bị giám sát tàu cá (VMS)', icon: 'fa-ship', display_order: 2 },
-  { id: 'cat_thao_03', name: 'Bộ đàm & Cứu sinh hàng hải', icon: 'fa-walkie-talkie', display_order: 3 }
+  { id: 'cat_thao_01', name: 'Thiết bị liên lạc vệ tinh', slug: 'thiet-bi-lien-lac-ve-tinh', icon: 'fa-satellite-dish', display_order: 1 },
+  { id: 'cat_thao_02', name: 'Thiết bị giám sát tàu cá (VMS)', slug: 'thiet-bi-giam-sat-tau-ca-vms', icon: 'fa-ship', display_order: 2 },
+  { id: 'cat_thao_03', name: 'Bộ đàm & Cứu sinh hàng hải', slug: 'bo-dam-cuu-sinh-hang-hai', icon: 'fa-walkie-talkie', display_order: 3 }
 ];
 
 for (const c of categories) {
   db.prepare(`
-    INSERT INTO tenant_categories (id, store_id, name, icon, display_order, status, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, 'active', ?, ?)
+    INSERT INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, '', '', ?, 1, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
+      slug = excluded.slug,
       icon = excluded.icon,
       display_order = excluded.display_order,
-      status = 'active',
+      is_active = 1,
       updated_at = excluded.updated_at
-  `).run(c.id, storeId, c.name, c.icon, c.display_order, now, now);
+  `).run(c.id, storeId, c.name, c.slug, c.icon, c.display_order, now, now);
 }
 console.log('2. tenant_categories updated.');
 
@@ -75,98 +76,105 @@ const products = [
     id: 'prod_thao_01',
     sku: 'SKU-THU-MNB01',
     name: 'Thuraya Marine Star MNB-01 – Thiết bị liên lạc vệ tinh hàng hải',
+    slug: 'thuraya-marine-star-mnb-01',
     category_id: 'cat_thao_01',
     price: 18500000,
-    compare_at_price: 20000000,
+    compare_price: 20000000,
     cost_price: 15000000,
-    inventory: 25,
-    image_url: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg',
+    stock: 25,
+    image: '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg',
     badge: 'Chính hãng SDVICO',
     brand: 'Thuraya',
-    description: 'Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải, duy trì thoại ổn định và đồng bộ vị trí GPS ngoài khơi. Phù hợp cho đội tàu khai thác xa bờ.'
+    desc: 'Thiết bị liên lạc vệ tinh chuyên dụng cho tàu thuyền và ngành hàng hải, duy trì thoại ổn định và đồng bộ vị trí GPS ngoài khơi. Phù hợp cho đội tàu khai thác xa bờ.'
   },
   {
     id: 'prod_thao_02',
     sku: 'SKU-VTL-STRACK',
     name: 'Thiết bị GSHT tàu cá VIETTEL S-Tracking (Chuẩn VMS Nghị định 26)',
+    slug: 'thiet-bi-gsht-tau-ca-viettel-s-tracking',
     category_id: 'cat_thao_02',
     price: 14800000,
-    compare_at_price: 16000000,
+    compare_price: 16000000,
     cost_price: 12000000,
-    inventory: 30,
-    image_url: '/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg',
+    stock: 30,
+    image: '/saas-ui/demos/sdvico/images/viettel-s-tracking.jpg',
     badge: 'Đạt chuẩn VMS Chi cục Thủy sản',
     brand: 'Viettel',
-    description: 'Định vị GPS chính xác cao, tự động truyền dữ liệu qua mạng di động ven bờ và vệ tinh ngoài khơi, đạt chuẩn chống nước IP67. Hỗ trợ cảnh báo ranh giới vùng biển.'
+    desc: 'Định vị GPS chính xác cao, tự động truyền dữ liệu qua mạng di động ven bờ và vệ tinh ngoài khơi, đạt chuẩn chống nước IP67. Hỗ trợ cảnh báo ranh giới vùng biển.'
   },
   {
     id: 'prod_thao_03',
     sku: 'SKU-THU-XTPRO',
     name: 'Điện thoại vệ tinh Thuraya XT-Pro cao cấp chống nước IP55',
+    slug: 'dien-thoai-ve-tinh-thuraya-xt-pro',
     category_id: 'cat_thao_01',
     price: 26000000,
-    compare_at_price: 28500000,
+    compare_price: 28500000,
     cost_price: 22000000,
-    inventory: 15,
-    image_url: '/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg',
+    stock: 15,
+    image: '/saas-ui/demos/sdvico/images/thuraya-xt-pro.jpg',
     badge: 'Kính Gorilla Glass • Pin 9h',
     brand: 'Thuraya',
-    description: 'Điện thoại vệ tinh cầm tay chuyên dụng với kính cường lực Gorilla Glass, định vị GPS, BeiDou, Glonass. Pin đàm thoại liên tục lên tới 9 giờ.'
+    desc: 'Điện thoại vệ tinh cầm tay chuyên dụng với kính cường lực Gorilla Glass, định vị GPS, BeiDou, Glonass. Pin đàm thoại liên tục lên tới 9 giờ.'
   },
   {
     id: 'prod_thao_04',
     sku: 'SKU-SEA-40',
     name: 'Bộ đàm hàng hải VHF SEA-40 công suất cao chống nước biển',
+    slug: 'bo-dam-hang-hai-vhf-sea-40',
     category_id: 'cat_thao_03',
     price: 4500000,
-    compare_at_price: 5200000,
+    compare_price: 5200000,
     cost_price: 3500000,
-    inventory: 40,
-    image_url: '/saas-ui/demos/sdvico/images/sea-40.jpg',
+    stock: 40,
+    image: '/saas-ui/demos/sdvico/images/sea-40.jpg',
     badge: 'Kênh hàng hải quốc tế',
     brand: 'SDVICO',
-    description: 'Trang bị đầy đủ các kênh liên lạc hàng hải tiêu chuẩn quốc tế, công suất phát 5W/1W, khả năng lọc tiếng ồn gió biển và chống nước biển ăn mòn.'
+    desc: 'Trang bị đầy đủ các kênh liên lạc hàng hải tiêu chuẩn quốc tế, công suất phát 5W/1W, khả năng lọc tiếng ồn gió biển và chống nước biển ăn mòn.'
   },
   {
     id: 'prod_thao_05',
     sku: 'SKU-SF-50',
     name: 'Phao vô tuyến chỉ báo sự cố hàng hải EPIRB SF-50 tích hợp GPS',
+    slug: 'phao-vo-tuyen-epirb-sf-50',
     category_id: 'cat_thao_03',
     price: 12000000,
-    compare_at_price: 13500000,
+    compare_price: 13500000,
     cost_price: 9500000,
-    inventory: 20,
-    image_url: '/saas-ui/demos/sdvico/images/sf-50.jpg',
+    stock: 20,
+    image: '/saas-ui/demos/sdvico/images/sf-50.jpg',
     badge: 'Tự kích hoạt Cospas-Sarsat',
     brand: 'SDVICO',
-    description: 'Thiết bị phát tín hiệu cứu nạn khẩn cấp qua hệ thống vệ tinh quốc tế Cospas-Sarsat tần số 406MHz. Tự động kích hoạt khi chìm nước hoặc bật thủ công.'
+    desc: 'Thiết bị phát tín hiệu cứu nạn khẩn cấp qua hệ thống vệ tinh quốc tế Cospas-Sarsat tần số 406MHz. Tự động kích hoạt khi chìm nước hoặc bật thủ công.'
   }
 ];
 
 for (const p of products) {
   db.prepare(`
     INSERT INTO tenant_products (
-      id, store_id, category_id, sku, name, brand, description, price, compare_at_price,
-      cost_price, weighted_avg_cost, inventory, image_url, badge, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
+      id, store_id, category_id, name, slug, brand, badge, desc, image, images_json,
+      price, compare_price, stock, sku, variants_json, status, created_at, updated_at,
+      cost_price, weighted_avg_cost
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, '[]', 'active', ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       category_id = excluded.category_id,
-      sku = excluded.sku,
       name = excluded.name,
+      slug = excluded.slug,
       brand = excluded.brand,
-      description = excluded.description,
-      price = excluded.price,
-      compare_at_price = excluded.compare_at_price,
-      cost_price = excluded.cost_price,
-      inventory = excluded.inventory,
-      image_url = excluded.image_url,
       badge = excluded.badge,
+      desc = excluded.desc,
+      image = excluded.image,
+      price = excluded.price,
+      compare_price = excluded.compare_price,
+      stock = excluded.stock,
+      sku = excluded.sku,
       status = 'active',
+      cost_price = excluded.cost_price,
+      weighted_avg_cost = excluded.weighted_avg_cost,
       updated_at = excluded.updated_at
   `).run(
-    p.id, storeId, p.category_id, p.sku, p.name, p.brand, p.description,
-    p.price, p.compare_at_price, p.cost_price, p.cost_price, p.inventory,
-    p.image_url, p.badge, now, now
+    p.id, storeId, p.category_id, p.name, p.slug, p.brand, p.badge, p.desc, p.image,
+    p.price, p.compare_price, p.stock, p.sku, now, now, p.cost_price, p.cost_price
   );
 }
 console.log('3. tenant_products updated.');
