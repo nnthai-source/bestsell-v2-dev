@@ -938,36 +938,42 @@
         if (stockInwardModal) stockInwardModal.classList.add('open');
     };
 
-    function saveStockInward() {
+    async function saveStockInward() {
         const sku = stockInwardSkuSelect ? stockInwardSkuSelect.value : '';
         const qty = Number(stockInwardQty ? stockInwardQty.value : 0) || 0;
+        const note = stockInwardNote ? stockInwardNote.value.trim() : 'Nhập lô hàng mới';
         if (!sku || qty <= 0) {
             alert('Vui lòng chọn SKU và số lượng nhập hợp lệ.');
             return;
         }
 
-        let updatedProd = null;
-        products.forEach(p => {
-            (p.variants || []).forEach(v => {
-                if (v.sku === sku) {
-                    v.stock = (Number(v.stock) || 0) + qty;
-                    updatedProd = p;
-                }
-            });
-        });
+        const idempotencyKey = 'inflow-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+        updateSyncStatus('saving', 'Đang ghi sổ nhập kho...');
 
-        if (updatedProd) {
-            updateSyncStatus('saving', 'Đang cập nhật tồn kho...');
-            fetch('/api/tenant/products', {
+        try {
+            const res = await fetch('/api/tenant/inventory/inflow', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ storeId: STORE_ID, product: updatedProd })
-            }).catch(console.warn);
+                credentials: 'include',
+                body: JSON.stringify({
+                    storeId: STORE_ID,
+                    sku: sku,
+                    qty: qty,
+                    unit_cost_vnd: 0,
+                    idempotency_key: idempotencyKey,
+                    note: note
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || data.error || 'Lỗi nhập kho');
 
-            localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
-            updateSyncStatus('synced', 'Đã nhập kho thành công');
+            updateSyncStatus('synced', 'Đã ghi sổ nhập kho thành công');
             closeModals();
-            renderAll();
+            await loadCatalogFromServer();
+        } catch (err) {
+            console.warn('[Inflow] Server inflow failed, falling back:', err);
+            updateSyncStatus('error', err.message);
+            alert('Lỗi nhập kho: ' + err.message);
         }
     }
 
