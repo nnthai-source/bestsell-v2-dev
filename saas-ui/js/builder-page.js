@@ -36,7 +36,7 @@
         const pickedTemplateIds = new Set();
         const blockUiState = new Map(); // per-block interactive state (loan calc, floorplan tab, code tab, booking slot)
         let canvasViewMode = 'edit'; // 'edit' | 'demo'
-        let activeDemoUrl = activeTemplateId === 'ecom-hongto' ? 'site.php?shop=shophongto' : 'demos/real-estate/index.html';
+        let activeDemoUrl = activeTemplateId === 'ecom-hongto' ? 'shop.html?shop=shophongto' : 'demos/real-estate/index.html';
         let activeDomain = getTenantDomain();
 
         const TPL_LIB = window.BestSellBuilderTemplates;
@@ -2271,8 +2271,32 @@
             }
             const guideStep2 = document.getElementById('propGuideStep2');
             if (guideStep2) guideStep2.classList.toggle('visible', Boolean(showEditGuide && canvasViewMode === 'edit'));
+
+            // Mobile Bottom Action Bar sync
+            const mobEditBtn = document.getElementById('mobileBtnEditActive');
+            if (mobEditBtn) {
+                mobEditBtn.innerHTML = `<i class="fa-solid fa-pen-to-square" style="color:var(--primary-accent);"></i> Sửa ${escapeStudioText(active?.name ? ('#' + (activeIdx + 1) + ' ' + active.name) : 'khối đang chọn')}`;
+            }
+            const mobPrevBtn = document.getElementById('mobileBtnPreview');
+            if (mobPrevBtn) {
+                mobPrevBtn.href = '/saas-ui/shop.html?shop=' + encodeURIComponent(getStoreId());
+            }
+
             applyStudioViewport();
             requestAnimationFrame(updateOffscreenBlockNotice);
+        }
+
+        function openMobilePropsSheet() {
+            const drawer = document.getElementById('studioPropsDrawer');
+            const backdrop = document.getElementById('mobilePropsBackdrop');
+            if (drawer) drawer.classList.add('mobile-sheet-open');
+            if (backdrop) backdrop.classList.add('open');
+        }
+        function closeMobilePropsSheet() {
+            const drawer = document.getElementById('studioPropsDrawer');
+            const backdrop = document.getElementById('mobilePropsBackdrop');
+            if (drawer) drawer.classList.remove('mobile-sheet-open');
+            if (backdrop) backdrop.classList.remove('open');
         }
 
         function selectBlock(id, opts) {
@@ -2281,6 +2305,9 @@
             if (!opts?.keepGuide && showEditGuide) dismissBuilderGuide(true);
             renderStudio();
             if (changed) pulsePropsDrawer();
+            if (window.innerWidth <= 768 && opts?.openMobileSheet !== false) {
+                openMobilePropsSheet();
+            }
         }
 
         function liveUpdateProp(field, val) {
@@ -4415,14 +4442,14 @@
 
             const currentBlocks = getBlocks();
             // 4. Nếu đã có dữ liệu người dùng (từ server hoặc local storage), hiển thị ngay và KHÔNG BAO GIỜ bị mẫu mặc định ghi đè!
-            if (loadedUserContent || (currentBlocks.length > 0 && currentBlocks.some(b => b.heading && !b.heading.includes('Mộc Vị')))) {
+            if (loadedUserContent) {
                 syncActiveTemplateFromBlocks(currentBlocks);
                 renderTemplateRibbon();
                 renderStudio();
                 return;
             }
 
-            // 5. Chỉ khi cửa hàng chưa có bất kỳ dữ liệu nào: Mới gợi ý mẫu phù hợp
+            // 5. Khi cửa hàng chưa có bản lưu riêng: Tự động gán mẫu chuẩn của thương hiệu
             const isHongTo = storeId === 'shophongto' || window.location.hostname.includes('hongto');
             if (TPL_LIB) {
                 let pick = isHongTo ? TPL_LIB.getById('ecom-hongto') : null;
@@ -4697,6 +4724,16 @@
                     pickMediaForItem(bid, arrKey, Number(idx), fld);
                     return;
                 }
+            }
+
+            // Mobile Bottom Sheet triggers (iPhone touch UX)
+            if (e.target.closest('#btnCloseMobileSheet') || e.target.closest('#mobileSheetHandle') || e.target.closest('#mobilePropsBackdrop')) {
+                closeMobilePropsSheet();
+                return;
+            }
+            if (e.target.closest('#mobileBtnEditActive')) {
+                openMobilePropsSheet();
+                return;
             }
 
             // Do not select parent block if user clicked inside an interactive stopPropagation widget

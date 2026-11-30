@@ -1501,9 +1501,96 @@
             .studio-props-sticky-head { position: static; }
         }
         @media (max-width: 767px) {
-            .studio-grid { grid-template-columns: minmax(0, 1fr); }
+            .studio-grid { grid-template-columns: minmax(0, 1fr); margin-bottom: 72px !important; }
             .studio-grid> :last-child { grid-column: auto; }
             .ws-card-grid-3, .ws-card-grid-4, .ws-form-split { grid-template-columns: 1fr; }
+            #studioLeftRail { order: 2; margin-top: 16px; }
+            .studio-center-col { order: 1; }
+            .studio-props-drawer {
+                position: fixed !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                top: auto !important;
+                max-height: 85vh !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+                z-index: 150 !important;
+                border-radius: 20px 20px 0 0 !important;
+                box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28) !important;
+                border-top: 3px solid var(--primary-accent, #2563eb) !important;
+                transform: translateY(105%) !important;
+                transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+                background: #ffffff !important;
+                padding: 14px 18px 40px !important;
+            }
+            .studio-props-drawer.mobile-sheet-open {
+                transform: translateY(0%) !important;
+            }
+            .mobile-sheet-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.55);
+                backdrop-filter: blur(2px);
+                z-index: 140;
+            }
+            .mobile-sheet-backdrop.open {
+                display: block;
+            }
+            .mobile-sheet-handle {
+                width: 44px;
+                height: 5px;
+                background: #cbd5e1;
+                border-radius: 999px;
+                margin: 0 auto 12px;
+                cursor: pointer;
+            }
+            .mobile-sheet-close-btn {
+                display: inline-flex !important;
+            }
+            .mobile-builder-bottom-bar {
+                display: flex !important;
+                position: fixed !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                height: 60px !important;
+                background: #ffffff !important;
+                border-top: 1px solid var(--border-color) !important;
+                box-shadow: 0 -3px 12px rgba(0, 0, 0, 0.1) !important;
+                z-index: 130 !important;
+                padding: 8px 12px !important;
+                gap: 8px !important;
+                align-items: center !important;
+                justify-content: space-around !important;
+            }
+            .mobile-builder-btn {
+                flex: 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                height: 42px;
+                border-radius: 10px;
+                font-size: 0.8rem;
+                font-weight: 700;
+                cursor: pointer;
+                border: 1px solid var(--border-color);
+                background: #f8fafc;
+                color: var(--text-primary);
+                white-space: nowrap;
+            }
+            .mobile-builder-btn.btn-primary {
+                background: #059669;
+                color: #fff;
+                border-color: #047857;
+            }
+        }
+        @media (min-width: 768px) {
+            .mobile-sheet-backdrop, .mobile-sheet-handle, .mobile-sheet-close-btn, .mobile-builder-bottom-bar {
+                display: none !important;
+            }
         }
         @media (max-width: 640px) {
             .studio-header-card {
@@ -1852,12 +1939,18 @@
                         </div>
                     </div>
 
-                    <!-- Right Props Drawer -->
+                    <!-- Right Props Drawer (Transforming to Bottom Sheet on iPhone) -->
                     <div class="card studio-sticky-col studio-props-drawer" id="studioPropsDrawer">
+                        <div class="mobile-sheet-handle" id="mobileSheetHandle"></div>
                         <div class="studio-props-sticky-head">
-                            <div class="studio-props-header" style="margin-bottom:0;">
+                            <div class="studio-props-header" style="margin-bottom:0;display:flex;align-items:center;justify-content:space-between;">
                                 <h2><i class="fa-solid fa-sliders" style="color:var(--primary-accent);"></i> Thuộc tính khối</h2>
-                                <span class="pill pill-neutral mono" id="propBlockId" title="ID khối đang chọn">-</span>
+                                <div style="display:flex;align-items:center;gap:6px;">
+                                    <span class="pill pill-neutral mono" id="propBlockId" title="ID khối đang chọn">-</span>
+                                    <button type="button" class="btn btn-secondary btn-xs mobile-sheet-close-btn" id="btnCloseMobileSheet" title="Đóng bảng sửa" style="display:none;border-radius:999px;padding:3px 10px;">
+                                        <i class="fa-solid fa-check"></i> Xong
+                                    </button>
+                                </div>
                             </div>
                             <div class="prop-active-banner" id="propActiveBanner">
                                 <span class="prop-active-num" id="propActiveNum">#1</span>
@@ -1940,6 +2033,22 @@
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Mobile Bottom Sheet Backdrop -->
+                <div class="mobile-sheet-backdrop" id="mobilePropsBackdrop"></div>
+
+                <!-- Mobile Persistent Bottom Floating Action Bar -->
+                <div class="mobile-builder-bottom-bar" id="mobileBottomBar">
+                    <button type="button" class="mobile-builder-btn btn-secondary" id="mobileBtnEditActive">
+                        <i class="fa-solid fa-pen-to-square" style="color:var(--primary-accent);"></i> Sửa khối đang chọn
+                    </button>
+                    <button type="button" class="mobile-builder-btn btn-primary" data-studio-action data-b-studio="publish">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Xuất bản
+                    </button>
+                    <a href="shop.html?shop=shophongto" target="_blank" class="mobile-builder-btn btn-secondary" id="mobileBtnPreview" style="text-decoration:none;display:inline-flex;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem Web
+                    </a>
                 </div>
             </main>
         </div>

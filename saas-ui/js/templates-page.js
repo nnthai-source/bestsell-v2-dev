@@ -7,6 +7,19 @@
 
     const FLAGSHIP_DEMOS = [
         {
+            id: 'demo-hongto',
+            cat: 'ecommerce',
+            style: 'luxury',
+            tplId: 'ecom-hongto',
+            industry: '1. Mỹ phẩm & Quà Tết',
+            name: 'Shop Hồng Tỏ Thân Thiện',
+            palette: ['#991b1b', '#d97706', '#fffbeb'],
+            img: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png',
+            href: 'shop.html?shop=shophongto',
+            pages: ['Trang chủ', 'Nước hoa Pháp', 'Quà Tết yến sào', 'Giỏ hàng', 'VietQR'],
+            features: 'Nước hoa Lancôme, Elizabeth Arden, Hộp quà Tết yến sào hoàng gia, giỏ hàng trượt và thanh toán VietQR.'
+        },
+        {
             id: 'demo-services', cat: 'services', style: 'luxury', tplId: 'srv-aurelia',
             industry: 'Dịch vụ &amp; đặt lịch', name: 'Aurelia Beauty &amp; Spa',
             palette: ['#f7efe7', '#6c4151', '#e2bba8'], img: 'assets/images/tpl_02_aurelia_spa.jpg',

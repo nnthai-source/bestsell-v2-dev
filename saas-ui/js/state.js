@@ -108,14 +108,14 @@
         stores: [
             {
                 id: 'site-1',
-                name: 'Mộc Vị Farm & Pantry [Demo E-com]',
-                slug: 'mocvi-farm',
-                customDomain: 'shop.mocvifarm.demo',
+                name: 'Shop Hồng Tỏ Thân Thiện [Chính thức]',
+                slug: 'shophongto',
+                customDomain: 'shophongto.bestsell.vn',
                 sslStatus: 'active',
                 published: true,
                 type: 'E-commerce Storefront',
                 views: 4280,
-                demoHref: 'demos/ecommerce/index.html'
+                demoHref: 'shop.html?shop=shophongto'
             },
             {
                 id: 'site-2',
@@ -254,11 +254,11 @@
         ],
         studioPages: {
             home: [
-                { id: 'blk-nav', type: 'header', name: 'Header & điều hướng đa trang', heading: 'Mộc Vị Farm & Pantry', subtitle: 'Trang chủ • Cửa hàng • Câu chuyện • Liên hệ', cta: 'Giỏ hàng', bg: '#ffffff', pad: '16px' },
-                { id: 'blk-hero', type: 'hero', name: 'Hero giới thiệu thương hiệu', heading: 'Nông sản lên men tự nhiên chuẩn sạch từ nông trại Việt', subtitle: 'Ủ men tự nhiên 12 tháng, minh bạch nguồn gốc lô hàng, giao nhanh toàn quốc và thanh toán trực tiếp với nhà vườn.', cta: 'Khám phá sản phẩm', bg: '#ffffff', pad: '48px' },
-                { id: 'blk-products', type: 'ecommerce', name: 'Lưới sản phẩm & biến thể', heading: 'Sản phẩm nổi bật trong mùa', subtitle: 'Chọn dung tích hoặc combo phù hợp cho gia đình và quà biếu doanh nghiệp.', cta: 'Thêm vào giỏ', bg: '#f8fafc', pad: '40px' },
-                { id: 'blk-trust', type: 'features', name: 'Quy trình 4 bước minh bạch', heading: 'Kiểm soát chất lượng từ vườn đến bàn ăn', subtitle: 'Thu hái đúng độ chín • Lên men chậm • Kiểm định vi sinh • Đóng gói thủy tinh.', cta: 'Xem chứng nhận', bg: '#ffffff', pad: '40px' },
-                { id: 'blk-footer', type: 'footer', name: 'Footer & thông tin liên hệ', heading: 'Mộc Vị Farm — Vận hành trên nền tảng BestSell V2', subtitle: 'Hotline mẫu • Chính sách đổi trả • Tài khoản nhận tiền riêng của cửa hàng.', cta: 'Đăng ký nhận bản tin', bg: '#09090b', pad: '32px' }
+                { id: 'blk-nav', type: 'header', name: 'Header Shop Hồng Tỏ', heading: 'SHOP HỒNG TỎ THÂN THIỆN', subtitle: 'Trang chủ • Nước hoa chính hãng • Hộp quà Tết Yến sào • Tư vấn 0903178339', cta: 'Nhắn Zalo', bg: '#7f1d1d', pad: '16px' },
+                { id: 'blk-hero', type: 'hero', name: 'Hero Quà Tết & Nước hoa', heading: 'Trao gửi yêu thương & tri ân đẳng cấp dịp Tết 2026', subtitle: 'Nước hoa Pháp & Mỹ chính hãng cùng Hộp quà Tết yến sào thượng hạng hoàng gia. Giao nhanh 2h nội thành TP.HCM và thanh toán VietQR trực tiếp về tài khoản cửa hàng.', cta: 'Khám phá bộ sưu tập', bg: '#7f1d1d', pad: '60px', image: '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png' },
+                { id: 'blk-products', type: 'ecommerce', name: 'Sản phẩm & Quà biếu nổi bật', heading: 'Bộ sưu tập Quà Tết & Nước hoa chính hãng', subtitle: 'Lancôme Trésor, Elizabeth Arden White Tea & Hộp quà yến sào hoàng gia.', cta: 'Xem chi tiết', bg: '#f8fafc', pad: '40px' },
+                { id: 'blk-trust', type: 'features', name: '4 Cam kết vàng chất lượng', heading: '100% Chính Hãng • Tư Vấn Tận Tâm • Đóng Gói Sang Trọng • Giao Toàn Quốc', subtitle: 'Uy tín hàng đầu từ Shop Hồng Tỏ Thân Thiện', cta: 'Xem cam kết', bg: '#ffffff', pad: '40px' },
+                { id: 'blk-footer', type: 'footer', name: 'Footer Shop Hồng Tỏ', heading: 'Shop Hồng Tỏ Thân Thiện', subtitle: 'Hotline: 0903 178 339 • Email: hongto2411@gmail.com • Vận hành trên nền tảng BestSell V2', cta: 'Liên hệ tư vấn', bg: '#09090b', pad: '32px' }
             ],
             products: [
                 { id: 'blk-p-head', type: 'header', name: 'Banner danh mục sản phẩm', heading: 'Tất cả sản phẩm nông sản & đặc sản', subtitle: 'Lọc theo danh mục, dung tích và tồn kho thời gian thực.', cta: 'Lọc sản phẩm', bg: '#ffffff', pad: '32px' },

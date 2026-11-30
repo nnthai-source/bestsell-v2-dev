@@ -138,6 +138,10 @@
                     else cta2.innerHTML = '<i class="fa-solid fa-comment-medical"></i> ' + escapeHtml(h.cta2);
                 }
             }
+            if (h.image) {
+                const heroImg = document.querySelector('.hero-banner-frame img');
+                if (heroImg) heroImg.src = h.image;
+            }
             if (h.bg && h.bg !== '#ffffff' && h.bg !== '#fff1f2') {
                 const heroSec = document.querySelector('.shop-hero');
                 if (heroSec) {
