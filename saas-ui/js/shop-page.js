@@ -2,12 +2,13 @@
     'use strict';
 
     const urlParams = new URLSearchParams(window.location.search);
-    let storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
+    const hostParts = window.location.hostname.split('.');
+    let storeId = '';
+    if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+        storeId = hostParts[0];
+    }
     if (!storeId) {
-        const hostParts = window.location.hostname.split('.');
-        if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-            storeId = hostParts[0];
-        }
+        storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
     }
     if (!storeId) storeId = 'shophongto';
 
@@ -107,6 +108,12 @@
             if (fEl) fEl.textContent = s.store_name;
         }
 
+        const brandLink = document.getElementById('shopBrandLink');
+        if (brandLink) {
+            const isSub = window.location.hostname.split('.').length > 2 && !window.location.hostname.startsWith('www');
+            brandLink.href = isSub ? '/saas-ui/shop.html' : ('/saas-ui/shop.html?shop=' + encodeURIComponent(state.storeId));
+        }
+
         if (state.storeId !== 'shophongto') {
             const combosEl = document.getElementById('combosTet2026');
             if (combosEl) combosEl.style.display = 'none';
@@ -177,7 +184,6 @@
                     </div>
                 `).join('');
             }
-        }
         }
 
         // Đồng bộ trực tiếp tiêu đề, mô tả, nút bấm từ AI Builder ra Mặt tiền Storefront

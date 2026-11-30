@@ -2047,13 +2047,14 @@
 
         let builderJourney = null;
         function getStoreId() {
-            const params = new URLSearchParams(window.location.search);
-            let s = params.get('shop') || params.get('storeId') || '';
+            const hostParts = window.location.hostname.split('.');
+            let s = '';
+            if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+                s = hostParts[0];
+            }
             if (!s) {
-                const hostParts = window.location.hostname.split('.');
-                if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-                    s = hostParts[0];
-                }
+                const params = new URLSearchParams(window.location.search);
+                s = params.get('shop') || params.get('storeId') || '';
             }
             if (!s) {
                 try {

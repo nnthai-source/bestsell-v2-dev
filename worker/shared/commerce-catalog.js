@@ -330,7 +330,15 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
 
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
-  const storeId = (url.searchParams.get("storeId") || "shophongto").trim().toLowerCase();
+  let storeId = (url.searchParams.get("storeId") || "").trim().toLowerCase();
+  if (!storeId) {
+    const host = request.headers.get("host") || "";
+    const hostParts = host.split('.');
+    if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
+      storeId = hostParts[0].toLowerCase();
+    }
+  }
+  if (!storeId) storeId = "shophongto";
 
   // Auto seed default for shophongto on first call
   if (storeId === "shophongto") {
