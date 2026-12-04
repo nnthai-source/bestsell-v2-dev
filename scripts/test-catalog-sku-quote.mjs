@@ -32,6 +32,49 @@ const product = {id:'qa-two-sizes',name:'QA perfume',sku:'QA-30',price:300000,st
 await catalog(store,'/api/tenant/products','POST',product);
 const findProduct = async () => (await catalog(store,'/api/public/catalog')).products.find(row => row.id === product.id);
 assert.equal((await findProduct()).image,product.image);
+// Album changes must be independent of SKU edits and of the media library.
+const ownMediaId = 'a'.repeat(32);
+const otherMediaId = 'b'.repeat(32);
+for (const [id, tenant] of [[ownMediaId, store], [otherMediaId, 'another-shop']]) {
+  db.prepare(`INSERT INTO media_assets
+    (id,tenant_id,title,mime_type,size_bytes,data_base64,created_by,created_at)
+    VALUES (?,?, 'Fixture', 'image/png', 3, 'AAAA', 'qa', '2026-12-01')`).run(id, tenant);
+}
+const mediaUrl = '/api/public/media/' + ownMediaId;
+const cover = '/saas-ui/assets/images/cover.png';
+const back = '/saas-ui/assets/images/back.jpg';
+const path = '/api/tenant/products/' + product.id;
+const attributes = [{key:'Dung tích',value:'30 ml / 50 ml'}];
+await catalog(store,path,'PUT',{...product,attributes,images:[cover,mediaUrl,back,cover]});
+async function assertAlbum(expected) {
+  const row = await findProduct();
+  assert.deepEqual(row.images,expected);
+  assert.equal(row.image,expected[0] || '');
+  assert.deepEqual(row.variants,variants);
+  assert.deepEqual(row.attributes,attributes);
+  assert.equal(row.stock,7);
+}
+await assertAlbum([cover,mediaUrl,back]);
+await catalog(store,path,'PUT',{images:[mediaUrl,cover,back]});
+await assertAlbum([mediaUrl,cover,back]);
+await catalog(store,'/api/tenant/products','POST',{...product,attributes,image:mediaUrl});
+await assertAlbum([mediaUrl,cover,back]);
+await catalog(store,path,'PUT',{...product,attributes,image:undefined});
+await assertAlbum([mediaUrl,cover,back]);
+await catalog(store,path,'PUT',{images:[cover,back]});
+await assertAlbum([cover,back]);
+for (const invalid of [[...Array.from({length:9},(_,i)=>'/saas-ui/assets/images/'+i+'.png')],
+    ['/api/public/media/'+otherMediaId]]) {
+  const url=new URL(path+'?storeId='+store,origin);
+  const response=await handleCommerceCatalogApi(new Request(url,{
+    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({images:invalid})
+  }),env,url,async()=>({store_id:store}));
+  assert.ok(response.status >=400 && response.status <500, 'expected invalid album to be rejected');
+  await assertAlbum([cover,back]);
+}
+await catalog(store,path,'PUT',{images:[]});
+await assertAlbum([]);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM media_assets WHERE id=?').get(ownMediaId).n,1);
 await catalog(store,'/api/tenant/products/'+product.id,'PUT',{...product,image:''});
 const saved = await findProduct();
 assert.equal(saved.image,'');

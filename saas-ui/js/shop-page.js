@@ -429,7 +429,8 @@
         }
 
         grid.innerHTML = list.map((p) => {
-            const img = p.image || neutralPhoto;
+            const photos = productPhotos(p);
+            const img = photos[0] || neutralPhoto;
             const isQuote = p.selling_mode === 'quote';
             const price = getProductPrice(p);
             const comparePrice = Number(p.compare_price);
@@ -481,6 +482,7 @@
                     <div class="card-thumb-wrap" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">
                         <img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" data-product-photo>
                         ${badgeHtml}
+                        ${photos.length > 1 ? `<span class="card-photo-count">${photos.length} ảnh</span>` : ''}
                         <button type="button" class="card-quickview-btn" data-act="quick-view" data-idx="${prodIdx}">
                             <i class="fa-solid fa-eye"></i> Xem nhanh
                         </button>
@@ -534,7 +536,7 @@
             const v = matches.length === 1 ? matches[0] : null;
             item.stock = 0;
             if (v && p.selling_mode !== 'quote' && available(v)) {
-                Object.assign(item, {sku:v.sku, price:v.price, stock:v.stock, variantLabel:v.label, image:p.image || neutralPhoto});
+                Object.assign(item, {sku:v.sku, price:v.price, stock:v.stock, variantLabel:v.label, image:productPhotos(p)[0] || neutralPhoto});
             }
         }
         saveCart();
@@ -571,6 +573,39 @@
     };
 
     // 4. QuickView Modal Logic
+    function productPhotos(product) {
+        const sources = Array.isArray(product.images) ? product.images : [product.image];
+        return Array.from(new Set(sources.filter(src => typeof src === 'string' && src.trim())));
+    }
+
+    function renderProductPhotos(product) {
+        const main = document.getElementById('qvImage');
+        const strip = document.getElementById('qvPhotos');
+        const photos = productPhotos(product);
+        strip.replaceChildren();
+        strip.hidden = photos.length < 2;
+
+        function select(index) {
+            main.src = photos[index] || neutralPhoto;
+            main.alt = photos.length ? `${product.name}, ảnh ${index + 1} trên ${photos.length}` : 'Chưa có ảnh sản phẩm';
+            Array.from(strip.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+        }
+
+        if (!strip.hidden) photos.forEach((src, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.setAttribute('aria-label', `Xem ảnh ${index + 1} trên ${photos.length}`);
+            const thumb = document.createElement('img');
+            thumb.alt = '';
+            thumb.src = src;
+            thumb.setAttribute('data-product-photo', '');
+            button.append(thumb);
+            button.addEventListener('click', () => select(index));
+            strip.append(button);
+        });
+        select(0);
+    }
+
     window.openQuickView = function (prodIdx) {
         const p = state.products[prodIdx];
         if (!p) return;
@@ -579,11 +614,7 @@
         state.quickViewVariantIdx = Math.max(0, variantsFor(p).findIndex(available));
         state.quickViewQty = 1;
 
-        const imgEl = document.getElementById('qvImage');
-        if (imgEl) {
-            imgEl.setAttribute('data-product-photo', '');
-            imgEl.src = p.image || neutralPhoto;
-        }
+        renderProductPhotos(p);
 
         const brandEl = document.getElementById('qvBrand');
         if (brandEl) brandEl.textContent = p.brand || 'Shop Hồng Tỏ';
@@ -717,7 +748,7 @@
             alert('Phân loại này chưa sẵn sàng hoặc số lượng vượt tồn kho.');
             return;
         }
-        return {productId:p.id, name:p.name, image:p.image || neutralPhoto, brand:p.brand,
+        return {productId:p.id, name:p.name, image:productPhotos(p)[0] || neutralPhoto, brand:p.brand,
             variantLabel:v.label, price:v.price, sku:v.sku, stock:v.stock, quantity:qty};
     }
 

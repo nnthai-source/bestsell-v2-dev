@@ -266,21 +266,21 @@
                 <input type="hidden" id="editProdIndex" value="-1">
 
                 <!-- Ảnh sản phẩm & Tải ảnh -->
-                <div style="display:flex;gap:16px;align-items:center;background:var(--bg-canvas);padding:14px;border-radius:12px;border:1px dashed var(--border-color);margin-bottom:14px;">
-                    <img id="prodImagePreview" alt="Xem trước ảnh" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--border-color);background:#fff;flex-shrink:0;">
-                    <div style="flex:1;">
-                        <label class="field-label" style="margin-bottom:6px;">Hình ảnh sản phẩm *</label>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-                            <label class="btn btn-secondary btn-xs" style="cursor:pointer;" title="Chọn file ảnh PNG/JPG từ máy tính">
-                                <i class="fa-solid fa-arrow-up-from-bracket"></i> Tải ảnh từ máy
-                                <input type="file" id="prodImageFileInput" accept="image/*" style="display:none;">
-                            </label>
-                            <button type="button" class="btn btn-secondary btn-xs" id="btnPickFromMediaHub"><i class="fa-solid fa-images"></i> Chọn từ Thư viện ảnh Shop</button>
-                        </div>
-                        <button id="clearProdImage" type="button" class="btn btn-ghost btn-xs">Gỡ ảnh sản phẩm</button>
-                        <input type="text" id="prodImageUrl" class="input" placeholder="Hoặc dán đường dẫn ảnh / URL ảnh tại đây" style="font-size:0.78rem;">
+                <fieldset style="margin:0 0 14px;min-width:0;border:1px solid var(--border-color);border-radius:12px;padding:12px;">
+                    <legend>Album sản phẩm <span id="albumCount"></span></legend>
+                    <div id="albumRows" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px"></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">
+                        <input type="file" id="prodImageFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                        <button type="button" class="btn btn-secondary btn-xs" id="albumUpload">Tải ảnh từ máy</button>
+                        <button type="button" class="btn btn-secondary btn-xs" id="btnPickFromMediaHub">Ảnh của shop</button>
+                        <button type="button" class="btn btn-ghost btn-xs" id="clearProdImage">Gỡ tất cả ảnh</button>
                     </div>
-                </div>
+                    <div style="display:flex;gap:6px">
+                        <input id="prodImageUrl" class="input" aria-label="Đường dẫn ảnh" placeholder="Dán đường dẫn ảnh" style="min-width:0">
+                        <button type="button" class="btn btn-secondary btn-xs" id="addImageUrl">Thêm ảnh</button>
+                    </div>
+                    <div id="albumStatus" role="status" style="white-space:pre-line"></div>
+                </fieldset>
 
                 <div class="grid-2">
                     <div>
@@ -486,10 +486,19 @@
         <div class="modal-dialog" style="max-width:740px;">
             <div class="modal-header">
                 <h3 class="h3-card"><i class="fa-solid fa-images" style="color:var(--primary-accent);margin-right:6px;"></i> Chọn ảnh từ Thư viện ảnh của Shop</h3>
-                <button type="button" class="btn btn-ghost btn-xs" data-com-act="close-media-picker"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" class="btn btn-ghost btn-xs" aria-label="Đóng thư viện ảnh" data-com-act="close-media-picker"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <p class="muted-text" style="font-size:0.8rem;margin:0 0 12px;">Nhấp vào ảnh bên dưới để gắn trực tiếp làm ảnh đại diện cho sản phẩm:</p>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px">
+                    <label><input type="checkbox" id="showSampleMedia"> Hiện thư viện mẫu BestSell</label>
+                    <select aria-label="Ngành ảnh mẫu" id="sampleMediaGroup" hidden>
+                        <option value="">Chọn ngành ảnh mẫu</option>
+                        <option value="shophongto">Nước hoa &amp; quà Tết</option>
+                        <option value="thao-rita">Thiết bị hàng hải</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-xs" id="pickerUpload">Tải ảnh từ máy</button>
+                </div>
+                <div id="pickerStatus" role="status"></div>
                 <div id="mediaPickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));gap:12px;max-height:380px;overflow-y:auto;padding:4px;"></div>
             </div>
         </div>
@@ -499,6 +508,6 @@
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/poster-qr-kit.js"></script>
-    <script src="js/commerce-page.js?v=20261204-variants"></script>
+    <script src="js/commerce-page.js?v=20261205-album"></script>
 </body>
 </html>

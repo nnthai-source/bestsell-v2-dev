@@ -586,6 +586,173 @@ async function verifyStoreAccess(request, env, targetStoreId, getSessionFn) {
   return { ok: true, session };
 }
 
+function storedProductImages(row) {
+  let list;
+  try { list = JSON.parse(row?.images_json || "[]"); } catch {}
+  const values = Array.isArray(list) ? list.filter(src => typeof src === "string" && src.trim()) : [];
+  if (!values.length && row?.image) values.push(row.image);
+  return [...new Set(values)];
+}
+
+function productError(status, message) {
+  return Response.json({ok: false, error: "VALIDATION_ERROR", message}, {status});
+}
+
+async function productAlbum(db, storeId, body, current, requestUrl) {
+  const previous = storedProductImages(current);
+  let input;
+  if (Object.hasOwn(body, "images")) {
+    if (!Array.isArray(body.images)) return productError(400, "Album phải là danh sách ảnh.");
+    input = body.images;
+  } else if (Object.hasOwn(body, "image")) {
+    if (typeof body.image !== "string") return productError(400, "Ảnh chính không hợp lệ.");
+    const cover = body.image.trim();
+    input = cover ? [cover, ...previous.slice(1)] : [];
+  } else {
+    return previous;
+  }
+  const unique = new Set();
+  for (const value of input) {
+    if (typeof value !== "string" || !value.trim()) return productError(400, "Địa chỉ ảnh không hợp lệ.");
+    let src = value.trim();
+    if (!(/^data:image\//i.test(src) && previous.includes(src))) {
+      if (src.length > 4096 || src.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(src)
+          || (!src.startsWith("/") && !/^https:\/\//i.test(src))) {
+        return productError(400, "Hãy dùng đường dẫn ảnh nội bộ hoặc HTTPS.");
+      }
+      let parsed, path;
+      try {
+        parsed = new URL(src, requestUrl);
+        path = decodeURIComponent(parsed.pathname);
+      } catch { return productError(400, "Địa chỉ ảnh không hợp lệ."); }
+      if (parsed.username || parsed.password || path.startsWith("//") || /[\\%\u0000-\u001f]/.test(path) || /(?:^|\/)\.\.(?:\/|$)/.test(path)) {
+        return productError(400, "Đường dẫn ảnh không hợp lệ.");
+      }
+      const media = /^\/api\/public\/media\/([a-zA-Z0-9_-]+)$/.exec(path);
+      if (media) {
+        const asset = await db.prepare("SELECT id FROM media_assets WHERE id = ? AND tenant_id = ?")
+          .bind(media[1], storeId).first();
+        if (!asset) return productError(403, "Ảnh thư viện không thuộc cửa hàng này.");
+        src = "/api/public/media/" + media[1];
+      } else if (parsed.origin === requestUrl.origin) {
+        if (/^\/api\//i.test(path) || !/\.(avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i.test(path)) {
+          return productError(400, "Đường dẫn nội bộ phải trỏ tới tệp ảnh.");
+        }
+        src = parsed.pathname + parsed.search;
+      } else {
+        src = parsed.href;
+      }
+    }
+    unique.add(src);
+    if (unique.size > 8) return productError(400, "Mỗi sản phẩm có tối đa 8 ảnh.");
+  }
+  return [...unique];
+}
+
+async function saveProduct(db, targetStore, id, body, url, upsert) {
+  const current = await db.prepare("SELECT * FROM tenant_products WHERE id = ? AND store_id = ?")
+    .bind(id, targetStore).first();
+  if (!current && !upsert) return productError(404, "Không tìm thấy sản phẩm của cửa hàng.");
+  const name = String(body.name ?? current?.name ?? "").trim();
+  if (!name) return productError(400, "Tên sản phẩm không được để trống.");
+  const images = await productAlbum(db, targetStore, body, current, url);
+  if (images instanceof Response) return images;
+  let categoryId = body.categoryId || body.category_id || null;
+  if (!categoryId && (body.category || body.categoryName || body.category_name)) {
+    const catName = String(body.category || body.categoryName || body.category_name).trim();
+    if (catName) {
+      const found = await db.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(targetStore, catName, catName).first();
+      if (found) {
+        categoryId = found.id;
+      } else {
+        // Auto-create category if missing
+        const newCatId = "cat_" + Date.now().toString(36);
+        const newCatSlug = catName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        const nowTime = new Date().toISOString();
+        await db.prepare(`
+          INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
+          VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
+        `).bind(newCatId, targetStore, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
+        categoryId = newCatId;
+      }
+    }
+  }
+  const rawSlug = (body.slug || name).trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const slug = rawSlug || ("prod-" + Date.now());
+  const brand = (body.brand || "").trim();
+  const badge = (body.badge || "").trim();
+  const desc = (body.desc || "").trim();
+  const price = Number(body.price) || 0;
+  const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
+  const stock = Number(body.stock) || 0;
+  const sku = (body.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim();
+  const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
+  const productType = (body.product_type || body.productType || "general").trim();
+  const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
+  const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
+  let attributesJson = "[]";
+  if (Array.isArray(body.attributes)) {
+    attributesJson = JSON.stringify(body.attributes);
+  } else if (typeof body.attributes === "string" && body.attributes.trim()) {
+    attributesJson = body.attributes.trim();
+  } else if (typeof body.attributes_json === "string" && body.attributes_json.trim()) {
+    attributesJson = body.attributes_json.trim();
+  }
+  const b2bQuoteEnabled = (body.b2b_quote_enabled || body.b2bQuoteEnabled) ? 1 : 0;
+  const b2bQuoteNote = (body.b2b_quote_note || body.b2bQuoteNote || "").trim();
+  const now = new Date().toISOString();
+
+  // Updates only touch fields supplied by the caller, including for legacy POST upserts.
+  const fields = {};
+  function field(column, value, ...aliases) {
+    if (!current || [column, ...aliases].some(key => Object.hasOwn(body, key))) fields[column] = value;
+  }
+  field("name", name);
+  field("category_id", categoryId, "categoryId", "category", "categoryName", "category_name");
+  field("brand", brand);
+  field("badge", badge);
+  field("desc", desc);
+  field("price", price);
+  field("compare_price", comparePrice, "comparePrice");
+  field("stock", stock);
+  field("sku", sku);
+  field("variants_json", variantsJson, "variants");
+  field("product_type", productType, "productType");
+  field("selling_mode", sellingMode, "sellingMode");
+  field("price_display_text", priceDisplayText, "priceDisplayText");
+  field("attributes_json", attributesJson, "attributes");
+  field("b2b_quote_enabled", b2bQuoteEnabled, "b2bQuoteEnabled");
+  field("b2b_quote_note", b2bQuoteNote, "b2bQuoteNote");
+  const writeAlbum = !current || Object.hasOwn(body, "images") || Object.hasOwn(body, "image");
+  if (writeAlbum) {
+    fields.image = images[0] || "";
+    fields.images_json = JSON.stringify(images);
+  }
+  fields.updated_at = now;
+  let saved;
+  if (current) {
+    const keys = Object.keys(fields);
+    const params = [...Object.values(fields), id, targetStore];
+    // Protect the read/modify/write of a single cover against simultaneous gallery edits.
+    const guardAlbum = writeAlbum && !Object.hasOwn(body, "images");
+    if (guardAlbum) params.push(current.image, current.images_json);
+    saved = await db.prepare(`UPDATE tenant_products SET ${keys.map(k => k + " = ?").join(", ")}
+      WHERE id = ? AND store_id = ? ${guardAlbum ? "AND image IS ? AND images_json IS ?" : ""}
+      RETURNING name, category_id, price, stock, sku`).bind(...params).first();
+  } else {
+    Object.assign(fields, {id, store_id: targetStore, slug, status: "active", created_at: now});
+    const keys = Object.keys(fields);
+    saved = await db.prepare(`INSERT INTO tenant_products (${keys.join(", ")})
+      VALUES (${keys.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING
+      RETURNING name, category_id, price, stock, sku`).bind(...Object.values(fields)).first();
+  }
+  if (!saved) return productError(409, "Sản phẩm đã thay đổi hoặc trùng mã. Vui lòng tải lại.");
+  return Response.json({ok: true, id, name: saved.name, categoryId: saved.category_id,
+    price: saved.price, stock: saved.stock, sku: saved.sku, storeId: targetStore}, {status: upsert ? 201 : 200});
+}
+
 export async function handleCommerceCatalogApi(request, env, url, getSessionFn = null) {
   if (!env?.DB) {
     return new Response(JSON.stringify({ ok: false, error: "DB_UNAVAILABLE", message: "Chưa kết nối cơ sở dữ liệu." }), {
@@ -704,8 +871,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     const formattedProducts = (products.results || []).map(row => {
       let variants = [];
       try { variants = JSON.parse(row.variants_json || "[]"); } catch {}
-      let images = [];
-      try { images = JSON.parse(row.images_json || "[]"); } catch {}
+      const images = storedProductImages(row);
       return {
         id: row.id,
         name: row.name,
@@ -713,8 +879,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         brand: row.brand || "",
         badge: row.badge || "",
         desc: row.desc || "",
-        image: row.image || "",
-        images: images,
+        image: images[0] || "",
+        images,
         price: Number(row.price) || 0,
         compare_price: Number(row.compare_price) || 0,
         stock: Number(row.stock) || 0,
@@ -906,6 +1072,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const sanitizedList = (res.results || []).map(row => {
         let variants = [];
         try { variants = JSON.parse(row.variants_json || "[]"); } catch {}
+        const images = storedProductImages(row);
         return {
           id: row.id,
           name: row.name,
@@ -913,7 +1080,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           brand: row.brand || "",
           badge: row.badge || "",
           desc: row.desc || "",
-          image: row.image || "",
+          image: images[0] || "",
+          images,
           price: Number(row.price) || 0,
           compare_price: Number(row.compare_price) || 0,
           stock: Number(row.stock) || 0,
@@ -946,97 +1114,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         });
       }
 
-      const name = (body.name || "").trim();
-      if (!name) return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Tên sản phẩm không được để trống." }), { status: 400 });
-
-      const id = body.id || ("PRD-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      let categoryId = body.categoryId || body.category_id || null;
-      if (!categoryId && (body.category || body.categoryName || body.category_name)) {
-        const catName = String(body.category || body.categoryName || body.category_name).trim();
-        if (catName) {
-          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(targetStore, catName, catName).first();
-          if (found) {
-            categoryId = found.id;
-          } else {
-            // Auto-create category if missing
-            const newCatId = "cat_" + Date.now().toString(36);
-            const newCatSlug = catName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-            const nowTime = new Date().toISOString();
-            await env.DB.prepare(`
-              INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
-              VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
-            `).bind(newCatId, targetStore, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
-            categoryId = newCatId;
-          }
-        }
-      }
-      const rawSlug = (body.slug || name).trim().toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-      const slug = rawSlug || ("prod-" + Date.now());
-      const brand = (body.brand || "").trim();
-      const badge = (body.badge || "").trim();
-      const desc = (body.desc || "").trim();
-      const image = (body.image || "").trim();
-      const price = Number(body.price) || 0;
-      const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
-      const stock = Number(body.stock) || 0;
-      const sku = (body.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim();
-      const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
-      const productType = (body.product_type || body.productType || "general").trim();
-      const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
-      const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
-      let attributesJson = "[]";
-      if (Array.isArray(body.attributes)) {
-        attributesJson = JSON.stringify(body.attributes);
-      } else if (typeof body.attributes === "string" && body.attributes.trim()) {
-        attributesJson = body.attributes.trim();
-      } else if (typeof body.attributes_json === "string" && body.attributes_json.trim()) {
-        attributesJson = body.attributes_json.trim();
-      }
-      const b2bQuoteEnabled = (body.b2b_quote_enabled || body.b2bQuoteEnabled) ? 1 : 0;
-      const b2bQuoteNote = (body.b2b_quote_note || body.b2bQuoteNote || "").trim();
-      const now = new Date().toISOString();
-
-      await env.DB.prepare(`
-        INSERT INTO tenant_products (
-          id, store_id, category_id, name, slug, brand, badge, desc, image, images_json,
-          price, compare_price, stock, sku, variants_json, status,
-          product_type, selling_mode, price_display_text, attributes_json, b2b_quote_enabled, b2b_quote_note,
-          created_at, updated_at
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT (id) DO UPDATE SET
-          category_id = excluded.category_id,
-          name = excluded.name,
-          brand = excluded.brand,
-          badge = excluded.badge,
-          desc = excluded.desc,
-          image = excluded.image,
-          images_json = excluded.images_json,
-          price = excluded.price,
-          compare_price = excluded.compare_price,
-          stock = excluded.stock,
-          sku = excluded.sku,
-          variants_json = excluded.variants_json,
-          product_type = excluded.product_type,
-          selling_mode = excluded.selling_mode,
-          price_display_text = excluded.price_display_text,
-          attributes_json = excluded.attributes_json,
-          b2b_quote_enabled = excluded.b2b_quote_enabled,
-          b2b_quote_note = excluded.b2b_quote_note,
-          updated_at = excluded.updated_at
-      `).bind(
-        id, targetStore, categoryId, name, slug, brand, badge, desc, image, JSON.stringify(image ? [image] : []),
-        price, comparePrice, stock, sku, variantsJson,
-        productType, sellingMode, priceDisplayText, attributesJson, b2bQuoteEnabled, b2bQuoteNote,
-        now, now
-      ).run();
-
-      return new Response(JSON.stringify({ ok: true, id, name, categoryId, price, stock, sku, storeId: targetStore }), {
-        status: 201,
-        headers: { "Content-Type": "application/json; charset=utf-8" }
-      });
+      const id = body.id || ("PRD-" + crypto.randomUUID());
+      return saveProduct(env.DB, targetStore, id, body, url, true);
     }
   }
 
@@ -1059,69 +1138,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     if (method === "PUT") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
-      const name = (body.name || "").trim();
-      let categoryId = body.categoryId || body.category_id || null;
-      if (!categoryId && (body.category || body.categoryName || body.category_name)) {
-        const catName = String(body.category || body.categoryName || body.category_name).trim();
-        if (catName) {
-          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(storeId, catName, catName).first();
-          if (found) {
-            categoryId = found.id;
-          } else {
-            // Auto-create category if missing
-            const newCatId = "cat_" + Date.now().toString(36);
-            const newCatSlug = catName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-            const nowTime = new Date().toISOString();
-            await env.DB.prepare(`
-              INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
-              VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
-            `).bind(newCatId, storeId, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
-            categoryId = newCatId;
-          }
-        }
-      }
-      const brand = (body.brand || "").trim();
-      const badge = (body.badge || "").trim();
-      const desc = (body.desc || "").trim();
-      const image = (body.image || "").trim();
-      const price = Number(body.price) || 0;
-      const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
-      const stock = Number(body.stock) || 0;
-      const sku = (body.sku || "").trim();
-      const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
-      const productType = (body.product_type || body.productType || "general").trim();
-      const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
-      const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
-      let attributesJson = "[]";
-      if (Array.isArray(body.attributes)) {
-        attributesJson = JSON.stringify(body.attributes);
-      } else if (typeof body.attributes === "string" && body.attributes.trim()) {
-        attributesJson = body.attributes.trim();
-      } else if (typeof body.attributes_json === "string" && body.attributes_json.trim()) {
-        attributesJson = body.attributes_json.trim();
-      }
-      const b2bQuoteEnabled = (body.b2b_quote_enabled || body.b2bQuoteEnabled) ? 1 : 0;
-      const b2bQuoteNote = (body.b2b_quote_note || body.b2bQuoteNote || "").trim();
-      const now = new Date().toISOString();
-
-      await env.DB.prepare(`
-        UPDATE tenant_products SET
-          category_id = ?, name = ?, brand = ?, badge = ?, desc = ?, images_json = CASE WHEN ? AND (image IS NOT ? OR ? = '') THEN ? ELSE images_json END, image = CASE WHEN ? THEN ? ELSE image END,
-          price = ?, compare_price = ?, stock = ?, sku = ?, variants_json = ?,
-          product_type = ?, selling_mode = ?, price_display_text = ?, attributes_json = ?,
-          b2b_quote_enabled = ?, b2b_quote_note = ?,
-          updated_at = ?
-        WHERE id = ? AND store_id = ?
-      `).bind(
-        categoryId, name, brand, badge, desc, Number(Object.hasOwn(body, "image")), image, image, JSON.stringify(image ? [image] : []), Number(Object.hasOwn(body, "image")), image,
-        price, comparePrice, stock, sku, variantsJson,
-        productType, sellingMode, priceDisplayText, attributesJson,
-        b2bQuoteEnabled, b2bQuoteNote,
-        now,
-        prodId, storeId
-      ).run();
-
-      return new Response(JSON.stringify({ ok: true, id: prodId, name }), { status: 200 });
+      return saveProduct(env.DB, storeId, prodId, body, url, false);
     }
   }
 

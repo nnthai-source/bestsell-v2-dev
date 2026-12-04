@@ -843,6 +843,7 @@
             cursor: pointer;
             box-shadow: var(--shadow-sm);
         }
+        .product-card:focus-within .card-quickview-btn,
         .product-card:hover .card-quickview-btn {
             opacity: 1;
             transform: translateY(0);
@@ -1047,6 +1048,18 @@
             height: 340px;
             object-fit: cover;
         }
+        .card-photo-count {
+            position: absolute; bottom: 10px; left: 10px; padding: 3px 8px;
+            background: #fff; color: #322f30; border-radius: 12px; font-size: .75rem;
+        }
+        .qv-gallery { min-width: 0; }
+        .qv-gallery .qv-thumb-wrap img { display: block; height: auto; aspect-ratio: 1; object-fit: contain; }
+        .qv-photos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .qv-photos[hidden] { display: none; }
+        .qv-photos button { cursor: pointer; background: white; border: 2px solid transparent; border-radius: 6px; padding: 2px; }
+        .qv-photos button[aria-pressed="true"] { border-color: var(--primary); }
+        .qv-photos button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+        .qv-photos img { width: 44px; height: 44px; object-fit: cover; display: block; }
         .qv-info h2 {
             font-size: 1.35rem;
             font-weight: 800;
@@ -1793,8 +1806,9 @@
         <div class="qv-dialog">
             <button type="button" class="qv-close-btn" id="closeQvBtn"><i class="fa-solid fa-xmark"></i></button>
             <div class="qv-layout">
-                <div class="qv-thumb-wrap">
-                    <img id="qvImage" src="" alt="Sản phẩm">
+                <div class="qv-gallery">
+                    <div class="qv-thumb-wrap"><img id="qvImage" data-product-photo alt="Sản phẩm"></div>
+                    <div class="qv-photos" id="qvPhotos" role="group" aria-label="Ảnh sản phẩm" hidden></div>
                 </div>
                 <div class="qv-info">
                     <span class="qv-brand-badge" id="qvBrand">Shop Hồng Tỏ</span>
@@ -2145,6 +2159,6 @@
     </div>
 
     <!-- Script kết nối -->
-    <script defer src="js/shop-page.js?v=20261204-v11"></script>
+    <script defer src="js/shop-page.js?v=20261205-gallery"></script>
 </body>
 </html>
