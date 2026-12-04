@@ -198,8 +198,23 @@
         .btn-header-hotline:hover { background: var(--primary-hover); }
 
         @media (max-width: 860px) {
-            .header-search { display: none; }
-            .btn-header-hotline span, .btn-header-zalo span { display: none; }
+            .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 12px; }
+            .shop-brand, .shop-name-block { min-width: 0; }
+            .shop-name-block h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .header-search { grid-column: 1 / -1; grid-row: 2; max-width: none; }
+            .header-actions { gap: 4px; }
+            .btn-header-action { padding: 8px; justify-content: center; min-height: 36px; }
+            .category-filter-bar#catalogAnchor { top: var(--shop-header-height, 100px); }
+        }
+        @media (max-width: 540px) {
+            .shop-name-block p { display: none; }
+            .sort-filter-group { width: 100%; min-width: 0; }
+            .sort-filter-group select { flex: 1; min-width: 0; }
+            .filter-bar-inner .cat-chips-scroll { flex-basis: 100%; }
+            .header-actions .btn-header-action span:not(.cart-badge) {
+                position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+            }
+            .header-actions .btn-header-action { min-width: 36px; }
         }
 
         /* 3. HERO SHOWCASE & 4 CAM KẾT VÀNG */
@@ -1462,12 +1477,12 @@
             </a>
 
             <!-- Live Search -->
-            <div class="header-search">
+            <form class="header-search" role="search">
                 <div class="search-wrap">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="search" id="searchStoreInput" placeholder="Tìm nước hoa Pháp, hộp quà Tết, yến sào...">
+                    <input type="search" enterkeyhint="search" aria-label="Tìm sản phẩm" id="searchStoreInput" placeholder="Tìm nước hoa Pháp, hộp quà Tết, yến sào...">
                 </div>
-            </div>
+            </form>
 
             <!-- Header Actions -->
             <div class="header-actions">
@@ -1637,8 +1652,8 @@
                             <li>Hộp quai tre đan mộc mạc kèm thiệp chúc tết</li>
                         </ul>
                     </div>
-                    <button type="button" class="btn-combo-buy" onclick="window.buyCombo('COMBO-SUM-VAY', 'Combo 1: Sum Vầy Đoàn Viên', 490000, '/saas-ui/assets/images/shophongto/hop-qua-tet-tron-hoa-xanh.png')">
-                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    <button type="button" class="btn-combo-buy" data-act="filter-collection" data-collection="cat-hop-qua-tet">
+                        <i class="fa-solid fa-cart-shopping"></i> Xem hộp quà đang bán
                     </button>
                 </div>
             </div>
@@ -1663,8 +1678,8 @@
                             <li>Hộp sơn mài đỏ ánh kim viền vàng hoàng gia quý phái</li>
                         </ul>
                     </div>
-                    <button type="button" class="btn-combo-buy" style="background:linear-gradient(135deg, #b91c1c, #991b1b);" onclick="window.buyCombo('COMBO-TAI-LOC', 'Combo 2: Khởi Sắc Tài Lộc', 1250000, '/saas-ui/assets/images/shophongto/hop-qua-tet-yen-sao-do-anh-kim.png')">
-                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    <button type="button" class="btn-combo-buy" style="background:linear-gradient(135deg, #b91c1c, #991b1b);" data-act="filter-collection" data-collection="cat-hop-qua-tet">
+                        <i class="fa-solid fa-cart-shopping"></i> Xem hộp quà đang bán
                     </button>
                 </div>
             </div>
@@ -1689,8 +1704,8 @@
                             <li>Hộp quà gỗ sang trọng, hỗ trợ in thiệp &amp; logo theo yêu cầu</li>
                         </ul>
                     </div>
-                    <button type="button" class="btn-combo-buy" onclick="window.buyCombo('COMBO-PHU-QUY', 'Combo 3: Vạn Sự Phú Quý', 2450000, '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png')">
-                        <i class="fa-solid fa-cart-shopping"></i> Chọn mua ngay
+                    <button type="button" class="btn-combo-buy" data-act="filter-collection" data-collection="cat-hop-qua-tet">
+                        <i class="fa-solid fa-cart-shopping"></i> Xem hộp quà đang bán
                     </button>
                 </div>
             </div>
@@ -1732,7 +1747,7 @@
     </section>
 
     <!-- 5. CATEGORY & SMART FILTER BAR -->
-    <div class="category-filter-bar" id="catalogAnchor">
+    <div class="category-filter-bar" id="catalogAnchor" tabindex="-1">
         <div class="filter-bar-inner">
             <div class="cat-chips-scroll" id="categoryNavChips">
                 <button class="cat-chip-btn active" data-cat-id="all">
@@ -1814,6 +1829,7 @@
                     <div class="qv-variants" id="qvVariantsWrap">
                         <label>Chọn quy cách / Dung tích:</label>
                         <div class="qv-variant-chips" id="qvVariantChips"></div>
+                        <p id="qvStock" aria-live="polite"></p>
                     </div>
 
                     <!-- Số lượng -->
@@ -2129,6 +2145,6 @@
     </div>
 
     <!-- Script kết nối -->
-    <script defer src="js/shop-page.js?v=20261130-v8"></script>
+    <script defer src="js/shop-page.js?v=20261204-v11"></script>
 </body>
 </html>

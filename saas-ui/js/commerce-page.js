@@ -82,8 +82,8 @@
         }
         container.innerHTML = attrs.map((item, idx) => `
             <div style="display:flex;gap:8px;align-items:center;">
-                <input type="text" class="input attr-key-input" style="flex:1;font-size:0.8rem;padding:6px 10px;" placeholder="Tên thông số (VD: Dung tích...)" value="${escapeHtml(item.key || '')}">
-                <input type="text" class="input attr-val-input" style="flex:2;font-size:0.8rem;padding:6px 10px;" placeholder="Giá trị (VD: 100ml, 19L...)" value="${escapeHtml(item.value || '')}">
+                <input type="text" class="input attr-key-input" style="flex:1;font-size:0.8rem;padding:6px 10px;" placeholder="Tên thông số (VD: Dung tích...)" value="${escapeHtml(item.key || item.name || '')}">
+                <input type="text" class="input attr-val-input" style="flex:2;font-size:0.8rem;padding:6px 10px;" placeholder="Giá trị (VD: 100ml, 19L...)" value="${escapeHtml(String(item.value ?? ''))}">
                 <button type="button" class="btn btn-ghost btn-xs" data-com-act="remove-attr-row" data-idx="${idx}" style="color:#ef4444;" title="Xóa trường này">
                     <i class="fa-solid fa-trash-can"></i>
                 </button>
@@ -116,6 +116,7 @@
         const sectionQuoteMode = document.getElementById('sectionQuoteMode');
 
         if (newProdSellingMode) newProdSellingMode.value = mode;
+        for (const label of variantRows.querySelectorAll('[data-price-field]')) label.hidden = mode === 'quote';
         if (mode === 'quote') {
             if (btnModeQuote) {
                 btnModeQuote.style.background = 'var(--primary-accent)';
@@ -175,10 +176,58 @@
     const lockedCatNotice = document.getElementById('lockedCatNotice');
     const newProdBadge = document.getElementById('newProdBadge');
     const newProdDesc = document.getElementById('newProdDesc');
-    const newProdVar = document.getElementById('newProdVar');
-    const newProdSku = document.getElementById('newProdSku');
-    const newProdPrice = document.getElementById('newProdPrice');
-    const newProdStock = document.getElementById('newProdStock');
+    const variantRows = document.getElementById('productVariantRows');
+    const variantTemplate = document.getElementById('productVariantTemplate');
+    const originalVariants = new WeakMap();
+
+    function refreshVariantRows() {
+        Array.from(variantRows.children).forEach((row, i) => {
+            row.querySelector('legend').textContent = 'Quy cách ' + (i + 1);
+            row.querySelector('[data-remove-variant]').disabled = variantRows.children.length === 1;
+        });
+    }
+
+    function appendVariant(variant = {}) {
+        const row = variantTemplate.content.firstElementChild.cloneNode(true);
+        originalVariants.set(row, variant);
+        for (const input of row.querySelectorAll('[data-field]')) {
+            const field = input.dataset.field;
+            input.value = variant[field] ?? (field === 'stock' ? 0 : '');
+        }
+        row.querySelector('[data-price-field]').hidden = document.getElementById('newProdSellingMode').value === 'quote';
+        row.querySelector('[data-remove-variant]').addEventListener('click', () => {
+            if (variantRows.children.length > 1) row.remove();
+            refreshVariantRows();
+        });
+        variantRows.append(row);
+        refreshVariantRows();
+        return row;
+    }
+
+    function collectVariants(mode) {
+        const variants = [];
+        const used = new Set();
+        for (const row of variantRows.children) {
+            const read = field => row.querySelector('[data-field="' + field + '"]').value.trim();
+            const sku = read('sku') || (mode === 'quote' ? 'QUOTE-' : 'SKU-') + crypto.randomUUID();
+            const price = mode === 'quote' ? 0 : Number(read('price'));
+            const stock = Number(read('stock'));
+            if (!Number.isSafeInteger(price) || (mode === 'listed' && price <= 0)) throw new Error('Mỗi quy cách bán niêm yết cần có giá bán nguyên dương.');
+            if (!Number.isSafeInteger(stock) || stock < 0) throw new Error('Tồn kho phải là số nguyên từ 0 trở lên.');
+            if (used.has(sku.toUpperCase())) throw new Error('Các quy cách phải có mã SKU khác nhau.');
+            used.add(sku.toUpperCase());
+            variants.push({ ...originalVariants.get(row), sku, label: read('label') || 'Tiêu chuẩn', price, stock });
+        }
+        return variants;
+    }
+
+    document.getElementById('addProductVariant').addEventListener('click', () => appendVariant().querySelector('input').focus());
+    document.getElementById('clearProdImage').addEventListener('click', () => {
+        prodImageUrl.value = '';
+        prodImageFileInput.value = '';
+        prodImagePreview.src = getDefaultThumb();
+    });
+
 
     const catModal = document.getElementById('catModal');
     const catModalTitle = document.getElementById('catModalTitle');
@@ -378,7 +427,7 @@
                 tableRows += `
                     <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;">
                         <td style="padding:10px 12px;vertical-align:middle;">
-                            <img src="${escapeHtml(p.image || getDefaultThumb())}" onerror="this.onerror=null; this.src=getDefaultThumb();" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
+                            <img src="${escapeHtml(p.image || getDefaultThumb())}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;">
                             <div style="font-weight:700;color:var(--text-primary);cursor:pointer;font-size:0.92rem;" data-com-act="edit-prod" data-idx="${originalIdx}">
@@ -465,7 +514,7 @@
             html += `
                 <div class="card" style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#fff;transition:box-shadow 0.15s ease;">
                     <div style="display:flex;gap:16px;align-items:flex-start;">
-                        <img src="${escapeHtml(p.image || getDefaultThumb())}" onerror="this.onerror=null; this.src=getDefaultThumb();" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
+                        <img src="${escapeHtml(p.image || getDefaultThumb())}" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
                                 <div>
@@ -497,7 +546,7 @@
                             <!-- Dynamic Attributes preview -->
                             ${(p.attributes && p.attributes.length) ? `
                                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-                                    ${p.attributes.map(a => `<span style="font-size:0.72rem;background:#f8fafc;border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;color:#475569;">${escapeHtml(a.key)}: <strong>${escapeHtml(a.value)}</strong></span>`).join('')}
+                                    ${p.attributes.map(a => `<span style="font-size:0.72rem;background:#f8fafc;border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;color:#475569;">${escapeHtml(a.key || a.name || '')}: <strong>${escapeHtml(String(a.value ?? ''))}</strong></span>`).join('')}
                                 </div>
                             ` : ''}
 
@@ -709,28 +758,23 @@
         // Reset inputs
         if (prodImagePreview) {
             prodImagePreview.src = getDefaultThumb();
-            prodImagePreview.onerror = function () { this.src = getDefaultThumb(); };
         }
         if (prodImageUrl) prodImageUrl.value = '';
         if (newProdName) newProdName.value = '';
         if (newProdBrand) newProdBrand.value = 'Shop Hồng Tỏ';
         if (newProdBadge) newProdBadge.value = '';
         if (newProdDesc) newProdDesc.value = '';
-        if (newProdVar) newProdVar.value = 'Hộp tiêu chuẩn';
-        if (newProdSku) newProdSku.value = '';
-        if (newProdPrice) newProdPrice.value = '';
-        if (newProdStock) newProdStock.value = '10';
+        variantRows.replaceChildren();
+        appendVariant({ label: 'Tiêu chuẩn', stock: 10 });
 
         setProductModalMode('listed');
         const newProdPriceDisplay = document.getElementById('newProdPriceDisplay');
-        const newProdQuoteSku = document.getElementById('newProdQuoteSku');
         const newProdB2bQuote = document.getElementById('newProdB2bQuote');
         const sectionB2bNote = document.getElementById('sectionB2bNote');
         const newProdB2bNote = document.getElementById('newProdB2bNote');
         const presetSelect = document.getElementById('presetSelect');
 
         if (newProdPriceDisplay) newProdPriceDisplay.value = '';
-        if (newProdQuoteSku) newProdQuoteSku.value = '';
         if (newProdB2bQuote) newProdB2bQuote.checked = false;
         if (sectionB2bNote) sectionB2bNote.style.display = 'none';
         if (newProdB2bNote) newProdB2bNote.value = '';
@@ -762,7 +806,6 @@
 
         if (prodImagePreview) {
             prodImagePreview.src = p.image || getDefaultThumb();
-            prodImagePreview.onerror = function () { this.src = getDefaultThumb(); };
         }
         if (prodImageUrl) prodImageUrl.value = p.image || '';
         if (newProdName) newProdName.value = p.name || '';
@@ -790,23 +833,19 @@
         if (lockedCatNotice) lockedCatNotice.style.display = 'none';
         if (newProdCat) newProdCat.value = curCat;
 
-        const firstVar = (p.variants && p.variants[0]) || {};
-        if (newProdVar) newProdVar.value = firstVar.label || 'Tiêu chuẩn';
-        if (newProdSku) newProdSku.value = firstVar.sku || p.sku || '';
-        if (newProdPrice) newProdPrice.value = (firstVar.price !== undefined && firstVar.price !== '') ? firstVar.price : (p.price || '');
-        if (newProdStock) newProdStock.value = (firstVar.stock !== undefined && firstVar.stock !== '') ? firstVar.stock : (p.stock || '0');
+        variantRows.replaceChildren();
+        const savedVariants = p.variants?.length ? p.variants : [{ sku: p.sku, label: 'Tiêu chuẩn', price: p.price, stock: p.stock }];
+        savedVariants.forEach(variant => appendVariant(variant));
 
         const mode = p.selling_mode === 'quote' ? 'quote' : 'listed';
         setProductModalMode(mode);
         const editPriceDisplay = document.getElementById('newProdPriceDisplay');
-        const editQuoteSku = document.getElementById('newProdQuoteSku');
         const editB2bQuote = document.getElementById('newProdB2bQuote');
         const editSectionB2bNote = document.getElementById('sectionB2bNote');
         const editB2bNote = document.getElementById('newProdB2bNote');
         const editPresetSelect = document.getElementById('presetSelect');
 
         if (editPriceDisplay) editPriceDisplay.value = p.price_display_text || '';
-        if (editQuoteSku) editQuoteSku.value = p.sku || '';
         if (editB2bQuote) editB2bQuote.checked = !!p.b2b_quote_enabled;
         if (editSectionB2bNote) editSectionB2bNote.style.display = p.b2b_quote_enabled ? 'block' : 'none';
         if (editB2bNote) editB2bNote.value = p.b2b_quote_note || '';
@@ -859,24 +898,16 @@
         }
 
         const mode = (document.getElementById('newProdSellingMode')?.value || 'listed');
-        let price = 0;
-        let varLabel = 'Tiêu chuẩn';
-        let sku = '';
-
-        if (mode === 'quote') {
-            const quoteSku = (document.getElementById('newProdQuoteSku')?.value || '').trim();
-            sku = quoteSku || ('QUOTE-' + Date.now().toString().slice(-6));
-            price = 0;
-        } else {
-            price = Number(newProdPrice ? newProdPrice.value : 0) || 0;
-            if (price <= 0) {
-                alert('Vui lòng nhập giá bán hợp lệ cho sản phẩm bán niêm yết.');
-                if (newProdPrice) newProdPrice.focus();
-                return;
-            }
-            varLabel = (newProdVar ? newProdVar.value : '').trim() || 'Mặc định';
-            sku = (newProdSku ? newProdSku.value : '').trim() || ('SKU-' + Date.now().toString().slice(-6));
+        let variants;
+        try {
+            variants = collectVariants(mode);
+        } catch (error) {
+            alert(error.message);
+            return;
         }
+        const price = Math.min(...variants.map(v => v.price));
+        const stock = variants.reduce((total, v) => total + v.stock, 0);
+        const sku = variants[0].sku;
 
         const priceDisplayText = (document.getElementById('newProdPriceDisplay')?.value || '').trim();
         const b2bQuoteEnabled = document.getElementById('newProdB2bQuote')?.checked ? 1 : 0;
@@ -888,13 +919,15 @@
         const brand = (newProdBrand ? newProdBrand.value : '').trim();
         const badge = (newProdBadge ? newProdBadge.value : '').trim();
         const desc = (newProdDesc ? newProdDesc.value : '').trim();
-        const stock = Number(newProdStock ? newProdStock.value : 0) || 0;
 
         let prodData = null;
         if (idx >= 0 && products[idx]) {
             // Edit existing
             prodData = {
                 ...products[idx],
+                ...(image !== (products[idx].image || '') && Array.isArray(products[idx].images)
+                    ? { images: image ? [image, ...products[idx].images.filter(url => url !== image && url !== products[idx].image)] : [] }
+                    : {}),
                 name,
                 category: cat,
                 brand,
@@ -909,9 +942,7 @@
                 b2b_quote_enabled: b2bQuoteEnabled,
                 b2b_quote_note: b2bQuoteNote,
                 attributes: dynamicAttrs,
-                variants: [
-                    { sku, label: varLabel, price, stock }
-                ]
+                variants
             };
         } else {
             // Add new
@@ -933,9 +964,7 @@
                 b2b_quote_enabled: b2bQuoteEnabled,
                 b2b_quote_note: b2bQuoteNote,
                 attributes: dynamicAttrs,
-                variants: [
-                    { sku, label: varLabel, price, stock }
-                ]
+                variants
             };
         }
 
@@ -1228,8 +1257,14 @@
     }
 
     function getDefaultThumb() {
-        return (STORE_ID === 'thao-rita') ? '/saas-ui/demos/sdvico/images/thuraya-mnb01.jpg' : '/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';
+        return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f1f5f9"/><path d="M12 47l14-17 10 12 7-8 10 13z" fill="#94a3b8"/><circle cx="43" cy="21" r="5" fill="#94a3b8"/></svg>');
+
     }
+
+    document.addEventListener('error', event => {
+        const img = event.target;
+        if (img instanceof HTMLImageElement && img.matches('#prodImagePreview, img[data-com-act="edit-prod"], .media-pick-item img') && img.src !== getDefaultThumb()) img.src = getDefaultThumb();
+    }, true);
 
     // Image Picker from Media Hub
     const SHOP_MEDIA_LIBRARIES = {
@@ -1261,10 +1296,9 @@
                 combined.push({ name: p.name || 'Ảnh sản phẩm', url: p.image });
             }
         });
-        const defaultFallback = getDefaultThumb();
         mediaPickerGrid.innerHTML = combined.map(item => `
             <div class="media-pick-item" data-com-act="select-media-url" data-url="${escapeHtml(item.url)}">
-                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null; this.src='${defaultFallback}';">
+                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}">
                 <span>${escapeHtml(item.name)}</span>
             </div>
         `).join('');
@@ -1531,8 +1565,8 @@
         }
         if (prodImageUrl) {
             prodImageUrl.addEventListener('input', (e) => {
-                if (prodImagePreview && e.target.value.trim()) {
-                    prodImagePreview.src = e.target.value.trim();
+                if (prodImagePreview) {
+                    prodImagePreview.src = e.target.value.trim() || getDefaultThumb();
                 }
             });
         }

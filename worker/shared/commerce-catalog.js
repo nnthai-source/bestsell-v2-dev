@@ -155,9 +155,9 @@ export const DEFAULT_SDVICO_PRODUCTS = [
     b2b_quote_enabled: 1,
     b2b_quote_note: "Chiết khấu cao cho hợp tác xã và đội tàu đánh bắt xa bờ",
     attributes: [
-      { name: "Phạm vi phủ sóng", value: "Toàn bộ vùng biển Việt Nam & Châu Á - TBD" },
-      { name: "Chức năng", value: "Báo cáo vị trí tự động VMS, đàm thoại thoại, SOS" },
-      { name: "Nguồn điện", value: "12V - 24V DC tiêu chuẩn tàu biển" }
+      { key: "Phạm vi phủ sóng", value: "Toàn bộ vùng biển Việt Nam & Châu Á - TBD" },
+      { key: "Chức năng", value: "Báo cáo vị trí tự động VMS, đàm thoại thoại, SOS" },
+      { key: "Nguồn điện", value: "12V - 24V DC tiêu chuẩn tàu biển" }
     ]
   },
   {
@@ -178,9 +178,9 @@ export const DEFAULT_SDVICO_PRODUCTS = [
     b2b_quote_enabled: 1,
     b2b_quote_note: "Hỗ trợ thủ tục đăng kiểm và kết nối trạm bờ Chi cục Thủy sản",
     attributes: [
-      { name: "Kênh truyền dẫn", value: "Vệ tinh Iridium / GSM" },
-      { name: "Tần suất định vị", value: "Tự động gửi vị trí mỗi 2 giờ theo luật" },
-      { name: "Pin dự phòng", value: "Lưu điện hoạt động tối thiểu 72 giờ khi mất nguồn chính" }
+      { key: "Kênh truyền dẫn", value: "Vệ tinh Iridium / GSM" },
+      { key: "Tần suất định vị", value: "Tự động gửi vị trí mỗi 2 giờ theo luật" },
+      { key: "Pin dự phòng", value: "Lưu điện hoạt động tối thiểu 72 giờ khi mất nguồn chính" }
     ]
   },
   {
@@ -201,9 +201,9 @@ export const DEFAULT_SDVICO_PRODUCTS = [
     b2b_quote_enabled: 1,
     b2b_quote_note: "Tặng kèm SIM vệ tinh kích hoạt sẵn",
     attributes: [
-      { name: "Màn hình", value: "Kính cường lực Gorilla Glass chống chói nắng gắt" },
-      { name: "Độ bền", value: "Chống nước va đập IP55 / IK05" },
-      { name: "Hệ thống định vị", value: "GPS + BeiDou + Glonass đa kênh" }
+      { key: "Màn hình", value: "Kính cường lực Gorilla Glass chống chói nắng gắt" },
+      { key: "Độ bền", value: "Chống nước va đập IP55 / IK05" },
+      { key: "Hệ thống định vị", value: "GPS + BeiDou + Glonass đa kênh" }
     ]
   },
   {
@@ -225,10 +225,10 @@ export const DEFAULT_SDVICO_PRODUCTS = [
     b2b_quote_enabled: 1,
     b2b_quote_note: "Khảo sát và lắp đặt tận tàu tại các cảng cá toàn quốc",
     attributes: [
-      { name: "Công suất lọc", value: "40 Lít / giờ (khoảng 960L / ngày đêm)" },
-      { name: "Nguồn điện", value: "220VAC hoặc 380VAC (máy phát trên tàu)" },
-      { name: "Độ mặn nước đầu vào", value: "Lên đến 38.000 ppm (nước biển khơi)" },
-      { name: "Chất lượng nước ra", value: "Nước ngọt đạt chuẩn ăn uống trực tiếp QCVN" }
+      { key: "Công suất lọc", value: "40 Lít / giờ (khoảng 960L / ngày đêm)" },
+      { key: "Nguồn điện", value: "220VAC hoặc 380VAC (máy phát trên tàu)" },
+      { key: "Độ mặn nước đầu vào", value: "Lên đến 38.000 ppm (nước biển khơi)" },
+      { key: "Chất lượng nước ra", value: "Nước ngọt đạt chuẩn ăn uống trực tiếp QCVN" }
     ]
   },
   {
@@ -249,9 +249,9 @@ export const DEFAULT_SDVICO_PRODUCTS = [
     b2b_quote_enabled: 1,
     b2b_quote_note: "Bảo hành 24 tháng cho mọi chủng loại động cơ thủy",
     attributes: [
-      { name: "Công suất lọc", value: "50 Lít / giờ" },
-      { name: "Hiệu suất tách nước", value: "Trên 99.5% nước lẫn trong nhiên liệu DO" },
-      { name: "Ứng dụng", value: "Động cơ thủy Yanmar, Cummins, Weichai, Mitsubishi" }
+      { key: "Công suất lọc", value: "50 Lít / giờ" },
+      { key: "Hiệu suất tách nước", value: "Trên 99.5% nước lẫn trong nhiên liệu DO" },
+      { key: "Ứng dụng", value: "Động cơ thủy Yanmar, Cummins, Weichai, Mitsubishi" }
     ]
   }
 ];
@@ -1064,7 +1064,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       if (!categoryId && (body.category || body.categoryName || body.category_name)) {
         const catName = String(body.category || body.categoryName || body.category_name).trim();
         if (catName) {
-          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(targetStore, catName, catName).first();
+          const found = await env.DB.prepare("SELECT id FROM tenant_categories WHERE store_id = ? AND (LOWER(name) = LOWER(?) OR id = ?)").bind(storeId, catName, catName).first();
           if (found) {
             categoryId = found.id;
           } else {
@@ -1075,7 +1075,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
             await env.DB.prepare(`
               INSERT OR IGNORE INTO tenant_categories (id, store_id, name, slug, icon, image, desc, display_order, is_active, created_at, updated_at)
               VALUES (?, ?, ?, ?, 'fa-solid fa-folder', '', '', 99, 1, ?, ?)
-            `).bind(newCatId, targetStore, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
+            `).bind(newCatId, storeId, catName, newCatSlug, nowTime, nowTime).run().catch(() => {});
             categoryId = newCatId;
           }
         }
@@ -1106,14 +1106,14 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
 
       await env.DB.prepare(`
         UPDATE tenant_products SET
-          category_id = ?, name = ?, brand = ?, badge = ?, desc = ?, image = ?,
+          category_id = ?, name = ?, brand = ?, badge = ?, desc = ?, images_json = CASE WHEN ? AND (image IS NOT ? OR ? = '') THEN ? ELSE images_json END, image = CASE WHEN ? THEN ? ELSE image END,
           price = ?, compare_price = ?, stock = ?, sku = ?, variants_json = ?,
           product_type = ?, selling_mode = ?, price_display_text = ?, attributes_json = ?,
           b2b_quote_enabled = ?, b2b_quote_note = ?,
           updated_at = ?
         WHERE id = ? AND store_id = ?
       `).bind(
-        categoryId, name, brand, badge, desc, image,
+        categoryId, name, brand, badge, desc, Number(Object.hasOwn(body, "image")), image, image, JSON.stringify(image ? [image] : []), Number(Object.hasOwn(body, "image")), image,
         price, comparePrice, stock, sku, variantsJson,
         productType, sellingMode, priceDisplayText, attributesJson,
         b2bQuoteEnabled, b2bQuoteNote,

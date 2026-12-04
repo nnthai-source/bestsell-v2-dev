@@ -2047,14 +2047,11 @@
 
         let builderJourney = null;
         function getStoreId() {
-            const hostParts = window.location.hostname.split('.');
-            let s = '';
-            if (hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-                s = hostParts[0];
-            }
-            if (!s) {
-                const params = new URLSearchParams(window.location.search);
-                s = params.get('shop') || params.get('storeId') || '';
+            const params = new URLSearchParams(window.location.search);
+            let s = params.get('shop') || params.get('storeId') || '';
+            const tenantHost = window.location.hostname.match(/^([a-z0-9-]+)\.bestsell\.vn$/i);
+            if (!s && tenantHost && !['www', 'staging'].includes(tenantHost[1])) {
+                s = tenantHost[1];
             }
             if (!s) {
                 try {

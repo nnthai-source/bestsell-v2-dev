@@ -1419,6 +1419,37 @@ async function replayPublicWrite(db, result) {
   return jsonResponse(201, {id: lead.id, ...meta}, headers);
 }
 
+// The two legacy demos can run without tenant inventory. Real stores use their own rows only.
+async function loadOrderCatalog(db, storeId) {
+  const legacyDemo = storeId === "mocvi-farm" || storeId === "aurasleep-demo";
+  const catalog = new Map(legacyDemo ? Object.entries(CATALOGS[storeId]) : []);
+  let rows;
+  try {
+    rows = (await db.prepare("SELECT * FROM tenant_products WHERE store_id = ?").bind(storeId).all()).results;
+  } catch (error) {
+    if (legacyDemo) return catalog;
+    throw error;
+  }
+  for (const product of rows) {
+    const variants = JSON.parse(product.variants_json || "[]");
+    const options = variants.length ? variants : [product];
+    for (const option of options) {
+      const sku = String(option.sku || (options.length === 1 ? product.sku : "") || "").trim().toUpperCase();
+      if (!sku) continue;
+      if (catalog.get(sku)?.product || catalog.get(sku)?.ambiguous) {
+        catalog.set(sku, { ambiguous: true });
+        continue;
+      }
+      catalog.set(sku, {
+        sku, productName: product.name, variantLabel: option.label || "Tiêu chuẩn",
+        priceVnd: Number(option.price ?? product.price), stock: Number(option.stock ?? 0),
+        product, variants, option
+      });
+    }
+  }
+  return catalog;
+}
+
 async function handleCreateOrder(request, env, storeId) {
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
@@ -1427,25 +1458,8 @@ async function handleCreateOrder(request, env, storeId) {
   if (!meta && storeId) {
     meta = { storeId, storeName: storeId === "shophongto" ? "Shop Hồng Tỏ Thân Thiện" : storeId, prefix: storeId.slice(0, 2).toUpperCase() };
   }
-  let catalog = CATALOGS[storeId] ? { ...CATALOGS[storeId] } : {};
-  try {
-    const dbProds = await env.DB.prepare("SELECT sku, name AS productName, price AS priceVnd FROM tenant_products WHERE store_id = ?").bind(storeId).all();
-    if (dbProds && dbProds.results && dbProds.results.length > 0) {
-      for (const p of dbProds.results) {
-        if (p.sku) {
-          catalog[p.sku.toUpperCase()] = {
-            sku: p.sku.toUpperCase(),
-            productName: p.productName,
-            variantLabel: "Tiêu chuẩn",
-            priceVnd: Number(p.priceVnd) || 0
-          };
-        }
-      }
-    }
-  } catch {}
-  if (!meta || Object.keys(catalog).length === 0) {
-    return errorResponse(404, "STORE_NOT_FOUND", "Cửa hàng không tồn tại trên staging.");
-  }
+  const catalog = await loadOrderCatalog(env.DB, storeId);
+  if (!meta) return errorResponse(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng.");
 
   const ip = requestClientIp(request, env);
   const ua = requestUserAgent(request);
@@ -1470,36 +1484,15 @@ async function handleCreateOrder(request, env, storeId) {
     return errorResponse(400, "INVALID_ITEMS", "Giỏ hàng phải có từ 1 đến 50 dòng sản phẩm hợp lệ.");
   }
 
-  const normalizedItems = [];
-  let subtotalVnd = 0;
-  let totalQty = 0;
-
+  const requestedItems = [];
   for (const rawItem of body.items) {
-    if (!rawItem || typeof rawItem !== "object") {
-      return errorResponse(400, "INVALID_ITEM", "Dữ liệu sản phẩm không hợp lệ.");
-    }
-    const sku = typeof rawItem.sku === "string" ? rawItem.sku.trim().toUpperCase() : "";
-    const qty = Number.parseInt(String(rawItem.qty ?? ""), 10);
-
-    if (!sku || !catalog[sku]) {
-      return errorResponse(400, "UNKNOWN_SKU", `SKU không thuộc danh mục cửa hàng: ${sku}`);
-    }
-    if (!Number.isInteger(qty) || qty < 1 || qty > 99) {
+    const sku = typeof rawItem?.sku === "string" ? rawItem.sku.trim().toUpperCase() : "";
+    const qty = Number(rawItem?.qty);
+    if (!sku) return errorResponse(400, "UNKNOWN_SKU", "Thiếu mã SKU.");
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99 || typeof rawItem.qty === "boolean") {
       return errorResponse(400, "INVALID_QTY", "Số lượng sản phẩm phải từ 1 đến 99.");
     }
-
-    const catItem = catalog[sku];
-    const lineTotalVnd = catItem.priceVnd * qty;
-    normalizedItems.push({
-      sku: catItem.sku,
-      name: catItem.productName,
-      label: catItem.variantLabel,
-      unitPriceVnd: catItem.priceVnd,
-      qty,
-      lineTotalVnd,
-    });
-    subtotalVnd += lineTotalVnd;
-    totalQty += qty;
+    requestedItems.push({sku, qty});
   }
 
   // Validate fulfillment method & compute shipping fee server-side (backward compatible with legacy clients)
@@ -1542,7 +1535,6 @@ async function handleCreateOrder(request, env, storeId) {
     deliveryAddress = addr;
   }
 
-  const totalVnd = subtotalVnd + shippingFeeVnd;
 
   const customerName = trimMax(body.customerName, 120) || "Khách thử nghiệm Mộc Vị";
   const customerPhone = trimMax(body.customerPhone, 30) || "0900 111 222";
@@ -1550,12 +1542,37 @@ async function handleCreateOrder(request, env, storeId) {
   const paymentMethod = trimMax(body.paymentMethod, 40) || "COD_MOCK";
 
   const idempotency = await prepareIdempotency(request, env, storeId, "public:orders", storeId, {
-    storeId, items: normalizedItems.map(item => ({sku: item.sku, qty: item.qty})),
+    storeId, items: requestedItems,
     fulfillmentMethod, pickupPointId, deliveryAddress, customerName, customerPhone, customerNote, paymentMethod
   });
   if (idempotency.error) return errorResponse(idempotency.status, idempotency.error, "Khóa gửi lại không hợp lệ.");
   const replay = await lookupIdempotency(env.DB, idempotency.context);
   if (replay) return replayPublicWrite(env.DB, replay);
+
+  const normalizedItems = [];
+  const orderedQty = new Map();
+  let subtotalVnd = 0;
+  let totalQty = 0;
+  for (const {sku, qty} of requestedItems) {
+    const item = catalog.get(sku);
+    if (!item || item.ambiguous || (item.product && item.product.status !== "active")) {
+      return errorResponse(400, "UNKNOWN_SKU", `SKU không khả dụng: ${sku}`);
+    }
+    if (item.product?.selling_mode === "quote" || !Number.isSafeInteger(item.priceVnd) || item.priceVnd <= 0) {
+      return errorResponse(400, "QUOTE_ONLY_PRODUCT", `Vui lòng yêu cầu báo giá cho ${sku}.`);
+    }
+    const cumulativeQty = (orderedQty.get(sku) || 0) + qty;
+    if (item.product && (!Number.isSafeInteger(item.stock) || cumulativeQty > item.stock)) {
+      return errorResponse(409, "INSUFFICIENT_STOCK", `Không đủ tồn kho cho ${sku}.`);
+    }
+    orderedQty.set(sku, cumulativeQty);
+    const lineTotalVnd = item.priceVnd * qty;
+    normalizedItems.push({sku, name: item.productName, label: item.variantLabel,
+      unitPriceVnd: item.priceVnd, qty, lineTotalVnd});
+    subtotalVnd += lineTotalVnd;
+    totalQty += qty;
+  }
+  const totalVnd = subtotalVnd + shippingFeeVnd;
 
   // Remaining public order rate-limit tiers (per normalized phone hash + per storeId) BEFORE order insertion
   const normalizedPhone = normalizePhoneForRateLimit(typeof body.customerPhone === "string" ? body.customerPhone : "");
@@ -4265,6 +4282,68 @@ function requireSameOrigin(request, url) {
   return errorResponse(403, "MISSING_ORIGIN", "Thiếu header Origin hoặc bằng chứng same-origin hợp lệ cho thao tác ghi.");
 }
 
+async function completeOrderInventory(db, row, statusUpdate) {
+  const catalog = await loadOrderCatalog(db, row.store_id);
+  const quantities = new Map();
+  for (const line of JSON.parse(row.items_json)) {
+    const sku = String(line.sku || "").trim().toUpperCase();
+    const qty = Number(line.qty ?? line.quantity);
+    if (!sku || !Number.isSafeInteger(qty) || qty < 1) {
+      return errorResponse(409, "INVALID_ORDER_ITEM", "Dòng sản phẩm của đơn không hợp lệ.");
+    }
+    quantities.set(sku, (quantities.get(sku) || 0) + qty);
+  }
+  const now = new Date().toISOString();
+  const mutations = [];
+  const changedProducts = new Map();
+  for (const [sku, qty] of quantities) {
+    const entry = catalog.get(sku);
+    if (entry && !entry.product && !entry.ambiguous) continue; // Legacy demo SKU without tracked stock.
+    const key = `order:${row.order_code}:${sku}`;
+    const recorded = await db.prepare("SELECT id FROM inventory_ledgers WHERE store_id = ? AND idempotency_key = ?")
+      .bind(row.store_id, key).first();
+    if (recorded) continue;
+    if (!entry?.product || !Number.isSafeInteger(entry.stock) || entry.stock < qty) {
+      return errorResponse(409, "INSUFFICIENT_STOCK", `Không thể xuất kho ${sku}. Vui lòng kiểm tra lại sản phẩm và tồn kho.`);
+    }
+    const {product, variants, option} = entry;
+    const nextStock = entry.stock - qty;
+    const cost = Number(product.weighted_avg_cost || product.cost_price) || 0;
+    // The snapshot subquery returns NULL on a concurrent change or deletion. qty_change
+    // is NOT NULL, so the entire batch rolls back instead of overwriting newer inventory.
+    mutations.push(db.prepare(`
+      INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd,
+        running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
+      VALUES (?, ?, ?, 'outward', (SELECT ? FROM tenant_products WHERE id = ? AND store_id = ?
+        AND stock IS ? AND variants_json IS ?), ?, ?, ?, ?, ?, ?)
+    `).bind(crypto.randomUUID(), row.store_id, sku, -qty, product.id, row.store_id, product.stock,
+      product.variants_json, cost, nextStock, cost, key, `Xuất kho đơn hàng ${row.order_code}`, now));
+    if (variants.length) option.stock = nextStock;
+    changedProducts.set(product.id, {product, variants, nextStock});
+  }
+  for (const {product, variants, nextStock} of changedProducts.values()) {
+    const aggregate = variants.length ? variants.reduce((sum, v) => sum + Number(v.stock ?? 0), 0) : nextStock;
+    mutations.push(db.prepare("UPDATE tenant_products SET stock = ?, variants_json = ?, updated_at = ? WHERE id = ? AND store_id = ?")
+      .bind(aggregate, variants.length ? JSON.stringify(variants) : product.variants_json, now, product.id, row.store_id));
+  }
+  if (mutations.length) {
+    try {
+      await db.batch([...mutations, statusUpdate]);
+    } catch (error) {
+      const current = await db.prepare("SELECT * FROM staging_orders WHERE order_code = ? AND store_id = ?")
+        .bind(row.order_code, row.store_id).first();
+      if (current?.status === "COMPLETED") return null;
+      if (/inventory_ledgers\.(qty_change|idempotency_key)/i.test(String(error?.message))) {
+        return errorResponse(409, "INVENTORY_CHANGED", "Tồn kho vừa thay đổi. Vui lòng tải lại và thử lại.");
+      }
+      throw error;
+    }
+  } else {
+    await statusUpdate.run();
+  }
+  return null;
+}
+
 async function handleUpdateOrderStatus(request, env, url, orderCode, requestedStoreId = null) {
   if (!env?.DB) {
     return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu D1 (DB).");
@@ -4315,41 +4394,13 @@ async function handleUpdateOrderStatus(request, env, url, orderCode, requestedSt
     );
   }
 
-  await env.DB
-    .prepare("UPDATE staging_orders SET status = ? WHERE order_code = ? AND store_id = ?")
-    .bind(nextStatus, orderCode, session.store_id)
-    .run();
-
-  if ((nextStatus === "COMPLETED" || nextStatus === "DELIVERED") && row.status !== nextStatus) {
-    try {
-      let items = [];
-      try { items = JSON.parse(row.items_json || "[]"); } catch {}
-      for (const item of items) {
-        const itemSku = (item.sku || "").trim();
-        if (!itemSku) continue;
-        const prod = await env.DB.prepare(
-          "SELECT * FROM tenant_products WHERE store_id = ? AND UPPER(sku) = UPPER(?)"
-        ).bind(session.store_id, itemSku).first();
-        if (prod) {
-          const curStock = Number(prod.stock) || 0;
-          const wac = Number(prod.weighted_avg_cost || prod.cost_price) || 0;
-          const qty = Number(item.qty || item.quantity) || 1;
-          const nextStock = Math.max(0, curStock - qty);
-          const ledgerId = "led-out-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-          const now = new Date().toISOString();
-          await env.DB.prepare(`
-            INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd, running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
-            VALUES (?, ?, ?, 'outward', ?, ?, ?, ?, ?, ?, ?)
-          `).bind(ledgerId, session.store_id, itemSku, -qty, wac, nextStock, wac, `order:${orderCode}:${itemSku}`, `Xuất kho đơn hàng ${orderCode}`, now).run().catch(() => {});
-
-          await env.DB.prepare(
-            "UPDATE tenant_products SET stock = ?, updated_at = ? WHERE id = ? AND store_id = ?"
-          ).bind(nextStock, now, prod.id, session.store_id).run().catch(() => {});
-        }
-      }
-    } catch (e) {
-      console.warn('[WAC Outward] Error:', e.message);
-    }
+  const statusUpdate = env.DB.prepare("UPDATE staging_orders SET status = ? WHERE order_code = ? AND store_id = ?")
+    .bind(nextStatus, orderCode, session.store_id);
+  if (nextStatus === "COMPLETED" && row.status !== nextStatus) {
+    const failure = await completeOrderInventory(env.DB, row, statusUpdate);
+    if (failure) return failure;
+  } else if (row.status !== nextStatus) {
+    await statusUpdate.run();
   }
 
   const updatedRow = await env.DB

@@ -267,7 +267,7 @@
 
                 <!-- Ảnh sản phẩm & Tải ảnh -->
                 <div style="display:flex;gap:16px;align-items:center;background:var(--bg-canvas);padding:14px;border-radius:12px;border:1px dashed var(--border-color);margin-bottom:14px;">
-                    <img id="prodImagePreview" src="/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png" onerror="this.onerror=null; this.src='/saas-ui/assets/images/shophongto/bo-suu-tap-qua-tet-2026.png';" alt="Xem trước ảnh" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--border-color);background:#fff;flex-shrink:0;">
+                    <img id="prodImagePreview" alt="Xem trước ảnh" style="width:92px;height:92px;object-fit:cover;border-radius:10px;border:1px solid var(--border-color);background:#fff;flex-shrink:0;">
                     <div style="flex:1;">
                         <label class="field-label" style="margin-bottom:6px;">Hình ảnh sản phẩm *</label>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
@@ -277,6 +277,7 @@
                             </label>
                             <button type="button" class="btn btn-secondary btn-xs" id="btnPickFromMediaHub"><i class="fa-solid fa-images"></i> Chọn từ Thư viện ảnh Shop</button>
                         </div>
+                        <button id="clearProdImage" type="button" class="btn btn-ghost btn-xs">Gỡ ảnh sản phẩm</button>
                         <input type="text" id="prodImageUrl" class="input" placeholder="Hoặc dán đường dẫn ảnh / URL ảnh tại đây" style="font-size:0.78rem;">
                     </div>
                 </div>
@@ -336,21 +337,6 @@
 
                     <!-- Cụm thiết lập cho Bán niêm yết -->
                     <div id="sectionListedMode">
-                        <div class="grid-3">
-                            <div>
-                                <label class="field-label">Biến thể / Quy cách</label>
-                                <input type="text" id="newProdVar" class="input" placeholder="VD: Chai 50ml, Hộp VIP">
-                            </div>
-                            <div>
-                                <label class="field-label">Mã SKU</label>
-                                <input type="text" id="newProdSku" class="input mono" placeholder="Tự sinh nếu để trống">
-                            </div>
-                            <div>
-                                <label class="field-label">Giá bán niêm yết (VNĐ) *</label>
-                                <input type="number" id="newProdPrice" class="input" placeholder="1140000">
-                            </div>
-                        </div>
-
                         <div style="margin-top:10px;padding:10px 12px;background:#fff;border-radius:8px;border:1px solid var(--border-color);">
                             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--text-primary);margin-bottom:0;">
                                 <input type="checkbox" id="newProdB2bQuote" style="width:16px;height:16px;accent-color:var(--primary-accent);">
@@ -365,10 +351,7 @@
                     <!-- Cụm thiết lập cho Yêu cầu báo giá -->
                     <div id="sectionQuoteMode" style="display:none;">
                         <div class="grid-2">
-                            <div>
-                                <label class="field-label">Mã SKU / Model</label>
-                                <input type="text" id="newProdQuoteSku" class="input mono" placeholder="VD: MNB-01-VMS">
-                            </div>
+
                             <div>
                                 <label class="field-label">Mức giá tham khảo ước lượng (Tùy chọn)</label>
                                 <input type="text" id="newProdPriceDisplay" class="input" placeholder="VD: Khoảng 120.000.000 đ hoặc Từ 80.000.000 đ">
@@ -381,8 +364,20 @@
                 </div>
 
                 <div style="margin-bottom:14px;">
-                    <label class="field-label">Số lượng tồn kho</label>
-                    <input type="number" id="newProdStock" class="input" placeholder="20" min="0">
+                    <div id="productVariantRows"></div>
+                    <button type="button" id="addProductVariant" class="btn btn-ghost btn-sm">+ Thêm quy cách / SKU</button>
+                    <template id="productVariantTemplate">
+                        <fieldset style="min-width:0;margin:8px 0;padding:10px;border:1px solid var(--border-color);border-radius:8px">
+                            <legend>Quy cách sản phẩm</legend>
+                            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px">
+                                <label>Quy cách<input class="input" data-field="label" placeholder="Chai 50 ml"></label>
+                                <label>Mã SKU<input class="input" data-field="sku" placeholder="Tự sinh nếu bỏ trống"></label>
+                                <label data-price-field>Giá bán (VNĐ)<input type="number" class="input" data-field="price" min="1" step="1"></label>
+                                <label>Tồn kho<input type="number" class="input" data-field="stock" min="0" step="1"></label>
+                            </div>
+                            <button type="button" class="btn btn-ghost btn-xs" data-remove-variant>Xóa quy cách</button>
+                        </fieldset>
+                    </template>
                 </div>
 
                 <!-- Khối Thuộc tính động & Thông số kỹ thuật -->
@@ -504,6 +499,6 @@
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/poster-qr-kit.js"></script>
-    <script src="js/commerce-page.js?v=20261130-v5"></script>
+    <script src="js/commerce-page.js?v=20261204-variants"></script>
 </body>
 </html>
