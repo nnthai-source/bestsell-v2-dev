@@ -141,6 +141,12 @@
                                 <div id="comCategoryChipsBar" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;">
                                     <!-- Populated dynamically -->
                                 </div>
+                                <div id="prodStatusFilterBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                                    <button type="button" class="btn btn-primary btn-xs" data-status-filter="all">Tất cả</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" data-status-filter="active">Đang hiển thị</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" data-status-filter="hidden">Đang ẩn</button>
+                                    <button type="button" class="btn btn-secondary btn-xs" data-status-filter="draft">Bản nháp</button>
+                                </div>
                             </div>
 
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px;flex-wrap:wrap;">
@@ -316,9 +322,18 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="field-label">Lời giới thiệu &amp; Mô tả sản phẩm</label>
+                <div style="margin-bottom:14px;">
+                    <label class="field-label" for="newProdDesc">Lời giới thiệu &amp; mô tả sản phẩm</label>
                     <textarea id="newProdDesc" class="input" rows="3" placeholder="Giới thiệu phong cách, mùi hương, thành phần, công dụng hoặc quy cách đóng gói..."></textarea>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label class="field-label" for="newProdStatus">Trạng thái hiển thị</label>
+                    <select id="newProdStatus" class="select" style="width:100%;">
+                        <option value="active">Đang hiển thị trên cửa hàng</option>
+                        <option value="hidden">Đang ẩn (tạm ngừng hiển thị)</option>
+                        <option value="draft">Bản nháp (chưa công bố)</option>
+                    </select>
                 </div>
 
                 <!-- Khối Cách bán & Thiết lập Giá -->
@@ -338,6 +353,11 @@
 
                     <!-- Cụm thiết lập cho Bán niêm yết -->
                     <div id="sectionListedMode">
+                        <div style="margin-top:8px;">
+                            <label class="field-label" for="newProdComparePrice">Giá gốc / giá gạch ngang (VNĐ, tùy chọn)</label>
+                            <input type="number" id="newProdComparePrice" class="input" min="0" step="1" placeholder="Để trống hoặc 0 nếu không giảm giá">
+                            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:4px;">Chỉ hiện giá gạch ngang khi giá gốc lớn hơn giá bán của quy cách được chọn.</div>
+                        </div>
                         <div style="margin-top:10px;padding:10px 12px;background:#fff;border-radius:8px;border:1px solid var(--border-color);">
                             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--text-primary);margin-bottom:0;">
                                 <input type="checkbox" id="newProdB2bQuote" style="width:16px;height:16px;accent-color:var(--primary-accent);">
@@ -523,6 +543,6 @@
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/poster-qr-kit.js"></script>
-    <script src="js/commerce-page.js?v=20261205-colors"></script>
+    <script src="js/commerce-page.js?v=20261205-dot3-price-status"></script>
 </body>
 </html>

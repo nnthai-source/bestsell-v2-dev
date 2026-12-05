@@ -9062,7 +9062,7 @@ export default {
           return new Response(request.method === "HEAD" ? null : favResp.body, { status: 200, headers });
         }
       }
-      if (url.pathname.startsWith("/api/tenant/") || url.pathname.startsWith("/api/public/b2b-quotes")) {
+      if (url.pathname.startsWith("/api/tenant/") || url.pathname === "/api/public/catalog" || url.pathname.startsWith("/api/public/b2b-quotes")) {
         return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url, getAuthenticatedSession));
       }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {

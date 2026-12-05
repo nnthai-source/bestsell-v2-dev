@@ -135,3 +135,38 @@ current = await readShirt();
 assert.ok(current.variants.slice(0,2).every(v=>!v.image));
 assert.equal(current.variants[2].image,back);
 console.log('PASS color variants, invalid combinations, SKU inflow and album consistency');
+
+async function requestFixture(path, method = 'GET', body, session = {store_id:store}) {
+  const url = new URL(path, origin);
+  url.searchParams.set('storeId', store);
+  return handleCommerceCatalogApi(new Request(url, {method, body:JSON.stringify(body)}), env, url, async () => session);
+}
+assert.equal((await requestFixture('/api/tenant/catalog','GET',undefined,null)).status,401);
+assert.equal((await requestFixture('/api/tenant/catalog','GET',undefined,{store_id:quoteStore})).status,403);
+await catalog(store,shirtPath,'PUT',{compare_price:350000});
+for (const invalid of [{status:'offline'},{compare_price:-1},{compare_price:250000},{compare_price:1.5}]) {
+  assert.equal((await requestFixture(shirtPath,'PUT',invalid)).status,400);
+}
+const storedShirt = () => db.prepare('SELECT variants_json,images_json,attributes_json,compare_price FROM tenant_products WHERE id=?').get(shirtId);
+const beforeVisibility = storedShirt();
+for (const status of ['hidden','draft']) {
+  await catalog(store,shirtPath,'PUT',{status});
+  assert.deepEqual(storedShirt(),beforeVisibility);
+  assert.equal(await readShirt(),undefined);
+  assert.equal((await catalog(store,'/api/tenant/catalog')).products.find(p=>p.id===shirtId).status,status);
+  assert.equal((await order(store,blueM.sku)).status,400);
+  for (const path of ['/api/public/b2b-quotes','/api/tenant/b2b-quotes']) {
+    assert.equal((await requestFixture(path,'POST',{productId:shirtId,name:'Fixture',phone:'0901234567'})).status,400);
+  }
+}
+await catalog(store,shirtPath,'PUT',{status:'active'});
+assert.equal((await readShirt()).compare_price,350000);
+assert.equal((await requestFixture('/api/public/b2b-quotes','POST',{productId:quoteProduct.id,name:'Fixture',phone:'0901234567'})).status,400);
+await catalog(store,'/api/public/b2b-quotes','POST',{name:'Fixture',phone:'0901234567'});
+db.prepare("UPDATE tenant_products SET status='hidden' WHERE store_id=?").run(store);
+const publicResponse = await worker.fetch(new Request(origin+'/api/public/catalog?storeId='+store),env);
+assert.equal(publicResponse.status,200);
+const emptyCatalog = await publicResponse.json();
+assert.deepEqual(emptyCatalog.products,[]);
+assert.ok(emptyCatalog.categories.every(c=>c.product_count===0));
+console.log('PASS Dot 3 visibility, access, prices, empty catalog and transaction guards');

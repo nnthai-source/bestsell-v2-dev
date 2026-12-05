@@ -181,6 +181,11 @@
     const lockedCatNotice = document.getElementById('lockedCatNotice');
     const newProdBadge = document.getElementById('newProdBadge');
     const newProdDesc = document.getElementById('newProdDesc');
+    const newProdStatus = document.getElementById('newProdStatus');
+    const newProdComparePrice = document.getElementById('newProdComparePrice');
+    const prodStatusFilterBar = document.getElementById('prodStatusFilterBar');
+    let activeStatusFilter = 'all';
+    let catalogAuthError = null;
     const variantRows = document.getElementById('productVariantRows');
     const variantTemplate = document.getElementById('productVariantTemplate');
     const originalVariants = new WeakMap();
@@ -349,9 +354,19 @@
         updateSyncStatus('saving', 'Đang tải dữ liệu...');
         try {
             const res = await fetch('/api/tenant/catalog?storeId=' + encodeURIComponent(STORE_ID));
+            if (res.status === 401 || res.status === 403) {
+                catalogAuthError = res.status;
+                categories = [];
+                products = [];
+                updateLiveShopLink();
+                updateSyncStatus('offline', res.status === 401 ? 'Cần đăng nhập quản trị' : 'Không có quyền truy cập shop này');
+                renderAll();
+                return;
+            }
             if (res.ok) {
                 const data = await res.json();
                 if (data.ok) {
+                    catalogAuthError = null;
                     categories = data.categories || [];
                     products = (data.products || []).map(normalizeProduct);
                     localStorage.setItem(LS_CATS_KEY, JSON.stringify(categories));
@@ -379,9 +394,43 @@
         renderAll();
     }
 
+    function renderStatusFilterBar() {
+        if (!prodStatusFilterBar) return;
+        const counts = {
+            all: products.length,
+            active: products.filter(p => (p.status || 'active') === 'active').length,
+            hidden: products.filter(p => p.status === 'hidden').length,
+            draft: products.filter(p => p.status === 'draft').length
+        };
+        const labels = {
+            all: 'Tất cả',
+            active: 'Đang hiển thị',
+            hidden: 'Đang ẩn',
+            draft: 'Bản nháp'
+        };
+        prodStatusFilterBar.querySelectorAll('[data-status-filter]').forEach(btn => {
+            const st = btn.getAttribute('data-status-filter') || 'all';
+            const isActive = st === activeStatusFilter;
+            btn.className = isActive ? 'btn btn-primary btn-xs' : 'btn btn-secondary btn-xs';
+            btn.textContent = `${labels[st] || st} (${counts[st] ?? 0})`;
+        });
+    }
+
+    function productStatusBadge(status) {
+        const st = status || 'active';
+        if (st === 'hidden') {
+            return '<span class="pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;font-size:0.7rem;font-weight:700;"><i class="fa-solid fa-eye-slash"></i> Đang ẩn</span>';
+        }
+        if (st === 'draft') {
+            return '<span class="pill" style="background:#fef9c3;color:#854d0e;border:1px solid #fde047;font-size:0.7rem;font-weight:700;"><i class="fa-solid fa-file-pen"></i> Bản nháp</span>';
+        }
+        return '<span class="pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:0.7rem;font-weight:700;"><i class="fa-solid fa-eye"></i> Đang hiển thị</span>';
+    }
+
     function renderAll() {
         populateCategorySelect();
         renderCategoryChips();
+        renderStatusFilterBar();
         renderProductsList();
         renderCategoriesList();
         renderInventoryTable();
@@ -445,10 +494,24 @@
 
     function renderProductsList() {
         if (!productsListContainer) return;
+        if (catalogAuthError) {
+            const msg = catalogAuthError === 401
+                ? 'Vui lòng đăng nhập tài khoản quản trị cửa hàng để xem và chỉnh sửa toàn bộ sản phẩm (kể cả sản phẩm đang ẩn hoặc bản nháp).'
+                : `Tài khoản hiện tại không có quyền quản trị cửa hàng "${escapeHtml(STORE_ID)}".`;
+            productsListContainer.innerHTML = `
+                <div class="card" style="text-align:center;padding:36px 20px;color:var(--text-secondary);">
+                    <i class="fa-solid fa-lock" style="font-size:2.2rem;color:#f59e0b;margin-bottom:12px;"></i>
+                    <p style="margin-bottom:14px;max-width:480px;margin-left:auto;margin-right:auto;">${msg}</p>
+                    <a href="/saas-ui/auth.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập quản trị</a>
+                </div>
+            `;
+            return;
+        }
         const q = (prodSearchInput ? prodSearchInput.value : '').toLowerCase().trim();
 
         let filtered = products.filter(p => {
             if (activeCategoryFilter !== 'all' && p.category !== activeCategoryFilter) return false;
+            if (activeStatusFilter !== 'all' && (p.status || 'active') !== activeStatusFilter) return false;
             if (q) {
                 const matchName = (p.name || '').toLowerCase().includes(q);
                 const matchCat = (p.category || '').toLowerCase().includes(q);
@@ -487,12 +550,17 @@
                 const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${skuSwatch(v)}${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
 
                 const isQuote = p.selling_mode === 'quote';
+                const statusVal = p.status || 'active';
+                const cmpPrice = Number(p.compare_price) || 0;
+                const showCompare = !isQuote && minPrice > 0 && cmpPrice > minPrice;
                 const priceCell = isQuote ?
                     `<span class="pill" style="background:#eff6ff;color:#0284c7;border:1px solid #bae6fd;font-weight:700;font-size:0.75rem;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Báo giá')}</span>` :
-                    `<strong style="color:#e11d48;font-size:0.95rem;">${formatMoney(minPrice)} đ</strong>`;
+                    `<strong style="color:#e11d48;font-size:0.95rem;">${formatMoney(minPrice)} đ</strong>${showCompare ? `<div style="font-size:0.74rem;color:var(--text-muted);text-decoration:line-through;">${formatMoney(cmpPrice)} đ</div>` : ''}`;
+                const toggleLabel = statusVal === 'active' ? 'Ẩn' : 'Hiện';
+                const toggleIcon = statusVal === 'active' ? 'fa-eye-slash' : 'fa-eye';
 
                 tableRows += `
-                    <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;">
+                    <tr class="com-prod-row" style="border-bottom:1px solid var(--border-color,#f1f5f9);transition:background 0.15s ease;${statusVal !== 'active' ? 'opacity:0.82;background:#f8fafc;' : ''}">
                         <td style="padding:10px 12px;vertical-align:middle;">
                             <img src="${escapeHtml(p.image || getDefaultThumb())}" alt="${escapeHtml(p.name)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border-color,#e2e8f0);cursor:pointer;" data-com-act="edit-prod" data-idx="${originalIdx}">
                         </td>
@@ -501,6 +569,7 @@
                                 ${escapeHtml(p.name)}
                             </div>
                             <div style="display:flex;align-items:center;gap:6px;margin-top:2px;font-size:0.75rem;flex-wrap:wrap;">
+                                ${productStatusBadge(statusVal)}
                                 ${p.brand ? `<span class="muted-text"><i class="fa-solid fa-trademark"></i> ${escapeHtml(p.brand)}</span>` : ''}
                                 ${p.badge ? `<span class="pill" style="background:#fdf2f8;color:#be185d;border:1px solid #fbcfe8;font-size:0.68rem;padding:1px 6px;">${escapeHtml(p.badge)}</span>` : ''}
                                 ${p.b2b_quote_enabled ? `<span class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:0.68rem;padding:1px 6px;"><i class="fa-solid fa-building"></i> B2B / VAT</span>` : ''}
@@ -527,9 +596,10 @@
                         </td>
                         <td style="padding:10px 12px;vertical-align:middle;text-align:right;">
                             <div style="display:inline-flex;gap:4px;align-items:center;">
-                                <a href="/shop/${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);padding:4px 6px;" title="Xem sản phẩm trên Shop">
-                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                                </a>
+                                <button type="button" class="btn btn-secondary btn-xs" style="padding:4px 8px;" data-com-act="toggle-status" data-idx="${originalIdx}" title="${statusVal === 'active' ? 'Ẩn sản phẩm khỏi cửa hàng' : 'Hiển thị sản phẩm trên cửa hàng'}">
+                                    <i class="fa-solid ${toggleIcon}"></i> ${toggleLabel}
+                                </button>
+                                ${statusVal === 'active' ? `<a href="/saas-ui/shop.html?shop=${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);padding:4px 6px;" title="Xem sản phẩm trên cửa hàng"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : ''}
                                 <button type="button" class="btn btn-secondary btn-xs" style="padding:4px 8px;" data-com-act="edit-prod" data-idx="${originalIdx}" title="Sửa sản phẩm">
                                     <i class="fa-solid fa-pen"></i> Sửa
                                 </button>
@@ -579,14 +649,21 @@
                 (totalStock > 0 ? `<span class="pill" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;"><i class="fa-solid fa-triangle-exclamation"></i> Sắp hết (${totalStock})</span>` :
                 `<span class="pill" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;"><i class="fa-solid fa-xmark"></i> Hết hàng</span>`);
 
+            const statusVal = p.status || 'active';
+            const cmpPrice = Number(p.compare_price) || 0;
+            const showCompare = p.selling_mode !== 'quote' && minPrice > 0 && cmpPrice > minPrice;
+            const toggleLabel = statusVal === 'active' ? 'Ẩn' : 'Hiện';
+            const toggleIcon = statusVal === 'active' ? 'fa-eye-slash' : 'fa-eye';
+
             html += `
-                <div class="card" style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:#fff;transition:box-shadow 0.15s ease;">
-                    <div style="display:flex;gap:16px;align-items:flex-start;">
+                <div class="card" style="padding:14px;border:1px solid var(--border-color);border-radius:12px;background:${statusVal === 'active' ? '#fff' : '#f8fafc'};transition:box-shadow 0.15s ease;">
+                    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
                         <img src="${escapeHtml(p.image || getDefaultThumb())}" alt="${escapeHtml(p.name)}" class="prod-card-thumb" data-com-act="edit-prod" data-idx="${originalIdx}">
                         <div style="flex:1;min-width:0;">
                             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
                                 <div>
                                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                                        ${productStatusBadge(statusVal)}
                                         <span class="pill" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:0.72rem;font-weight:700;">
                                             <i class="fa-solid fa-tag"></i> ${escapeHtml(p.category || 'Chưa phân loại')}
                                         </span>
@@ -602,7 +679,7 @@
                                 <div style="text-align:right;">
                                     ${p.selling_mode === 'quote' ?
                                         `<div style="font-size:1.05rem;font-weight:800;color:#0284c7;"><i class="fa-solid fa-file-invoice"></i> ${escapeHtml(p.price_display_text || 'Liên hệ báo giá')}</div><div class="muted-text" style="font-size:0.75rem;">Chế độ báo giá</div>` :
-                                        `<div style="font-size:1.15rem;font-weight:800;color:#e11d48;">${formatMoney(minPrice)} đ</div><div class="muted-text" style="font-size:0.75rem;">${(p.variants || []).length} quy cách / phân loại</div>`
+                                        `<div style="font-size:1.15rem;font-weight:800;color:#e11d48;">${formatMoney(minPrice)} đ</div>${showCompare ? `<div style="font-size:0.78rem;color:var(--text-muted);text-decoration:line-through;">${formatMoney(cmpPrice)} đ</div>` : ''}<div class="muted-text" style="font-size:0.75rem;">${(p.variants || []).length} quy cách / phân loại</div>`
                                     }
                                 </div>
                             </div>
@@ -630,13 +707,14 @@
                                 `).join('')}
                             </div>
 
-                            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border-color);padding-top:10px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border-color);padding-top:10px;gap:8px;flex-wrap:wrap;">
                                 <div style="display:flex;gap:6px;align-items:center;">
-                                    <a href="/shop/${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);" title="Xem sản phẩm trên web shop">
-                                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trên Shop
-                                    </a>
+                                    ${statusVal === 'active' ? `<a href="/saas-ui/shop.html?shop=${encodeURIComponent(STORE_ID)}#${escapeHtml(p.id)}" target="_blank" class="btn btn-ghost btn-xs" style="color:var(--primary-accent);" title="Xem sản phẩm trên cửa hàng"><i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trên cửa hàng</a>` : `<span class="muted-text" style="font-size:0.75rem;"><i class="fa-solid fa-eye-slash"></i> Đang ẩn khỏi cửa hàng</span>`}
                                 </div>
-                                <div style="display:flex;gap:6px;">
+                                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                    <button type="button" class="btn btn-secondary btn-xs" data-com-act="toggle-status" data-idx="${originalIdx}" title="${statusVal === 'active' ? 'Ẩn sản phẩm khỏi cửa hàng' : 'Hiển thị sản phẩm trên cửa hàng'}">
+                                        <i class="fa-solid ${toggleIcon}"></i> ${toggleLabel}
+                                    </button>
                                     <button type="button" class="btn btn-secondary btn-xs" data-com-act="edit-prod" data-idx="${originalIdx}">
                                         <i class="fa-solid fa-pen"></i> Sửa
                                     </button>
@@ -830,6 +908,8 @@
         if (newProdBrand) newProdBrand.value = '';
         if (newProdBadge) newProdBadge.value = '';
         if (newProdDesc) newProdDesc.value = '';
+        if (newProdStatus) newProdStatus.value = 'active';
+        if (newProdComparePrice) newProdComparePrice.value = '';
         variantRows.replaceChildren();
         appendVariant({ label: 'Tiêu chuẩn', stock: 10 });
 
@@ -875,6 +955,8 @@
         if (newProdBrand) newProdBrand.value = p.brand || '';
         if (newProdBadge) newProdBadge.value = p.badge || '';
         if (newProdDesc) newProdDesc.value = p.desc || '';
+        if (newProdStatus) newProdStatus.value = ['active', 'hidden', 'draft'].includes(p.status) ? p.status : 'active';
+        if (newProdComparePrice) newProdComparePrice.value = Number(p.compare_price) > 0 ? String(Number(p.compare_price)) : '';
 
         populateCategorySelect();
         const curCat = p.category || p.category_name || (categories.find(c => c.id === (p.category_id || p.categoryId))?.name) || '';
@@ -916,6 +998,32 @@
         renderDynamicAttrs(p.attributes || []);
 
         if (prodModal) prodModal.classList.add('open');
+    };
+
+    window.toggleProductStatus = async function (idx) {
+        const p = products[idx];
+        if (!p) return;
+        const currentStatus = p.status || 'active';
+        const nextStatus = currentStatus === 'active' ? 'hidden' : 'active';
+        updateSyncStatus('saving', nextStatus === 'hidden' ? 'Đang ẩn sản phẩm...' : 'Đang bật hiển thị sản phẩm...');
+        try {
+            const res = await fetch(`/api/tenant/products/${encodeURIComponent(p.id)}?storeId=${encodeURIComponent(STORE_ID)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: nextStatus })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                throw new Error(data.message || 'Không thể cập nhật trạng thái sản phẩm.');
+            }
+            await loadCatalogFromServer();
+            updateSyncStatus('synced', nextStatus === 'hidden' ? 'Đã ẩn sản phẩm khỏi cửa hàng' : 'Đã bật hiển thị sản phẩm');
+            return;
+        } catch (err) {
+            console.warn('[Toggle Status Error]', err);
+            updateSyncStatus('offline', 'Cập nhật trạng thái thất bại');
+            alert(err.message || 'Không thể đổi trạng thái sản phẩm.');
+        }
     };
 
     window.deleteProduct = async function (idx) {
@@ -978,6 +1086,22 @@
         const b2bQuoteEnabled = document.getElementById('newProdB2bQuote')?.checked ? 1 : 0;
         const b2bQuoteNote = (document.getElementById('newProdB2bNote')?.value || '').trim();
         const dynamicAttrs = getDynamicAttrs();
+        const statusVal = (newProdStatus && ['active', 'hidden', 'draft'].includes(newProdStatus.value)) ? newProdStatus.value : 'active';
+        const rawCompareStr = (newProdComparePrice ? newProdComparePrice.value : '').trim();
+        let comparePrice = 0;
+        if (rawCompareStr !== '') {
+            comparePrice = Number(rawCompareStr);
+            if (!Number.isSafeInteger(comparePrice) || comparePrice < 0) {
+                alert('Giá gốc phải là số nguyên không âm (hoặc để trống / 0 nếu không giảm giá).');
+                if (newProdComparePrice) newProdComparePrice.focus();
+                return;
+            }
+            if (mode === 'listed' && comparePrice > 0 && !variants.some(v => v.price > 0 && v.price < comparePrice)) {
+                alert('Giá gốc phải lớn hơn ít nhất một giá bán quy cách.');
+                if (newProdComparePrice) newProdComparePrice.focus();
+                return;
+            }
+        }
 
         const idx = Number(editProdIndex ? editProdIndex.value : -1);
         const images = album.slice();
@@ -999,8 +1123,10 @@
                 image,
                 images,
                 price: price,
+                compare_price: comparePrice,
                 stock: stock,
                 sku: sku,
+                status: statusVal,
                 selling_mode: mode,
                 price_display_text: priceDisplayText,
                 b2b_quote_enabled: b2bQuoteEnabled,
@@ -1021,9 +1147,10 @@
                 image,
                 images,
                 price: price,
+                compare_price: comparePrice,
                 stock: stock,
                 sku: sku,
-                status: 'active',
+                status: statusVal,
                 selling_mode: mode,
                 price_display_text: priceDisplayText,
                 b2b_quote_enabled: b2bQuoteEnabled,
@@ -1037,6 +1164,7 @@
 
         const targetCat = categories.find(c => c.name === cat || c.id === cat);
         const resolvedCatId = targetCat ? targetCat.id : (cat.startsWith('cat') ? cat : null);
+        let serverErrorMsg = '';
         try {
             const res = await fetch('/api/tenant/products?storeId=' + encodeURIComponent(STORE_ID), {
                 method: 'POST',
@@ -1044,8 +1172,10 @@
                 body: JSON.stringify({
                     ...prodData,
                     price,
+                    compare_price: comparePrice,
                     stock,
                     sku,
+                    status: statusVal,
                     selling_mode: mode,
                     price_display_text: priceDisplayText,
                     b2b_quote_enabled: b2bQuoteEnabled,
@@ -1059,27 +1189,26 @@
                     product: prodData
                 })
             });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.ok) {
-                    if (idx >= 0) {
-                        products[idx] = prodData;
-                    } else {
-                        products.unshift(prodData);
-                    }
-                    localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
-                    await loadCatalogFromServer();
-                    updateSyncStatus('synced', 'Đã lưu sản phẩm lên máy chủ');
-                    closeModals();
-                    return;
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                if (idx >= 0) {
+                    products[idx] = prodData;
+                } else {
+                    products.unshift(prodData);
                 }
+                localStorage.setItem(LS_PRODS_KEY, JSON.stringify(products));
+                await loadCatalogFromServer();
+                updateSyncStatus('synced', 'Đã lưu sản phẩm lên máy chủ');
+                closeModals();
+                return;
             }
+            serverErrorMsg = data.message || '';
         } catch (e) {
             console.warn('[Save Prod API]', e);
         }
 
         updateSyncStatus('offline', 'Chưa lưu được trên máy chủ');
-        alert('Máy chủ chưa xác nhận thay đổi. Nội dung vẫn còn trong cửa sổ chỉnh sửa.');
+        alert(serverErrorMsg || 'Máy chủ chưa xác nhận thay đổi. Nội dung vẫn còn trong cửa sổ chỉnh sửa.');
     }
 
     // Category Modal Actions
@@ -1642,9 +1771,26 @@
             });
         }
 
+        // Status filter chips
+        if (prodStatusFilterBar) {
+            prodStatusFilterBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-status-filter]');
+                if (!btn) return;
+                activeStatusFilter = btn.getAttribute('data-status-filter') || 'all';
+                renderStatusFilterBar();
+                renderProductsList();
+            });
+        }
+
         // Event delegation for CSP-compliant product list actions
         if (productsListContainer) {
             productsListContainer.addEventListener('click', (e) => {
+                const toggleEl = e.target.closest('[data-com-act="toggle-status"]');
+                if (toggleEl) {
+                    const idx = parseInt(toggleEl.getAttribute('data-idx'), 10);
+                    if (!isNaN(idx)) window.toggleProductStatus(idx);
+                    return;
+                }
                 const editEl = e.target.closest('[data-com-act="edit-prod"]');
                 if (editEl) {
                     const idx = parseInt(editEl.getAttribute('data-idx'), 10);

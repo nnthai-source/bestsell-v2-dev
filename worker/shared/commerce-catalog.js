@@ -400,6 +400,7 @@ export async function seedTenantCatalog(db, storeId = "shophongto", forceReset =
 
   // 1. SDVICO - THẢO RITA
   if (storeId === "thao-rita") {
+    if (!forceReset && await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first()) return;
     try {
       await db.prepare(`
         INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
@@ -703,6 +704,8 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
   const current = await db.prepare("SELECT * FROM tenant_products WHERE id = ? AND store_id = ?")
     .bind(id, targetStore).first();
   if (!current && !upsert) return productError(404, "Không tìm thấy sản phẩm của cửa hàng.");
+  const status = Object.hasOwn(body, "status") ? body.status : "active";
+  if (!["active", "hidden", "draft"].includes(status)) return productError(400, "Trạng thái không hợp lệ.");
   const name = String(body.name ?? current?.name ?? "").trim();
   if (!name) return productError(400, "Tên sản phẩm không được để trống.");
   const images = await productAlbum(db, targetStore, body, current, url);
@@ -735,7 +738,11 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
   const badge = (body.badge || "").trim();
   const desc = (body.desc || "").trim();
   const price = Number(body.price) || 0;
-  const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
+  const rawCompare = body.compare_price ?? body.comparePrice ?? 0;
+  const comparePrice = Number(rawCompare);
+  if (!["string", "number"].includes(typeof rawCompare) || !Number.isSafeInteger(comparePrice) || comparePrice < 0) {
+    return productError(400, "Giá gốc phải là số nguyên không âm.");
+  }
   const stock = Number(body.stock) || 0;
   const sku = (body.sku || body.variants?.[0]?.sku || current?.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim().toUpperCase();
   const writeAlbum = !current || Object.hasOwn(body, "images") || Object.hasOwn(body, "image");
@@ -750,7 +757,14 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
     variants = oldVariants.map(v => v.image && !images.includes(v.image) ? {...v, image:""} : v);
   }
   const productType = (body.product_type || body.productType || "general").trim();
-  const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
+  const sellingMode = (body.selling_mode || body.sellingMode || current?.selling_mode || "listed").trim();
+  const prices = variants.length ? variants.map(v => Number(v.price)) : [Number(body.price ?? current?.price)];
+  if (sellingMode === "listed" && comparePrice > 0 && !prices.some(v => v > 0 && v < comparePrice)) {
+    return productError(400, "Giá gốc phải lớn hơn ít nhất một giá bán.");
+  }
+  if (sellingMode === "listed" && (writeVariants || Object.hasOwn(body,"selling_mode") || Object.hasOwn(body,"sellingMode")) && prices.some(v => !(v > 0))) {
+    return productError(400, "Giá bán niêm yết phải lớn hơn 0.");
+  }
   const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
   let attributesJson = "[]";
   if (Array.isArray(body.attributes)) {
@@ -769,6 +783,7 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
   function field(column, value, ...aliases) {
     if (!current || [column, ...aliases].some(key => Object.hasOwn(body, key))) fields[column] = value;
   }
+  field("status", status);
   field("name", name);
   field("category_id", categoryId, "categoryId", "category", "categoryName", "category_name");
   field("brand", brand);
@@ -816,7 +831,7 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
       WHERE id = ? AND store_id = ? ${guardAlbum ? "AND image IS ? AND images_json IS ? AND variants_json IS ?" : ""} ${skuGuard}
       RETURNING name, category_id, price, stock, sku`).bind(...params, ...skuParams).first();
   } else {
-    Object.assign(fields, {id, store_id: targetStore, slug, status: "active", created_at: now});
+    Object.assign(fields, {id, store_id: targetStore, slug, created_at: now});
     const keys = Object.keys(fields);
     saved = await db.prepare(`INSERT INTO tenant_products (${keys.join(", ")})
       SELECT ${keys.map(() => "?").join(", ")} WHERE 1 ${skuGuard} ON CONFLICT DO NOTHING
@@ -848,6 +863,12 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     }
   }
   if (!storeId) storeId = "shophongto";
+
+  const privateRead = ["/api/tenant/catalog", "/api/tenant/products", "/api/tenant/categories"].includes(pathname);
+  if (privateRead && (method === "GET" || method === "HEAD")) {
+    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    if (!auth.ok) return Response.json({ok:false, error:auth.error, message:auth.message}, {status:auth.status});
+  }
 
   // Auto seed default for tenant on first call if needed
   if (storeId === "shophongto" || storeId === "thao-rita") {
@@ -926,8 +947,9 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     } catch (e) {
       console.warn('[Catalog] Error fetching studio blocks:', e);
     }
+    const visibility = pathname === "/api/public/catalog" ? " AND p.status = 'active'" : "";
     const categories = await env.DB.prepare(`
-      SELECT c.*, (SELECT COUNT(*) FROM tenant_products p WHERE p.category_id = c.id AND p.store_id = c.store_id) as product_count
+      SELECT c.*, (SELECT COUNT(*) FROM tenant_products p WHERE p.category_id = c.id AND p.store_id = c.store_id${visibility}) as product_count
       FROM tenant_categories c
       WHERE c.store_id = ?
       ORDER BY c.display_order ASC, c.created_at ASC
@@ -937,7 +959,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       SELECT p.*, c.name as category_name, c.slug as category_slug
       FROM tenant_products p
       LEFT JOIN tenant_categories c ON c.id = p.category_id AND c.store_id = p.store_id
-      WHERE p.store_id = ?
+      WHERE p.store_id = ?${visibility}
       ORDER BY p.created_at DESC
     `).bind(storeId).all();
 
@@ -1408,11 +1430,13 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       }
       const quoteId = "QUOTE-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
       const now = new Date().toISOString();
-      await env.DB.prepare(`
+      const inserted = await env.DB.prepare(`
         INSERT INTO b2b_quote_requests (
           id, store_id, product_id, product_name, sku, customer_name, customer_phone,
           customer_email, organization_name, quantity, need_vat, notes, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', ?, ?)
+        ) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW', ?, ?
+        WHERE ? = '' OR EXISTS (SELECT 1 FROM tenant_products WHERE id = ? AND store_id = ? AND status = 'active')
+        RETURNING id
       `).bind(
         quoteId,
         targetStore,
@@ -1427,8 +1451,9 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         body.needVat ? 1 : 0,
         (body.notes || body.note || "").trim(),
         now,
-        now
-      ).run();
+        now, body.productId || "", body.productId || "", targetStore
+      ).first();
+      if (!inserted) return productError(400, "Sản phẩm không còn nhận báo giá.");
 
       return new Response(JSON.stringify({
         ok: true,

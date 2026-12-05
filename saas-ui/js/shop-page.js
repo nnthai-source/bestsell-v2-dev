@@ -64,7 +64,7 @@
     async function loadCatalog() {
         const request = ++catalogRequest;
         try {
-            const res = await fetch(`/api/tenant/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
+            const res = await fetch(`/api/public/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
                 cache: 'no-store', headers: { 'Accept': 'application/json' }
             });
             if (res.ok) {
@@ -419,6 +419,16 @@
         }
 
         if (list.length === 0) {
+            if (state.products.length === 0 && !state.searchQuery && state.activeCategory === 'all' && state.priceFilter === 'all') {
+                grid.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align:center; padding:60px 20px; color:var(--muted); background:#fff; border-radius:12px; border:1px dashed var(--border-light);">
+                        <i class="fa-solid fa-store" style="font-size:2.5rem; color:#cbd5e1; margin-bottom:12px; display:block;"></i>
+                        <h3 style="font-size:1.1rem; color:var(--ink); margin-bottom:6px;">Cửa hàng hiện chưa có sản phẩm đang hiển thị</h3>
+                        <p style="font-size:0.85rem; margin:0;">Vui lòng quay lại sau hoặc liên hệ trực tiếp cửa hàng để được tư vấn.</p>
+                    </div>
+                `;
+                return;
+            }
             grid.innerHTML = `
                 <div style="grid-column: 1/-1; text-align:center; padding:60px 20px; color:var(--muted); background:#fff; border-radius:12px; border:1px dashed var(--border-light);">
                     <i class="fa-solid fa-magnifying-glass" style="font-size:2.5rem; color:#cbd5e1; margin-bottom:12px; display:block;"></i>
@@ -436,9 +446,15 @@
             const photos = productPhotos(p);
             const img = photos[0] || neutralPhoto;
             const isQuote = p.selling_mode === 'quote';
+            const allVariants = variantsFor(p);
+            const positivePrices = [...new Set(allVariants.filter(v => v.price > 0).map(v => v.price))];
+            const choices = allVariants.filter(available);
             const price = getProductPrice(p);
-            const comparePrice = Number(p.compare_price);
-            const choices = variantsFor(p).filter(available);
+            const comparePrice = Number(p.compare_price) || 0;
+            const hasRepresentativePrice = !isQuote && (positivePrices.length === 1 || choices.length === 1);
+            const representativePrice = choices.length === 1 ? Number(choices[0].price) : price;
+            const showCardDiscount = hasRepresentativePrice && representativePrice > 0 && comparePrice > representativePrice;
+            const cardDiscountPct = showCardDiscount ? Math.round((1 - representativePrice / comparePrice) * 100) : 0;
             let badgeHtml = '';
             if (p.badge) {
                 badgeHtml += `<span class="card-badge">${escapeHtml(p.badge)}</span>`;
@@ -454,8 +470,8 @@
                 </div>
             ` : `
                 <div class="card-price-row">
-                    <span class="card-price">${new Set(variantsFor(p).filter(v => v.price > 0).map(v => v.price)).size > 1 ? 'Từ ' : ''}${price ? formatVnd(price) : 'Liên hệ'}</span>
-                    ${comparePrice > price && choices.length <= 1 ? `<span class="card-compare-price">${formatVnd(comparePrice)}</span>` : ''}
+                    <span class="card-price">${positivePrices.length > 1 && choices.length !== 1 ? 'Từ ' : ''}${representativePrice ? formatVnd(representativePrice) : (price ? formatVnd(price) : 'Liên hệ')}</span>
+                    ${showCardDiscount ? `<span class="card-compare-price">${formatVnd(comparePrice)}</span>${cardDiscountPct > 0 ? `<span class="card-discount-pill">-${cardDiscountPct}%</span>` : ''}` : ''}
                 </div>
             `;
 
@@ -549,10 +565,33 @@
             const p = state.products.find(product => product.id === item.productId);
             const matches = p ? variantsFor(p).filter(v => item.sku ? v.sku === item.sku : v.label === item.variantLabel) : [];
             const v = matches.length === 1 ? matches[0] : null;
-            item.stock = 0;
-            if (v) Object.assign(item, {image:v.image || productPhotos(p)[0] || neutralPhoto, variantLabel:v.label});
-            if (v && p.selling_mode !== 'quote' && available(v)) {
-                Object.assign(item, {sku:v.sku, price:v.price, stock:v.stock});
+            if (!p) {
+                item.stock = 0;
+                item.unavailableReason = 'unavailable';
+            } else if (p.selling_mode === 'quote') {
+                item.stock = 0;
+                item.unavailableReason = 'quote';
+                if (v) Object.assign(item, { image: v.image || productPhotos(p)[0] || neutralPhoto, variantLabel: v.label, sku: v.sku });
+            } else if (!v) {
+                item.stock = 0;
+                item.unavailableReason = 'unavailable';
+            } else {
+                Object.assign(item, {
+                    image: v.image || productPhotos(p)[0] || neutralPhoto,
+                    variantLabel: v.label,
+                    sku: v.sku,
+                    price: v.price > 0 ? v.price : 0,
+                    stock: v.stock
+                });
+                if (!v.sku || !(v.price > 0)) {
+                    item.stock = 0;
+                    item.unavailableReason = 'unavailable';
+                } else if (v.stock <= 0) {
+                    item.stock = 0;
+                    item.unavailableReason = 'out_of_stock';
+                } else {
+                    item.unavailableReason = '';
+                }
             }
         }
         saveCart();
@@ -798,9 +837,19 @@
     };
 
     function updateQuickViewPrice(syncPhoto = false) {
-        const v = variantsFor(state.quickViewProduct)[state.quickViewVariantIdx];
-        if (syncPhoto && v.image) showPhoto(state.quickViewProduct, productPhotos(state.quickViewProduct).indexOf(v.image));
-        document.getElementById('qvPrice').textContent = v.price > 0 ? formatVnd(v.price) : 'Liên hệ';
+        const p = state.quickViewProduct;
+        const v = variantsFor(p)[state.quickViewVariantIdx];
+        if (syncPhoto && v.image) showPhoto(p, productPhotos(p).indexOf(v.image));
+        const priceEl = document.getElementById('qvPrice');
+        const comparePrice = Number(p?.compare_price) || 0;
+        if (priceEl) {
+            if (v.price > 0 && comparePrice > v.price) {
+                const pct = Math.round((1 - v.price / comparePrice) * 100);
+                priceEl.innerHTML = `<span class="qv-price-wrap"><span>${formatVnd(v.price)}</span><span class="qv-compare-price">${formatVnd(comparePrice)}</span>${pct > 0 ? `<span class="card-discount-pill">-${pct}%</span>` : ''}</span>`;
+            } else {
+                priceEl.textContent = v.price > 0 ? formatVnd(v.price) : 'Liên hệ';
+            }
+        }
         document.getElementById('qvStock').textContent = `SKU: ${v.sku || 'Chưa có'} · Tồn kho: ${v.stock}`;
         document.getElementById('qvQtyInput').value = state.quickViewQty;
         document.getElementById('qvQtyMinus').disabled = state.quickViewQty <= 1;
@@ -892,22 +941,38 @@
         if (footer) footer.style.display = 'block';
 
         let subtotal = 0;
+        let hasBlockedItems = false;
         body.innerHTML = state.cart.map((item, idx) => {
-            const itemTotal = item.price * item.quantity;
+            const reason = item.unavailableReason || '';
+            const isUnavailable = Boolean(reason);
+            const isOverStock = !isUnavailable && Number(item.quantity) > Number(item.stock);
+            if (isUnavailable || isOverStock) hasBlockedItems = true;
+            const itemTotal = isUnavailable ? 0 : (item.price * item.quantity);
             subtotal += itemTotal;
+            const noticeHtml = reason === 'unavailable'
+                ? '<div style="margin:6px 0;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:0.74rem;"><i class="fa-solid fa-eye-slash"></i> Sản phẩm hiện đã tạm ẩn hoặc ngừng bán. Vui lòng xóa khỏi giỏ hàng.</div>'
+                : (reason === 'quote'
+                    ? '<div style="margin:6px 0;padding:5px 8px;border-radius:6px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:0.74rem;"><i class="fa-solid fa-file-invoice"></i> Sản phẩm đã chuyển sang chế độ liên hệ báo giá. Vui lòng xóa khỏi giỏ hàng.</div>'
+                    : (reason === 'out_of_stock'
+                        ? '<div style="margin:6px 0;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:0.74rem;"><i class="fa-solid fa-triangle-exclamation"></i> Phân loại này hiện đã hết hàng. Vui lòng xóa khỏi giỏ hàng.</div>'
+                        : (isOverStock
+                            ? `<div style="margin:6px 0;padding:5px 8px;border-radius:6px;background:#fffbeb;border:1px solid #fde68a;color:#b45309;font-size:0.74rem;"><i class="fa-solid fa-triangle-exclamation"></i> Số lượng (${item.quantity}) vượt tồn kho hiện tại (${item.stock}). Vui lòng giảm số lượng.</div>`
+                            : '')));
             return `
-                <div class="cart-item">
+                <div class="cart-item" style="${isUnavailable ? 'opacity:0.88;background:#f8fafc;border-radius:8px;padding:8px;' : ''}">
                     <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" class="cart-item-thumb" data-product-photo>
                     <div class="cart-item-info">
                         <div class="cart-item-title">${escapeHtml(item.name)}</div>
                         <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">${escapeHtml(item.variantLabel)} · SKU: ${escapeHtml(item.sku || 'Chưa xác định')} · Tồn: ${Number(item.stock) || 0}</div>
-                        <div class="cart-item-price">${formatVnd(item.price)}</div>
+                        <div class="cart-item-price">${isUnavailable ? `<span style="color:var(--muted);text-decoration:line-through;">${formatVnd(item.price)}</span>` : formatVnd(item.price)}</div>
+                        ${noticeHtml}
                         <div class="cart-item-bottom">
+                            ${isUnavailable ? '<span></span>' : `
                             <div class="qty-control" style="transform:scale(0.85);transform-origin:left center;">
                                 <button type="button" class="qty-btn" data-act="change-qty" data-idx="${idx}" data-delta="-1">-</button>
                                 <input type="number" class="qty-input" value="${item.quantity}" readonly>
                                 <button type="button" class="qty-btn" data-act="change-qty" data-idx="${idx}" data-delta="1">+</button>
-                            </div>
+                            </div>`}
                             <button type="button" class="cart-item-remove" data-act="remove-item" data-idx="${idx}">
                                 <i class="fa-solid fa-trash-can"></i> Xóa
                             </button>
@@ -915,7 +980,7 @@
                     </div>
                 </div>
             `;
-        }).join('');
+        }).join('') + (hasBlockedItems ? '<div id="cartBlockedHint" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:0.76rem;"><i class="fa-solid fa-circle-info"></i> Tổng tạm tính chưa bao gồm các sản phẩm không khả dụng. Vui lòng cập nhật hoặc xóa trước khi thanh toán.</div>' : '');
 
         const totalEl = document.getElementById('drawerCartTotal');
         if (totalEl) totalEl.textContent = formatVnd(subtotal);
@@ -940,13 +1005,22 @@
     let currentCheckoutItems = [];
 
     function openCheckoutModal(itemsToCheckout) {
-        currentCheckoutItems = itemsToCheckout && itemsToCheckout.length > 0 ? itemsToCheckout : state.cart;
+        const usingCart = !itemsToCheckout || itemsToCheckout === state.cart;
+        if (usingCart) refreshCart();
+        currentCheckoutItems = !usingCart && itemsToCheckout.length > 0 ? itemsToCheckout : state.cart;
         if (currentCheckoutItems.length === 0) {
             alert('Giỏ hàng trống! Vui lòng chọn sản phẩm trước khi thanh toán.');
             return;
         }
 
-        if (currentCheckoutItems.some(i => !i.sku || !Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > i.stock)) {
+        if (currentCheckoutItems.some(i => Boolean(i.unavailableReason))) {
+            const hasOutOfStockOnly = currentCheckoutItems.every(i => !i.unavailableReason || i.unavailableReason === 'out_of_stock');
+            alert(hasOutOfStockOnly
+                ? 'Giỏ hàng có phân loại đã hết hàng. Vui lòng xóa sản phẩm hết hàng hoặc đợi nhập kho trước khi thanh toán.'
+                : 'Giỏ hàng có sản phẩm đã tạm ẩn, ngừng bán hoặc chuyển sang chế độ báo giá. Vui lòng xóa khỏi giỏ hàng trước khi thanh toán.');
+            return;
+        }
+        if (currentCheckoutItems.some(i => !i.sku || !(Number(i.price) > 0) || !Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > i.stock)) {
             alert('Một phân loại đã hết hàng, thiếu SKU hoặc vượt tồn kho. Vui lòng cập nhật giỏ hàng.');
             return;
         }
@@ -1138,7 +1212,7 @@
         }
 
         try {
-            const res = await fetch('/api/tenant/b2b-quotes?storeId=' + encodeURIComponent(state.storeId), {
+            const res = await fetch('/api/public/b2b-quotes?storeId=' + encodeURIComponent(state.storeId), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
