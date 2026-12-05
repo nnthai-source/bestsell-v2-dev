@@ -367,10 +367,14 @@
         // Filter by Search Query
         if (state.searchQuery) {
             const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
-            const query = fold(state.searchQuery.trim());
-            list = list.filter(p => [p.name, p.desc, p.brand, p.category_name, p.category, p.sku,
-                ...(p.variants || []).flatMap(v => [v.sku, v.label])
-            ].some(value => fold(value).includes(query)));
+            const words = fold(state.searchQuery.trim()).split(/\s+/);
+            list = list.filter(p => {
+                const common = [p.name, p.desc, p.brand, p.category_name, p.category].join(' ');
+                return variantsFor(p).some(v => {
+                    const text = fold([common, v.sku, v.label, v.color, v.option].join(' '));
+                    return words.every(word => text.includes(word));
+                }) || fold(p.sku).includes(fold(state.searchQuery.trim()));
+            });
         }
 
         // Filter by Price range
@@ -495,12 +499,19 @@
                             <span class="card-reviews-count">(5.0 • 48 đánh giá)</span>
                         </div>
                         <p class="card-desc">${escapeHtml(p.desc || 'Sản phẩm chính hãng chất lượng cao.')}</p>
+                        ${p.variants?.some(v => v.color) ? `<div class="card-colors" role="img" data-colors-index="${prodIdx}"></div>` : ''}
                         ${priceRowHtml}
                         ${actionsHtml}
                     </div>
                 </div>
             `;
         }).join('');
+        grid.querySelectorAll('[data-colors-index]').forEach(row => {
+            const colors = colorGroups(variantsFor(state.products[Number(row.dataset.colorsIndex)])).filter(v => v.color);
+            for (const v of colors.slice(0, 5)) row.append(colorDot(v));
+            if (colors.length > 5) row.append(`+${colors.length - 5}`);
+            row.setAttribute('aria-label', colors.map(v => v.color).join(', '));
+        });
     }
 
     const neutralPhoto = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220"><rect width="300" height="220" fill="#f4f3ef"/><text x="150" y="112" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#585751">Chưa có ảnh</text></svg>');
@@ -513,7 +524,11 @@
     function variantsFor(product) {
         const variants = product.variants?.length ? product.variants : [product];
         return variants.map(v => ({
-            label: v.label || 'Tiêu chuẩn',
+            label: [v.color, v.option].filter(Boolean).join(' / ') || v.label || 'Tiêu chuẩn',
+            color: String(v.color || '').trim(),
+            option: String(v.option || '').trim(),
+            color_hex: /^#[0-9a-f]{6}$/i.test(v.color_hex) ? v.color_hex : '',
+            image: v.image && productPhotos(product).includes(v.image) ? v.image : '',
             sku: String(v.sku || (variants.length === 1 ? product.sku || '' : '')).trim(),
             price: Number(v.price ?? (variants.length === 1 ? product.price : 0)),
             stock: Math.max(0, Math.floor(Number(v.stock ?? (variants.length === 1 ? product.stock : 0)) || 0))
@@ -535,8 +550,9 @@
             const matches = p ? variantsFor(p).filter(v => item.sku ? v.sku === item.sku : v.label === item.variantLabel) : [];
             const v = matches.length === 1 ? matches[0] : null;
             item.stock = 0;
+            if (v) Object.assign(item, {image:v.image || productPhotos(p)[0] || neutralPhoto, variantLabel:v.label});
             if (v && p.selling_mode !== 'quote' && available(v)) {
-                Object.assign(item, {sku:v.sku, price:v.price, stock:v.stock, variantLabel:v.label, image:productPhotos(p)[0] || neutralPhoto});
+                Object.assign(item, {sku:v.sku, price:v.price, stock:v.stock});
             }
         }
         saveCart();
@@ -578,18 +594,20 @@
         return Array.from(new Set(sources.filter(src => typeof src === 'string' && src.trim())));
     }
 
-    function renderProductPhotos(product) {
+    function showPhoto(product, index) {
+        const photos = productPhotos(product);
         const main = document.getElementById('qvImage');
+        main.src = photos[index] || neutralPhoto;
+        main.alt = photos.length ? `${product.name}, ảnh ${index + 1} trên ${photos.length}` : 'Chưa có ảnh sản phẩm';
+        Array.from(document.getElementById('qvPhotos').children).forEach((button, i) =>
+            button.setAttribute('aria-pressed', String(i === index)));
+    }
+
+    function renderProductPhotos(product) {
         const strip = document.getElementById('qvPhotos');
         const photos = productPhotos(product);
         strip.replaceChildren();
         strip.hidden = photos.length < 2;
-
-        function select(index) {
-            main.src = photos[index] || neutralPhoto;
-            main.alt = photos.length ? `${product.name}, ảnh ${index + 1} trên ${photos.length}` : 'Chưa có ảnh sản phẩm';
-            Array.from(strip.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-        }
 
         if (!strip.hidden) photos.forEach((src, index) => {
             const button = document.createElement('button');
@@ -600,10 +618,10 @@
             thumb.src = src;
             thumb.setAttribute('data-product-photo', '');
             button.append(thumb);
-            button.addEventListener('click', () => select(index));
+            button.addEventListener('click', () => showPhoto(product, index));
             strip.append(button);
         });
-        select(0);
+        showPhoto(product, 0);
     }
 
     window.openQuickView = function (prodIdx) {
@@ -694,32 +712,94 @@
                 };
             }
             renderQuickViewVariants(p);
-            updateQuickViewPrice();
+            updateQuickViewPrice(true);
         }
 
         const modal = document.getElementById('quickViewModal');
         if (modal) modal.classList.add('open');
     };
 
-    function renderQuickViewVariants(p) {
-        const wrap = document.getElementById('qvVariantChips');
-        if (!wrap) return;
+    function groupKey(text) { return text.trim().toLocaleLowerCase('vi'); }
 
-        wrap.innerHTML = variantsFor(p).map((v, i) => `
-            <button type="button" class="qv-variant-chip ${i === state.quickViewVariantIdx ? 'active' : ''}" aria-pressed="${i === state.quickViewVariantIdx}" data-act="select-qv-variant" data-idx="${i}">
-                ${escapeHtml(v.label)} • ${formatVnd(v.price)}${v.stock === 0 ? ' • Hết hàng' : ''}
-            </button>`).join('');
+    function colorGroups(variants) {
+        return variants.filter((v, i) => variants.findIndex(other => groupKey(other.color) === groupKey(v.color)) === i);
+    }
+
+    function colorDot(v) {
+        const dot = document.createElement('span');
+        dot.className = 'color-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        dot.title = v.color;
+        if (v.color_hex) dot.style.backgroundColor = v.color_hex;
+        else dot.textContent = Array.from(v.color)[0] || '';
+        return dot;
+    }
+
+    function variantChip(group, label, index, selected, color) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'qv-variant-chip' + (selected ? ' active' : '');
+        button.dataset.act = 'select-qv-variant';
+        button.dataset.idx = String(index);
+        button.disabled = index < 0;
+        button.setAttribute('aria-pressed', String(selected));
+        if (color?.color) button.append(colorDot(color));
+        button.append(label);
+        group.append(button);
+    }
+
+    function renderQuickViewVariants(p) {
+        const options = document.getElementById('qvVariantChips');
+        const colors = document.getElementById('qvColors');
+        const variants = variantsFor(p);
+        const current = variants[state.quickViewVariantIdx];
+        const hasColor = variants.some(v => v.color);
+        colors.parentElement.hidden = !hasColor;
+        options.parentElement.hidden = false;
+        colors.replaceChildren();
+        options.replaceChildren();
+        if (!hasColor) {
+            variants.forEach((v, i) => variantChip(options, `${v.label} • ${formatVnd(v.price)}${v.stock ? '' : ' • Hết hàng'}`, i, i === state.quickViewVariantIdx));
+            return;
+        }
+        const colorKey = groupKey(current.color);
+        for (const color of colorGroups(variants)) {
+            const group = variants.filter(v => groupKey(v.color) === groupKey(color.color));
+            const match = group.find(v => available(v) && groupKey(v.option) === groupKey(current.option))
+                || group.find(available) || group[0];
+            const label = (color.color || 'Khác') + (group.some(available) ? '' : ' • Hết hàng');
+            variantChip(colors, label, variants.indexOf(match), colorKey === groupKey(color.color), color);
+        }
+        if (!current.color) {
+            variants.forEach((v,i) => { if (!v.color) variantChip(options, v.label + (v.stock ? '' : ' • Hết hàng'), i, i === state.quickViewVariantIdx); });
+            return;
+        }
+        const seen = new Set();
+        for (const v of variants.filter(v => v.color)) {
+            const key = groupKey(v.option);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const i = variants.findIndex(candidate => groupKey(candidate.color) === colorKey && groupKey(candidate.option) === key);
+            const label = (v.option || 'Tiêu chuẩn') + (i < 0 ? ' • Không có' : variants[i].stock ? '' : ' • Hết hàng');
+            variantChip(options, label, i, i === state.quickViewVariantIdx);
+        }
+        options.parentElement.hidden = seen.size === 1 && seen.has('');
     }
 
     window.selectQuickViewVariant = function (idx) {
+        const p = state.quickViewProduct;
+        if (!variantsFor(p)[idx]) return;
+        const group = document.activeElement?.parentElement;
         state.quickViewVariantIdx = idx;
         state.quickViewQty = 1;
-        renderQuickViewVariants(state.quickViewProduct);
-        updateQuickViewPrice();
+        renderQuickViewVariants(p);
+        updateQuickViewPrice(true);
+        if (group?.id === 'qvColors' || group?.id === 'qvVariantChips') group.querySelector('[aria-pressed="true"]')?.focus();
     };
 
-    function updateQuickViewPrice() {
+    function updateQuickViewPrice(syncPhoto = false) {
         const v = variantsFor(state.quickViewProduct)[state.quickViewVariantIdx];
+        if (syncPhoto && v.image) showPhoto(state.quickViewProduct, productPhotos(state.quickViewProduct).indexOf(v.image));
         document.getElementById('qvPrice').textContent = v.price > 0 ? formatVnd(v.price) : 'Liên hệ';
         document.getElementById('qvStock').textContent = `SKU: ${v.sku || 'Chưa có'} · Tồn kho: ${v.stock}`;
         document.getElementById('qvQtyInput').value = state.quickViewQty;
@@ -748,7 +828,7 @@
             alert('Phân loại này chưa sẵn sàng hoặc số lượng vượt tồn kho.');
             return;
         }
-        return {productId:p.id, name:p.name, image:productPhotos(p)[0] || neutralPhoto, brand:p.brand,
+        return {productId:p.id, name:p.name, image:v.image || productPhotos(p)[0] || neutralPhoto, brand:p.brand,
             variantLabel:v.label, price:v.price, sku:v.sku, stock:v.stock, quantity:qty};
     }
 
@@ -778,7 +858,7 @@
     }
 
     function openCartDrawer() {
-        renderCartDrawer();
+        refreshCart();
         const drawer = document.getElementById('cartDrawer');
         const backdrop = document.getElementById('cartDrawerBackdrop');
         if (drawer) drawer.classList.add('open');
@@ -1154,7 +1234,7 @@
         }
 
         // Event delegation for QuickView variant chips
-        const qvVariantChipsEl = document.getElementById('qvVariantChips');
+        const qvVariantChipsEl = document.getElementById('qvVariantsWrap');
         if (qvVariantChipsEl) {
             qvVariantChipsEl.addEventListener('click', (e) => {
                 const chip = e.target.closest('[data-act="select-qv-variant"]');

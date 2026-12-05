@@ -11,6 +11,7 @@
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
     <style>
+        .sku-swatch { display:inline-block; width:.8em; height:.8em; margin-right:.35em; border:1px solid #94a3b8; border-radius:50%; }
         .prod-card-thumb {
             width: 88px;
             height: 88px;
@@ -375,6 +376,19 @@
                                 <label data-price-field>Giá bán (VNĐ)<input type="number" class="input" data-field="price" min="1" step="1"></label>
                                 <label>Tồn kho<input type="number" class="input" data-field="stock" min="0" step="1"></label>
                             </div>
+                            <details data-variant-details style="margin:8px 0">
+                                <summary>Màu sắc, kích cỡ &amp; ảnh riêng</summary>
+                                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;padding:8px 0">
+                                    <label>Tên màu<input class="input" data-field="color" placeholder="Đỏ"></label>
+                                    <label>Kích cỡ / Dung tích<input class="input" data-field="option" placeholder="M, L, 50 ml"></label>
+                                    <label>Màu mẫu<select class="input" data-color-preset><option value="">Chọn màu mẫu</option></select></label>
+                                    <label>Mã màu<input class="input" data-field="color_hex" placeholder="#DC2626" maxlength="7"></label>
+                                    <label>Chọn màu tùy chỉnh<input type="color" data-color-picker class="input"></label>
+                                    <label>Ảnh biến thể<select data-field="image" class="input"></select></label>
+                                </div>
+                                <button type="button" class="btn btn-ghost btn-xs" data-clear-color>Gỡ mã màu</button>
+                            </details>
+                            <button type="button" class="btn btn-secondary btn-xs" data-copy-variant>Nhân bản SKU</button>
                             <button type="button" class="btn btn-ghost btn-xs" data-remove-variant>Xóa quy cách</button>
                         </fieldset>
                     </template>
@@ -390,6 +404,7 @@
                         <div style="display:flex;gap:6px;align-items:center;">
                             <select id="presetSelect" class="select" style="font-size:0.78rem;padding:4px 8px;height:30px;">
                                 <option value="">-- Mẫu thuộc tính ngành --</option>
+                                <option value="fashion">Thời trang &amp; May mặc</option>
                                 <option value="waterbottle">Bình nước &amp; Nước khoáng</option>
                                 <option value="birdnest">Yến sào &amp; Quà biếu Tết</option>
                                 <option value="perfume">Nước hoa &amp; Mỹ phẩm</option>
@@ -508,6 +523,6 @@
     <script src="js/state.js"></script>
     <script src="js/shell.js"></script>
     <script src="js/poster-qr-kit.js"></script>
-    <script src="js/commerce-page.js?v=20261205-album"></script>
+    <script src="js/commerce-page.js?v=20261205-colors"></script>
 </body>
 </html>

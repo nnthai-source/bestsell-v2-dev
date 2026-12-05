@@ -96,3 +96,42 @@ assert.equal(db.prepare('SELECT count(*) AS n FROM staging_orders').get().n,1);
 assert.equal(db.prepare('SELECT stock FROM tenant_products WHERE id=?').get(quoteProduct.id).stock,5);
 assert.equal(db.prepare('SELECT store_id FROM b2b_quote_requests').get().store_id,quoteStore);
 console.log('PASS catalog variants, image removal, deletion, quote isolation and order rejection');
+
+const shirtId = 'qa-color-shirt';
+const shirtPath = '/api/tenant/products/' + shirtId;
+const redM = {sku:'QA-RED-M', color:'Đỏ', color_hex:'#CC1122', option:'M', image:cover, price:250000, stock:4};
+const redL = {...redM, sku:'QA-RED-L', option:'L', stock:0};
+const blueM = {...redM, sku:'QA-BLUE-M', color:'Xanh', color_hex:'#2244CC', image:back, stock:3};
+const shirt = {id:shirtId, name:'Áo thử', sku:redM.sku, stock:7, price:250000, images:[cover,back], variants:[redM,redL,blueM]};
+await catalog(store,'/api/tenant/products','POST',shirt);
+const readShirt = async () => (await catalog(store,'/api/public/catalog')).products.find(row => row.id === shirtId);
+const initialShirt = await readShirt();
+assert.equal(initialShirt.variants[0].label,'Đỏ / M');
+assert.equal(initialShirt.variants[2].image,back);
+for (const patch of [
+  {variants:[redM,{...blueM,sku:redM.sku.toLowerCase()}]},
+  {variants:[redM,{...redM,sku:'QA-TWIN',color:' đỏ ',option:' m '}]},
+  {variants:[{...redM,color_hex:'invalid'}]},
+  {variants:[{...redM,color:''}]},
+  {variants:[{...redM,image:'/saas-ui/assets/images/outside.jpg'}]}
+]) {
+  const url = new URL(shirtPath + '?storeId=' + store,origin);
+  const response = await handleCommerceCatalogApi(new Request(url,{method:'PUT',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)
+  }),env,url,async()=>({store_id:store}));
+  assert.ok(response.status >= 400 && response.status < 500, 'invalid variant edit accepted');
+  assert.deepEqual((await readShirt()).variants,initialShirt.variants);
+}
+await catalog(store,'/api/tenant/inventory/inflow','POST',{sku:blueM.sku,qty:2,unit_cost_vnd:120000,idempotency_key:'qa-blue-m-inflow'});
+let current = await readShirt();
+assert.deepEqual(current.variants[2],{...initialShirt.variants[2],stock:5});
+assert.deepEqual(current.variants.slice(0,2),initialShirt.variants.slice(0,2));
+const shirtOrder = await order(store,blueM.sku);
+assert.equal(shirtOrder.status,201,await shirtOrder.clone().text());
+await catalog(store,shirtPath,'PUT',{images:[back,cover]});
+assert.equal((await readShirt()).variants[0].image,cover);
+await catalog(store,shirtPath,'PUT',{images:[back]});
+current = await readShirt();
+assert.ok(current.variants.slice(0,2).every(v=>!v.image));
+assert.equal(current.variants[2].image,back);
+console.log('PASS color variants, invalid combinations, SKU inflow and album consistency');

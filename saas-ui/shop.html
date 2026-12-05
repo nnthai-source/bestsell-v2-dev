@@ -1097,6 +1097,11 @@
             display: block;
             margin-bottom: 6px;
         }
+        .card-colors { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+        .color-dot { display:inline-grid; place-items:center; border:1px solid #777; border-radius:50%; width:1rem; height:1rem; font-size:.6rem; }
+        .qv-variant-chip .color-dot { margin-inline-end:5px; vertical-align:middle; }
+        .qv-variant-chip:disabled { opacity:.65; }
+        #qvColors { margin-bottom:8px; }
         .qv-variant-chips {
             display: flex;
             gap: 8px;
@@ -1841,8 +1846,8 @@
 
                     <!-- Biến thể -->
                     <div class="qv-variants" id="qvVariantsWrap">
-                        <label>Chọn quy cách / Dung tích:</label>
-                        <div class="qv-variant-chips" id="qvVariantChips"></div>
+                        <div hidden><span>Màu sắc</span><div id="qvColors" class="qv-variant-chips" role="group" aria-label="Màu sắc"></div></div>
+                        <div><span>Quy cách / Kích cỡ</span><div class="qv-variant-chips" id="qvVariantChips" role="group" aria-label="Quy cách"></div></div>
                         <p id="qvStock" aria-live="polite"></p>
                     </div>
 
@@ -2159,6 +2164,6 @@
     </div>
 
     <!-- Script kết nối -->
-    <script defer src="js/shop-page.js?v=20261205-gallery"></script>
+    <script defer src="js/shop-page.js?v=20261205-colors"></script>
 </body>
 </html>

@@ -38,7 +38,7 @@ import {
   errorResponse,
 } from "./security/headers.js";
 import {
-  handleCommerceCatalogApi
+  handleCommerceCatalogApi, variantDisplayLabel
 } from "./shared/commerce-catalog.js";
 
 const COOKIE_NAME = "bs_staging_sid";
@@ -1441,7 +1441,7 @@ async function loadOrderCatalog(db, storeId) {
         continue;
       }
       catalog.set(sku, {
-        sku, productName: product.name, variantLabel: option.label || "Tiêu chuẩn",
+        sku, productName: product.name, variantLabel: variantDisplayLabel(option),
         priceVnd: Number(option.price ?? product.price), stock: Number(option.stock ?? 0),
         product, variants, option
       });

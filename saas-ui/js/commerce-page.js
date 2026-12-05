@@ -42,6 +42,7 @@
     }
 
     const ATTRIBUTE_PRESETS = {
+        fashion: ['Chất liệu', 'Form dáng', 'Xuất xứ', 'Hướng dẫn bảo quản'].map(key => ({ key, value: '' })),
         waterbottle: [
             { key: 'Dung tích', value: '19 Lít' },
             { key: 'Loại bình', value: 'Bình úp (Dùng cho máy nóng lạnh)' },
@@ -191,6 +192,22 @@
         });
     }
 
+    const commonColors = [
+        ['Đỏ', '#dc2626'], ['Xanh dương', '#2563eb'], ['Xanh lá', '#16a34a'], ['Đen', '#171717'],
+        ['Trắng', '#ffffff'], ['Vàng', '#eab308'], ['Hồng', '#ec4899'], ['Be', '#d5bd99']
+    ];
+    const validColorHex = /^#[0-9a-f]{6}$/i;
+
+    function setImageChoices(select, image) {
+        select.replaceChildren(new Option('Theo ảnh chính', ''));
+        album.forEach((url, i) => select.add(new Option(i ? 'Ảnh ' + (i + 1) : 'Ảnh 1 · chính', url)));
+        select.value = album.includes(image) ? image : '';
+    }
+
+    function variantFields(row) {
+        return Object.fromEntries(Array.from(row.querySelectorAll('[data-field]'), input => [input.dataset.field, input.value.trim()]));
+    }
+
     function appendVariant(variant = {}) {
         const row = variantTemplate.content.firstElementChild.cloneNode(true);
         originalVariants.set(row, variant);
@@ -198,6 +215,32 @@
             const field = input.dataset.field;
             input.value = variant[field] ?? (field === 'stock' ? 0 : '');
         }
+        const field = key => row.querySelector('[data-field="' + key + '"]');
+        setImageChoices(field('image'), variant.image);
+        const hex = field('color_hex');
+        const picker = row.querySelector('[data-color-picker]');
+        const preset = row.querySelector('[data-color-preset]');
+        for (const [name, value] of commonColors) preset.add(new Option(name, value));
+        if (validColorHex.test(hex.value)) picker.value = hex.value;
+        hex.addEventListener('input', () => {
+            preset.value = '';
+            if (validColorHex.test(hex.value)) picker.value = hex.value;
+        });
+        preset.addEventListener('change', () => {
+            if (!preset.value) return;
+            hex.value = picker.value = preset.value;
+            field('color').value = preset.selectedOptions[0].text;
+        });
+        picker.addEventListener('input', () => { hex.value = picker.value; preset.value = ''; });
+        row.querySelector('[data-clear-color]').addEventListener('click', () => { hex.value = ''; preset.value = ''; });
+        const details = row.querySelector('[data-variant-details]');
+        details.open = Boolean(variant.color || variant.option || variant.image || variant.color_hex);
+        row.querySelector('[data-copy-variant]').addEventListener('click', () => {
+            const copy = appendVariant({ ...variantFields(row), sku: '', stock: 0 });
+            row.after(copy);
+            refreshVariantRows();
+            copy.querySelector('[data-field="sku"]').focus();
+        });
         row.querySelector('[data-price-field]').hidden = document.getElementById('newProdSellingMode').value === 'quote';
         row.querySelector('[data-remove-variant]').addEventListener('click', () => {
             if (variantRows.children.length > 1) row.remove();
@@ -210,7 +253,9 @@
 
     function collectVariants(mode) {
         const variants = [];
-        const used = new Set();
+        const editing = Number(editProdIndex.value);
+        const used = new Set(products.flatMap((product, i) => i === editing ? [] : (product.variants || []).map(v => String(v.sku || '').trim().toUpperCase())));
+        const combinations = new Set();
         for (const row of variantRows.children) {
             const read = field => row.querySelector('[data-field="' + field + '"]').value.trim();
             const sku = read('sku') || (mode === 'quote' ? 'QUOTE-' : 'SKU-') + crypto.randomUUID();
@@ -220,7 +265,21 @@
             if (!Number.isSafeInteger(stock) || stock < 0) throw new Error('Tồn kho phải là số nguyên từ 0 trở lên.');
             if (used.has(sku.toUpperCase())) throw new Error('Các quy cách phải có mã SKU khác nhau.');
             used.add(sku.toUpperCase());
-            variants.push({ ...originalVariants.get(row), sku, label: read('label') || 'Tiêu chuẩn', price, stock });
+            const color = read('color');
+            const color_hex = read('color_hex');
+            const option = read('option');
+            const image = read('image');
+            if (color_hex && !validColorHex.test(color_hex)) throw new Error('Mã màu của SKU ' + sku + ' phải có dạng #RRGGBB.');
+            if (color_hex && !color) throw new Error('Hãy nhập tên màu cho SKU ' + sku + '.');
+            if (image && !album.includes(image)) throw new Error('Ảnh của SKU ' + sku + ' phải nằm trong album.');
+            const structuredLabel = [color, option].filter(Boolean).join(' / ');
+            if (structuredLabel) {
+                const combination = JSON.stringify([color, option].map(text => text.normalize('NFC').toLocaleLowerCase('vi')));
+                if (combinations.has(combination)) throw new Error('Tổ hợp màu / quy cách bị trùng: ' + structuredLabel);
+                combinations.add(combination);
+            }
+            const label = structuredLabel || read('label') || 'Tiêu chuẩn';
+            variants.push({ ...originalVariants.get(row), sku, label, price, stock, color, color_hex, option, image });
         }
         return variants;
     }
@@ -376,6 +435,14 @@
         renderProductsList();
     };
 
+    function skuSwatch(variant) {
+        return validColorHex.test(variant.color_hex) ? '<i class="sku-swatch" aria-hidden="true" data-hex="' + variant.color_hex + '"></i>' : '';
+    }
+
+    function paintSkuSwatches() {
+        for (const dot of productsListContainer.querySelectorAll('.sku-swatch')) dot.style.backgroundColor = dot.dataset.hex;
+    }
+
     function renderProductsList() {
         if (!productsListContainer) return;
         const q = (prodSearchInput ? prodSearchInput.value : '').toLowerCase().trim();
@@ -417,7 +484,7 @@
                     (totalStock > 0 ? `<span class="pill" style="background:#fffbeb;color:#b45309;border:1px solid #fde68a;font-size:0.72rem;"><i class="fa-solid fa-triangle-exclamation"></i> Ít (${totalStock})</span>` :
                     `<span class="pill" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:0.72rem;"><i class="fa-solid fa-xmark"></i> Hết hàng</span>`);
 
-                const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
+                const skuBadges = (p.variants || []).map(v => `<span class="mono" style="font-size:0.72rem;background:var(--bg-canvas,#f1f5f9);padding:2px 6px;border-radius:4px;border:1px solid var(--border-color,#e2e8f0);margin-right:4px;display:inline-block;margin-bottom:2px;">${skuSwatch(v)}${escapeHtml(v.sku || 'SKU')} (${escapeHtml(v.label || 'Mẫu')}): ${formatMoney(v.price)}đ</span>`).join('');
 
                 const isQuote = p.selling_mode === 'quote';
                 const priceCell = isQuote ?
@@ -498,6 +565,7 @@
                     </div>
                 </div>
             `;
+            paintSkuSwatches();
             return;
         }
 
@@ -555,7 +623,7 @@
                                 ${(p.variants || []).map(v => `
                                     <div style="font-size:0.76rem;background:var(--bg-canvas);border:1px solid var(--border-color);padding:3px 8px;border-radius:6px;display:inline-flex;gap:6px;align-items:center;">
                                         <span class="mono" style="font-weight:600;color:#475569;">${escapeHtml(v.sku || 'SKU')}</span>
-                                        <span>${escapeHtml(v.label || 'Mặc định')}</span>
+                                        <span>${skuSwatch(v)}${escapeHtml(v.label || 'Mặc định')}</span>
                                         ${p.selling_mode === 'quote' ? '' : `<strong style="color:#e11d48;">${formatMoney(v.price)} đ</strong>`}
                                         <span class="muted-text">(Kho: ${v.stock || 0})</span>
                                     </div>
@@ -584,6 +652,7 @@
         });
 
         productsListContainer.innerHTML = html;
+        paintSkuSwatches();
     }
 
     function renderCategoriesList() {
@@ -1287,6 +1356,7 @@
     }
 
     function renderAlbum() {
+        for (const select of variantRows.querySelectorAll('[data-field="image"]')) setImageChoices(select, select.value);
         const rows = document.getElementById('albumRows');
         rows.replaceChildren();
         document.getElementById('albumCount').textContent = '(' + album.length + '/8)';

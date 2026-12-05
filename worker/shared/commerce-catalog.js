@@ -649,6 +649,56 @@ async function productAlbum(db, storeId, body, current, requestUrl) {
   return [...unique];
 }
 
+export function variantDisplayLabel(v) {
+  return [v.color, v.option].filter(Boolean).join(" / ") || v.label || "Tiêu chuẩn";
+}
+
+async function normalizeProductVariants(db, storeId, raw, images, current, url) {
+  if (!Array.isArray(raw) || !raw.length) return productError(400, "Cần ít nhất một quy cách.");
+  const variants = [];
+  const skus = new Set();
+  const combinations = new Set();
+  const resolvedImages = new Map();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") return productError(400, "Quy cách không hợp lệ.");
+    for (const key of ["sku", "label", "color", "color_hex", "option", "image"]) {
+      if (entry[key] != null && typeof entry[key] !== "string") return productError(400, "Trường quy cách cần là văn bản.");
+    }
+    const sku = (entry.sku || "").trim().toUpperCase();
+    const color = (entry.color || "").trim().normalize("NFC");
+    const option = (entry.option || "").trim().normalize("NFC");
+    const hex = (entry.color_hex || "").trim();
+    if (!sku || skus.has(sku)) return productError(400, "Thiếu hoặc trùng mã SKU.");
+    skus.add(sku);
+    if (hex && (!color || !/^#[0-9a-f]{6}$/i.test(hex))) return productError(400, "Mã màu cần có tên màu và dạng #RRGGBB.");
+    if (color || option) {
+      const key = JSON.stringify([color.toLowerCase(), option.toLowerCase()]);
+      if (combinations.has(key)) return productError(400, "Trùng tổ hợp màu và quy cách.");
+      combinations.add(key);
+    }
+    const variant = {sku, label: variantDisplayLabel({color, option, label: entry.label?.trim()}),
+      price: Number(entry.price), stock: Number(entry.stock)};
+    if (![variant.price, variant.stock].every(n => Number.isSafeInteger(n) && n >= 0)) {
+      return productError(400, "Giá và tồn kho phải là số nguyên không âm.");
+    }
+    if (color) variant.color = color;
+    if (hex) variant.color_hex = hex;
+    if (option) variant.option = option;
+    if (entry.image?.trim()) {
+      const src = entry.image.trim();
+      if (!resolvedImages.has(src)) {
+        const checked = await productAlbum(db, storeId, {images:[src]}, current, url);
+        if (checked instanceof Response) return checked;
+        if (!images.includes(checked[0])) return productError(400, "Ảnh quy cách phải nằm trong album sản phẩm.");
+        resolvedImages.set(src, checked[0]);
+      }
+      variant.image = resolvedImages.get(src);
+    }
+    variants.push(variant);
+  }
+  return variants;
+}
+
 async function saveProduct(db, targetStore, id, body, url, upsert) {
   const current = await db.prepare("SELECT * FROM tenant_products WHERE id = ? AND store_id = ?")
     .bind(id, targetStore).first();
@@ -687,8 +737,18 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
   const price = Number(body.price) || 0;
   const comparePrice = Number(body.comparePrice || body.compare_price) || 0;
   const stock = Number(body.stock) || 0;
-  const sku = (body.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim();
-  const variantsJson = JSON.stringify(body.variants && body.variants.length ? body.variants : [{ sku, label: "Tiêu chuẩn", price, stock }]);
+  const sku = (body.sku || body.variants?.[0]?.sku || current?.sku || ("SKU-" + slug.slice(0, 10).toUpperCase() + "-" + Math.floor(Math.random() * 899 + 100))).trim().toUpperCase();
+  const writeAlbum = !current || Object.hasOwn(body, "images") || Object.hasOwn(body, "image");
+  const writeVariants = !current || Object.hasOwn(body, "variants");
+  const oldVariants = JSON.parse(current?.variants_json || "[]");
+  let variants = oldVariants;
+  if (writeVariants) {
+    variants = await normalizeProductVariants(db, targetStore,
+      body.variants ?? [{sku, price, stock}], images, current, url);
+    if (variants instanceof Response) return variants;
+  } else if (writeAlbum) {
+    variants = oldVariants.map(v => v.image && !images.includes(v.image) ? {...v, image:""} : v);
+  }
   const productType = (body.product_type || body.productType || "general").trim();
   const sellingMode = (body.selling_mode || body.sellingMode || "listed").trim();
   const priceDisplayText = (body.price_display_text || body.priceDisplayText || "").trim();
@@ -718,35 +778,49 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
   field("compare_price", comparePrice, "comparePrice");
   field("stock", stock);
   field("sku", sku);
-  field("variants_json", variantsJson, "variants");
+  if (writeVariants) {
+    fields.stock = variants.reduce((sum, variant) => sum + variant.stock, 0);
+    fields.price = variants.reduce((minimum, variant) => Math.min(minimum, variant.price), variants[0].price);
+    if (!Number.isSafeInteger(fields.stock)) return productError(400, "Tổng tồn kho quá lớn.");
+  }
+  if (writeVariants || variants.some((v, i) => v !== oldVariants[i])) fields.variants_json = JSON.stringify(variants);
   field("product_type", productType, "productType");
   field("selling_mode", sellingMode, "sellingMode");
   field("price_display_text", priceDisplayText, "priceDisplayText");
   field("attributes_json", attributesJson, "attributes");
   field("b2b_quote_enabled", b2bQuoteEnabled, "b2bQuoteEnabled");
   field("b2b_quote_note", b2bQuoteNote, "b2bQuoteNote");
-  const writeAlbum = !current || Object.hasOwn(body, "images") || Object.hasOwn(body, "image");
   if (writeAlbum) {
     fields.image = images[0] || "";
     fields.images_json = JSON.stringify(images);
   }
+  // Check SKU ownership in the write statement itself so concurrent product saves cannot
+  // claim the same SKU. json_each covers secondary SKUs as well as the legacy parent.
+  const checkSkus = writeVariants || Object.hasOwn(body, "sku");
+  const skuGuard = checkSkus ? `AND NOT EXISTS (SELECT 1 FROM tenant_products p, json_each(?) wanted
+    WHERE p.store_id = ? AND p.id <> ? AND (
+      UPPER(TRIM(p.sku)) = wanted.value OR EXISTS (
+        SELECT 1 FROM json_each(p.variants_json) v WHERE UPPER(TRIM(json_extract(v.value, '$.sku'))) = wanted.value
+      )))` : "";
+  const skuParams = checkSkus ? [JSON.stringify([fields.sku ?? current?.sku, ...variants.map(v => v.sku)]
+    .filter(Boolean).map(s => s.trim().toUpperCase())), targetStore, id] : [];
   fields.updated_at = now;
   let saved;
   if (current) {
     const keys = Object.keys(fields);
     const params = [...Object.values(fields), id, targetStore];
-    // Protect the read/modify/write of a single cover against simultaneous gallery edits.
-    const guardAlbum = writeAlbum && !Object.hasOwn(body, "images");
-    if (guardAlbum) params.push(current.image, current.images_json);
+    // An album edit and a stock mutation must not overwrite each other’s variant data.
+    const guardAlbum = writeAlbum || writeVariants;
+    if (guardAlbum) params.push(current.image, current.images_json, current.variants_json);
     saved = await db.prepare(`UPDATE tenant_products SET ${keys.map(k => k + " = ?").join(", ")}
-      WHERE id = ? AND store_id = ? ${guardAlbum ? "AND image IS ? AND images_json IS ?" : ""}
-      RETURNING name, category_id, price, stock, sku`).bind(...params).first();
+      WHERE id = ? AND store_id = ? ${guardAlbum ? "AND image IS ? AND images_json IS ? AND variants_json IS ?" : ""} ${skuGuard}
+      RETURNING name, category_id, price, stock, sku`).bind(...params, ...skuParams).first();
   } else {
     Object.assign(fields, {id, store_id: targetStore, slug, status: "active", created_at: now});
     const keys = Object.keys(fields);
     saved = await db.prepare(`INSERT INTO tenant_products (${keys.join(", ")})
-      VALUES (${keys.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING
-      RETURNING name, category_id, price, stock, sku`).bind(...Object.values(fields)).first();
+      SELECT ${keys.map(() => "?").join(", ")} WHERE 1 ${skuGuard} ON CONFLICT DO NOTHING
+      RETURNING name, category_id, price, stock, sku`).bind(...Object.values(fields), ...skuParams).first();
   }
   if (!saved) return productError(409, "Sản phẩm đã thay đổi hoặc trùng mã. Vui lòng tải lại.");
   return Response.json({ok: true, id, name: saved.name, categoryId: saved.category_id,
@@ -896,8 +970,12 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         b2b_quote_note: row.b2b_quote_note || "",
         variants: variants.length ? variants.map(v => ({
           sku: v.sku || row.sku,
-          label: v.label || "Tiêu chuẩn",
-          price: Number(v.price) || Number(row.price) || 0,
+          label: variantDisplayLabel(v),
+          ...(v.color ? {color:v.color} : {}),
+          ...(v.color_hex ? {color_hex:v.color_hex} : {}),
+          ...(v.option ? {option:v.option} : {}),
+          ...(v.image ? {image:v.image} : {}),
+          price: Number(v.price ?? row.price) || 0,
           stock: Number(v.stock) || 0
         })) : [{ sku: row.sku, label: "Tiêu chuẩn", price: Number(row.price) || 0, stock: Number(row.stock) || 0 }],
         status: row.status || "active"
@@ -1155,8 +1233,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       });
     }
 
-    const sku = (body.sku || "").trim();
-    const qty = Math.floor(Number(body.qty) || 0);
+    const sku = String(body.sku || "").trim().toUpperCase();
+    const qty = Number(body.qty);
     const unitCost = Math.max(0, Math.floor(Number(body.unit_cost_vnd) || 0));
     const idempotencyKey = (body.idempotency_key || body.idempotencyKey || "").trim();
     const note = (body.note || "").trim();
@@ -1164,7 +1242,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     if (!sku) {
       return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Mã SKU không được để trống." }), { status: 400 });
     }
-    if (qty <= 0) {
+    if (!Number.isSafeInteger(qty) || qty <= 0) {
       return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Số lượng nhập kho phải lớn hơn 0." }), { status: 400 });
     }
     if (!idempotencyKey) {
@@ -1188,15 +1266,18 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       });
     }
 
-    // Find product
-    const product = await env.DB.prepare(
-      "SELECT * FROM tenant_products WHERE store_id = ? AND sku = ?"
-    ).bind(targetStore, sku).first();
-
-    if (!product) {
-      return new Response(JSON.stringify({ ok: false, error: "NOT_FOUND", message: `Không tìm thấy sản phẩm có SKU '${sku}' trong cửa hàng.` }), { status: 404 });
-    }
-
+    const {results: candidates} = await env.DB.prepare(`
+      SELECT * FROM tenant_products p WHERE store_id = ? AND
+        (UPPER(TRIM(sku)) = ? OR EXISTS (
+          SELECT 1 FROM json_each(p.variants_json) v WHERE UPPER(TRIM(json_extract(v.value, '$.sku'))) = ?
+        )) LIMIT 2
+    `).bind(targetStore, sku, sku).all();
+    if (!candidates.length) return productError(404, "Không tìm thấy SKU trong cửa hàng.");
+    if (candidates.length !== 1) return productError(409, "SKU trùng ở nhiều sản phẩm.");
+    const product = candidates[0];
+    const variants = JSON.parse(product.variants_json || "[]");
+    const matches = variants.filter(v => String(v.sku || (variants.length === 1 ? product.sku : "")).trim().toUpperCase() === sku);
+    if (variants.length && matches.length !== 1) return productError(409, "Cần chọn mã SKU riêng của quy cách.");
     const currentStock = Number(product.stock) || 0;
     const currentWac = Number(product.weighted_avg_cost || product.cost_price) || 0;
     const nextStock = currentStock + qty;
@@ -1205,31 +1286,33 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     const ledgerId = "led-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
 
-    // Insert immutable ledger
-    await env.DB.prepare(`
-      INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd, running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
-      VALUES (?, ?, ?, 'inward', ?, ?, ?, ?, ?, ?, ?)
-    `).bind(ledgerId, targetStore, sku, qty, unitCost, nextStock, nextWac, idempotencyKey, note, now).run();
-
-    // Atomic update product stock & cost
-    let variants = [];
-    try { variants = JSON.parse(product.variants_json || "[]"); } catch {}
-    let updatedVariants = false;
-    if (Array.isArray(variants)) {
-      variants.forEach(v => {
-        if (v && (v.sku === sku || !v.sku)) {
-          v.stock = (Number(v.stock) || 0) + qty;
-          updatedVariants = true;
-        }
-      });
-    }
-
-    await env.DB.prepare(`
-      UPDATE tenant_products
-      SET stock = stock + ?, cost_price = ?, weighted_avg_cost = ?, variants_json = ?, updated_at = ?
+    if (matches.length) matches[0].stock = Number(matches[0].stock || 0) + qty;
+    const nextVariantStock = matches.length ? matches[0].stock : nextStock;
+    // A concurrent write invalidates the stock snapshot. NULL qty_change aborts the
+    // transaction before the ledger or any inventory change can become visible.
+    const ledger = env.DB.prepare(`
+      INSERT INTO inventory_ledgers (id, store_id, sku, movement_type, qty_change, unit_cost_vnd,
+        running_stock, weighted_avg_cost_vnd, idempotency_key, note, created_at)
+      VALUES (?, ?, ?, 'inward', (SELECT ? FROM tenant_products WHERE id = ? AND store_id = ?
+        AND stock IS ? AND variants_json IS ?), ?, ?, ?, ?, ?, ?)
+    `).bind(ledgerId, targetStore, sku, qty, product.id, targetStore, product.stock, product.variants_json,
+      unitCost, nextVariantStock, nextWac, idempotencyKey, note, now);
+    const update = env.DB.prepare(`
+      UPDATE tenant_products SET stock = ?, cost_price = ?, weighted_avg_cost = ?, variants_json = ?, updated_at = ?
       WHERE id = ? AND store_id = ?
-    `).bind(qty, nextWac, nextWac, updatedVariants ? JSON.stringify(variants) : product.variants_json, now, product.id, targetStore).run();
-
+    `).bind(nextStock, nextWac, nextWac, variants.length ? JSON.stringify(variants) : product.variants_json,
+      now, product.id, targetStore);
+    try {
+      await env.DB.batch([ledger, update]);
+    } catch (error) {
+      const replay = await env.DB.prepare("SELECT * FROM inventory_ledgers WHERE store_id = ? AND idempotency_key = ?")
+        .bind(targetStore, idempotencyKey).first();
+      if (replay) return Response.json({ok:true, replayed:true, transaction:replay});
+      if (/inventory_ledgers\.(qty_change|idempotency_key)/i.test(String(error?.message))) {
+        return productError(409, "Dữ liệu kho vừa thay đổi. Vui lòng tải lại và thử lại.");
+      }
+      throw error;
+    }
     return new Response(JSON.stringify({
       ok: true,
       replayed: false,
@@ -1241,8 +1324,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         movement_type: "inward",
         qty_change: qty,
         unit_cost_vnd: unitCost,
-        previous_stock: currentStock,
-        running_stock: nextStock,
+        previous_stock: nextVariantStock - qty,
+        running_stock: nextVariantStock,
         weighted_avg_cost_vnd: nextWac,
         idempotency_key: idempotencyKey,
         note,
