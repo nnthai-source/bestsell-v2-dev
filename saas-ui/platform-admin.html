@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Platform Admin Console – BestSell V2 Governance</title>
+    <title>Trung tâm quản trị nền tảng BestSell – BestSell V2 Governance</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="css/tokens.css">
@@ -28,7 +28,9 @@
         @media (max-width: 560px) {
             .plat-kpi-grid { grid-template-columns: 1fr; }
         }
-    </style>
+    .plat-tab-bar{flex-wrap:nowrap;overflow-x:auto}.plat-tab-btn{flex:none;min-height:44px}
+.plat-metric{display:grid;grid-template-columns:1fr auto;gap:6px;text-decoration:none;color:inherit;border-top:3px solid var(--metric-color)}.plat-metric i{color:var(--metric-color);grid-column:2;grid-row:1}.plat-metric span,.plat-metric strong,.plat-metric small{grid-column:1}.plat-metric strong{font-size:1.7rem}.plat-metric small{color:var(--text-secondary)}.plat-metric:focus-visible,.plat-tab-btn:focus-visible{outline:3px solid #2563eb;outline-offset:-3px}.ws-content{min-width:0;max-width:100%;box-sizing:border-box}
+.ws-sidebar summary .fa-chevron-down{margin-left:auto} .ws-sidebar details[open]>summary .fa-chevron-down{transform:rotate(180deg)}</style>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
@@ -41,15 +43,15 @@
             <main class="ws-content">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
                     <div>
-                        <span class="pill pill-live" style="margin-bottom:6px;"><i class="fa-solid fa-shield-halved"></i> Platform Super Admin • Live DB Governance</span>
-                        <h1 class="h1-page">Platform Admin Console</h1>
-                        <p class="muted-text" style="font-size:0.85rem;">Quản trị người dùng toàn hệ thống, cửa hàng (Multi-Tenant), nhật ký bảo mật, kênh gửi email và sẵn sàng HTTPS Staging.</p>
+
+                        <h1 class="h1-page">Trung tâm quản trị nền tảng BestSell</h1>
+                        <p class="muted-text" style="font-size:0.85rem;">Theo dõi cửa hàng, duyệt thanh toán và kiểm tra hoạt động bảo mật.</p>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <span class="pill pill-neutral" id="platAdminBadge">Đang kiểm tra quyền…</span>
                         <button type="button" class="btn btn-secondary btn-sm" id="btnPlatRefresh" style="display:none;"><i class="fa-solid fa-rotate"></i> Làm mới</button>
-                        <a href="account.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-user-shield"></i> Tài khoản</a>
-                        <a href="tenant-admin.html" class="btn btn-secondary btn-sm">Tenant Admin</a>
+                        <a href="account.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-user-shield"></i> Tài khoản &amp; bảo mật</a>
+                        <a href="tenant-admin.html" class="btn btn-secondary btn-sm">Không gian cửa hàng</a>
                     </div>
                 </div>
 
@@ -68,38 +70,21 @@
                     <div id="platGlobalAlert" class="plat-alert" role="status"></div>
 
                     <!-- LIVE PLATFORM KPIs -->
-                    <div class="plat-kpi-grid">
-                        <div class="card">
-                            <div class="muted-text" style="font-size:0.78rem;">Tài khoản người dùng (Live DB)</div>
-                            <div id="kpiTotalUsers" style="font-size:1.65rem;font-weight:800;margin:4px 0;">—</div>
-                            <span class="pill pill-live" id="kpiVerifiedSub">— đã xác minh email</span>
-                        </div>
-                        <div class="card">
-                            <div class="muted-text" style="font-size:0.78rem;">Bảo mật TOTP MFA &amp; Khóa</div>
-                            <div id="kpiMfaUsers" style="font-size:1.65rem;font-weight:800;margin:4px 0;">—</div>
-                            <span class="pill pill-proto" id="kpiSuspendedSub">— tạm khóa</span>
-                        </div>
-                        <div class="card">
-                            <div class="muted-text" style="font-size:0.78rem;">Cửa hàng / Tenants hoạt động</div>
-                            <div id="kpiTotalStores" style="font-size:1.65rem;font-weight:800;margin:4px 0;">—</div>
-                            <span class="pill pill-live" id="kpiMembershipsSub">— liên kết vai trò</span>
-                        </div>
-                        <div class="card">
-                            <div class="muted-text" style="font-size:0.78rem;">Phiên hoạt động &amp; Nhật ký</div>
-                            <div id="kpiActiveSessions" style="font-size:1.65rem;font-weight:800;margin:4px 0;">—</div>
-                            <span class="pill pill-neutral" id="kpiAuditSub">— sự kiện bảo mật</span>
-                        </div>
-                    </div>
-
+<div class="plat-kpi-grid">
+ <a class="card plat-metric" href="?tab=users" data-open-tab="users" style="--metric-color:#2563eb"><i aria-hidden="true" class="fa-solid fa-users"></i><span>Người dùng</span><strong id="kpiTotalUsers">—</strong><small id="kpiVerifiedSub"></small></a>
+ <a class="card plat-metric" href="?tab=tenants" data-open-tab="tenants" style="--metric-color:#137456"><i aria-hidden="true" class="fa-solid fa-store"></i><span>Cửa hàng</span><strong id="kpiTotalStores">—</strong><small id="kpiMembershipsSub"></small></a>
+ <a class="card plat-metric" href="?tab=reconciliation" data-open-tab="reconciliation" style="--metric-color:#986000"><i aria-hidden="true" class="fa-solid fa-receipt"></i><span>Shop báo đã chuyển</span><strong id="kpiReportedSummary">—</strong><small id="kpiPendingSub">Đang tải…</small></a>
+ <a class="card plat-metric" href="?tab=audit" data-open-tab="audit" style="--metric-color:#6744aa"><i aria-hidden="true" class="fa-solid fa-shield-halved"></i><span>Phiên hoạt động</span><strong id="kpiActiveSessions">—</strong><small id="kpiAuditSub"></small></a>
+</div>
                     <!-- 5 GOVERNANCE TABS -->
                     <div class="card" style="padding:0;overflow:hidden;">
                         <div class="plat-tab-bar" role="tablist">
-                            <button type="button" class="plat-tab-btn active" data-tab="users">1. Người dùng &amp; Bảo mật</button>
-                            <button type="button" class="plat-tab-btn" data-tab="tenants">2. Cửa hàng / Tenants</button>
-                            <button type="button" class="plat-tab-btn" data-tab="audit">3. Nhật ký Bảo mật</button>
-                            <button type="button" class="plat-tab-btn" data-tab="staging">4. Email &amp; HTTPS Staging</button>
-                            <button type="button" class="plat-tab-btn" data-tab="plans">5. Gói SaaS &amp; AI Guardrails</button>
-                            <button type="button" class="plat-tab-btn" data-tab="reconciliation">6. Đối soát &amp; Duyệt thanh toán</button>
+                            <button type="button" class="plat-tab-btn active" data-tab="users">Người dùng</button>
+                            <button type="button" class="plat-tab-btn" data-tab="tenants">Cửa hàng</button>
+                            <button type="button" class="plat-tab-btn" data-tab="audit">Nhật ký bảo mật</button>
+                            <button type="button" class="plat-tab-btn" data-tab="staging">Hệ thống và email</button>
+                            <button type="button" class="plat-tab-btn" data-tab="plans">Gói dịch vụ</button>
+                            <button type="button" class="plat-tab-btn" data-tab="reconciliation">Đối soát</button>
                         </div>
 
                         <div style="padding:18px;">
@@ -151,7 +136,7 @@
                             </div>
 
                             <!-- TAB 3: SYSTEM-WIDE AUDIT LOGS -->
-                            <div class="plat-panel" id="plat-audit">
+                            <div class="plat-panel" id="plat-audit"><p><span id="kpiMfaUsers"></span> · <span id="kpiSuspendedSub"></span></p>
                                 <div class="plat-toolbar">
                                     <input type="search" id="auditSearchInput" class="input" style="flex:1;min-width:200px;" placeholder="Lọc theo email, IP, store_id...">
                                     <select id="auditEventFilter" class="select" style="width:auto;min-width:190px;">

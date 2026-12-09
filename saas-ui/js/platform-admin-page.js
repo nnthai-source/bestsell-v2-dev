@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    window.renderWorkspaceShell({ active: 'platform', mode: 'platform', title: 'Platform Admin Console' });
+    window.renderWorkspaceShell({ active: 'platform', mode: 'platform', title: 'Quản trị nền tảng' });
 
     function esc(v) {
         return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -30,12 +30,42 @@
         return data;
     }
 
-    function switchPlatTab(id, btn) {
-        document.querySelectorAll('.plat-tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.plat-panel').forEach(p => p.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-        document.getElementById('plat-' + id)?.classList.add('active');
+    const tabs = Array.from(document.querySelectorAll('.plat-tab-btn'));
+    function switchPlatTab(id, push = false) {
+        const tab = tabs.find(item => item.dataset.tab === id) || tabs[0];
+        tabs.forEach(item => {
+            const selected = item === tab;
+            item.classList.toggle('active', selected);
+            item.setAttribute('role', 'tab');
+            item.setAttribute('aria-selected', String(selected));
+            item.setAttribute('aria-controls', 'plat-' + item.dataset.tab);
+            item.tabIndex = selected ? 0 : -1;
+            const panel = document.getElementById('plat-' + item.dataset.tab);
+            panel.classList.toggle('active', selected);
+            panel.setAttribute('role', 'tabpanel');
+            panel.setAttribute('aria-label', item.textContent);
+        });
+        if (push) {
+            const url = new URL(location.href);
+            if (url.searchParams.get('tab') !== tab.dataset.tab) {
+                url.searchParams.set('tab', tab.dataset.tab);
+                history.pushState(null, '', url);
+            }
+        }
+        const bar = tab.parentElement;
+        bar.scrollLeft += tab.getBoundingClientRect().left - bar.getBoundingClientRect().left;
     }
+    function restoreTab() { switchPlatTab(new URLSearchParams(location.search).get('tab')); }
+    window.addEventListener('popstate', restoreTab);
+    document.querySelector('.plat-tab-bar').addEventListener('keydown', event => {
+        const index = tabs.indexOf(event.target);
+        if (index < 0) return;
+        const next = {ArrowRight:(index+1)%tabs.length, ArrowLeft:(index+tabs.length-1)%tabs.length, Home:0, End:tabs.length-1}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        switchPlatTab(tabs[next].dataset.tab, true);
+        tabs[next].focus();
+    });
 
     async function loadAllPlatformData(opts = {}) {
         if (!opts.preserveAlert) setPlatAlert('', '');
@@ -43,6 +73,7 @@
             const { overview, admin } = await apiJson('/api/platform/overview');
             document.getElementById('platAccessGate').style.display = 'none';
             document.getElementById('platConsoleArea').style.display = 'block';
+            restoreTab();
             document.getElementById('btnPlatRefresh').style.display = 'inline-flex';
             document.getElementById('platAdminBadge').className = 'pill pill-live';
             document.getElementById('platAdminBadge').innerHTML = `<i class="fa-solid fa-crown"></i> ${esc(admin.email)} (platform_admin)`;
@@ -279,7 +310,23 @@
         const q = document.getElementById('recSearchInput')?.value.trim() || '';
         const status = document.getElementById('recStatusFilter')?.value || 'all';
         const qs = new URLSearchParams({ q, status }).toString();
-        const data = await apiJson('/api/platform/reconciliation/invoices?' + qs).catch(() => ({ invoices: [], kpis: {} }));
+        const summary = document.getElementById('kpiReportedSummary');
+        const pending = document.getElementById('kpiPendingSub');
+        pending.textContent = 'Đang tải…';
+        summary.textContent = '…';
+        let data;
+        try {
+            data = await apiJson('/api/platform/reconciliation/invoices?' + qs);
+        } catch {
+            pending.textContent = 'Chưa có dữ liệu';
+            summary.textContent = 'Chưa tải được';
+            for (const id of ['recKpiPending','recKpiReported','recKpiApproved','recKpiTotalVnd']) document.getElementById(id).textContent = '—';
+            document.getElementById('recCountLabel').textContent = 'Không tải được phiếu đối soát';
+            document.getElementById('platReconciliationBody').replaceChildren();
+            return;
+        }
+        summary.textContent = data.kpis?.reportedCount ?? '—';
+        pending.textContent = data.kpis?.pendingCount == null ? 'Chưa có dữ liệu' : data.kpis.pendingCount + ' phiếu chờ chuyển';
         const invoices = data.invoices || [];
         const kpis = data.kpis || {};
 
@@ -422,9 +469,10 @@
     document.getElementById('recManualMatchForm')?.addEventListener('submit', submitManualMatch);
 
     document.addEventListener('click', (e) => {
-        const tabBtn = e.target.closest('.plat-tab-btn[data-tab]');
+        const tabBtn = e.target.closest('.plat-tab-btn, [data-open-tab]');
         if (tabBtn) {
-            switchPlatTab(tabBtn.getAttribute('data-tab'), tabBtn);
+            e.preventDefault();
+            switchPlatTab(tabBtn.dataset.tab || tabBtn.dataset.openTab, true);
             return;
         }
         const stBtn = e.target.closest('[data-plat-user-status]');

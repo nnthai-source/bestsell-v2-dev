@@ -176,7 +176,14 @@
             } catch (error) { if (error.name !== 'AbortError' && seq === sequence) host.replaceChildren(node('p', 'co-notice co-error', 'Chưa kết nối được máy chủ. Hãy tải lại trang.')); }
         }
         function render() {
-            const d = snapshot; host.replaceChildren(); host.className = 'co-dashboard';
+            const d = snapshot;
+            const platformView = d.authenticated && (d.user?.platformRole === 'platform_admin' || d.user?.role === 'platform_admin');
+            host.replaceChildren(); host.className = 'co-dashboard';
+            if (platformView) {
+                const notice = node('div', 'co-notice', 'Bạn đang quản lý cửa hàng ' + (d.user.storeName || d.user.storeId) + '. ');
+                notice.append(link('Quay về quản trị nền tảng', 'platform-admin.html'));
+                host.append(notice);
+            }
             const toolbar = node('div', 'co-toolbar'); toolbar.append(node('h2', '', 'Tổng quan của bạn'));
             const controls = node('div', 'co-context');
             const modeLabel = node('label', '', 'Không gian làm việc'); const modeSelect = node('select', 'select');
@@ -209,7 +216,7 @@
             site.append(actions);
             if (d.authenticated && ((mode === 'realestate' && d.projectList?.status !== 200) || d.draft?.status === 403)) site.append(node('p', 'co-error co-muted', errorLabel(d.draft?.status===403 ? d.draft : d.projectList)));
             const journeyCard = node('section', 'co-card'); journeyCard.append(node('h3', '', 'Hành trình tạo website')); const journey = node('div'); journeyCard.append(journey);
-            drawPath(journey, { scope: d.scope, content: d.content, showPreview:false, actionLabels:{publish:'Mở màn hình xuất bản',save:'Mở trình chỉnh sửa để lưu'}, state: M.progress({ authenticated: d.authenticated, selected: d.selected, content: d.content, saved: d.saved, preview: d.previewed, published: d.isPublished && M.fingerprint(d.content) === M.fingerprint(d.publishedContent) }),
+            drawPath(journey, { compact: platformView, scope: platformView ? d.scope + ":platform" : d.scope, content: d.content, showPreview:false, actionLabels:{publish:'Mở màn hình xuất bản',save:'Mở trình chỉnh sửa để lưu'}, state: M.progress({ authenticated: d.authenticated, selected: d.selected, content: d.content, saved: d.saved, preview: d.previewed, published: d.isPublished && M.fingerprint(d.content) === M.fingerprint(d.publishedContent) }),
                 onAction: action => {
                     if (action === 'account') location.href = 'auth.html';
                     else if (action === 'choose') location.href = 'templates.html';

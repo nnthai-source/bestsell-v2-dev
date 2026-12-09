@@ -362,7 +362,7 @@
                         </div>
                     </div>
                     <div class="ws-topbar-right">
-                        <a href="billing.html" class="credit-wallet-pill" title="Quản lý tách biệt Credits gói và Credits mua thêm">
+                        <a href="billing.html" style="${isPlatform ? 'display:none' : ''}" class="credit-wallet-pill" title="Quản lý tách biệt Credits gói và Credits mua thêm">
                             <i class="fa-solid fa-bolt" style="color:var(--primary-accent);"></i>
                             <span><span data-i18n="wallet_plan_label"></span>: <strong id="topPlanCredits">${st.credits.planRemaining.toLocaleString('vi-VN')}</strong></span>
                             <span style="color:var(--border-strong);">|</span>
@@ -495,13 +495,30 @@
             const displayAlias = u.alias || u.name || u.email;
             const isSuper = u.role === 'platform_admin' || u.platformRole === 'platform_admin';
 
+            const platformLink = document.getElementById('wsNavPlatformAdmin');
+            if (isSuper && platformLink) {
+                const nav = platformLink.parentElement;
+                const label = platformLink.previousElementSibling;
+                const shopItems = [];
+                for (let item = nav.firstElementChild; item && item !== label; item = item.nextElementSibling) shopItems.push(item);
+                nav.prepend(label, platformLink);
+                if (isPlatform && shopItems.length) {
+                    const group = document.createElement('details');
+                    const summary = document.createElement('summary');
+                    summary.className = 'ws-nav-item';
+                    summary.innerHTML = '<i class="fa-solid fa-store" aria-hidden="true"></i> ' + escShell(u.storeName || 'Không gian cửa hàng') + ' <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>';
+                    if (shopItems[0]?.matches('.ws-nav-group-label')) shopItems.shift().remove();
+                    group.append(summary, ...shopItems);
+                    platformLink.after(group);
+                }
+            }
             const footer = document.getElementById('wsSidebarFooter');
             if (footer) {
                 footer.innerHTML = `
                     <div style="font-weight:700;font-size:0.82rem;margin-bottom:2px;overflow-wrap:anywhere;">${escShell(displayAlias)}</div>
                     <div class="mono" style="font-size:0.7rem;opacity:0.8;margin-bottom:4px;overflow-wrap:anywhere;" title="${escShell(u.email)}">${escShell(u.email)}</div>
                     <div style="font-size:0.74rem;margin-bottom:8px;${isPlatform ? 'color:#cbd5e1;' : 'color:var(--text-secondary);'}">
-                        <strong>${escShell(u.storeName || u.storeId)}</strong> • ${escShell(roleLabel)}
+                        ${isPlatform && isSuper ? 'Quản trị nền tảng' : escShell(u.storeName || u.storeId) + ' • ' + escShell(roleLabel)}
                     </div>
                     <button type="button" class="btn btn-secondary btn-xs" style="width:100%;" data-shell-act="logout">
                         <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
@@ -524,7 +541,7 @@
                     : `<span class="pill pill-neutral" style="font-size:0.74rem;" title="${escShell(u.storeId)}"><i class="fa-solid fa-store" style="margin-right:4px;"></i>${escShell(u.storeName || u.storeId)}</span>`;
                 const mfaIcon = u.mfaEnabled ? '<i class="fa-solid fa-shield-halved" style="color:#059669;" title="TOTP MFA đang bật"></i>' : '<i class="fa-solid fa-circle-user" style="color:#2563eb;"></i>';
                 slot.innerHTML = `
-                    ${storeControl}
+                    ${isPlatform && isSuper ? '<span class="pill pill-live">Quản trị nền tảng</span>' : storeControl}
                     <a href="account.html" class="btn btn-secondary btn-xs" title="${escShell(u.email)} — ${escShell(roleLabel)}" style="display:inline-flex;align-items:center;gap:6px;max-width:230px;">
                         ${mfaIcon} <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escShell(displayAlias)}</span>
                     </a>
