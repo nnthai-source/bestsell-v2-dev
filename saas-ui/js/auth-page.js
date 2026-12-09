@@ -55,6 +55,14 @@
         setAlert('msgMfaLogin', '', '');
     }
 
+    function finishLogin(user, alertId, message) {
+        const isPlatformAdmin = user?.platformRole === 'platform_admin' || user?.role === 'platform_admin';
+        const page = isPlatformAdmin ? 'quản trị nền tảng' : 'quản lý tài khoản';
+        const path = isPlatformAdmin ? '/saas-ui/platform-admin.html' : '/saas-ui/account.html';
+        setAlert(alertId, 'ok', message + ' Đang mở trang ' + page + '…');
+        setTimeout(() => { window.location.href = path; }, 450);
+    }
+
     async function submitLogin(e) {
         e.preventDefault();
         setAlert('msgLogin', '', '');
@@ -74,8 +82,7 @@
                 document.getElementById('mfaLoginCode').focus();
                 return;
             }
-            setAlert('msgLogin', 'ok', `Đăng nhập thành công (${res.user.name || res.user.email}). Đang mở trang Quản lý tài khoản…`);
-            setTimeout(() => { window.location.href = '/saas-ui/account.html'; }, 450);
+            finishLogin(res.user, 'msgLogin', `Đăng nhập thành công (${res.user.name || res.user.email}).`);
         } catch (err) {
             setAlert('msgLogin', 'err', err.message);
         } finally {
@@ -95,8 +102,7 @@
             });
             pendingMfaChallengeToken = '';
             const extra = res.usedRecoveryCode ? ' (đã dùng 1 mã dự phòng 1 lần)' : '';
-            setAlert('msgMfaLogin', 'ok', `Xác thực MFA thành công${extra}! Đang mở trang Quản lý tài khoản…`);
-            setTimeout(() => { window.location.href = '/saas-ui/account.html'; }, 450);
+            finishLogin(res.user, 'msgMfaLogin', `Xác thực MFA thành công${extra}!`);
         } catch (err) {
             setAlert('msgMfaLogin', 'err', err.message);
         } finally {

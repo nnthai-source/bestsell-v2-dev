@@ -470,7 +470,8 @@
             if (!data?.authenticated || !data.user) return;
             window.BestSellLiveAuth = data;
             const label = data.user.alias || data.user.name || data.user.email;
-            const href = data.user.role === 'platform_admin' ? 'platform-admin.html' : 'account.html';
+            const isPlatformAdmin = data.user.platformRole === 'platform_admin' || data.user.role === 'platform_admin';
+            const href = isPlatformAdmin ? 'platform-admin.html' : 'account.html';
             ['pubAuthActionBtn', 'pubAuthMobileBtn'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
