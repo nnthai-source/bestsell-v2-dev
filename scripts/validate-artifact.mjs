@@ -107,4 +107,8 @@ assert.equal(
   `${pathToFileURL(workerPath)} must export default.fetch`,
 );
 
-console.log("Artifact is valid ESM, exports default.fetch, includes all 15 D1 migrations (0000..0014) & dist/client/saas-ui assets (Auth V2 + Premium Vertical Entitlements + GLP P1.1)");
+assert.ok(journal.entries.some(entry => entry.tag === "0018_plans_entitlements_and_quotas"));
+for (const { tag } of journal.entries) {
+  await access(resolve(projectRoot, "dist/.openai/drizzle", tag + ".sql"));
+}
+console.log("Validated Worker, client assets and all " + journal.entries.length + " journaled migrations.");

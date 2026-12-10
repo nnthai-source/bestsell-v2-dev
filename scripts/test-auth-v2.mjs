@@ -711,7 +711,7 @@ const upgradeRes = await req(`/api/platform/tenants/${entB.storeId}/entitlements
   body: { planTier: "pro_agency", applyPreset: true },
 });
 assert.equal(upgradeRes.status, 200);
-assert.equal((await upgradeRes.json()).entitlements.maxPremiumProjects, 25);
+assert.equal((await upgradeRes.json()).entitlements.maxPremiumProjects, 5);
 
 assert.equal((await req("/api/re-projects", { method: "POST", cookie: attackerCookie, body: { project: { slug: "du-an-co-ban-2", projectName: "Dự án Pro 2" } } })).status, 201);
 assert.equal((await req(`/api/re-projects/${p1.projectId}/domains`, { method: "POST", cookie: attackerCookie, body: { domain: "my-pro-project.vn" } })).status, 201);

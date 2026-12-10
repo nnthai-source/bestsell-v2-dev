@@ -186,9 +186,8 @@
         document.getElementById('platTenantsBody').innerHTML = tenants.map(t => {
             const ent = t.entitlements || { planTier: 'basic_1site', maxPremiumProjects: 1, features: {} };
             const f = ent.features || {};
-            const tierPill = ent.planTier === 'basic_1site'
-                ? '<span class="pill pill-plan" style="font-size:0.68rem;">1 Website hạn chế</span>'
-                : (ent.planTier === 'enterprise' ? '<span class="pill pill-live" style="font-size:0.68rem;">Enterprise</span>' : '<span class="pill pill-proto" style="font-size:0.68rem;">Pro / Sàn BĐS</span>');
+            const label = { basic_1site: 'Khởi nghiệp', starter: 'Starter', pro_agency: 'Pro', enterprise: 'Enterprise' }[ent.planTier] || ent.planTier;
+            const tierPill = '<span class="pill pill-plan">' + esc(label) + '</span>';
             return `<tr>
                 <td>
                     <strong>${esc(t.storeName)}</strong>
@@ -201,10 +200,12 @@
                 <td>
                     <div style="display:flex;flex-direction:column;gap:6px;min-width:170px;">
                         ${tierPill}
+                        ${t.term?.status === 'legacy_no_expiry' ? '<small>Chưa xác định kỳ hạn · cần rà soát</small>' : ''}
                         <select class="select" style="padding:4px 8px;font-size:0.76rem;" data-plat-plan-store="${esc(t.storeId)}">
-                            <option value="basic_1site" ${ent.planTier === 'basic_1site' ? 'selected' : ''}>Cơ bản (1 Website hạn chế)</option>
-                            <option value="pro_agency" ${ent.planTier === 'pro_agency' ? 'selected' : ''}>Pro / Sàn BĐS (25 dự án)</option>
-                            <option value="enterprise" ${ent.planTier === 'enterprise' ? 'selected' : ''}>Enterprise (200 dự án)</option>
+                            <option value="basic_1site" ${ent.planTier === 'basic_1site' ? 'selected' : ''}>Khởi nghiệp (1 website)</option>
+                            <option value="starter" ${ent.planTier === 'starter' ? 'selected' : ''}>Starter (3 website)</option>
+                            <option value="pro_agency" ${ent.planTier === 'pro_agency' ? 'selected' : ''}>Pro (5 website)</option>
+                            <option value="enterprise" ${ent.planTier === 'enterprise' ? 'selected' : ''}>Enterprise (10 website)</option>
                         </select>
                     </div>
                 </td>

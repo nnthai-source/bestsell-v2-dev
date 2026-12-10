@@ -85,14 +85,15 @@ console.log('  ✓ Loại bỏ cụm từ "1 website bán hàng chính thức" -
 assert.ok(!pricingHtml.includes('chưa hỗ trợ tên miền riêng'), 'Cấm dùng cụm từ "chưa hỗ trợ tên miền riêng" trong pricing.html');
 console.log('  ✓ Loại bỏ cụm từ "chưa hỗ trợ tên miền riêng" khỏi pricing.html -> ĐẠT');
 
-// Quy định cụm từ: "Nâng cấp gói được tặng 01 subdomain (tên miền riêng)"
-assert.ok(pricingJs.includes('Nâng cấp gói được tặng 01 subdomain (tên miền riêng)'), 'Pricing phải có "Nâng cấp gói được tặng 01 subdomain (tên miền riêng)"');
-assert.ok(workerCode.includes('Nâng cấp gói được tặng 01 subdomain (tên miền riêng)'), 'Email worker phải có "Nâng cấp gói được tặng 01 subdomain (tên miền riêng)"');
-console.log('  ✓ Áp dụng chuẩn xác cụm từ "Nâng cấp gói được tặng 01 subdomain (tên miền riêng)" -> ĐẠT');
+// Quyền tên miền trên bảng giá và thư kích hoạt phải khớp danh mục mới.
+assert.ok(pricingJs.includes('1 website với đường dẫn mặc định'));
+assert.ok(pricingJs.includes('3 website và 3 tên miền phụ'));
+assert.ok(workerCode.includes('Gói Starter cho phép dùng tối đa 3 tên miền phụ.'));
+console.log('  ✓ Quyền tên miền của gói khởi nghiệp và Starter khớp trên bảng giá và email');
 
 // Nút tạo ảnh quảng cáo Zalo, Facebook
-assert.ok(commerceHtml.includes('Tạo ảnh quảng cáo Zalo, Facebook'), 'Phải có nút "Tạo ảnh quảng cáo Zalo, Facebook" trong commerce.html');
-console.log('  ✓ Nút "Tạo ảnh quảng cáo Zalo, Facebook" hiện diện trong commerce.html -> ĐẠT');
+assert.ok(commerceHtml.includes('src="js/poster-qr-kit.js"'));
+assert.ok(posterCode.includes('Tạo ảnh quảng cáo và mã QR'));
 
 console.log('\n--- [3. KIỂM THỬ ĐỘNG CƠ WORKER: THƯ CHÚC MỪNG VÀ PHIẾU 0 ĐỒNG] ---');
 // Kiểm tra template email startup_trial_confirmation

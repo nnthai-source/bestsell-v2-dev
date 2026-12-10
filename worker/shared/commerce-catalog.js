@@ -842,7 +842,7 @@ async function saveProduct(db, targetStore, id, body, url, upsert) {
     price: saved.price, stock: saved.stock, sku: saved.sku, storeId: targetStore}, {status: upsert ? 201 : 200});
 }
 
-export async function handleCommerceCatalogApi(request, env, url, getSessionFn = null) {
+export async function handleCommerceCatalogApi(request, env, url, getSessionFn = null, checkWrite = null) {
   if (!env?.DB) {
     return new Response(JSON.stringify({ ok: false, error: "DB_UNAVAILABLE", message: "Chưa kết nối cơ sở dữ liệu." }), {
       status: 503,
@@ -864,9 +864,18 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   }
   if (!storeId) storeId = "shophongto";
 
+  async function catalogAccess(targetStore) {
+    const access = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+    if (!access.ok || !checkWrite || ["GET", "HEAD", "OPTIONS"].includes(method)) return access;
+    const denied = await checkWrite(env.DB, targetStore);
+    if (!denied) return access;
+    const reason = await denied.json();
+    return { ok: false, status: denied.status, error: reason.code, message: reason.error };
+  }
+
   const privateRead = ["/api/tenant/catalog", "/api/tenant/products", "/api/tenant/categories"].includes(pathname);
   if (privateRead && (method === "GET" || method === "HEAD")) {
-    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    const auth = await catalogAccess(storeId);
     if (!auth.ok) return Response.json({ok:false, error:auth.error, message:auth.message}, {status:auth.status});
   }
 
@@ -880,6 +889,8 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     let body = {};
     try { body = await request.json(); } catch {}
     const targetStore = (body.storeId || url.searchParams.get("storeId") || storeId || "shophongto").trim().toLowerCase();
+    const access = await catalogAccess(targetStore);
+    if (!access.ok) return Response.json({ ok: false, error: access.error, message: access.message }, { status: access.status });
     await seedTenantCatalog(env.DB, targetStore, true);
     return new Response(JSON.stringify({
       ok: true,
@@ -1051,7 +1062,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       if (!catId) {
         return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Thiếu id danh mục cần xóa." }), { status: 400 });
       }
-      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      const auth = await catalogAccess(storeId);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1068,7 +1079,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       try { body = await request.json(); } catch { body = {}; }
       const catObj = (body.category && typeof body.category === "object") ? body.category : body;
       const targetStore = (catObj.storeId || body.storeId || storeId).trim().toLowerCase();
-      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      const auth = await catalogAccess(targetStore);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1107,7 +1118,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   const catDelMatch = /^\/api\/tenant\/categories\/([^/]+)$/.exec(pathname);
   if (catDelMatch) {
     const catId = catDelMatch[1];
-    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    const auth = await catalogAccess(storeId);
     if (!auth.ok && (method === "DELETE" || method === "PUT")) {
       return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
         status: auth.status,
@@ -1143,7 +1154,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       if (!prodId) {
         return new Response(JSON.stringify({ ok: false, error: "VALIDATION_ERROR", message: "Thiếu id sản phẩm cần xóa." }), { status: 400 });
       }
-      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      const auth = await catalogAccess(storeId);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1206,7 +1217,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       let body;
       try { body = await request.json(); } catch { body = {}; }
       const targetStore = (body.storeId || storeId).trim().toLowerCase();
-      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      const auth = await catalogAccess(targetStore);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1223,7 +1234,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   const prodMatch = /^\/api\/tenant\/products\/([^/]+)$/.exec(pathname);
   if (prodMatch) {
     const prodId = prodMatch[1];
-    const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+    const auth = await catalogAccess(storeId);
     if (!auth.ok && (method === "DELETE" || method === "PUT")) {
       return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
         status: auth.status,
@@ -1247,7 +1258,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     let body;
     try { body = await request.json(); } catch { body = {}; }
     const targetStore = (body.storeId || storeId).trim().toLowerCase();
-    const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+    const auth = await catalogAccess(targetStore);
     if (!auth.ok) {
       return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
         status: auth.status,
@@ -1369,7 +1380,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       let body;
       try { body = await request.json(); } catch { body = {}; }
       const targetStore = (body.storeId || storeId).trim().toLowerCase();
-      const auth = await verifyStoreAccess(request, env, targetStore, getSessionFn);
+      const auth = await catalogAccess(targetStore);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1466,7 +1477,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     }
 
     if (method === "GET") {
-      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      const auth = await catalogAccess(storeId);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,
@@ -1483,7 +1494,7 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     }
 
     if (method === "PATCH" || method === "PUT") {
-      const auth = await verifyStoreAccess(request, env, storeId, getSessionFn);
+      const auth = await catalogAccess(storeId);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
           status: auth.status,

@@ -40,15 +40,15 @@
     let serverTrial = null;
     function renderBilling() {
         const st = window.BestSellStore.get();
-        document.getElementById('planCreditRemain').textContent = (st.credits.planRemaining || 0).toLocaleString('vi-VN');
-        document.getElementById('planAllowance').textContent = (st.credits.planAllowance || 500).toLocaleString('vi-VN');
+        document.getElementById('planCreditRemain').textContent = serverSubscription ? (st.credits.planRemaining || 0).toLocaleString('vi-VN') : '—';
+        document.getElementById('planAllowance').textContent = serverSubscription ? (st.credits.planAllowance ?? 0).toLocaleString('vi-VN') : '—';
         document.getElementById('planResetDate').textContent = st.credits.planResetDate || 'Ngày 01 hàng tháng';
-        const pct = Math.min(100, Math.round(((st.credits.planRemaining || 0) / Math.max(1, st.credits.planAllowance || 500)) * 100));
+        const pct = Math.min(100, Math.round(((st.credits.planRemaining || 0) / Math.max(1, st.credits.planAllowance ?? 0)) * 100));
         document.getElementById('planCreditBar').style.width = pct + '%';
 
-        document.getElementById('topupCreditRemain').textContent = (st.credits.topupRemaining || 0).toLocaleString('vi-VN');
-        document.getElementById('subPlanName').textContent = st.subscription.planName || 'Pro (Đề xuất)';
-        document.getElementById('subStatusBadge').textContent = serverSubscription ? (serverSubscription.status === 'EXPIRED' ? 'Đã hết hạn' : 'Đang hoạt động') : 'Đang tải';
+        document.getElementById('topupCreditRemain').textContent = serverSubscription ? (st.credits.topupRemaining || 0).toLocaleString('vi-VN') : '—';
+        document.getElementById('subPlanName').textContent = serverSubscription ? st.subscription.planName : 'Đang tải';
+        document.getElementById('subStatusBadge').textContent = serverSubscription ? ({ EXPIRED: 'Đã hết hạn', GRACE: 'Đang trong 7 ngày ân hạn', LEGACY_NO_EXPIRY: 'Chưa xác định kỳ hạn', ACTIVE: 'Đang hoạt động' }[serverSubscription.status] || 'Đang tải') : 'Đang tải';
         document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
 
         const trialButton = document.getElementById('activateTrial');
@@ -71,7 +71,7 @@
             { label: 'Website', used: (st.stores || []).length, max: st.subscription.websitesLimit || 3 },
             { label: 'Landing Page', used: (st.landingPages || []).length, max: st.subscription.landingLimit || 50 },
             { label: 'Nhân sự RBAC', used: (st.staff || []).length, max: st.subscription.staffLimit || 10 },
-            { label: 'Media Storage (GB)', used: st.subscription.storageUsedGb || 0, max: st.subscription.storageLimitGb || 50 }
+            ...(serverSubscription ? [{ label: 'Ảnh chuẩn web', used: serverSubscription.imagesUsed, max: serverSubscription.maxMediaImages }] : [])
         ];
         document.getElementById('quotaBarsGrid').innerHTML = quotas.map(q => {
             const p = Math.min(100, Math.round((q.used / Math.max(1, q.max)) * 100));
@@ -86,16 +86,8 @@
             `;
         }).join('');
 
-        document.getElementById('ledgerTableBody').innerHTML = (st.credits.ledger || []).map(item => `
-            <tr>
-                <td class="mono">${esc(item.id)}</td>
-                <td class="muted-text">${esc(item.time)}</td>
-                <td><strong>${esc(item.feature)}</strong></td>
-                <td>${item.bucket === 'plan' ? '<span class="pill pill-proto">Ví Theo Gói</span>' : '<span class="pill pill-live">Ví Mua Thêm</span>'}</td>
-                <td class="mono" style="font-weight:700;color:${item.delta > 0 ? '#047857' : '#b91c1c'};">${item.delta > 0 ? '+' + item.delta : item.delta} Cr</td>
-                <td>${esc(item.actor)}</td>
-            </tr>
-        `).join('');
+        document.getElementById('ledgerTableBody').innerHTML =
+            '<tr><td colspan="6">Chưa có nhật ký từ máy chủ. Xem các phiếu thanh toán trong Lịch sử hóa đơn.</td></tr>';
     }
 
     function renderTrialReceipt(receipt) {
@@ -432,7 +424,8 @@
             type: 'plan_renewal',
             planTier,
             amountVnd: Number(amountStr),
-            durationMonths: 1,
+            durationMonths: 12,
+            sku: 'plan-' + planTier + '-12m-v2',
             walletTarget: 'plan',
         });
     });

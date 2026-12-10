@@ -5,79 +5,19 @@
     if (!billing) window.renderPublicShell('pricing');
 
     const plans = [
-        {
-            id: 'trial',
-            name: 'Gói khởi nghiệp',
-            price: 0,
-            badge: 'Trải nghiệm miễn phí',
-            items: [
-                '1 cửa hàng trực tuyến chuẩn nhận diện BestSell',
-                'Đường dẫn mặc định (*.bestsell.vn) hoặc subdomain riêng',
-                'Đăng sản phẩm, giỏ hàng chuẩn SEO và nhận đơn tức thì',
-                'Tiền bán hàng chuyển thẳng 100% về tài khoản ngân hàng của shop (VietQR Pro)',
-                'Tạo ảnh quảng cáo sản phẩm và mã QR cho Zalo, Facebook',
-                '500 AI Credits trải nghiệm tạo mô tả & banner'
-            ]
-        },
-        {
-            id: 'starter',
-            name: 'Starter',
-            price: 199000,
-            badge: 'Khuyên dùng cho shop mới',
-            items: [
-                '⭐ <strong>Thừa hưởng toàn bộ tính năng của Gói Khởi nghiệp</strong>',
-                '01 Website bán hàng kèm Subdomain thương hiệu riêng (*.bestsell.vn)',
-                'Tối đa 10 Landing Pages tối ưu chuyển đổi & chuẩn SEO',
-                '1.500 AI Credits / chu kỳ 3 tháng (500 credits/tháng)',
-                'Quản lý kho hàng & tính giá vốn xuất kho bình quân (WAC)',
-                'Quản trị tập trung đơn hàng & chăm sóc khách hàng',
-                'Sao lưu dữ liệu tự động & hỗ trợ kỹ thuật tiêu chuẩn'
-            ]
-        },
-        {
-            id: 'pro_agency',
-            name: 'Pro',
-            price: 399000,
-            badge: 'Phổ biến nhất (Khuyên dùng)',
-            featured: true,
-            items: [
-                '⭐ <strong>Thừa hưởng toàn bộ tính năng của Gói Starter</strong>',
-                'Hỗ trợ gắn Tên miền riêng độc lập (.vn, .com, .net,...)',
-                'Phân quyền mời nhân viên tham gia quản trị bán hàng (RBAC)',
-                '6.000 AI Credits / chu kỳ 3 tháng (2.000 credits/tháng)',
-                'Công cụ bán hàng đa kênh & chăm sóc khách hàng tự động',
-                'Tăng tốc truy cập qua Cloudflare CDN toàn cầu & SSL bảo mật',
-                'Báo cáo phân tích doanh thu & hiệu quả kinh doanh chuyên sâu'
-            ]
-        },
-        {
-            id: 'enterprise',
-            name: 'Enterprise',
-            price: 999000,
-            badge: 'Doanh nghiệp & Chuỗi',
-            items: [
-                '⭐ <strong>Thừa hưởng toàn bộ tính năng của Gói Pro</strong>',
-                'Quản trị chuỗi nhiều chi nhánh & kho hàng phân tán',
-                'Không giới hạn số lượng nhân viên & phân quyền chi tiết vai trò',
-                '30.000 AI Credits / chu kỳ 3 tháng (10.000 credits/tháng)',
-                'Kênh hỗ trợ kỹ thuật 1-1 chuyên biệt (Hotline/Zalo 24/7)',
-                'Tích hợp API hệ thống doanh nghiệp (ERP, CRM, Kế toán) theo yêu cầu',
-                'Cam kết SLA 99.9% uptime & máy chủ tài nguyên riêng'
-            ]
-        }
+        { id: 'trial', name: 'Khởi nghiệp', price: 0, badge: 'Dùng thử', items: ['1 website với đường dẫn mặc định', '1 chủ shop', '300 ảnh chuẩn web', '200 AI Credits một lần'] },
+        { id: 'starter', name: 'Starter', price: 199000, badge: 'Cho shop mới', items: ['3 website và 3 tên miền phụ', '2 nhân sự', '1.000 ảnh chuẩn web', '100 AI Credits mỗi tháng'] },
+        { id: 'pro_agency', name: 'Pro', price: 399000, badge: 'Cho nhóm bán hàng', featured: true, items: ['5 website, tối đa 5 tên miền riêng', '5 nhân sự', '3.500 ảnh chuẩn web', '300 AI Credits mỗi tháng'] },
+        { id: 'enterprise', name: 'Enterprise', price: 999000, badge: 'Cho chuỗi cửa hàng', items: ['10 website, tối đa 10 tên miền riêng', '15 nhân sự', '10.000 ảnh chuẩn web', '1.000 AI Credits mỗi tháng'] },
     ];
 
-    function renderPlans(annual = false) {
+    function renderPlans() {
         document.getElementById('plansGrid').innerHTML = plans.map(plan => {
             const trial = plan.id === 'trial';
-            const price = annual && !trial ? plan.price * 4 : plan.price;
-            const cycleText = trial
-                ? 'Ưu đãi 3 tháng đầu (0đ)'
-                : annual
-                    ? 'Dự toán 12 tháng · Trả 1 lần tiết kiệm'
-                    : 'Mỗi chu kỳ là 03 tháng (~' + Math.round(plan.price / 3).toLocaleString('vi-VN') + ' đ/tháng)';
-            const label = annual && !trial ? 'Xem gói 12 tháng' : trial ? 'Kích hoạt gói khởi nghiệp (0đ)' : 'Chọn gói ' + plan.name;
-            const href = trial ? 'billing.html#trialOffer' : 'billing.html?plan=' + plan.id + (annual ? '&cycle=12m' : '&cycle=3m') + '#gia-han';
+            const price = plan.price;
+            const cycleText = trial ? '3 tháng, kích hoạt một lần' : '12 tháng';
+            const label = trial ? 'Kích hoạt gói khởi nghiệp (0đ)' : 'Chọn gói ' + plan.name;
+            const href = trial ? 'billing.html#trialOffer' : 'billing.html?plan=' + plan.id + '#gia-han';
             let action = '<a class="btn ' + (plan.featured ? 'btn-primary' : 'btn-secondary') + ' btn-sm" href="' + href + '">' + label + '</a>';
             if (billing && trial) {
                 action = '<button type="button" class="btn btn-primary btn-sm" id="activateTrial" disabled>' + label + '</button><a href="auth.html" id="trialLogin" hidden>Đăng nhập để kích hoạt</a>';
@@ -100,19 +40,6 @@
     }
 
     renderPlans();
-
-    if (!billing) {
-        document.querySelectorAll('[data-pr-cycle]').forEach(button => {
-            button.addEventListener('click', () => {
-                document.querySelectorAll('[data-pr-cycle]').forEach(item => {
-                    const selected = item === button;
-                    item.classList.toggle('active', selected);
-                    item.setAttribute('aria-pressed', String(selected));
-                });
-                renderPlans(button.dataset.prCycle === 'yearly');
-            });
-        });
-    }
 
     if (billing) {
         const select = document.getElementById('selectPlanToPay');
@@ -145,9 +72,9 @@
         if (totalEl) totalEl.textContent = total.toLocaleString('vi-VN');
         const recEl = document.getElementById('estRecommend');
         if (recEl) {
-            if (total <= 500) recEl.textContent = 'Gợi ý: gói Starter (đã gồm 1.500 Credits/3 tháng ~ 500 Credits/tháng)';
-            else if (total <= 2000) recEl.textContent = 'Gợi ý: gói Pro (6.000 Credits/3 tháng ~ 2.000 Credits/tháng) hoặc Starter + gói nạp thêm';
-            else recEl.textContent = 'Gợi ý: gói Enterprise (30.000 Credits/3 tháng) hoặc gói Pro + gói nạp thêm';
+            if (total <= 100) recEl.textContent = 'Starter gồm 100 Credits mỗi tháng.';
+            else if (total <= 300) recEl.textContent = 'Pro gồm 300 Credits mỗi tháng.';
+            else recEl.textContent = 'Enterprise gồm 1.000 Credits mỗi tháng. Bạn có thể nạp thêm khi cần.';
         }
     }
 

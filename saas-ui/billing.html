@@ -23,7 +23,6 @@
                         <h1 class="h1-page">AI Credits, thuê bao &amp; lịch sử giao dịch</h1>
                         <p class="muted-text">Quản lý tách biệt Ví AI Credits theo gói thuê bao và Ví AI Credits mua thêm cùng lịch sử thanh toán SaaS.</p>
                     </div>
-                    <span class="pill pill-plan"><i class="fa-solid fa-flask"></i> Nguyên mẫu mô phỏng — Chưa nối cổng thanh toán thật</span>
                 </div>
 
                 <section aria-labelledby="planComparison">
@@ -133,16 +132,14 @@
                             <span class="pill pill-proto">Ví 1: Credits theo gói thuê bao</span>
                             <span class="muted-text" style="font-size:0.78rem;">Làm mới chu kỳ: <strong id="planResetDate"></strong></span>
                         </div>
-                        <div style="font-size:2rem;font-weight:800;margin:6px 0;" id="planCreditRemain">1.420</div>
+                        <div style="font-size:2rem;font-weight:800;margin:6px 0;" id="planCreditRemain">—</div>
                         <div class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">
-                            Định mức gói Pro (tham chiếu): <strong id="planAllowance">2.000</strong> Credits/tháng • <strong>Ưu tiên trừ trước</strong>
+                            Định mức của gói: <strong id="planAllowance">—</strong> Credits • <strong>Ưu tiên trừ trước</strong>
                         </div>
                         <div class="progress-track" style="margin-bottom:12px;">
-                            <div class="progress-fill" id="planCreditBar" style="width:71%;"></div>
+                            <div class="progress-fill" id="planCreditBar" style="width:0%;"></div>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button type="button" class="btn btn-secondary btn-sm" data-bill-use="25" data-bill-reason="Mô phỏng chạy AI Builder">Thử tiêu hao -25 Cr</button>
-                            <button type="button" class="btn btn-secondary btn-sm" data-bill-use="1500" data-bill-reason="Mô phỏng dùng hàng loạt (Tràn qua Ví Top-up)">Thử tiêu hao -1.500 Cr</button>
                         </div>
                     </div>
 
@@ -152,7 +149,7 @@
                             <span class="pill pill-live">Ví 2: Credits mua thêm (Top-up)</span>
                             <span class="muted-text" style="font-size:0.78rem;">Không hết hạn theo tháng</span>
                         </div>
-                        <div style="font-size:2rem;font-weight:800;margin:6px 0;color:#047857;" id="topupCreditRemain">850</div>
+                        <div style="font-size:2rem;font-weight:800;margin:6px 0;color:#047857;" id="topupCreditRemain">—</div>
                         <div class="muted-text" style="font-size:0.82rem;margin-bottom:16px;">
                             Số dư tích lũy riêng biệt • <strong>Chỉ trừ khi Ví 1 (Theo gói) đã sử dụng hết</strong>
                         </div>
@@ -162,9 +159,6 @@
                             <button type="button" class="btn btn-secondary btn-sm" data-bill-create-topup="2000:599000"><i class="fa-solid fa-qrcode"></i> Nạp 2.000 Cr (599.000 ₫)</button>
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px dashed #e2e8f0;padding-top:8px;">
-                            <span class="muted-text" style="font-size:0.75rem;width:100%;">Mô phỏng thử nghiệm nhanh (không tạo phiếu):</span>
-                            <button type="button" class="btn btn-ghost btn-xs" data-bill-topup="500:199000">+ Mô phỏng 500 Cr</button>
-                            <button type="button" class="btn btn-ghost btn-xs" data-bill-topup="2000:599000">+ Mô phỏng 2.000 Cr</button>
                         </div>
                     </div>
                 </div>
@@ -173,14 +167,14 @@
                 <div class="card" id="gia-han">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
                         <div>
-                            <h2 class="h3-card">Gói thuê bao hiện tại: <span id="subPlanName">Pro (Đề xuất tham chiếu)</span></h2>
+                            <h2 class="h3-card">Gói thuê bao hiện tại: <span id="subPlanName">Đang tải</span></h2>
                             <p class="muted-text" style="font-size:0.82rem;">Trạng thái: <strong id="subStatusBadge">Đang tải</strong> · Hạn sử dụng: <span id="subRenewDate"></span></p>
                         </div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                             <select class="select" style="width:auto;padding:6px 10px;font-size:0.8rem;" id="selectPlanToPay">
-                                <option value="starter:199000">Gói Starter (199.000 ₫ / 3 tháng)</option>
-                                <option value="pro_agency:399000" selected>Gói Pro (399.000 ₫ / 3 tháng)</option>
-                                <option value="enterprise:999000">Gói Enterprise (999.000 ₫ / 3 tháng)</option>
+                                <option value="starter:199000">Gói Starter (199.000 ₫ / 12 tháng)</option>
+                                <option value="pro_agency:399000" selected>Gói Pro (399.000 ₫ / 12 tháng)</option>
+                                <option value="enterprise:999000">Gói Enterprise (999.000 ₫ / 12 tháng)</option>
                             </select>
                             <button type="button" class="btn btn-primary btn-sm" id="btnCreatePlanInvoice"><i class="fa-solid fa-qrcode"></i> Thanh toán VietQR</button>
                         </div>

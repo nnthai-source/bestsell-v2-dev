@@ -1,3 +1,5 @@
+import { monthlyGrantStatements, paidTermStatus } from "./shared/billing-reconciliation.js";
+import { PLAN_CATALOG } from "./shared/plan-catalog.js";
 import { billingOffer, reconcileBillingInvoice, settlePlanSubscription, subscriptionTerms } from "./shared/billing-reconciliation.js";
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
@@ -206,7 +208,7 @@ const ACCOUNT_DEFS = [
 const ENTITLEMENT_PRESETS = {
   basic_1site: {
     planTier: "basic_1site",
-    planLabel: "Cơ bản (1 Website mẫu cao cấp)",
+    planLabel: PLAN_CATALOG.basic_1site.label,
     maxPremiumProjects: 1,
     maxPricingRows: 6,
     features: {
@@ -218,10 +220,17 @@ const ENTITLEMENT_PRESETS = {
       quotes: false,
     },
   },
+  starter: {
+    planTier: "starter",
+    planLabel: PLAN_CATALOG.starter.label,
+    maxPremiumProjects: PLAN_CATALOG.starter.sites,
+    maxPricingRows: 6,
+    features: { customDomain: false, stackingPlan: false, crmRouting: false, bilingualEn: false, adsTracking: false, quotes: true },
+  },
   pro_agency: {
     planTier: "pro_agency",
-    planLabel: "Pro / Sàn BĐS (25 dự án)",
-    maxPremiumProjects: 25,
+    planLabel: PLAN_CATALOG.pro_agency.label,
+    maxPremiumProjects: PLAN_CATALOG.pro_agency.sites,
     maxPricingRows: 60,
     features: {
       customDomain: true,
@@ -234,8 +243,8 @@ const ENTITLEMENT_PRESETS = {
   },
   enterprise: {
     planTier: "enterprise",
-    planLabel: "Enterprise (100+ dự án)",
-    maxPremiumProjects: 200,
+    planLabel: PLAN_CATALOG.enterprise.label,
+    maxPremiumProjects: PLAN_CATALOG.enterprise.sites,
     maxPricingRows: 200,
     features: {
       customDomain: true,
@@ -253,13 +262,22 @@ const LEGACY_PRO_FIXTURE_TENANTS = new Set(["mocvi-farm", "aurasleep-demo", "lan
 function formatEntitlementRow(tenantId, row) {
   const tier = row && ENTITLEMENT_PRESETS[row.plan_tier] ? row.plan_tier : (LEGACY_PRO_FIXTURE_TENANTS.has(tenantId) ? "pro_agency" : "basic_1site");
   const preset = ENTITLEMENT_PRESETS[tier];
+  const plan = PLAN_CATALOG[tier];
+  const quotas = {
+    maxSubdomains: row?.max_subdomains ?? plan.subdomains,
+    maxCustomDomains: row?.max_custom_domains ?? plan.customDomains,
+    maxStaff: row?.max_staff ?? plan.staff,
+    maxMediaImages: row?.max_media_images ?? plan.images,
+    monthlyAiCredits: row?.monthly_ai_credits ?? plan.monthlyCredits,
+  };
   if (!row) {
-    return { tenantId, ...preset, features: { ...preset.features }, source: "default" };
+    return { tenantId, ...preset, ...quotas, features: { ...preset.features }, source: "default" };
   }
   return {
     tenantId,
     planTier: tier,
     planLabel: preset.planLabel,
+    ...quotas,
     maxPremiumProjects: Math.max(1, Number(row.max_premium_projects ?? preset.maxPremiumProjects)),
     maxPricingRows: Math.max(1, Number(row.max_pricing_rows ?? preset.maxPricingRows)),
     features: {
@@ -306,12 +324,18 @@ async function upsertTenantEntitlements(db, tenantId, input, updatedBy = "system
     quotes: Object.hasOwn(fIn, "quotes") ? Boolean(fIn.quotes) : base.features.quotes,
   };
   const now = new Date().toISOString();
+  const flagColumns = ["allow_custom_domain", "allow_stacking_plan", "allow_crm_routing", "allow_bilingual_en", "allow_ads_tracking", "allow_quotes"];
+  const flagUpdates = flagColumns.map(column => {
+    if (!forPaymentBatch) return column + " = excluded." + column;
+    return column + " = CASE WHEN excluded.max_premium_projects >= " +
+      "CASE tenant_entitlements.plan_tier WHEN 'enterprise' THEN 10 WHEN 'pro_agency' THEN 5 WHEN 'starter' THEN 3 ELSE 1 END " +
+      "THEN MAX(tenant_entitlements." + column + ", excluded." + column + ") ELSE excluded." + column + " END";
+  }).join(", ");
   const statement = db.prepare(
     "INSERT INTO tenant_entitlements (tenant_id, plan_tier, max_premium_projects, max_pricing_rows, allow_custom_domain, allow_stacking_plan, allow_crm_routing, allow_bilingual_en, allow_ads_tracking, allow_quotes, updated_by, updated_at) " +
     (forPaymentBatch ? "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE changes()=1 " : "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ") +
     "ON CONFLICT (tenant_id) DO UPDATE SET plan_tier = excluded.plan_tier, max_premium_projects = excluded.max_premium_projects, max_pricing_rows = excluded.max_pricing_rows, " +
-    "allow_custom_domain = excluded.allow_custom_domain, allow_stacking_plan = excluded.allow_stacking_plan, allow_crm_routing = excluded.allow_crm_routing, " +
-    "allow_bilingual_en = excluded.allow_bilingual_en, allow_ads_tracking = excluded.allow_ads_tracking, allow_quotes = excluded.allow_quotes, updated_by = excluded.updated_by, updated_at = excluded.updated_at"
+    flagUpdates + ", updated_by = excluded.updated_by, updated_at = excluded.updated_at"
   ).bind(
     tenantId,
     nextTier,
@@ -341,7 +365,7 @@ function planLimitResponse(feature, message, entitlements) {
   });
 }
 
-async function expiredTrialWriteError(db, tenantId, planTier) {
+async function expiredPlanWriteError(db, tenantId, planTier) {
   let trial;
   try {
     trial = await loadBillingTrial(db, tenantId, planTier);
@@ -349,6 +373,9 @@ async function expiredTrialWriteError(db, tenantId, planTier) {
     // Legacy local stores may not have initialized billing until their first checkout.
     if (!/no such table: (?:main\.)?billing_invoices\b/i.test(String(err))) throw err;
     return null;
+  }
+  if (trial.paidTerm?.status === "expired") {
+    return errorResponse(403, "PLAN_EXPIRED", "Gói đã hết thời gian gia hạn. Vui lòng gia hạn để tiếp tục chỉnh sửa.");
   }
   return trial.expired
     ? errorResponse(403, "TRIAL_EXPIRED", "Gói trải nghiệm đã hết hạn. Vui lòng gia hạn để tiếp tục chỉnh sửa nội dung.")
@@ -732,7 +759,7 @@ function buildTransactionalEmail(templateKey, ctx = {}) {
           `Chúc mừng cửa hàng ${ctx.shopName} đã kích hoạt Gói khởi nghiệp miễn phí trong 3 tháng đầu. Hạn sử dụng của gói là ngày ${expiry}.`,
           `Phiếu xác nhận ${receipt.code}\nĐơn giá: 0 ₫\nƯu đãi: 100%\nThành tiền: 0 ₫`,
           "Bạn có thể đăng sản phẩm, mở giỏ hàng và nhận đơn trên một cửa hàng dùng đường dẫn mặc định của BestSell. Tiền bán hàng chuyển thẳng vào tài khoản của cửa hàng. Công cụ tạo ảnh quảng cáo và mã QR giúp bạn chia sẻ sản phẩm lên Zalo và Facebook.",
-          "Nâng cấp gói được tặng 01 subdomain (tên miền riêng). Bạn có thể xem lại phiếu và thời hạn trong mục Gói và thanh toán.",
+          "Gói khởi nghiệp dùng đường dẫn mặc định. Gói Starter cho phép dùng tối đa 3 tên miền phụ. Bạn có thể xem lại phiếu và thời hạn trong mục Gói và thanh toán.",
           "Trân trọng,\nĐội ngũ BestSell",
         ].join("\n\n"),
       };
@@ -3262,8 +3289,8 @@ async function ensureBillingInvoicesTable(db) {
     await db.prepare(
       "CREATE TABLE IF NOT EXISTS tenant_credit_balances (" +
       "tenant_id TEXT PRIMARY KEY, " +
-      "plan_credits_remaining INTEGER NOT NULL DEFAULT 500, " +
-      "plan_credits_allowance INTEGER NOT NULL DEFAULT 500, " +
+      "plan_credits_remaining INTEGER NOT NULL DEFAULT 0, " +
+      "plan_credits_allowance INTEGER NOT NULL DEFAULT 0, " +
       "plan_reset_date TEXT, " +
       "topup_credits_remaining INTEGER NOT NULL DEFAULT 0, " +
       "updated_at TEXT NOT NULL" +
@@ -3275,15 +3302,26 @@ async function ensureBillingInvoicesTable(db) {
 }
 
 async function getTenantCreditBalances(db, tenantId) {
-  if (!db || !tenantId) return { planCreditsRemaining: 500, planCreditsAllowance: 500, topupCreditsRemaining: 0, planResetDate: null };
+  if (!db || !tenantId) return { planCreditsRemaining: 0, planCreditsAllowance: 0, topupCreditsRemaining: 0, planResetDate: null };
   await ensureBillingInvoicesTable(db);
+  const entitlements = await getTenantEntitlements(db, tenantId);
+  if (PLAN_CATALOG[entitlements.planTier]?.monthlyCredits) {
+    const history = await db.prepare("SELECT tenant_id,approved_at,duration_months,plan_tier FROM billing_invoices " +
+      "WHERE tenant_id=? AND status='approved' AND amount_vnd>0 AND plan_tier IS NOT NULL ORDER BY approved_at,id")
+      .bind(tenantId).all();
+    const paid = history.results || [];
+    const now = new Date();
+    if (paid.at(-1)?.duration_months === 12 && paidTermStatus(paid, tenantId, entitlements.planTier, now.getTime()).status === "active") {
+      await db.batch(monthlyGrantStatements(db, tenantId, entitlements.planTier, now.toISOString()));
+    }
+  }
   const row = await db.prepare("SELECT * FROM tenant_credit_balances WHERE tenant_id = ? LIMIT 1").bind(tenantId).first().catch(() => null);
   if (!row) {
-    return { planCreditsRemaining: 500, planCreditsAllowance: 500, topupCreditsRemaining: 0, planResetDate: null };
+    return { planCreditsRemaining: 0, planCreditsAllowance: 0, topupCreditsRemaining: 0, planResetDate: null };
   }
   return {
     planCreditsRemaining: Number(row.plan_credits_remaining || 0),
-    planCreditsAllowance: Number(row.plan_credits_allowance || 500),
+    planCreditsAllowance: Number(row.plan_credits_allowance ?? 0),
     topupCreditsRemaining: Number(row.topup_credits_remaining || 0),
     planResetDate: row.plan_reset_date || null,
   };
@@ -3303,7 +3341,7 @@ async function grantTenantCredits(db, tenantId, creditsGrant, walletTarget = "to
   } else {
     await db.prepare(
       "INSERT INTO tenant_credit_balances (tenant_id, plan_credits_remaining, plan_credits_allowance, topup_credits_remaining, updated_at) " +
-      "VALUES (?, 500, 500, ?, ?) " +
+      "VALUES (?, 0, 0, ?, ?) " +
       "ON CONFLICT (tenant_id) DO UPDATE SET topup_credits_remaining = topup_credits_remaining + excluded.topup_credits_remaining, updated_at = excluded.updated_at"
     ).bind(tenantId, creditsGrant, now).run();
   }
@@ -3312,7 +3350,7 @@ async function grantTenantCredits(db, tenantId, creditsGrant, walletTarget = "to
 async function loadSubscriptionTerms(db, tenantIds) {
   const ids = [...new Set(tenantIds)];
   if (!ids.length) return new Map();
-  const query = "SELECT tenant_id, approved_at, duration_months FROM billing_invoices WHERE plan_tier IS NOT NULL AND status='approved' AND tenant_id IN (" + ids.map(() => "?").join(",") + ") ORDER BY approved_at, id";
+  const query = "SELECT tenant_id, approved_at, duration_months, plan_tier FROM billing_invoices WHERE plan_tier IS NOT NULL AND status='approved' AND tenant_id IN (" + ids.map(() => "?").join(",") + ") ORDER BY approved_at, id";
   const rows = await db.prepare(query).bind(...ids).all();
   return subscriptionTerms(rows.results || []);
 }
@@ -3326,11 +3364,13 @@ async function loadBillingTrial(db, tenantId, planTier) {
   const rows = history.results || [];
   const claimed = rows.some(row => row.amount_vnd === 0);
   const trial = rows.find(row => row.amount_vnd === 0 && row.approved_by === "system_trial");
-  const hasPaidPlan = tier !== "basic_1site" || rows.some(row => row.plan_tier && row.amount_vnd > 0);
+  const paidRows = rows.filter(row => row.plan_tier && row.amount_vnd > 0);
+  const hasPaidPlan = tier !== "basic_1site" || paidRows.length > 0;
   const end = trial && subscriptionTerms([trial]).get(tenantId);
   const isCurrent = Boolean(end && !hasPaidPlan);
   const now = Date.now();
   return {
+    paidTerm: paidTermStatus(paidRows, tenantId, tier, now),
     eligible: !claimed && !hasPaidPlan, claimed, isCurrent,
     receipt: end ? {
       code: trial.transfer_code, planName: "Gói khởi nghiệp", issuedAt: trial.approved_at,
@@ -3531,16 +3571,36 @@ async function handlePlatformAdminRoutes(request, env, url) {
       const oc = await db.prepare("SELECT store_id, COUNT(*) AS cnt FROM staging_orders GROUP BY store_id").bind().all();
       for (const r of oc.results || []) orderCounts.set(r.store_id, Number(r.cnt || 0));
     } catch {}
-    const tenants = await Promise.all(results.map(async r => ({
-      storeId: r.storeId,
-      storeName: r.storeName || r.storeId,
-      memberCount: Number(r.memberCount || 0),
-      ownerEmails: r.ownerEmails ? String(r.ownerEmails).split(",").filter(Boolean) : [],
-      reProjectsCount: reCounts.get(r.storeId) || 0,
-      ordersCount: orderCounts.get(r.storeId) || 0,
-      entitlements: await getTenantEntitlements(db, r.storeId),
-      createdAt: r.createdAt,
-    })));
+    if (!results.length) return jsonResponse(200, { ok: true, count: 0, tenants: [] });
+    await ensureBillingInvoicesTable(db);
+    const ids = results.map(row => row.storeId);
+    const history = await db.prepare(
+      "SELECT tenant_id,plan_tier,amount_vnd,duration_months,approved_at FROM billing_invoices " +
+      "WHERE status='approved' AND duration_months>0 AND tenant_id IN (" + ids.map(() => "?").join(",") + ") ORDER BY approved_at,id"
+    ).bind(...ids).all();
+    const byStore = new Map();
+    for (const invoice of history.results || []) {
+      if (!byStore.has(invoice.tenant_id)) byStore.set(invoice.tenant_id, []);
+      byStore.get(invoice.tenant_id).push(invoice);
+    }
+    const tenants = await Promise.all(results.map(async r => {
+      const entitlements = await getTenantEntitlements(db, r.storeId);
+      const invoices = byStore.get(r.storeId) || [];
+      const paid = invoices.filter(row => row.amount_vnd > 0 && row.plan_tier);
+      const term = !paid.length && invoices.some(row => row.plan_tier === "basic_1site") && entitlements.planTier === "basic_1site"
+        ? { status: "trial" }
+        : paidTermStatus(paid, r.storeId, entitlements.planTier, Date.now());
+      return {
+        storeId: r.storeId,
+        storeName: r.storeName || r.storeId,
+        memberCount: Number(r.memberCount || 0),
+        ownerEmails: r.ownerEmails ? String(r.ownerEmails).split(",").filter(Boolean) : [],
+        reProjectsCount: reCounts.get(r.storeId) || 0,
+        ordersCount: orderCounts.get(r.storeId) || 0,
+        entitlements, term,
+        createdAt: r.createdAt,
+      };
+    }));
     return jsonResponse(200, { ok: true, count: tenants.length, tenants });
   }
 
@@ -3554,7 +3614,7 @@ async function handlePlatformAdminRoutes(request, env, url) {
     const { body, error } = await readJsonBody(request);
     if (error) return error;
     if (body.planTier && !ENTITLEMENT_PRESETS[body.planTier]) {
-      return errorResponse(400, "INVALID_PLAN_TIER", "Gói hợp lệ gồm: basic_1site, pro_agency, enterprise.");
+      return errorResponse(400, "INVALID_PLAN_TIER", "Gói hợp lệ gồm: basic_1site, starter, pro_agency, enterprise.");
     }
     const updated = await upsertTenantEntitlements(db, targetStoreId, body, session.email);
     await logAuthEvent(db, {
@@ -4083,7 +4143,7 @@ async function handleBillingRoutes(request, env, url) {
     const trialId = "trial:" + tenantId;
     // Recheck eligibility inside the write so concurrent claims and payments are serialized.
     // Basic rights are already supplied by the default preset; do not overwrite a tenant's settings.
-    const inserted = await db.prepare(
+    const claimTrial = db.prepare(
       "INSERT INTO billing_invoices (id,tenant_id,user_id,user_email,shop_name,invoice_type,plan_tier,wallet_target,duration_months," +
       "amount_vnd,actual_amount_vnd,transfer_code,qr_url,status,approved_by,approved_at,admin_note,created_at,updated_at) " +
       "SELECT ?,?,?,?,?,'plan_renewal','basic_1site','plan',3,0,0,?,'','approved','system_trial',?,?,?,? " +
@@ -4091,7 +4151,15 @@ async function handleBillingRoutes(request, env, url) {
       "AND NOT EXISTS (SELECT 1 FROM tenant_entitlements WHERE tenant_id=? AND plan_tier<>'basic_1site') " +
       "ON CONFLICT(id) DO NOTHING"
     ).bind(trialId, tenantId, session.user_id, session.email, session.store_name || tenantId,
-      "TRIAL-" + crypto.randomUUID(), now, "Kích hoạt gói khởi nghiệp (0 ₫)", now, now, tenantId, tenantId).run();
+      "TRIAL-" + crypto.randomUUID(), now, "Kích hoạt gói khởi nghiệp (0 ₫)", now, now, tenantId, tenantId);
+    const trialAllowance = PLAN_CATALOG.basic_1site.trialCredits;
+    const [inserted] = await db.batch([
+      claimTrial,
+      db.prepare("INSERT INTO tenant_credit_balances (tenant_id,plan_credits_remaining,plan_credits_allowance,topup_credits_remaining,updated_at) " +
+        "SELECT ?,?,?,0,? WHERE changes()=1 ON CONFLICT(tenant_id) DO UPDATE SET " +
+        "plan_credits_remaining=excluded.plan_credits_remaining,plan_credits_allowance=excluded.plan_credits_allowance,updated_at=excluded.updated_at")
+        .bind(tenantId, trialAllowance, trialAllowance, now)
+    ]);
     if (Number(inserted.meta?.changes ?? inserted.changes) !== 1) return conflict();
     const trial = await loadBillingTrial(db, tenantId);
     const email = await sendTransactionalEmail(db, env, {
@@ -4105,7 +4173,10 @@ async function handleBillingRoutes(request, env, url) {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const credits = await getTenantCreditBalances(db, tenantId);
     const entitlements = await getTenantEntitlements(db, tenantId);
-    const expiry = (await loadSubscriptionTerms(db, [tenantId])).get(tenantId);
+    const trial = await loadBillingTrial(db, tenantId, entitlements.planTier);
+    const term = trial.paidTerm;
+    const expiry = trial.isCurrent ? trial.expiresAt : term?.expiresAt;
+    const images = await db.prepare("SELECT COUNT(*) AS used FROM media_assets WHERE tenant_id=?").bind(tenantId).first();
     const activeInvoice = await db.prepare(
       "SELECT * FROM billing_invoices WHERE tenant_id = ? AND status IN ('pending', 'customer_reported') ORDER BY created_at DESC LIMIT 1"
     ).bind(tenantId).first().catch(() => null);
@@ -4114,7 +4185,7 @@ async function handleBillingRoutes(request, env, url) {
       ok: true,
       tenantId,
       shopName: session.store_name || tenantId,
-      trial: { ...(await loadBillingTrial(db, tenantId, entitlements.planTier)), canActivate: session.role === "tenant_owner" },
+      trial: { ...trial, canActivate: session.role === "tenant_owner" },
       credits: {
         planRemaining: credits.planCreditsRemaining,
         planAllowance: credits.planCreditsAllowance,
@@ -4124,7 +4195,9 @@ async function handleBillingRoutes(request, env, url) {
       subscription: {
         planTier: entitlements.planTier,
         planName: entitlements.planLabel,
-        status: expiry && expiry <= Date.now() ? "EXPIRED" : "ACTIVE",
+        status: trial.isCurrent ? (trial.expired ? "EXPIRED" : "ACTIVE") : term.status.toUpperCase(),
+        imagesUsed: Number(images.used),
+        maxMediaImages: entitlements.maxMediaImages,
         renewsAt: expiry ? new Date(expiry).toISOString() : null,
       },
       activeInvoice: activeInvoice || null,
@@ -5887,7 +5960,7 @@ async function handleStudioApi(request, env, url) {
   if (!validateBlocks(blocks) || (kind === "published" && !blocks.length)) {
     return errorResponse(400, "INVALID_BLOCKS", "Các khối nội dung không hợp lệ hoặc trang xuất bản đang trống.");
   }
-  const trialError = await expiredTrialWriteError(env.DB, session.store_id);
+  const trialError = await expiredPlanWriteError(env.DB, session.store_id);
   if (trialError) return trialError;
   await env.DB.prepare(
     "INSERT INTO staging_studio_pages (store_id, page_key, revision_kind, blocks_json, updated_at) VALUES (?, ?, ?, ?, ?) " +
@@ -6364,7 +6437,7 @@ async function handleRealEstateSlug(request, env, url, session, projectId) {
   if (request.method === "PATCH") {
     const { body, error } = await readRealEstateBody(request, url);
     if (error) return error;
-    const trialError = await expiredTrialWriteError(db, store);
+    const trialError = await expiredPlanWriteError(db, store);
     if (trialError) return trialError;
     const slug = trimMax(body.slug, 81).toLowerCase();
     if (slug.length > 80 || !RE_SLUG.test(slug) || RE_ID.test(slug) || RESERVED_RE_SLUGS.has(slug)) {
@@ -6642,7 +6715,7 @@ async function handleRealEstateApi(request, env, url) {
     const { body, error } = await readRealEstateBody(request, url);
     if (error) return error;
     const ent = await getTenantEntitlements(env.DB, store);
-    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    const trialError = await expiredPlanWriteError(env.DB, store, ent.planTier);
     if (trialError) return trialError;
     const existingCnt = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM re_projects WHERE store_id = ?").bind(store).first();
     if (Number(existingCnt?.cnt || 0) >= ent.maxPremiumProjects) {
@@ -6720,7 +6793,7 @@ async function handleRealEstateApi(request, env, url) {
         );
       }
     }
-    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    const trialError = await expiredPlanWriteError(env.DB, store, ent.planTier);
     if (trialError) return trialError;
     const entErr = checkProjectPayloadEntitlements(body.project, ent);
     if (entErr) return entErr;
@@ -6788,7 +6861,7 @@ async function handleRealEstateApi(request, env, url) {
     if (project.locale !== undefined) project.locale = sanitizeLocale(project.locale);
     const publishAddressMode = sanitizePublishAddressMode(project.publishAddressMode);
     const ent = await getTenantEntitlements(env.DB, store);
-    const trialError = await expiredTrialWriteError(env.DB, store, ent.planTier);
+    const trialError = await expiredPlanWriteError(env.DB, store, ent.planTier);
     if (trialError) return trialError;
     const addressError = publishAddressLimit(publishAddressMode, ent);
     if (addressError) return addressError;
@@ -8021,7 +8094,7 @@ async function handleShopContentApi(request, env, url) {
     const check = sanitizeShopContentPayload(body);
     if (!check.ok) return errorResponse(400, "INVALID_CONTENT", check.error);
     if (!isPlatformAdmin) {
-      const trialError = await expiredTrialWriteError(env.DB, existing?.owner_store_id || siteSlug);
+      const trialError = await expiredPlanWriteError(env.DB, existing?.owner_store_id || siteSlug);
       if (trialError) return trialError;
     }
 
@@ -8093,6 +8166,11 @@ async function handleMediaApi(request, env, url) {
   const tenant = session.store_id;
   const path = url.pathname;
   const method = request.method;
+
+  if (["POST", "PATCH", "DELETE"].includes(method)) {
+    const denied = await expiredPlanWriteError(db, tenant);
+    if (denied) return denied;
+  }
 
   if (path === "/api/media") {
     if (method === "GET") {
@@ -8648,7 +8726,7 @@ async function handleGlpApi(request, env, url) {
   if (authErr) return authErr;
   const store = session.store_id;
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
-    const trialError = await expiredTrialWriteError(env.DB, store);
+    const trialError = await expiredPlanWriteError(env.DB, store);
     if (trialError) return trialError;
   }
   const now = new Date().toISOString();
@@ -9063,7 +9141,7 @@ export default {
         }
       }
       if (url.pathname.startsWith("/api/tenant/") || url.pathname === "/api/public/catalog" || url.pathname.startsWith("/api/public/b2b-quotes")) {
-        return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url, getAuthenticatedSession));
+        return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url, getAuthenticatedSession, expiredPlanWriteError));
       }
       if (url.pathname === "/api/glp/pages" || url.pathname.startsWith("/api/glp/") || url.pathname.startsWith("/api/public/glp/")) {
         return attachApiCsp(url, await handleGlpApi(request, env, url));
