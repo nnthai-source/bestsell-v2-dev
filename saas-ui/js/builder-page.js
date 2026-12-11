@@ -553,7 +553,7 @@
                     : (wasPicked ? '<span class="tpl-card-picked-pill"><i class="fa-solid fa-check"></i> Đã chọn</span>' : '');
                 const applyText = isActive ? 'Áp dụng lại' : (wasPicked ? 'Chọn lại mẫu' : 'Áp dụng mẫu');
                 return `
-                    <article class="tpl-card ${stateClass}" data-b-apply-tpl="${escapeStudioText(tpl.id)}" style="cursor:pointer;" title="Bấm để chọn và áp dụng mẫu ${escapeStudioText(tpl.name)}">
+                    <article class="tpl-card ${stateClass}">
                         <div class="tpl-card-thumb">
                             <img src="${escapeStudioText(tpl.thumb)}" alt="${escapeStudioText(tpl.name)}" loading="lazy">
                             <span class="tpl-card-badge">${escapeStudioText(tpl.industryLabel)}</span>
@@ -612,25 +612,7 @@
             const backupLabel = label || ('Bản sao lưu ' + new Date().toLocaleTimeString('vi-VN'));
             const backupId = 'bk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
-            // 1. Lưu cục bộ ngay lập tức
-            try {
-                const localKey = 'bestsell_backups_' + storeId;
-                const list = JSON.parse(localStorage.getItem(localKey) || '[]');
-                list.unshift({
-                    id: backupId,
-                    store_id: storeId,
-                    page_key: currentPage,
-                    trigger_type: triggerType || 'manual',
-                    label: backupLabel,
-                    blocks: blocks,
-                    created_at: new Date().toISOString()
-                });
-                if (list.length > 20) list.length = 20;
-                localStorage.setItem(localKey, JSON.stringify(list));
-            } catch (e) {
-                console.warn('[Backup] Error saving local backup:', e);
-            }
-
+            let serverId = null;
             // 2. Đồng bộ lên máy chủ VPS
             try {
                 const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
@@ -647,12 +629,30 @@
                     })
                 });
                 const result = await response.json();
-                if (response.ok && result.ok && result.id) return result.id;
+                if (response.ok && result.ok && result.id) serverId = result.id;
             } catch (e) {
                 console.warn('[Backup] Error sending backup to server:', e);
             }
 
-            return null;
+            try {
+                const localKey = 'bestsell_backups_' + storeId;
+                const list = JSON.parse(localStorage.getItem(localKey) || '[]');
+                list.unshift({
+                    id: serverId || backupId,
+                    store_id: storeId,
+                    page_key: currentPage,
+                    trigger_type: triggerType || 'manual',
+                    label: backupLabel,
+                    blocks: blocks,
+                    created_at: new Date().toISOString()
+                });
+                if (list.length > 20) list.length = 20;
+                localStorage.setItem(localKey, JSON.stringify(list));
+            } catch (e) {
+                console.warn('[Backup] Error saving local backup:', e);
+            }
+
+            return serverId;
         }
 
         async function openStudioBackupsModal() {
@@ -690,7 +690,7 @@
                 const localKey = 'bestsell_backups_' + storeId;
                 const localList = JSON.parse(localStorage.getItem(localKey) || '[]');
                 localList.forEach(lb => {
-                    if (!allBackups.some(b => b.id === lb.id)) {
+                    if (lb.page_key === currentPage && !allBackups.some(b => b.id === lb.id)) {
                         allBackups.push(lb);
                     }
                 });
@@ -800,6 +800,7 @@
 
         function previewTemplateChange(tpl) {
             const dialog = document.createElement('dialog');
+            dialog.className = 'template-preview-dialog';
             const heading = document.createElement('h2');
             heading.textContent = tpl.name;
             const image = document.createElement('img');
@@ -818,6 +819,8 @@
             const next = document.createElement('button');
             next.textContent = 'Chọn mẫu này';
             next.onclick = () => dialog.close('apply');
+            demo.className = cancel.className = 'btn btn-secondary';
+            next.className = 'btn btn-primary';
             actions.append(demo, cancel, next);
             dialog.append(heading, image, actions);
             document.body.append(dialog);
@@ -830,7 +833,8 @@
         }
 
         let draftVerified = false;
-        async function applyStudioTemplate(tplId, customPrompt, silent) {
+        let loadedUserContent = false;
+        async function applyStudioTemplate(tplId, customPrompt, silent, initializing = false) {
             if (!draftVerified) {
                 window.showToast('Chưa xác minh được bản nháp. Hãy tải lại trang trước khi đổi mẫu.');
                 return;
@@ -839,7 +843,7 @@
             if (!tpl) return;
 
             const prevBlocks = getBlocks();
-            const protectedPage = siteStatus.hasData || siteStatus.isLive || prevBlocks.length > 0;
+            const protectedPage = siteStatus.hasData || siteStatus.isLive || loadedUserContent || (!initializing && prevBlocks.length > 0);
             if (protectedPage) {
                 if (!await previewTemplateChange(tpl)) return;
                 if (!confirm('Áp dụng mẫu "' + tpl.name + '" sẽ thay nội dung trang đang chỉnh sửa. Tiếp tục tạo bản sao lưu trên máy chủ?')) return;
@@ -4446,7 +4450,7 @@
             }
 
             // 2. Ưu tiên hàng đầu: Tải bản nháp đã lưu cục bộ của cửa hàng
-            let loadedUserContent = false;
+            loadedUserContent = false;
             try {
                 const localDraft = localStorage.getItem('bestsell_builder_draft_' + storeId + '_' + currentPage);
                 if (localDraft) {
@@ -4496,10 +4500,13 @@
                 return;
             }
 
+            syncActiveTemplateFromBlocks(getBlocks());
+            renderTemplateRibbon();
+            renderStudio();
             if (urlTemplate && TPL_LIB?.getById(urlTemplate)) {
                 const tpl = TPL_LIB.getById(urlTemplate);
                 setTemplateIndustry(tpl.industry, false);
-                applyStudioTemplate(tpl.id, null, true);
+                await applyStudioTemplate(tpl.id, null, true, true);
                 return;
             }
 
@@ -4507,7 +4514,7 @@
                 setTemplateIndustry(urlIndustry, false);
                 const first = TPL_LIB.getByIndustry(urlIndustry)[0];
                 if (first) {
-                    applyStudioTemplate(first.id, null, true);
+                    await applyStudioTemplate(first.id, null, true, true);
                     return;
                 }
             }
@@ -4534,7 +4541,7 @@
                     activeTemplateId = pick.id;
                     activeDemoUrl = pick.demoUrl;
                     activeDomain = getTenantDomain() || pick.domain;
-                    applyStudioTemplate(pick.id, urlPrompt || null, true);
+                    await applyStudioTemplate(pick.id, urlPrompt || null, true, true);
                     return;
                 }
             }

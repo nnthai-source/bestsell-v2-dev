@@ -40,7 +40,7 @@
         if (billing) {
             const trialOffer = document.getElementById('trialOffer');
             trialOffer.hidden = true;
-            trialOffer.insertAdjacentHTML('beforebegin', '<article class="card plan-summary" id="planSummary" aria-live="polite"><h3>Đang tải gói của cửa hàng…</h3><p></p><a href="#gia-han" hidden>Gia hạn gói</a></article>');
+            trialOffer.insertAdjacentHTML('beforebegin', '<article class="card plan-summary" id="planSummary" aria-live="polite"><h3>Đang tải gói của cửa hàng…</h3><p></p><a class="btn btn-secondary btn-sm" href="#gia-han" hidden>Gia hạn gói</a></article>');
         }
     }
 
