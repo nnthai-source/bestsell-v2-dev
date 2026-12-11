@@ -60,9 +60,15 @@
         }
         @media (max-width: 680px) {
             .dam-shell { padding: 12px 12px 48px; }
-            .dam-grid, .dam-filters, .dam-queue, .dam-kpi-row, #packsGrid { grid-template-columns: 1fr !important; }
+            .dam-grid, .dam-filters, .dam-queue, .dam-kpi-row, #packsGrid { grid-template-columns: minmax(0, 1fr) !important; }
         }
-    </style>
+    #mediaQuota {padding:12px;margin:0 0 14px;border:1px solid #cbd5e1;border-radius:10px}
+#mediaQuota progress {display:block;width:100%;margin:6px 0;accent-color:#216343}
+#mediaQuota[data-level="near"] {background:#fff8e8;color:#754400}
+#mediaQuota[data-level="near"] progress {accent-color:#996300}
+#mediaQuota[data-level="full"] {background:#fff1ef;color:#852c20}
+#mediaQuota[data-level="full"] progress {accent-color:#a23422}
+</style>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
@@ -119,6 +125,10 @@
         <section class="dam-kpi-row" id="damKpiRow"></section>
 
         <section class="dam-panel">
+            <div id="mediaQuota" hidden>
+                <label for="mediaQuotaBar" id="mediaQuotaLabel"></label>
+                <progress id="mediaQuotaBar"></progress><div id="mediaQuotaNotice" role="status"></div>
+            </div>
             <div class="dam-tabs">
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-sm btn-primary" id="tabShop" data-md-tab="shop"><i class="fa-solid fa-folder-open"></i> Ảnh cửa hàng (0)</button>
@@ -223,7 +233,7 @@
                     <div class="dam-dropzone" id="damDropzone" data-md-act="pick-file" data-md-dropzone="1"  >
                         <i class="fa-solid fa-cloud-arrow-up" style="font-size:2rem;color:#2563eb;margin-bottom:8px;"></i>
                         <div style="font-weight:800;font-size:0.95rem;">Kéo &amp; thả tối đa 10 ảnh vào đây, hoặc bấm chọn từ máy tính / điện thoại</div>
-                        <div class="muted-text" style="font-size:0.8rem;margin-top:4px;">Tự động nén chuẩn Web (tối đa 1600px, JPG/PNG/WebP ≤ 3MB) • Quét chữ ký nhị phân chống tệp độc hại</div>
+                        <div class="muted-text" style="font-size:0.8rem;margin-top:4px;">Tự động nén chuẩn web (tối đa 1600px, JPG/PNG/WebP ≤ 3MB) • Quét chữ ký nhị phân chống tệp độc hại</div>
                     </div>
                     <input type="file" id="upFile" style="display:none;" accept="image/jpeg,image/png,image/webp" multiple data-md-change="queue-files">
                     <div class="dam-queue" id="damQueue"></div>

@@ -30,9 +30,48 @@
         return data;
     }
 
+    const reservedApi = '/api/platform/reserved-subdomains';
+    const nameForm = document.getElementById('reservedNameForm');
+    const nameStatus = document.getElementById('reservedStatus');
+    async function loadReservedNames() {
+        try {
+            const data = await apiJson(reservedApi);
+            const names = new Map(data.defaultLabels.map(label => [label, null]));
+            for (const item of data.items) names.set(item.label, item.assigned_tenant_id);
+            const list = document.getElementById('reservedList');
+            list.replaceChildren();
+            for (const [label, tenant] of names) {
+                const li = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-secondary';
+                button.textContent = label + '.bestsell.vn — ' + (tenant || 'Chưa cấp');
+                button.onclick = () => {
+                    nameForm.elements.label.value = label;
+                    nameForm.elements.tenantId.value = tenant || '';
+                };
+                li.append(button);
+                list.append(li);
+            }
+        } catch (error) { nameStatus.textContent = error.message; }
+    }
+    nameForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const remove = event.submitter?.value === 'remove';
+        const label = nameForm.elements.label.value.trim();
+        if (remove && !window.confirm('Xóa đặc cách của ' + label + '? Tên mặc định và tên ngắn vẫn được giữ.')) return;
+        try {
+            await apiJson(reservedApi, remove ? 'DELETE' : 'PUT', {label, tenantId:nameForm.elements.tenantId.value.trim()});
+            if (remove) nameForm.reset();
+            nameStatus.textContent = remove ? 'Đã xóa đặc cách.' : 'Đã lưu tên.';
+            await loadReservedNames();
+        } catch (error) { nameStatus.textContent = error.message; }
+    });
+
     const tabs = Array.from(document.querySelectorAll('.plat-tab-btn'));
     function switchPlatTab(id, push = false) {
         const tab = tabs.find(item => item.dataset.tab === id) || tabs[0];
+        if (tab?.dataset.tab === 'plans') loadReservedNames();
         tabs.forEach(item => {
             const selected = item === tab;
             item.classList.toggle('active', selected);

@@ -10,6 +10,7 @@
         let editingId = null;
         let pendingQueue = [];
         let rawSelectedFiles = [];
+        let currentQuota = null;
 
         function esc(v) {
             return String(v || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -82,6 +83,7 @@
             document.getElementById('lbDownloadBtn').innerHTML = `<i class="fa-solid fa-download"></i> ${en ? 'Download Original' : 'Tải ảnh gốc'}`;
             populateSelects();
             populateProjectSelects();
+            renderQuota(currentQuota);
             renderKpis();
             renderGrid();
             renderUploadSpec();
@@ -137,15 +139,13 @@
         function renderKpis() {
             const en = lang === 'en';
             const stockList = window.ReMasterStore?.IMAGE_LIBRARY || [];
-            const totalBytes = shopItems.reduce((acc, x) => acc + Number(x.sizeBytes || 0), 0);
-            const sizeText = totalBytes >= 1024 * 1024 ? (totalBytes / (1024 * 1024)).toFixed(2) + ' MB' : Math.round(totalBytes / 1024) + ' KB';
             const allAssets = [...shopItems, ...stockList];
             const coveredSlots = new Set(allAssets.map(x => x.slot).filter(Boolean)).size;
             const coveredInds = new Set(allAssets.map(x => x.industry).filter(Boolean)).size;
             document.getElementById('damKpiRow').innerHTML = `
                 <div class="dam-kpi">
                     <div class="dam-kpi-lbl">${en ? 'Shop Server Assets' : 'Ảnh cửa hàng (Máy chủ)'}</div>
-                    <div class="dam-kpi-val">${shopItems.length} <span class="muted-text mono" style="font-size:0.8rem;font-weight:600;">(${sizeText})</span></div>
+                    <div class="dam-kpi-val">${currentQuota?.used ?? shopItems.length}</div>
                 </div>
                 <div class="dam-kpi">
                     <div class="dam-kpi-lbl">${en ? 'Curated Pro Stock' : 'Kho ảnh mẫu chuẩn BestSell'}</div>
@@ -167,7 +167,7 @@
             const en = lang === 'en';
             const sm = slotMeta(document.getElementById('upSlot')?.value || 'hero');
             document.getElementById('uploadSpecBanner').innerHTML = `
-                <div><i class="fa-solid fa-wand-magic-sparkles" style="color:#2563eb;margin-right:6px;"></i><strong>${en ? 'Auto-Optimize:' : 'Tự động tối ưu chuẩn Web:'}</strong> ${esc(en ? sm.specEn : sm.specVi)}</div>
+                <div><i class="fa-solid fa-wand-magic-sparkles" style="color:#2563eb;margin-right:6px;"></i><strong>${en ? 'Auto-Optimize:' : 'Tự động tối ưu chuẩn web:'}</strong> ${esc(en ? sm.specEn : sm.specVi)}</div>
                 <span class="pill pill-live mono" style="font-size:0.72rem;">Max 1600px • JPEG/PNG/WebP</span>
             `;
         }
@@ -223,6 +223,7 @@
         }
 
         async function damLogout() {
+            renderQuota(null);
             await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
             currentUser = null;
             shopItems = [];
@@ -231,15 +232,38 @@
             toast('Đã đăng xuất.');
         }
 
+        function renderQuota(quota) {
+            currentQuota = quota;
+            document.getElementById('mediaQuota').hidden = !quota;
+            if (!quota) return;
+            const bar = document.getElementById('mediaQuotaBar');
+            bar.max = quota.limit;
+            bar.value = Math.min(quota.used, quota.limit);
+            document.getElementById('mediaQuotaLabel').textContent =
+                quota.used.toLocaleString() + ' / ' + quota.limit.toLocaleString() +
+                (lang === 'en' ? ' web images' : ' ảnh chuẩn web');
+            const en = lang === 'en';
+            const full = quota.used >= quota.limit;
+            const near = quota.used >= quota.limit * 0.8;
+            document.getElementById('mediaQuota').dataset.level = full ? 'full' : near ? 'near' : 'normal';
+            const notice = full
+                ? (en ? 'Existing images are kept. Remove images or upgrade to upload more.' : 'Ảnh hiện có vẫn được giữ. Hãy xóa bớt ảnh hoặc nâng gói để tải thêm.')
+                : near ? (en ? 'Your image library is nearly full.' : 'Kho ảnh sắp đầy.') : '';
+            const recent = quota.used > 200 ? (en ? 'Showing the 200 most recent images.' : 'Đang hiển thị 200 ảnh gần nhất.') : '';
+            document.getElementById('mediaQuotaNotice').textContent = [notice, recent].filter(Boolean).join(' ');
+        }
+
         async function loadShopMedia() {
             try {
                 const [res, projRes] = await Promise.all([
                     api('/api/media'),
                     api('/api/re-projects').catch(() => ({ projects: [] }))
                 ]);
+                renderQuota(res.quota);
                 shopItems = Array.isArray(res.items) ? res.items : [];
                 shopProjects = Array.isArray(projRes.projects) ? projRes.projects : [];
             } catch {
+                renderQuota(null);
                 shopItems = [];
                 shopProjects = [];
             }
@@ -378,6 +402,7 @@
             updateBulkBar();
             renderKpis();
             renderGrid();
+            await loadShopMedia();
             toast(`Đã xóa ${count} ảnh khỏi máy chủ.`);
         }
 
@@ -412,6 +437,7 @@
                 updateBulkBar();
                 renderKpis();
                 renderGrid();
+                await loadShopMedia();
                 toast('Đã xóa ảnh khỏi thư viện cửa hàng.');
             } catch (err) {
                 toast(err.message, 'warn');
@@ -555,7 +581,7 @@
                 reader.onerror = () => reject(new Error('Không đọc được tệp.'));
                 reader.onload = () => {
                     const img = new Image();
-                    img.onerror = () => resolve({ dataUrl: reader.result, width: 0, height: 0, origBytes: file.size, compBytes: file.size });
+                    img.onerror = () => reject(new Error('Không thể giải mã ảnh.'));
                     img.onload = () => {
                         const maxDim = 1600;
                         let sx = 0, sy = 0, sw = img.width, sh = img.height;
@@ -570,11 +596,6 @@
                                 sh = Math.round(sw / tr);
                                 sy = Math.round((img.height - sh) / 2);
                             }
-                        }
-                        const needsTransform = cropMode !== 'original' || Boolean(wmText) || sw > maxDim || sh > maxDim || file.size > 900 * 1024;
-                        if (!needsTransform) {
-                            resolve({ dataUrl: reader.result, width: sw, height: sh, origBytes: file.size, compBytes: file.size });
-                            return;
                         }
                         const scale = Math.min(1, maxDim / Math.max(sw, sh));
                         const canvas = document.createElement('canvas');
@@ -596,7 +617,7 @@
                             ctx.textBaseline = 'top';
                             ctx.fillText(wmText, Math.max(8, bx) + padX, Math.max(8, by) + padY);
                         }
-                        const out = canvas.toDataURL('image/jpeg', 0.86);
+                        const out = canvas.toDataURL('image/webp', 0.82);
                         const compBytes = Math.round((out.length - out.indexOf(',') - 1) * 0.75);
                         resolve({ dataUrl: out, width: canvas.width, height: canvas.height, origBytes: file.size, compBytes });
                     };
@@ -621,7 +642,14 @@
             }
             document.getElementById('damQueue').innerHTML = '<div class="muted-text">Đang xử lý cắt khung &amp; nén tối ưu ảnh…</div>';
             for (const f of files) {
-                const meta = await compressFile(f);
+                let meta;
+                try {
+                    meta = await compressFile(f);
+                } catch (error) {
+                    document.getElementById('upStatus').textContent = f.name + ' — ' + error.message;
+                    renderQueue();
+                    return;
+                }
                 pendingQueue.push({
                     defaultTitle: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Ảnh tải lên',
                     ...meta
@@ -652,20 +680,24 @@
             }
             const btn = document.getElementById('btnSubmitUpload');
             const st = document.getElementById('upStatus');
+            if (btn.disabled) return;
             btn.disabled = true;
+            const batch = pendingQueue.slice();
+            let completed = 0;
             const prefix = document.getElementById('upTitle').value.trim();
             const altText = document.getElementById('upAlt').value.trim();
             const slot = document.getElementById('upSlot').value;
             const industry = document.getElementById('upInd').value;
             const projectId = document.getElementById('upProject')?.value || null;
             try {
-                for (let i = 0; i < pendingQueue.length; i++) {
-                    const it = pendingQueue[i];
-                    st.textContent = `Đang tải ảnh ${i + 1}/${pendingQueue.length}…`;
-                    const title = pendingQueue.length === 1
+                for (let i = 0; i < batch.length; i++) {
+                    const it = batch[i];
+                    st.textContent = `Đang tải ảnh ${i + 1}/${batch.length}…`;
+                    const title = batch.length === 1
                         ? (prefix || it.defaultTitle)
                         : (prefix ? `${prefix} #${i + 1}` : it.defaultTitle);
                     await api('/api/media', 'POST', { title, altText: altText || title, slot, industry, projectId, dataBase64: it.dataUrl });
+                    completed++;
                 }
                 const n = pendingQueue.length;
                 pendingQueue = [];
@@ -676,7 +708,11 @@
                 switchTab('shop');
                 toast(`Đã tải lên thành công ${n} ảnh vào Media Hub!`);
             } catch (err) {
-                st.textContent = err.message;
+                pendingQueue.splice(0, completed);
+                rawSelectedFiles.splice(0, completed);
+                renderQueue();
+                await loadShopMedia();
+                st.textContent = (lang === 'en' ? 'Uploaded ' : 'Đã tải ') + completed + '/' + batch.length + '. ' + err.message;
             } finally {
                 btn.disabled = false;
             }

@@ -384,7 +384,7 @@ async function expiredPlanWriteError(db, tenantId, planTier) {
 
 function publishAddressLimit(rawMode, entitlements) {
   const mode = sanitizePublishAddressMode(rawMode);
-  if (mode === "subdomain" && entitlements.planTier === "basic_1site") {
+  if (mode === "subdomain" && entitlements.maxSubdomains <= 0) {
     return planLimitResponse("subdomain", "Subdomain riêng chỉ áp dụng từ gói trả phí. Vui lòng nâng cấp gói để kích hoạt.", entitlements);
   }
   if (mode === "custom_domain" && !entitlements.features.customDomain) {
@@ -3412,6 +3412,34 @@ async function handlePlatformAdminRoutes(request, env, url) {
     return errorResponse(403, "ADMIN_MFA_REQUIRED", "Chế độ bảo mật Production yêu cầu tài khoản Platform Admin bật xác thực 2 lớp (TOTP MFA) tại /account trước khi thao tác quản trị.");
   }
 
+  if (path === "/api/platform/reserved-subdomains") {
+    if (method === "GET") {
+      const { results } = await db.prepare("SELECT label,assigned_tenant_id,updated_at FROM reserved_subdomains ORDER BY label").all();
+      return jsonResponse(200, { ok: true, items: results, defaultLabels: [...PREMIUM_SUBDOMAIN_LABELS] });
+    }
+    if (!["PUT", "DELETE"].includes(method)) return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức không phù hợp.");
+    const { body, error } = await readRealEstateBody(request, url);
+    if (error) return error;
+    const parsed = normalizeBestSellSubdomain(body?.label);
+    if (!parsed.ok) return errorResponse(400, parsed.code, parsed.error);
+    if (method === "DELETE") {
+      await db.prepare("DELETE FROM reserved_subdomains WHERE label=?").bind(parsed.label).run();
+      return jsonResponse(200, { ok: true });
+    }
+    const tenant = String(body.tenantId || "").trim();
+    if (tenant && !await db.prepare("SELECT 1 FROM store_memberships WHERE store_id=? AND status='active' LIMIT 1").bind(tenant).first()) {
+      return errorResponse(404, "UNKNOWN_TENANT", "Không tìm thấy cửa hàng.");
+    }
+    const saved = await db.prepare(
+      "INSERT INTO reserved_subdomains(label,category,assigned_tenant_id,updated_by,updated_at) " +
+      "SELECT ?,'premium',?,?,? WHERE NOT EXISTS (SELECT 1 FROM site_domains WHERE domain=? AND tenant_id<>?) " +
+      "ON CONFLICT(label) DO UPDATE SET assigned_tenant_id=excluded.assigned_tenant_id,updated_by=excluded.updated_by,updated_at=excluded.updated_at " +
+      "RETURNING label"
+    ).bind(parsed.label,tenant || null,dbUser.id,new Date().toISOString(),parsed.host,tenant).first();
+    if (!saved) return errorResponse(409,"SUBDOMAIN_IN_USE","Tên đã gắn với cửa hàng khác.");
+    return jsonResponse(200, { ok: true, label: saved.label });
+  }
+
   if (path === "/api/platform/overview") {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const uStats = await db.prepare(
@@ -5996,7 +6024,7 @@ const PUBLISH_ADDRESS_MODES = new Set(["subdirectory", "subdomain", "custom_doma
 const RESERVED_BESTSELL_SUBDOMAINS = new Set([
   ...RESERVED_RE_SLUGS,
   "www", "app", "mail", "smtp", "cdn", "help", "support", "status", "staging", "dev", "test",
-  "beta", "static", "media", "blog", "shop", "demo", "bestsell", "ns1", "ns2", "ftp", "portal", "dashboard", "localhost"
+  "beta", "static", "media", "blog", "demo", "bestsell", "ns1", "ns2", "ftp", "portal", "dashboard", "localhost"
 ]);
 const RE_ID = /^[a-f0-9]{32}$/;
 const RE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -6014,33 +6042,52 @@ function sanitizePublishAddressMode(raw) {
   return PUBLISH_ADDRESS_MODES.has(mode) ? mode : "subdirectory";
 }
 
+function isSystemSubdomain(label) {
+  return RESERVED_BESTSELL_SUBDOMAINS.has(label) || label === "administrator" ||
+    /^(?:admin-|bestsell-|official-|xn--)|[-]admin$/.test(label);
+}
+
 function normalizeBestSellSubdomain(raw) {
-  if (typeof raw !== "string") return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (3–63 ký tự)." };
+  if (typeof raw !== "string") return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (1–63 ký tự)." };
   let label = raw.trim().toLowerCase()
     .replace(/^https?:\/\//, "")
     .replace(/\/.*$/, "")
     .replace(/:\d+$/, "")
     .replace(/\.(?:bestsell\.vn|localhost)$/, "")
     .replace(/\.+$/, "");
-  if (!label || label.length < 3 || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) {
-    return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (3–63 ký tự, không bắt đầu/kết thúc bằng dấu gạch ngang)." };
+  if (!label || label.length > 63 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) {
+    return { ok: false, code: "INVALID_SUBDOMAIN", error: "Subdomain chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang (1–63 ký tự, không bắt đầu/kết thúc bằng dấu gạch ngang)." };
   }
-  if (RESERVED_BESTSELL_SUBDOMAINS.has(label)) {
+  if (isSystemSubdomain(label)) {
     return { ok: false, code: "RESERVED_SUBDOMAIN", error: `Subdomain "${label}.bestsell.vn" dành riêng cho hệ thống. Vui lòng chọn tên khác.` };
   }
   return { ok: true, label, host: `${label}.bestsell.vn` };
 }
 
+const PREMIUM_SUBDOMAIN_LABELS = new Set(["shop", "live", "vip", "sale", "spa"]);
+
+async function checkTenantSubdomain(db, tenantId, raw) {
+  const result = normalizeBestSellSubdomain(raw);
+  if (!result.ok) return result;
+  const row = await db.prepare("SELECT assigned_tenant_id FROM reserved_subdomains WHERE label=?")
+    .bind(result.label).first();
+  if (row?.assigned_tenant_id === tenantId) return result;
+  if (row || result.label.length <= 3 || PREMIUM_SUBDOMAIN_LABELS.has(result.label)) {
+    return { ok: false, code: "RESERVED_SUBDOMAIN", error: "Tên miền con này cần được quản trị nền tảng cấp cho cửa hàng." };
+  }
+  return result;
+}
+
 function extractBestSellSubdomainHost(host, request) {
   const clean = String(host || "").trim().toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, "");
   if (!clean) return null;
-  let match = /^([a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?)\.bestsell\.vn$/.exec(clean);
+  let match = /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.bestsell\.vn$/.exec(clean);
   if (!match && !(request && typeof request.cf === "object" && request.cf !== null)) {
-    match = /^([a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?)\.localhost$/.exec(clean);
+    match = /^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.localhost$/.exec(clean);
   }
   if (!match) return null;
   const label = match[1];
-  if (RESERVED_BESTSELL_SUBDOMAINS.has(label)) return null;
+  if (isSystemSubdomain(label)) return null;
   return { label, host: `${label}.bestsell.vn` };
 }
 const PUBLIC_QUOTE_TOKEN_RE = /^[a-f0-9]{64}$/;
@@ -6316,8 +6363,16 @@ async function handleSiteDomainsApi(request, env, url, session, projectId, rawDo
       const expiresAt = new Date(nowDate.getTime() + DOMAIN_CLAIM_TTL_MS).toISOString();
       const inserted = await db.prepare(
         "INSERT INTO site_domains (domain, site_id, tenant_id, verification_token, dns_status, ssl_status, is_primary, expires_at, created_at, updated_at) " +
-        "VALUES (?, ?, ?, ?, 'pending', 'pending', 0, ?, ?, ?) RETURNING *"
-      ).bind(domain, project.site_id, store, token, expiresAt, now, now).first();
+        "SELECT ?, ?, ?, ?, 'pending', 'pending', 0, ?, ?, ? WHERE " +
+        "(SELECT COUNT(*) FROM site_domains WHERE tenant_id=? AND verification_token<>'bestsell-managed-subdomain' " +
+        "AND (dns_status='verified' OR expires_at>=?)) < ? ON CONFLICT(domain) DO NOTHING RETURNING *"
+      ).bind(domain, project.site_id, store, token, expiresAt, now, now, store, now, ent.maxCustomDomains).first();
+      if (!inserted) {
+        const raced = await db.prepare("SELECT * FROM site_domains WHERE domain=?").bind(domain).first();
+        if (raced?.site_id === project.site_id && raced.tenant_id === store) return jsonResponse(200, {domain: formatSiteDomainRow(raced)});
+        if (raced) return errorResponse(409, "DOMAIN_IN_USE", "Tên miền đang được dự án khác sử dụng.");
+        return planLimitResponse("customDomain", "Đã đạt hạn mức tên miền riêng của gói.", ent);
+      }
       return jsonResponse(201, { domain: formatSiteDomainRow(inserted) });
     }
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
@@ -6800,13 +6855,13 @@ async function handleRealEstateApi(request, env, url) {
     const publishAddressMode = sanitizePublishAddressMode(body.project?.publishAddressMode);
     let publishSubdomain = "";
     if (body.project?.publishSubdomain !== undefined && String(body.project.publishSubdomain).trim() !== "") {
-      const subCheck = normalizeBestSellSubdomain(String(body.project.publishSubdomain));
+      const subCheck = await checkTenantSubdomain(env.DB, store, String(body.project.publishSubdomain));
       if (!subCheck.ok) {
         return errorResponse(subCheck.code === "RESERVED_SUBDOMAIN" ? 409 : 400, subCheck.code, subCheck.error);
       }
       publishSubdomain = subCheck.label;
     } else if (publishAddressMode === "subdomain") {
-      const fallbackSub = normalizeBestSellSubdomain(slug);
+      const fallbackSub = await checkTenantSubdomain(env.DB, store, slug);
       if (!fallbackSub.ok) {
         return errorResponse(fallbackSub.code === "RESERVED_SUBDOMAIN" ? 409 : 400, fallbackSub.code, fallbackSub.error);
       }
@@ -6868,7 +6923,7 @@ async function handleRealEstateApi(request, env, url) {
     project.publishAddressMode = publishAddressMode;
     let activeSubdomain = null;
     if (publishAddressMode === "subdomain") {
-      const subCheck = normalizeBestSellSubdomain(String(project.publishSubdomain || slug));
+      const subCheck = await checkTenantSubdomain(env.DB, store, String(project.publishSubdomain || slug));
       if (!subCheck.ok) {
         return errorResponse(subCheck.code === "RESERVED_SUBDOMAIN" ? 409 : 400, subCheck.code, subCheck.error);
       }
@@ -6890,15 +6945,25 @@ async function handleRealEstateApi(request, env, url) {
     if (!claimed) return errorResponse(409, "SLUG_IN_USE", "Đường dẫn công khai đã được dùng.");
     // Sync managed *.bestsell.vn subdomain in site_domains atomically
     if (activeSubdomain) {
-      await env.DB.prepare(
-        "DELETE FROM site_domains WHERE site_id = ? AND tenant_id = ? AND verification_token = 'bestsell-managed-subdomain' AND domain <> ?"
-      ).bind(identity.site_id, store, activeSubdomain).run();
-      await env.DB.prepare(
-        "INSERT INTO site_domains (domain, site_id, tenant_id, verification_token, dns_status, ssl_status, is_primary, expires_at, verified_at, created_at, updated_at) " +
-        "VALUES (?, ?, ?, 'bestsell-managed-subdomain', 'verified', 'active', 1, ?, ?, ?, ?) " +
-        "ON CONFLICT (domain) DO UPDATE SET dns_status = 'verified', ssl_status = 'active', is_primary = 1, verified_at = excluded.verified_at, updated_at = excluded.updated_at " +
-        "WHERE site_domains.site_id = excluded.site_id AND site_domains.tenant_id = excluded.tenant_id"
-      ).bind(activeSubdomain, identity.site_id, store, "2099-12-31T23:59:59.000Z", now, now, now).run();
+      const label = project.publishSubdomain;
+      const needsGrant = label.length <= 3 || PREMIUM_SUBDOMAIN_LABELS.has(label);
+      const [claim] = await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO site_domains (domain, site_id, tenant_id, verification_token, dns_status, ssl_status, is_primary, expires_at, verified_at, created_at, updated_at) " +
+          "SELECT ?, ?, ?, 'bestsell-managed-subdomain', 'verified', 'active', 1, ?, ?, ?, ? " +
+          "WHERE (EXISTS (SELECT 1 FROM reserved_subdomains WHERE label=? AND assigned_tenant_id=?) " +
+          "OR (?=0 AND NOT EXISTS (SELECT 1 FROM reserved_subdomains WHERE label=?))) " +
+          "AND (SELECT COUNT(*) FROM site_domains WHERE tenant_id=? AND site_id<>? AND verification_token='bestsell-managed-subdomain') < ? "  +
+          "ON CONFLICT (domain) DO UPDATE SET dns_status='verified', ssl_status='active', is_primary=1, verified_at=excluded.verified_at, updated_at=excluded.updated_at " +
+          "WHERE site_domains.site_id=excluded.site_id AND site_domains.tenant_id=excluded.tenant_id"
+        ).bind(activeSubdomain, identity.site_id, store, "2099-12-31T23:59:59.000Z", now, now, now, label, store, Number(needsGrant), label, store, identity.site_id, ent.maxSubdomains),
+        env.DB.prepare(
+          "DELETE FROM site_domains WHERE changes()=1 AND site_id=? AND tenant_id=? AND verification_token='bestsell-managed-subdomain' AND domain<>?"
+        ).bind(identity.site_id, store, activeSubdomain)
+      ]);
+      if (Number(claim.meta?.changes ?? claim.changes) !== 1) {
+        return errorResponse(409, "SUBDOMAIN_UNAVAILABLE", "Đã chạm hạn mức tên miền con, tên đã được sử dụng hoặc quyền cấp tên vừa thay đổi.");
+      }
     } else {
       await env.DB.prepare(
         "DELETE FROM site_domains WHERE site_id = ? AND tenant_id = ? AND verification_token = 'bestsell-managed-subdomain'"
@@ -7793,6 +7858,48 @@ const MEDIA_SLOTS = new Set(["hero", "location", "layout", "news", "gallery"]);
 const MAX_MEDIA_BYTES = 3 * 1024 * 1024;
 const MAX_MEDIA_JSON_BYTES = 4500000;
 
+function mediaDimensions(bytes, type) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const n = bytes.length;
+  const tag = i => String.fromCharCode(...bytes.subarray(i, i + 4));
+  if (type === "image/png") {
+    if (n < 57 || tag(12) !== "IHDR" || v.getUint32(8) !== 13) return null;
+    let pixels = false;
+    for (let i = 8; i + 12 <= n;) {
+      const size = v.getUint32(i);
+      const end = i + 12 + size;
+      if (end > n) return null;
+      if (tag(i + 4) === "IDAT" && size) pixels = true;
+      if (tag(i + 4) === "IEND") return pixels && !size && end === n ? [v.getUint32(16), v.getUint32(20)] : null;
+      i = end;
+    }
+  } else if (type === "image/webp") {
+    if (v.getUint32(4,true) + 8 !== n) return null;
+    for (let i = 12; i + 8 <= n;) {
+      const size = v.getUint32(i + 4,true), p = i + 8;
+      if (p + size > n) return null;
+      if (tag(i) === "VP8 " && size > 10 && bytes[p+3] === 157 && bytes[p+4] === 1 && bytes[p+5] === 42)
+        return [v.getUint16(p+6,true) & 16383,v.getUint16(p+8,true) & 16383];
+      if (tag(i) === "VP8L" && size > 5 && bytes[p] === 47) {
+        const bits = v.getUint32(p+1,true);
+        return [(bits & 16383)+1,((bits >>> 14) & 16383)+1];
+      }
+      i = p + size + (size % 2);
+    }
+  } else if (type === "image/jpeg" && bytes[n-2] === 255 && bytes[n-1] === 217) {
+    let dimensions = null;
+    for (let i = 2; i + 4 <= n && bytes[i] === 255;) {
+      if (bytes[i+1] === 255) { i++; continue; }
+      const marker = bytes[i+1], size = v.getUint16(i+2);
+      if (size < 2 || i+2+size > n) return null;
+      if ([192,193,194].includes(marker) && size >= 8) dimensions = [v.getUint16(i+7),v.getUint16(i+5)];
+      if (marker === 218) return i+2+size < n-2 ? dimensions : null;
+      i += 2+size;
+    }
+  }
+  return null;
+}
+
 function decodeAndDetectImage(rawInput) {
   if (typeof rawInput !== "string" || !rawInput.trim()) {
     return { ok: false, error: "Thiếu dữ liệu ảnh tải lên." };
@@ -7835,6 +7942,10 @@ function decodeAndDetectImage(rawInput) {
   }
   if (!mimeType) {
     return { ok: false, error: "Chỉ chấp nhận tệp ảnh thật định dạng JPG, PNG hoặc WebP (chặn SVG/HTML/tệp giả mạo)." };
+  }
+  const dimensions = mediaDimensions(bytes, mimeType);
+  if (!dimensions || dimensions.some(value => value < 1 || value > 8192) || dimensions[0] * dimensions[1] > 32000000) {
+    return { ok: false, error: "Ảnh bị lỗi hoặc có kích thước quá lớn. Hãy chọn lại ảnh chuẩn web." };
   }
   return { ok: true, mimeType, sizeBytes: len, cleanBase64: b64 };
 }
@@ -8200,7 +8311,9 @@ async function handleMediaApi(request, env, url) {
       if (q) {
         items = items.filter(it => (it.title + " " + it.altText + " " + it.industry + " " + it.slot).toLowerCase().includes(q));
       }
-      return jsonResponse(200, { ok: true, count: items.length, items });
+      const used = await db.prepare("SELECT COUNT(*) AS n FROM media_assets WHERE tenant_id=?").bind(tenant).first();
+      const entitlement = await getTenantEntitlements(db, tenant);
+      return jsonResponse(200, { ok: true, count: items.length, items, quota: { used: used.n, limit: entitlement.maxMediaImages } });
     }
 
     if (method === "POST") {
@@ -8235,8 +8348,11 @@ async function handleMediaApi(request, env, url) {
       const now = new Date().toISOString();
       const inserted = await db.prepare(
         "INSERT INTO media_assets (id, tenant_id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, data_base64, created_by, created_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, created_by, created_at"
-      ).bind(id, tenant, projectId, industry, slot, title, altText, decoded.mimeType, decoded.sizeBytes, decoded.cleanBase64, session.user_id, now).first();
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM media_assets WHERE tenant_id=?) < ? " +
+        "RETURNING id, project_id, industry, slot, title, alt_text, mime_type, size_bytes, created_by, created_at"
+      ).bind(id, tenant, projectId, industry, slot, title, altText, decoded.mimeType, decoded.sizeBytes, decoded.cleanBase64, session.user_id, now,
+        tenant, (await getTenantEntitlements(db, tenant)).maxMediaImages).first();
+      if (!inserted) return errorResponse(409, "MEDIA_QUOTA_REACHED", "Kho ảnh đã đạt hạn mức của gói. Hãy xóa bớt ảnh hoặc nâng gói.");
       return jsonResponse(201, { ok: true, item: formatMediaItem(inserted) });
     }
     return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");

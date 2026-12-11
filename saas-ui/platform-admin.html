@@ -30,7 +30,13 @@
         }
     .plat-tab-bar{flex-wrap:nowrap;overflow-x:auto}.plat-tab-btn{flex:none;min-height:44px}
 .plat-metric{display:grid;grid-template-columns:1fr auto;gap:6px;text-decoration:none;color:inherit;border-top:3px solid var(--metric-color)}.plat-metric i{color:var(--metric-color);grid-column:2;grid-row:1}.plat-metric span,.plat-metric strong,.plat-metric small{grid-column:1}.plat-metric strong{font-size:1.7rem}.plat-metric small{color:var(--text-secondary)}.plat-metric:focus-visible,.plat-tab-btn:focus-visible{outline:3px solid #2563eb;outline-offset:-3px}.ws-content{min-width:0;max-width:100%;box-sizing:border-box}
-.ws-sidebar summary .fa-chevron-down{margin-left:auto} .ws-sidebar details[open]>summary .fa-chevron-down{transform:rotate(180deg)}</style>
+.ws-sidebar summary .fa-chevron-down{margin-left:auto} .ws-sidebar details[open]>summary .fa-chevron-down{transform:rotate(180deg)}
+#reservedNameForm,#reservedList {display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+#reservedNameForm label {display:grid;gap:4px;max-width:100%;min-width:0}
+#reservedNameForm input {width:100%;box-sizing:border-box}
+#reservedList {list-style:none;padding:0}
+#reservedList li,#reservedList button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:600px){#reservedNameForm label{width:100%}#reservedNameForm button,#reservedList button{min-height:44px}}</style>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
 </head>
@@ -240,6 +246,17 @@
                                         </tbody>
                                     </table>
                                 </div>
+                                <section class="card">
+                                    <h3>Kho tên miền con</h3>
+                                    <form id="reservedNameForm">
+                                        <label>Tên miền con <input class="input" name="label" required maxlength="63" placeholder="ví dụ: spa"></label>
+                                        <label>Mã cửa hàng được cấp <input class="input" name="tenantId" placeholder="Để trống để giữ tên"></label>
+                                        <button class="btn btn-primary" type="submit">Lưu tên</button>
+                                        <button class="btn btn-secondary" type="submit" value="remove">Xóa khỏi kho</button>
+                                    </form>
+                                    <p id="reservedStatus" role="status"></p>
+                                    <ul id="reservedList"></ul>
+                                </section>
                             </div>
 
                             <!-- TAB 6: PAYMENT RECONCILIATION & APPROVAL -->

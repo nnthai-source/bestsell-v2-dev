@@ -95,6 +95,86 @@ for (let read=0; read<2; read++) {
 }
 console.log("PASS renewal preserves custom access and upgrade credits only the 200 difference.");
 
+const reservedPath = "/api/platform/reserved-subdomains";
+const reserve = (label, tenantId, cookie=admin) => req(reservedPath,{method:"PUT",cookie,body:{label,tenantId}});
+assert.equal((await reserve("spa",tenant,owner)).status,403);
+for (const label of ["Administrator","admin-sale","test-admin","bestsell-vn","official-shop","xn--abc"]) {
+  assert.equal((await reserve(label,tenant)).status,400,label);
+}
+assert.equal((await reserve("vip","missing-fixture")).status,404);
+assert.equal((await reserve("SpA",tenant)).status,200);
+const registry = await (await req(reservedPath,{cookie:admin})).json();
+assert.equal(registry.items.find(row=>row.label==="spa").assigned_tenant_id,tenant);
+assert.equal((await req(reservedPath,{method:"DELETE",cookie:admin,body:{label:"SPA"}})).status,200);
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM reserved_subdomains WHERE label='spa'").get().n,0);
+console.log("PASS platform-only name grants, system exclusions, tenant validation and normalized revocation.");
+
+const aura = await login("owner.aurasleep@staging.local",env.BESTSELL_OWNER_AURASLEEP_PASSWORD);
+async function createProject(cookie,slug,label) {
+  const response = await req("/api/re-projects",{method:"POST",cookie,body:{project:{slug,projectName:slug,publishAddressMode:"subdomain",publishSubdomain:label}}});
+  assert.equal(response.status,201,await response.clone().text());
+  return (await response.json()).projectId;
+}
+const publish = (cookie,id) => req("/api/re-projects/"+id+"/publish",{method:"POST",cookie});
+db.prepare("INSERT INTO tenant_entitlements (tenant_id,plan_tier,max_premium_projects,updated_at,updated_by) VALUES ('aurasleep-demo','starter',3,datetime('now'),'qa') ON CONFLICT(tenant_id) DO UPDATE SET plan_tier='starter',max_premium_projects=3").run();
+const firstId = await createProject(owner,"qa-domain-one","qa-shared");
+const secondId = await createProject(aura,"qa-domain-two","qa-shared");
+const responses = await Promise.all([publish(owner,firstId),publish(aura,secondId)]);
+assert.deepEqual(responses.map(r=>r.status).sort(),[200,409],JSON.stringify(await Promise.all(responses.map(r=>r.clone().text()))));
+await reserve("tea",tenant);
+const grantId = await createProject(owner,"qa-allowed","tea");
+const deniedId = await createProject(aura,"qa-denied","tea");
+assert.equal((await publish(aura,deniedId)).status,409);
+assert.equal((await publish(owner,grantId)).status,200);
+console.log("PASS competing storefront publications and tenant-specific short-name grant.");
+
+const managedCount = () => db.prepare("SELECT COUNT(*) AS n FROM site_domains WHERE tenant_id=? AND verification_token='bestsell-managed-subdomain'").get(tenant).n;
+for (let i=managedCount();i<4;i++) {
+  db.prepare("INSERT INTO site_domains(domain,site_id,tenant_id,verification_token,dns_status,expires_at,created_at,updated_at) VALUES(?,?,?,'bestsell-managed-subdomain','verified','2099-01-01','2020-01-01','2020-01-01')").run("fixture-"+i+".bestsell.vn","fixture-"+i,tenant);
+}
+const candidateA=await createProject(owner,"qa-last-a","qa-last-a");
+const candidateB=await createProject(owner,"qa-last-b","qa-last-b");
+const lastSlot=await Promise.all([publish(owner,candidateA),publish(owner,candidateB)]);
+assert.deepEqual(lastSlot.map(r=>r.status).sort(),[200,409]);
+assert.equal(managedCount(),5);
+const claimCustom = name => req("/api/re-projects/"+grantId+"/domains",{method:"POST",cookie:owner,body:{domain:name}});
+for (let i=0;i<4;i++) assert.equal((await claimCustom("domain-"+i+".example.net")).status,201);
+const customSlot=await Promise.all([claimCustom("last-a.example.net"),claimCustom("last-b.example.net")]);
+assert.deepEqual(customSlot.map(r=>r.status).sort(),[201,403]);
+db.prepare("UPDATE site_domains SET expires_at='2000-01-01' WHERE domain='domain-0.example.net'").run();
+assert.equal((await claimCustom("replacement.example.net")).status,201);
+console.log("PASS one tenant racing for final managed and custom domain slots; expired pending claims release quota.");
+
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=";
+const upload = () => req("/api/media", {method:"POST",cookie:owner,body:{dataBase64:png}});
+const oversized = Buffer.from(png,"base64");
+oversized.writeUInt32BE(10000,16);
+for (const data of [Buffer.from(png,"base64").subarray(0,24), oversized]) {
+  const rejected = await req("/api/media",{method:"POST",cookie:owner,body:{dataBase64:data.toString("base64")}});
+  assert.equal(rejected.status,400);
+  assert.match(await rejected.text(),/INVALID_IMAGE_FORMAT/);
+}
+assert.equal(db.prepare("SELECT count(*) AS n FROM media_assets WHERE tenant_id=?").get(tenant).n,0);
+
+db.prepare("WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<3499) INSERT INTO media_assets(id,tenant_id,title,mime_type,size_bytes,data_base64,created_by,created_at) SELECT printf('%032x',i),?,'QA','image/png',68,?,'QA',datetime('now') FROM n").run(tenant,png);
+const competing = await Promise.all([upload(),upload()]);
+assert.deepEqual(competing.map(r=>r.status).sort(),[201,409]);
+const accepted = await competing.find(r=>r.status===201).json();
+const deleted = await req("/api/media/"+accepted.item.id,{method:"DELETE",cookie:owner});
+assert.equal(deleted.status,200);
+assert.equal((await upload()).status,201);
+assert.equal(db.prepare("SELECT COUNT(*) AS n FROM media_assets WHERE tenant_id=?").get(tenant).n,3500);
+console.log("PASS concurrent last media slot and reuse after deletion.");
+
+db.prepare("UPDATE tenant_entitlements SET plan_tier='starter' WHERE tenant_id=?").run(tenant);
+assert.equal((await upload()).status,409);
+const afterDowngrade = await (await req("/api/media",{cookie:owner})).json();
+assert.deepEqual(afterDowngrade.quota,{used:3500,limit:1000});
+assert.equal((await publish(owner,grantId)).status,409);
+assert.equal(managedCount(),5);
+db.prepare("UPDATE tenant_entitlements SET plan_tier='pro_agency' WHERE tenant_id=?").run(tenant);
+console.log("PASS invalid images consume no slots; downgrade preserves stored images and blocks new uploads.");
+
 db.prepare("UPDATE billing_invoices SET approved_at=CASE WHEN plan_tier='pro_agency' THEN '2012-01-01T00:00:00Z' ELSE '2010-01-01T00:00:00Z' END WHERE tenant_id=?").run(tenant);
 for (const path of ["/api/media", "/api/tenant/products?storeId="+encodeURIComponent(tenant)]) {
   const denied = await req(path, {method:"POST",cookie:owner,body:{}});
