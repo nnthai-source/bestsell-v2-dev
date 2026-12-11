@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { billingOffer, reconcileBillingInvoice, settlePlanSubscription } from "../worker/shared/billing-reconciliation.js";
+import { billingOffer, paidTermStatus, reconcileBillingInvoice, settlePlanSubscription } from "../worker/shared/billing-reconciliation.js";
 
 const sql = new DatabaseSync(":memory:");
 sql.exec(readFileSync(new URL("../drizzle/0015_add_billing_invoices.sql", import.meta.url), "utf8"));
@@ -63,3 +63,13 @@ for (const [tier, price, allowance] of [["starter",199000,100], ["pro_agency",39
   assert.equal(sql.prepare("SELECT plan_credits_remaining FROM tenant_credit_balances WHERE tenant_id=?").get(tenant).plan_credits_remaining,7);
 }
 console.log("PASS: all three annual plans settle at their catalog price and replay preserves consumed credits.");
+
+{
+  const rows = [{ tenant_id: "grace-14d", plan_tier: "starter", duration_months: 12, approved_at: "2026-01-01T00:00:00.000Z" }];
+  const termEnd = Date.parse("2027-01-01T00:00:00.000Z");
+  assert.equal(paidTermStatus(rows, "grace-14d", "starter", termEnd - 1000).status, "active");
+  assert.equal(paidTermStatus(rows, "grace-14d", "starter", termEnd + 13 * 86400000).status, "grace");
+  assert.equal(paidTermStatus(rows, "grace-14d", "starter", termEnd + 14 * 86400000).status, "expired");
+  assert.equal(paidTermStatus(rows, "grace-14d", "starter", termEnd).graceEndsAt, "2027-01-15T00:00:00.000Z");
+  console.log("PASS: paid subscription grace period lasts 14 days after term expiry.");
+}

@@ -48,7 +48,7 @@
 
         document.getElementById('topupCreditRemain').textContent = serverSubscription ? (st.credits.topupRemaining || 0).toLocaleString('vi-VN') : '—';
         document.getElementById('subPlanName').textContent = serverSubscription ? st.subscription.planName : 'Đang tải';
-        document.getElementById('subStatusBadge').textContent = serverSubscription ? ({ EXPIRED: 'Đã hết hạn', GRACE: 'Đang trong 7 ngày ân hạn', LEGACY_NO_EXPIRY: 'Chưa xác định kỳ hạn', ACTIVE: 'Đang hoạt động' }[serverSubscription.status] || 'Đang tải') : 'Đang tải';
+        document.getElementById('subStatusBadge').textContent = serverSubscription ? ({ EXPIRED: 'Đã hết hạn', GRACE: 'Đang trong 14 ngày ân hạn', LEGACY_NO_EXPIRY: 'Chưa xác định kỳ hạn', ACTIVE: 'Đang hoạt động' }[serverSubscription.status] || 'Đang tải') : 'Đang tải';
         document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
 
         const summary = document.getElementById('planSummary');

@@ -145,7 +145,7 @@ export function paidTermStatus(paidRows, tenantId, currentTier, now) {
   if (!latest || latest.plan_tier !== currentTier) return { status: "legacy_no_expiry" };
   const end = subscriptionTerms(paidRows).get(tenantId);
   if (!Number.isFinite(end)) return { status: "legacy_no_expiry" };
-  const graceEnd = end + 7 * 86400000;
+  const graceEnd = end + 14 * 86400000;
   const status = now < end ? "active" : now < graceEnd ? "grace" : "expired";
   return { status, expiresAt: new Date(end).toISOString(), graceEndsAt: new Date(graceEnd).toISOString() };
 }
