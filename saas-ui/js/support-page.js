@@ -85,45 +85,12 @@
             `).join('');
         }
 
-        function renderTickets() {
-            const st = window.BestSellStore.get();
-            document.getElementById('ticketTableBody').innerHTML = st.tickets.map(t => `
-                <tr>
-                    <td class="mono">${t.id}</td>
-                    <td><strong>${t.subject}</strong></td>
-                    <td>${t.category}</td>
-                    <td><span class="pill pill-proto">${t.status}</span></td>
-                    <td class="muted-text">${t.createdAt}</td>
-                </tr>
-            `).join('');
-        }
-
-        function submitTicket() {
-            const subj = document.getElementById('tkSubject').value.trim();
-            if (!subj) return window.showToast('Vui lòng nhập tiêu đề yêu cầu.', 'warn');
-            const cat = document.getElementById('tkCategory').value;
-            window.BestSellStore.update(st => {
-                st.tickets.unshift({
-                    id: 'TK-' + Math.floor(910 + Math.random() * 89),
-                    subject: subj,
-                    category: cat,
-                    status: 'Mới tiếp nhận (Mô phỏng)',
-                    createdAt: new Date().toISOString().slice(0, 10)
-                });
-            });
-            document.getElementById('tkSubject').value = '';
-            renderTickets();
-            window.showToast('Đã ghi nhận ticket hỗ trợ mô phỏng.');
-        }
-
         showDoc('guide-ai', document.querySelector('#docsMenu button'));
         renderFaq();
-        renderTickets();
     
 document.addEventListener('click', (e) => {
     const doc = e.target.closest('[data-sup-doc]');
     if (doc) { showDoc(doc.getAttribute('data-sup-doc'), doc); return; }
-    if (e.target.closest('[data-sup-act="submit"]')) submitTicket();
   });
   document.getElementById('faqSearch')?.addEventListener('input', renderFaq);
 })();

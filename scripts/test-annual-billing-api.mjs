@@ -75,6 +75,36 @@ assert.equal(overview.credits.planRemaining,100);
 console.log("PASS authenticated Worker API: create invoice, approve, verify owner entitlements and wallet.");
 
 const tenant = invoice.tenant_id;
+{
+  const statusPath = "/api/account/site-status";
+  assert.equal((await req(statusPath)).status, 401);
+  async function assertSiteState(hasData, isLive, publicUrl = null) {
+    const result = await req(statusPath + "?storeId=unrelated-shop", {cookie:owner});
+    assert.equal(result.status, 200);
+    assert.deepEqual(await result.json(), {storeId:tenant, hasData, isLive, publicUrl});
+  }
+  db.exec("SAVEPOINT site_status_fixture");
+  try {
+    for (const table of ["staging_studio_pages", "tenant_products", "re_projects"]) {
+      db.prepare("DELETE FROM " + table + " WHERE store_id=?").run(tenant);
+    }
+    await assertSiteState(false, false);
+    const sku = "qa-site-status-product";
+    db.prepare("INSERT INTO tenant_products (id, store_id, name, slug, status, created_at, updated_at) VALUES (?, ?, 'QA product', ?, 'hidden', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(sku, tenant, sku);
+    await assertSiteState(true, false);
+    db.prepare("UPDATE tenant_products SET status='active' WHERE id=?").run(sku);
+    await assertSiteState(true, true, "/saas-ui/shop.html?shop=" + tenant);
+    db.prepare("DELETE FROM tenant_products WHERE id=?").run(sku);
+    await assertSiteState(false, false);
+    db.prepare("INSERT INTO staging_studio_pages VALUES (?, 'home', 'draft', '[]', CURRENT_TIMESTAMP)").run(tenant);
+    await assertSiteState(true, false);
+    db.prepare("INSERT INTO staging_studio_pages VALUES (?, 'home', 'published', '[]', CURRENT_TIMESTAMP)").run(tenant);
+    await assertSiteState(true, true, "/sites/" + tenant + "/home");
+  } finally {
+    db.exec("ROLLBACK TO site_status_fixture; RELEASE site_status_fixture");
+  }
+}
+
 db.prepare("UPDATE tenant_credit_balances SET plan_credits_remaining=65 WHERE tenant_id=?").run(tenant);
 db.prepare("UPDATE tenant_entitlements SET allow_custom_domain=1 WHERE tenant_id=?").run(tenant);
 async function approveSku(sku, ref) {
@@ -127,6 +157,26 @@ const deniedId = await createProject(aura,"qa-denied","tea");
 assert.equal((await publish(aura,deniedId)).status,409);
 assert.equal((await publish(owner,grantId)).status,200);
 console.log("PASS competing storefront publications and tenant-specific short-name grant.");
+db.exec("SAVEPOINT project_status_fixture");
+try {
+  db.prepare("DELETE FROM staging_studio_pages WHERE store_id=?").run(tenant);
+  db.prepare("DELETE FROM tenant_products WHERE store_id=?").run(tenant);
+  db.prepare("UPDATE re_projects SET published_json=NULL WHERE store_id=? AND project_id<>?").run(tenant, grantId);
+  const readStatus = async () => {
+    const response = await req("/api/account/site-status", {cookie:owner});
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  assert.equal((await readStatus()).publicUrl, "https://tea.bestsell.vn/");
+  const site = db.prepare("SELECT site_id FROM re_projects WHERE project_id=?").get(grantId);
+  db.prepare("INSERT INTO site_domains(domain, site_id, tenant_id, verification_token, expires_at, created_at, updated_at) VALUES ('qa-property.example.org', ?, ?, 'fixture', '2099-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(site.site_id, tenant);
+  assert.equal((await readStatus()).publicUrl, "https://tea.bestsell.vn/");
+  db.prepare("UPDATE site_domains SET dns_status='verified', ssl_status='active' WHERE domain='qa-property.example.org'").run();
+  assert.equal((await readStatus()).publicUrl, "https://qa-property.example.org/");
+} finally {
+  db.exec("ROLLBACK TO project_status_fixture; RELEASE project_status_fixture");
+}
+
 
 const managedCount = () => db.prepare("SELECT COUNT(*) AS n FROM site_domains WHERE tenant_id=? AND verification_token='bestsell-managed-subdomain'").get(tenant).n;
 for (let i=managedCount();i<4;i++) {

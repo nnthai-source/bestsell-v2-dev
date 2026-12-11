@@ -40,7 +40,7 @@ import {
   errorResponse,
 } from "./security/headers.js";
 import {
-  handleCommerceCatalogApi, variantDisplayLabel
+  DEFAULT_HONGTO_PRODUCTS, DEFAULT_SDVICO_PRODUCTS, handleCommerceCatalogApi, variantDisplayLabel
 } from "./shared/commerce-catalog.js";
 
 const COOKIE_NAME = "bs_staging_sid";
@@ -3066,6 +3066,40 @@ async function handleAuthV2Routes(request, env, url) {
     });
   }
 
+  if (path === "/api/account/site-status") {
+    if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+    const membershipError = requireActiveStoreMembership(session);
+    if (membershipError) return membershipError;
+    const store = session.store_id;
+    const seeds = store === "shophongto" ? DEFAULT_HONGTO_PRODUCTS : store === "thao-rita" ? DEFAULT_SDVICO_PRODUCTS : [];
+    const state = await db.prepare(`
+      SELECT EXISTS(SELECT 1 FROM tenant_products WHERE store_id=?1
+        AND (updated_at <> created_at OR id NOT IN (SELECT value FROM json_each(?2)))) AS customProducts,
+        EXISTS(SELECT 1 FROM staging_studio_pages WHERE store_id=?1) AS studioContent,
+        EXISTS(SELECT 1 FROM re_projects WHERE store_id=?1) AS projects,
+        (SELECT page_key FROM staging_studio_pages WHERE store_id=?1 AND revision_kind='published' ORDER BY (page_key='home') DESC, page_key LIMIT 1) AS livePage,
+        (SELECT slug FROM re_projects WHERE store_id=?1 AND published_json IS NOT NULL ORDER BY published_at DESC, slug LIMIT 1) AS liveProject,
+        EXISTS(SELECT 1 FROM tenant_products WHERE store_id=?1 AND status='active') AS liveShop
+    `).bind(store, JSON.stringify(seeds.map(product => product.id))).first();
+    let publicDomain = null;
+    if (state.liveProject && !state.liveShop && !state.livePage) {
+      const domain = await db.prepare(`
+        SELECT d.domain FROM site_domains d JOIN re_projects p ON p.site_id=d.site_id AND p.store_id=d.tenant_id
+        WHERE p.store_id=? AND p.slug=? AND d.dns_status='verified' AND d.ssl_status='active'
+        ORDER BY (d.verification_token='bestsell-managed-subdomain'), d.verified_at DESC, d.domain LIMIT 1
+      `).bind(store, state.liveProject).first();
+      publicDomain = domain?.domain || null;
+    }
+    return jsonResponse(200, {
+      storeId: store,
+      hasData: Boolean(state.customProducts || state.studioContent || state.projects),
+      isLive: Boolean(state.livePage || state.liveProject || state.liveShop),
+      publicUrl: state.liveShop ? "/saas-ui/shop.html?shop=" + encodeURIComponent(store)
+        : state.livePage ? "/sites/" + encodeURIComponent(store) + "/" + encodeURIComponent(state.livePage)
+        : publicDomain ? "https://" + publicDomain + "/" : state.liveProject ? "/" + encodeURIComponent(state.liveProject) : null,
+    });
+  }
+
   if (path === "/api/account/store-members") {
     if (method !== "GET") return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
     const memErr = requireActiveStoreMembership(session);
@@ -4204,7 +4238,11 @@ async function handleBillingRoutes(request, env, url) {
     const trial = await loadBillingTrial(db, tenantId, entitlements.planTier);
     const term = trial.paidTerm;
     const expiry = trial.isCurrent ? trial.expiresAt : term?.expiresAt;
-    const images = await db.prepare("SELECT COUNT(*) AS used FROM media_assets WHERE tenant_id=?").bind(tenantId).first();
+    const usage = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM media_assets WHERE tenant_id=?1) AS images, " +
+      "(SELECT COUNT(*) FROM re_projects WHERE store_id=?1) AS projects, " +
+      "(SELECT COUNT(DISTINCT user_id) FROM store_memberships WHERE store_id=?1 AND status='active') AS members"
+    ).bind(tenantId).first();
     const activeInvoice = await db.prepare(
       "SELECT * FROM billing_invoices WHERE tenant_id = ? AND status IN ('pending', 'customer_reported') ORDER BY created_at DESC LIMIT 1"
     ).bind(tenantId).first().catch(() => null);
@@ -4224,7 +4262,11 @@ async function handleBillingRoutes(request, env, url) {
         planTier: entitlements.planTier,
         planName: entitlements.planLabel,
         status: trial.isCurrent ? (trial.expired ? "EXPIRED" : "ACTIVE") : term.status.toUpperCase(),
-        imagesUsed: Number(images.used),
+        imagesUsed: Number(usage.images),
+        projectsUsed: Number(usage.projects),
+        maxProjects: entitlements.maxPremiumProjects,
+        membersUsed: Number(usage.members),
+        maxMembers: entitlements.maxStaff,
         maxMediaImages: entitlements.maxMediaImages,
         renewsAt: expiry ? new Date(expiry).toISOString() : null,
       },
@@ -9310,12 +9352,17 @@ export default {
       }
       if (url.pathname.startsWith("/api/studio/")) return attachApiCsp(url, await handleStudioApi(request, env, url));
       if (url.pathname.startsWith("/sites/")) {
-        const siteMatch = url.pathname.match(/^\/sites\/([a-z0-9-]+)/);
-        if (siteMatch) {
-          const storeId = siteMatch[1];
-          return Response.redirect(`${url.origin}/saas-ui/shop.html?shop=${encodeURIComponent(storeId)}`, 302);
+        const match = /^\/sites\/([a-z0-9-]+)(?:\/([a-z]+))?\/?$/.exec(url.pathname);
+        if (!match || (match[2] && !pageLabels.has(match[2])) || !["GET","HEAD"].includes(request.method)) {
+          return handlePublishedStudioPage(request, env, url.pathname);
         }
-        return await handlePublishedStudioPage(request, env, url.pathname);
+        const [, store, page] = match;
+        const studioPath = "/sites/" + store + "/" + (page || "home");
+        const studio = page ? await handlePublishedStudioPage(request, env, studioPath) : null;
+        if (studio && studio.status !== 404) return studio;
+        const product = await env.DB.prepare("SELECT 1 FROM tenant_products WHERE store_id=? AND status='active' LIMIT 1").bind(store).first();
+        if (product) return Response.redirect(new URL("/saas-ui/shop.html?shop="+encodeURIComponent(store),url.origin),302);
+        return studio || handlePublishedStudioPage(request, env, studioPath);
       }
       if (url.pathname.startsWith("/api/")) {
         return attachApiCsp(url, await handleApi(request, env, url));

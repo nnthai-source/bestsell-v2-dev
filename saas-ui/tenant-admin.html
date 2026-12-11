@@ -123,42 +123,15 @@
                 </div>
 
                 <section id="customerOverview" aria-label="Tổng quan website và công việc của bạn"></section>
-                <div class="co-legacy" role="note">Khu thiết kế chức năng bên dưới sử dụng một phần dữ liệu mô phỏng. Thống kê máy chủ thật nằm trong Tổng quan phía trên; danh sách đơn trong tab Đơn hàng đọc từ máy chủ.</div>
                 <!-- Dynamic RBAC Role Banner -->
                 <div class="notice-bar notice-info" id="rbacSummaryBanner"></div>
-
-                <!-- Legacy design counters are intentionally excluded from live overview. -->
-                <div class="grid-4 co-hidden" aria-hidden="true">
-                    <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Website đang quản lý</div>
-                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiSitesCount">2 / 3</div>
-                        <span class="pill pill-proto">Hạn mức gói Pro</span>
-                    </div>
-                    <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Landing Page chiến dịch</div>
-                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiLpCount">3 / 50</div>
-                        <span class="pill pill-live">Đang chạy CRO</span>
-                    </div>
-                    <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">Module kích hoạt</div>
-                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiModCount">5 / 8</div>
-                        <span class="pill pill-neutral">Lean Core</span>
-                    </div>
-                    <div class="card">
-                        <div class="muted-text" style="font-size:0.78rem;">AI Credits khả dụng (2 ví)</div>
-                        <div style="font-size:1.65rem;font-weight:800;margin:4px 0;" id="kpiCreditsTotal">2.270 Cr</div>
-                        <a href="billing.html" class="muted-text" style="font-size:0.76rem;text-decoration:underline;">Xem tách 2 ví &amp; lịch sử →</a>
-                    </div>
-                </div>
 
                 <!-- Tenant Workspace Tabs -->
                 <div class="card" style="padding:0;overflow:hidden;">
                     <div class="tab-bar" style="padding:0 18px;background:var(--bg-subtle);">
-                        <button class="tab-btn active" id="tabBtnSites" data-ta-tab="sites">1. Website &amp; Tên miền</button>
-                        <button class="tab-btn" id="tabBtnLps" data-ta-tab="lps">2. Đa Landing Page &amp; Modules</button>
-                        <button class="tab-btn" id="tabBtnStaff" data-ta-tab="staff">3. Nhân sự &amp; RBAC</button>
-                        <button class="tab-btn" id="tabBtnPayout" data-ta-tab="payout">4. Tài khoản thanh toán &amp; AI CSKH</button>
-                        <button class="tab-btn" id="tabBtnOrders" data-ta-tab="orders">5. Đơn hàng cửa hàng</button>
+                        <button class="tab-btn active" id="tabBtnSites" data-ta-tab="sites">Website &amp; Tên miền</button>
+                        <button class="tab-btn" id="tabBtnStaff" data-ta-tab="staff">Nhân sự &amp; RBAC</button>
+                        <button class="tab-btn" id="tabBtnOrders" data-ta-tab="orders">Đơn hàng cửa hàng</button>
                     </div>
 
                     <div style="padding:20px;">
@@ -166,7 +139,7 @@
                         <div class="tab-panel active" id="tenant-sites">
                             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
                                 <h2 class="h3-card">Danh sách Website thuộc Tổ chức</h2>
-                                <button type="button" class="btn btn-primary btn-sm" id="btnNewSite" data-ta-act="create-site"><i class="fa-solid fa-plus"></i> Tạo Website mới</button>
+                                <a class="btn btn-primary btn-sm" href="builder.html?page=home"><i class="fa-solid fa-pen"></i> Mở trình thiết kế</a>
                             </div>
                             <div class="table-wrap">
                                 <table class="data-table">
@@ -182,34 +155,6 @@
                                     <tbody id="tenantSitesBody"></tbody>
                                 </table>
                             </div>
-                        </div>
-
-                        <!-- Tab 2: Multi-Landing Page & 8 Modules -->
-                        <div class="tab-panel" id="tenant-lps">
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
-                                <div>
-                                    <h2 class="h3-card">Đa Landing Page chiến dịch</h2>
-                                    <p class="muted-text" style="font-size:0.8rem;">Mỗi landing page có slug riêng và công tắc bật/tắt chiến dịch Ads.</p>
-                                </div>
-                                <button type="button" class="btn btn-primary btn-sm" data-ta-act="add-lp"><i class="fa-solid fa-plus"></i> Thêm Landing Page nhanh</button>
-                            </div>
-                            <div class="table-wrap" style="margin-bottom:24px;">
-                                <table class="data-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Tên chiến dịch &amp; URL</th>
-                                            <th>Loại</th>
-                                            <th>Lượt xem (Mẫu)</th>
-                                            <th>Chuyển đổi (Mẫu)</th>
-                                            <th>Trạng thái Ads</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="tenantLpBody"></tbody>
-                                </table>
-                            </div>
-
-                            <h3 class="h3-card" style="margin-bottom:10px;">Gian hàng Module cắm ghép (8 Modules)</h3>
-                            <div class="grid-4" id="tenantModulesGrid"></div>
                         </div>
 
                         <!-- Tab 3: Staff & RBAC (Live Store Members + Role Assignment + Invite) -->
@@ -246,7 +191,7 @@
 
                             <div id="staffGuestHint" class="notice-bar notice-info" style="display:none;margin-bottom:12px;">
                                 <i class="fa-solid fa-circle-info"></i>
-                                <span>Bạn chưa đăng nhập phiên BestSell V2. Đang hiển thị danh sách nhân sự mẫu. <a href="/auth" style="text-decoration:underline;font-weight:700;">Đăng nhập ngay →</a> để quản lý thành viên thật của cửa hàng.</span>
+                                <span><a href="/auth" style="text-decoration:underline;font-weight:700;">Đăng nhập</a> để xem nhân sự của cửa hàng.</span>
                             </div>
 
                             <div class="table-wrap">
@@ -265,48 +210,12 @@
                             </div>
                         </div>
 
-                        <!-- Tab 4: Store Payment Account + AI CSKH -->
-                        <div class="tab-panel" id="tenant-payout">
-                            <div class="grid-2">
-                                <div class="card-subtle">
-                                    <span class="pill pill-live" style="margin-bottom:8px;">Tài khoản riêng của Cửa hàng</span>
-                                    <h3 class="h3-card" style="margin-bottom:8px;">Nhận tiền thanh toán từ người mua hàng</h3>
-                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:12px;">Tiền người mua thanh toán trên website thuộc tài khoản riêng của từng cửa hàng — hoàn toàn tách biệt với thanh toán thuê bao BestSell.</p>
-                                    <div style="display:flex;flex-direction:column;gap:10px;">
-                                        <div>
-                                            <label class="field-label">Ngân hàng nhận VietQR của Shop</label>
-                                            <input type="text" id="payoutBank" class="input">
-                                        </div>
-                                        <div>
-                                            <label class="field-label">Số tài khoản cửa hàng</label>
-                                            <input type="text" id="payoutAcc" class="input">
-                                        </div>
-                                        <div>
-                                            <label class="field-label">Chủ tài khoản</label>
-                                            <input type="text" id="payoutHolder" class="input">
-                                        </div>
-                                        <button type="button" class="btn btn-primary btn-sm" id="btnSavePayout" data-ta-act="save-payout">Lưu cấu hình nhận tiền shop</button>
-                                    </div>
-                                </div>
-                                <div class="card-subtle">
-                                    <span class="pill pill-proto" style="margin-bottom:8px;">AI Business &amp; CSKH Assistant</span>
-                                    <h3 class="h3-card" style="margin-bottom:8px;">Phân tích kinh doanh &amp; Cấu hình Chatbot AI</h3>
-                                    <p class="muted-text" style="font-size:0.82rem;margin-bottom:10px;">AI đọc danh mục sản phẩm và tồn kho SKU của tenant để hỗ trợ khách mua hàng 24/7.</p>
-                                    <ul style="padding-left:18px;font-size:0.82rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
-                                        <li>Phát hiện 2 biến thể tồn kho thấp (&le; 5 sản phẩm) tại mục <a href="commerce.html" style="color:var(--primary-accent);text-decoration:underline;">Commerce Hub</a>.</li>
-                                        <li>Tự động ghi nhận đơn hàng mới và đẩy thông báo qua Mobile App Bestsell Merchant.</li>
-                                    </ul>
-                                    <a href="platform.html" class="btn btn-secondary btn-sm">Thử nghiệm AI Workbench</a>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Tab 5: Real Local Staging Store Orders (Authenticated Owner + Store Scoped) -->
                         <div class="tab-panel" id="tenant-orders">
                             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
                                 <div>
-                                    <h2 class="h3-card">Đơn hàng cửa hàng (Staging cục bộ)</h2>
-                                    <p class="muted-text" style="font-size:0.8rem;">Đọc đơn thật từ máy chủ cục bộ theo phiên đăng nhập Chủ shop và cách ly theo từng cửa hàng.</p>
+                                    <h2 class="h3-card">Đơn hàng của cửa hàng</h2>
+                                    <p class="muted-text" style="font-size:0.8rem;">Xem đơn và cập nhật trạng thái xử lý của từng đơn.</p>
                                 </div>
                                 <div id="ordersTopActions" style="display:none;gap:8px;flex-wrap:wrap;">
                                     <button type="button" id="btnRefreshOrders" class="btn btn-secondary btn-sm" data-ta-act="reload-orders"><i class="fa-solid fa-rotate"></i> Làm mới đơn</button>
@@ -316,17 +225,16 @@
 
                             <!-- Owner Login Form (Shown when unauthenticated) -->
                             <div id="ownerLoginCard" class="card-subtle" style="max-width:460px;">
-                                <span class="pill pill-proto" style="margin-bottom:8px;">Xác thực vai trò Chủ shop (Local Staging)</span>
                                 <h3 class="h3-card" style="margin-bottom:6px;">Đăng nhập Chủ shop để xem đơn hàng</h3>
-                                <p class="muted-text" style="font-size:0.8rem;margin-bottom:12px;">Dữ liệu giả hoàn toàn. Chỉ tài khoản vai trò <code>tenant_owner</code> mới được phép xem đơn của đúng cửa hàng mình.</p>
+                                <p class="muted-text" style="font-size:0.8rem;margin-bottom:12px;">Dùng tài khoản chủ shop để xem đơn của cửa hàng.</p>
                                 <form id="ownerStagingLoginForm" style="display:flex;flex-direction:column;gap:10px;">
                                     <div>
-                                        <label class="field-label" for="ownerLoginEmail">Email Chủ shop (Staging)</label>
-                                        <input type="email" id="ownerLoginEmail" class="input" placeholder="owner.mocvi@staging.local" autocomplete="username" required>
+                                        <label class="field-label" for="ownerLoginEmail">Email chủ shop</label>
+                                        <input type="email" id="ownerLoginEmail" class="input" autocomplete="username" required>
                                     </div>
                                     <div>
-                                        <label class="field-label" for="ownerLoginPassword">Mật khẩu (Staging)</label>
-                                        <input type="password" id="ownerLoginPassword" class="input" placeholder="Nhập mật khẩu tài khoản giả" autocomplete="current-password" required>
+                                        <label class="field-label" for="ownerLoginPassword">Mật khẩu</label>
+                                        <input type="password" id="ownerLoginPassword" class="input" autocomplete="current-password" required>
                                     </div>
                                     <div id="ownerLoginError" class="notice-bar" style="display:none;background:#fef2f2;border-color:#fecaca;color:#991b1b;font-size:0.8rem;"></div>
                                     <button type="submit" id="btnOwnerLogin" class="btn btn-primary btn-sm">Đăng nhập phiên Chủ shop</button>
@@ -338,8 +246,8 @@
                                 <div id="ownerSessionBar" class="notice-bar notice-info" style="margin-bottom:14px;"></div>
                                 <div id="ordersAccessError" class="notice-bar" style="display:none;background:#fef2f2;border-color:#fecaca;color:#991b1b;margin-bottom:14px;"></div>
                                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                                    <strong style="font-size:0.9rem;">Danh sách đơn lưu trên máy chủ cục bộ</strong>
-                                    <span class="pill pill-live" id="ordersCountBadge">0 đơn</span>
+                                    <strong style="font-size:0.9rem;">Danh sách đơn hàng</strong>
+                                    <span class="pill pill-live" id="ordersCountBadge" aria-live="polite">—</span>
                                 </div>
                                 <div id="stagingOrdersList" style="display:flex;flex-direction:column;gap:12px;"></div>
                             </div>

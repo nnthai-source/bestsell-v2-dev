@@ -67,12 +67,11 @@
             badge.style.color = '';
         }
 
-        const quotas = [
-            { label: 'Website', used: (st.stores || []).length, max: st.subscription.websitesLimit || 3 },
-            { label: 'Landing Page', used: (st.landingPages || []).length, max: st.subscription.landingLimit || 50 },
-            { label: 'Nhân sự RBAC', used: (st.staff || []).length, max: st.subscription.staffLimit || 10 },
-            ...(serverSubscription ? [{ label: 'Ảnh chuẩn web', used: serverSubscription.imagesUsed, max: serverSubscription.maxMediaImages }] : [])
-        ];
+        const quotas = serverSubscription ? [
+            { label: 'Dự án Studio BĐS', used: serverSubscription.projectsUsed, max: serverSubscription.maxProjects },
+            { label: 'Thành viên đang hoạt động', used: serverSubscription.membersUsed, max: serverSubscription.maxMembers },
+            { label: 'Ảnh chuẩn web', used: serverSubscription.imagesUsed, max: serverSubscription.maxMediaImages }
+        ].filter(q => Number.isFinite(q.used) && Number.isFinite(q.max)) : [];
         document.getElementById('quotaBarsGrid').innerHTML = quotas.map(q => {
             const p = Math.min(100, Math.round((q.used / Math.max(1, q.max)) * 100));
             return `

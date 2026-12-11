@@ -1,18 +1,30 @@
-(function () {
+(async function () {
     'use strict';
     window.renderWorkspaceShell({ active: 'commerce', mode: 'tenant', title: 'Sản phẩm, Danh mục & Tồn kho' });
 
-    function getStoreId() {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('shop')) return params.get('shop');
-        if (params.get('storeId')) return params.get('storeId');
-        const hostParts = window.location.hostname.split('.');
-        if (hostParts.length > 2 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-            return hostParts[0];
+    let session;
+    try {
+        const response = await fetch('/api/auth/me', {credentials:'same-origin', cache:'no-store'});
+        if (response.status === 401) {
+            const login = new URL('auth.html', location.href);
+            login.searchParams.set('next', location.pathname + location.search);
+            location.replace(login.href);
+            return;
         }
-        return 'shophongto';
+        if (!response.ok) throw new Error();
+        session = (await response.json()).user;
+        if (!session?.storeId) throw new Error();
+    } catch {
+        document.querySelector('main.ws-content').textContent = 'Chưa tải được thông tin cửa hàng. Vui lòng tải lại trang.';
+        return;
     }
-    const STORE_ID = getStoreId();
+    const STORE_ID = session.storeId;
+    const params = new URLSearchParams(location.search);
+    const requested = params.get('shop') || params.get('storeId');
+    if (requested && requested !== STORE_ID) {
+        document.querySelector('main.ws-content').textContent = 'Cửa hàng trong đường dẫn khác với cửa hàng đang đăng nhập.';
+        return;
+    }
     const LS_PRODS_KEY = 'bestsell_tenant_products_' + STORE_ID;
     const LS_CATS_KEY = 'bestsell_tenant_categories_' + STORE_ID;
     const LS_ORDERS_KEY = 'bestsell_tenant_orders_' + STORE_ID;
@@ -340,12 +352,15 @@
             liveBtn.href = targetUrl;
             liveBtn.innerHTML = `<i class="fa-solid fa-arrow-up-right-from-square"></i> <strong>Xem Shop thực tế (${escapeHtml(sName)})</strong>`;
         }
+        const canResetCatalog = !catalogAuthError && ['shophongto', 'thao-rita'].includes(STORE_ID);
         const resetBtn = document.getElementById('btnResetCatalog');
         if (resetBtn) {
+            resetBtn.hidden = !canResetCatalog;
             resetBtn.title = `Khôi phục danh mục và sản phẩm mẫu chuẩn của ${sName}`;
         }
         const syncBtn = document.getElementById('btnSyncHongToProds');
         if (syncBtn) {
+            syncBtn.hidden = !canResetCatalog;
             syncBtn.title = `Nạp lại sản phẩm mẫu chuẩn của ${sName}`;
         }
     }
@@ -1340,7 +1355,7 @@
     // Reset Catalog to Default Preset (Tenant-aware)
     window.resetTenantCatalog = async function () {
         const sName = (STORE_ID === 'thao-rita') ? 'SDVICO – Thảo Rita' : (STORE_ID === 'shophongto' ? 'Shop Hồng Tỏ' : STORE_ID);
-        if (!confirm(`Khôi phục danh mục và sản phẩm mẫu chuẩn của ${sName} trên máy chủ? Thao tác này sẽ làm mới dữ liệu về trạng thái ban đầu.`)) {
+        if (!confirm(`Khôi phục danh mục và sản phẩm mẫu chuẩn của ${sName} trên máy chủ? Toàn bộ sản phẩm và danh mục hiện tại của cửa hàng sẽ bị xóa và thay bằng bộ mẫu.`)) {
             return;
         }
         updateSyncStatus('saving', 'Đang khôi phục catalog chuẩn...');
@@ -1350,15 +1365,16 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ storeId: STORE_ID })
             });
-            if (res.ok) {
-                await loadCatalogFromServer();
-                alert(`Đã khôi phục thành công danh mục và sản phẩm mẫu chuẩn của ${sName}!`);
-                return;
+            if (!res.ok) {
+                const result = await res.json().catch(() => ({}));
+                throw new Error(result.message || 'Máy chủ từ chối khôi phục danh mục.');
             }
-        } catch (e) {
-            console.error(e);
+            await loadCatalogFromServer();
+            alert(`Đã khôi phục bộ sản phẩm mẫu của ${sName}.`);
+        } catch (error) {
+            updateSyncStatus('offline', 'Chưa xác nhận khôi phục');
+            alert(error.message || 'Chưa thể xác nhận kết quả. Hãy tải lại danh mục để kiểm tra.');
         }
-        alert('Khôi phục thất bại, vui lòng kiểm tra kết nối mạng.');
     };
     window.resetHongToCatalog = window.resetTenantCatalog;
 

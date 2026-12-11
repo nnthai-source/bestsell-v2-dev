@@ -2,13 +2,22 @@
     'use strict';
 
     const urlParams = new URLSearchParams(window.location.search);
-    const hostParts = window.location.hostname.split('.');
-    let storeId = urlParams.get('shop') || urlParams.get('storeId') || '';
-    if (!storeId && hostParts.length >= 3 && hostParts[0] !== 'www' && hostParts[0] !== 'staging') {
-        storeId = hostParts[0];
+    function showMissingShop() {
+        document.title = 'Không tìm thấy cửa hàng | BestSell';
+        const message = document.createElement('h1');
+        message.textContent = 'Không tìm thấy cửa hàng';
+        const home = document.createElement('a');
+        home.href = '/saas-ui/';
+        home.textContent = 'Về BestSell';
+        document.body.replaceChildren(message, home);
     }
-    if (!storeId) storeId = 'shophongto';
-
+    const host = /^([a-z0-9-]+)\.bestsell\.vn$/i.exec(location.hostname);
+    const hostStore = host && !['www','staging'].includes(host[1]) ? host[1] : '';
+    const storeId = (urlParams.get('shop') ?? urlParams.get('storeId') ?? hostStore).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(storeId)) {
+        showMissingShop();
+        return;
+    }
     const CART_KEY = 'bestsell_cart_' + storeId;
     const ORDERS_KEY = 'bestsell_tenant_orders_' + storeId;
 
@@ -67,6 +76,7 @@
             const res = await fetch(`/api/public/catalog?storeId=${encodeURIComponent(state.storeId)}`, {
                 cache: 'no-store', headers: { 'Accept': 'application/json' }
             });
+            if (res.status === 404 && request === catalogRequest) { showMissingShop(); return; }
             if (res.ok) {
                 const data = await res.json();
                 if (request !== catalogRequest) return;

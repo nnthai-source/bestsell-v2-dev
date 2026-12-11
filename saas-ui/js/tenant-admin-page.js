@@ -2,20 +2,9 @@
     'use strict';
         window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Tenant Admin Dashboard' });
 
-        const MODULE_META = [
-            { key: 'ecommerce', name: 'E-Commerce & Giỏ hàng', desc: 'Sản phẩm, biến thể SKU, tồn kho, đơn hàng.' },
-            { key: 'multilanding', name: 'Đa Landing Page CRO', desc: 'Tạo nhiều trang đích chiến dịch quảng cáo.' },
-            { key: 'flashsale', name: 'Flash Sale Countdown', desc: 'Đồng hồ đếm ngược khuyến mãi giờ vàng.' },
-            { key: 'leadcrm', name: 'Lead Form & CRM', desc: 'Thu thập form khách hàng và trạng thái chốt.' },
-            { key: 'blog', name: 'Blog & SEO Articles', desc: 'Quản trị bài viết chuẩn SEO và OpenGraph.' },
-            { key: 'booking', name: 'Booking & Lịch hẹn', desc: 'Đặt lịch dịch vụ theo khung giờ.' },
-            { key: 'multilang', name: 'Đa ngôn ngữ (i18n)', desc: 'Chuyển đổi VI / EN và mở rộng đa ngôn ngữ.' },
-            { key: 'livechat', name: 'AI CSKH & Zalo Widget', desc: 'Nút chat nổi và trợ lý AI tư vấn 24/7.' }
-        ];
-
         function switchTenantTab(tab, btn) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('#tenant-sites, #tenant-lps, #tenant-staff, #tenant-payout, #tenant-orders').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('#tenant-sites, #tenant-staff, #tenant-orders').forEach(p => p.classList.remove('active'));
             if (btn) btn.classList.add('active');
             document.getElementById('tenant-' + tab).classList.add('active');
             if (tab === 'orders') {
@@ -25,183 +14,34 @@
             }
         }
 
-        function renderTenantAll() {
-            const st = window.BestSellStore.get();
-            const roleInfo = window.BestSellStore.getRoleInfo(st.currentRole);
-            const perms = roleInfo.permissions;
-
-            document.getElementById('rbacSummaryBanner').innerHTML = `
-                <i class="fa-solid fa-user-shield" style="margin-top:2px;"></i>
-                <div>
-                    <strong>Ngữ cảnh RBAC đang xem: ${roleInfo.label}</strong> — ${roleInfo.summary}
-                    ${!perms.manageStaff ? ' <span class="pill pill-warn" style="margin-left:6px;">Một số thao tác quản trị bị khóa theo phân quyền</span>' : ''}
-                </div>
-            `;
-
-            document.getElementById('kpiSitesCount').textContent = `${st.stores.length} / ${st.subscription.websitesLimit}`;
-            document.getElementById('kpiLpCount').textContent = `${st.landingPages.length} / ${st.subscription.landingLimit}`;
-            const enabledMods = Object.values(st.modules).filter(Boolean).length;
-            document.getElementById('kpiModCount').textContent = `${enabledMods} / 8`;
-            document.getElementById('kpiCreditsTotal').textContent = (st.credits.planRemaining + st.credits.topupRemaining).toLocaleString('vi-VN') + ' Cr';
-
-            const elNewSite = document.getElementById('btnNewSite');
-            const elInvStaff = document.getElementById('btnInviteStaff');
-            const elSavePay = document.getElementById('btnSavePayout');
-            if (elNewSite) elNewSite.disabled = !perms.manageModules && st.currentRole !== 'platform_admin';
-            if (elInvStaff) elInvStaff.disabled = !perms.manageStaff && st.currentRole !== 'platform_admin';
-            if (elSavePay) elSavePay.disabled = !perms.manageBilling && st.currentRole !== 'platform_admin';
-
-            // Websites
-            document.getElementById('tenantSitesBody').innerHTML = st.stores.map((s, idx) => `
-                <tr>
-                    <td><strong>${s.name}</strong><div class="muted-text" style="font-size:0.75rem;">${s.type}</div></td>
-                    <td class="mono">${s.slug}.bestsell.vn</td>
-                    <td>${s.customDomain} ${s.sslStatus === 'active' ? '<span class="pill pill-live">SSL Active</span>' : '<span class="pill pill-neutral">Subdomain</span>'}</td>
-                    <td>${s.published ? '<span class="pill pill-live">Đang xuất bản</span>' : '<span class="pill pill-neutral">Bản nháp</span>'}</td>
-                    <td style="text-align:right;white-space:nowrap;">
-                        <a href="${s.demoHref}" class="btn btn-secondary btn-xs">Mở trang</a>
-                        <a href="builder.html" class="btn btn-primary btn-xs">Sửa Studio</a>
-                        <button type="button" class="btn btn-ghost btn-xs" data-ta-toggle-site="${idx}">${s.published ? 'Ẩn' : 'Bật'}</button>
-                    </td>
-                </tr>
-            `).join('');
-
-            // Landing Pages
-            document.getElementById('tenantLpBody').innerHTML = st.landingPages.map((lp, idx) => `
-                <tr>
-                    <td><strong>${lp.name}</strong><div class="mono muted-text" style="font-size:0.74rem;">bestsell.vn/lp/${lp.slug}</div></td>
-                    <td>${lp.type}</td>
-                    <td>${lp.views.toLocaleString('vi-VN')}</td>
-                    <td>${lp.conversions}</td>
-                    <td>
-                        <button type="button" class="pill ${lp.adsActive ? 'pill-live' : 'pill-neutral'}" style="cursor:pointer;" data-ta-toggle-lp="${idx}">
-                            ${lp.adsActive ? 'Đang chạy Ads' : 'Tạm dừng'}
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-
-            // Modules
-            document.getElementById('tenantModulesGrid').innerHTML = MODULE_META.map(m => {
-                const on = !!st.modules[m.key];
-                return `
-                    <div class="card" style="padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
-                        <div>
-                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                                <strong style="font-size:0.86rem;">${m.name}</strong>
-                                <label class="ios-switch">
-                                    <input type="checkbox" ${on ? 'checked' : ''} ${!perms.manageModules && st.currentRole !== 'platform_admin' ? 'disabled' : ''} data-ta-toggle-mod="${m.key}">
-                                    <span class="ios-slider"></span>
-                                </label>
-                            </div>
-                            <p class="muted-text" style="font-size:0.76rem;">${m.desc}</p>
-                        </div>
-                        <span class="pill ${on ? 'pill-live' : 'pill-neutral'}" style="align-self:flex-start;">${on ? 'Đang bật' : 'Đang tắt'}</span>
-                    </div>
-                `;
-            }).join('');
-
-            // Staff
-            // Fallback demo staff rows (replaced automatically by loadLiveStoreStaff when logged in)
-            if (!window.__liveStaffLoaded) {
-                document.getElementById('tenantStaffBody').innerHTML = st.staff.map(u => `
-                    <tr>
-                        <td><strong>${u.name}</strong></td>
-                        <td class="mono">${u.email}</td>
-                        <td><span class="pill pill-proto">${(window.BestSellStore.roles[u.role] || {}).label || u.role}</span></td>
-                        <td><span class="pill pill-live">${u.status}</span></td>
-                        <td style="text-align:right;"><span class="muted-text" style="font-size:0.75rem;">Mẫu</span></td>
-                    </tr>
-                `).join('');
-            }
-
-            // Payout
-            document.getElementById('payoutBank').value = st.merchantPayout.bankName;
-            document.getElementById('payoutAcc').value = st.merchantPayout.accountNumber;
-            document.getElementById('payoutHolder').value = st.merchantPayout.accountHolder;
-        }
-
-        function toggleSitePublish(idx) {
-            window.BestSellStore.update(st => { st.stores[idx].published = !st.stores[idx].published; });
-            renderTenantAll();
-            window.showToast('Đã cập nhật trạng thái xuất bản website.');
-        }
-
-        function toggleLpAds(idx) {
-            window.BestSellStore.update(st => { st.landingPages[idx].adsActive = !st.landingPages[idx].adsActive; });
-            renderTenantAll();
-        }
-
-        function toggleMod(key, val) {
-            window.BestSellStore.update(st => { st.modules[key] = val; });
-            renderTenantAll();
-            window.showToast(`Đã ${val ? 'bật' : 'tắt'} module ${key}.`);
-        }
-
-        function createNewSiteModal() {
-            window.BestSellStore.update(st => {
-                const n = st.stores.length + 1;
-                st.stores.unshift({
-                    id: 'site-' + Date.now(),
-                    name: 'Website Mới #' + n + ' [Mẫu]',
-                    slug: 'website-moi-' + n,
-                    customDomain: 'Chưa gắn tên miền riêng',
-                    sslStatus: 'subdomain',
-                    published: false,
-                    type: 'Storefront',
-                    views: 0,
-                    demoHref: 'builder.html'
-                });
-            });
-            renderTenantAll();
-            window.showToast('Đã tạo Website mới trong giới hạn gói.');
-        }
-
-        function addQuickLp() {
-            window.BestSellStore.update(st => {
-                const n = st.landingPages.length + 1;
-                st.landingPages.unshift({
-                    id: 'lp-' + Date.now(),
-                    name: 'Chiến dịch Quảng cáo #' + n,
-                    slug: 'chien-dich-' + n,
-                    type: 'Ra mắt sản phẩm',
-                    layout: 'CRO (No Nav)',
-                    views: 0,
-                    conversions: 0,
-                    adsActive: true
-                });
-            });
-            renderTenantAll();
-            window.showToast('Đã tạo thêm Landing Page mới.');
-        }
-
-        function inviteStaffModal() {
-            window.BestSellStore.update(st => {
-                st.staff.push({
-                    id: 'STF-' + (st.staff.length + 1),
-                    name: 'Nhân viên mới #' + st.staff.length,
-                    email: `staff${st.staff.length}@bestsell-preview.local`,
-                    role: 'store_manager',
-                    status: 'active'
-                });
-            });
-            renderTenantAll();
-            window.showToast('Đã thêm nhân sự mẫu với vai trò Store Manager.');
-        }
-
+        let staffRequest = 0;
         async function loadLiveStoreStaff() {
+            const request = ++staffRequest;
             const bodyEl = document.getElementById('tenantStaffBody');
             const inviteBox = document.getElementById('liveStaffInviteBox');
             const guestHint = document.getElementById('staffGuestHint');
             const subtitle = document.getElementById('staffStoreSubtitle');
+            bodyEl.replaceChildren();
+            subtitle.textContent = '';
+            inviteBox.style.display = 'none';
+            guestHint.style.display = 'none';
             try {
                 const res = await fetch('/api/account/store-members', { credentials: 'same-origin' });
-                if (!res.ok) throw new Error('unauthenticated');
+                if (request !== staffRequest) return;
+                if (res.status === 401) {
+                    guestHint.style.display = 'flex';
+                    return;
+                }
+                if (res.status === 403) {
+                    subtitle.textContent = 'Bạn chưa có quyền xem nhân sự của cửa hàng này.';
+                    return;
+                }
+                if (!res.ok) throw new Error('STAFF_LOAD_FAILED');
                 const data = await res.json();
-                window.__liveStaffLoaded = true;
+                if (request !== staffRequest) return;
                 guestHint.style.display = 'none';
                 inviteBox.style.display = data.canManage ? 'block' : 'none';
-                subtitle.textContent = `Cửa hàng đang mở: ${data.storeName} (${data.storeId}) • ${data.members.length} thành viên thực tế từ CSDL.`;
+                subtitle.textContent = `Cửa hàng đang mở: ${data.storeName} (${data.storeId}) • ${data.members.length} thành viên.`;
 
                 bodyEl.innerHTML = data.members.map(m => {
                     const editable = data.canManage && !m.isSelf && m.role !== 'tenant_owner';
@@ -214,7 +54,7 @@
                         : `<span class="pill pill-proto mono">${escapeOrderHtml(m.role)}</span>`;
                     const actionCell = editable
                         ? `<button type="button" class="btn btn-danger-outline btn-xs" data-ta-remove-member="${escapeOrderHtml(m.userId)}" data-ta-remove-email="${escapeOrderHtml(m.email)}">Gỡ quyền</button>`
-                        : `<span class="muted-text" style="font-size:0.74rem;">${m.isSelf ? 'Bạn' : 'Chủ sở hữu'}</span>`;
+                        : `<span class="muted-text" style="font-size:0.74rem;">${m.isSelf ? 'Bạn' : m.role === 'tenant_owner' ? 'Chủ sở hữu' : 'Thành viên'}</span>`;
                     return `<tr>
                         <td><strong>${escapeOrderHtml(m.alias || m.email)}</strong></td>
                         <td class="mono" style="font-size:0.8rem;">${escapeOrderHtml(m.email)}</td>
@@ -227,9 +67,9 @@
                     </tr>`;
                 }).join('') || '<tr><td colspan="5" class="muted-text">Chưa có thành viên nào trong cửa hàng này.</td></tr>';
             } catch {
-                window.__liveStaffLoaded = false;
+                if (request !== staffRequest) return;
                 inviteBox.style.display = 'none';
-                guestHint.style.display = 'flex';
+                subtitle.textContent = 'Chưa tải được danh sách nhân sự. Bạn có thể nhấn Tải lại.';
             }
         }
 
@@ -285,7 +125,7 @@
                 if (!res.ok) throw new Error(data.error || 'Không thể gửi lời mời.');
                 document.getElementById('taInvEmail').value = '';
                 msgEl.style.color = '#065f46';
-                msgEl.textContent = data.message + ' (Mở Hộp thư Staging tại /auth để xem liên kết mời)';
+                msgEl.textContent = data.message;
                 window.showToast(data.message);
             } catch (err) {
                 msgEl.style.color = '#b91c1c';
@@ -293,8 +133,52 @@
             }
         }
 
+        async function showSiteStatus(cell, storeId) {
+            try {
+                const response = await fetch('/api/account/site-status', { credentials: 'same-origin', cache: 'no-store' });
+                if (!response.ok) throw new Error('SITE_STATUS_UNAVAILABLE');
+                const state = await response.json();
+                if (state.storeId !== storeId || typeof state.isLive !== 'boolean' || typeof state.hasData !== 'boolean') {
+                    throw new Error('INVALID_SITE_STATUS');
+                }
+                cell.textContent = state.isLive ? 'Đã xuất bản' : state.hasData ? 'Chưa xuất bản' : 'Chưa có nội dung';
+                if (state.isLive && state.publicUrl) {
+                    const url = new URL(state.publicUrl, window.location.origin);
+                    if (url.origin === window.location.origin || (url.protocol === 'https:' && !url.username && !url.password)) {
+                        const link = document.createElement('a');
+                        link.href = url.href;
+                        link.textContent = 'Xem website';
+                        link.className = 'btn btn-secondary btn-xs';
+                        cell.nextElementSibling.prepend(link, ' ');
+                    }
+                }
+            } catch {
+                cell.textContent = 'Chưa xác minh được trạng thái';
+            }
+        }
+
         window.addEventListener('bestsell:authready', (ev) => {
             const u = ev.detail?.user;
+            const sites = document.getElementById('tenantSitesBody');
+            if (!u?.storeId) {
+                ++staffRequest;
+                document.getElementById('tenantStaffBody').replaceChildren();
+                document.getElementById('staffStoreSubtitle').textContent = '';
+                document.getElementById('liveStaffInviteBox').style.display = 'none';
+                document.getElementById('staffGuestHint').style.display = 'flex';
+            }
+            if (u?.storeId) {
+                sites.innerHTML = `<tr>
+                    <td>${escapeOrderHtml(u.storeName || u.storeId)}</td>
+                    <td colspan="2">Chưa xác minh tên miền</td>
+                    <td data-site-status>Đang tải…</td>
+                    <td><a href="builder.html?page=home" class="btn btn-secondary btn-xs">Mở trình thiết kế</a></td>
+                </tr>`;
+                showSiteStatus(sites.querySelector('[data-site-status]'), u.storeId);
+            } else {
+                sites.innerHTML = '<tr><td colspan="5">Đăng nhập để xem website của cửa hàng.</td></tr>';
+            }
+            document.getElementById('rbacSummaryBanner').replaceChildren();
             if (u) {
                 const banner = document.getElementById('rbacSummaryBanner');
                 if (banner) {
@@ -310,15 +194,6 @@
                 loadLiveStoreStaff();
             }
         });
-
-        function savePayout() {
-            window.BestSellStore.update(st => {
-                st.merchantPayout.bankName = document.getElementById('payoutBank').value;
-                st.merchantPayout.accountNumber = document.getElementById('payoutAcc').value;
-                st.merchantPayout.accountHolder = document.getElementById('payoutHolder').value;
-            });
-            window.showToast('Đã lưu tài khoản nhận tiền riêng của cửa hàng.');
-        }
 
         let stagingAuthUser = null;
 
@@ -336,6 +211,11 @@
             const ordersArea = document.getElementById('ownerOrdersArea');
             const topActions = document.getElementById('ordersTopActions');
             const sessionBar = document.getElementById('ownerSessionBar');
+
+            sessionBar.replaceChildren();
+            document.getElementById('stagingOrdersList').replaceChildren();
+            document.getElementById('ordersCountBadge').textContent = '—';
+            document.getElementById('ordersAccessError').style.display = 'none';
 
             if (!stagingAuthUser) {
                 loginCard.style.display = 'block';
@@ -525,20 +405,26 @@
             }
         }
 
+        let ordersRequest = 0;
         async function loadStagingOrders() {
-            if (!stagingAuthUser) return;
+            const user = stagingAuthUser;
+            const request = ++ordersRequest;
+            if (!user) return;
             const listEl = document.getElementById('stagingOrdersList');
             const errEl = document.getElementById('ordersAccessError');
             const badgeEl = document.getElementById('ordersCountBadge');
+            listEl.replaceChildren();
+            badgeEl.textContent = 'Đang tải…';
             errEl.style.display = 'none';
             errEl.textContent = '';
 
             try {
-                const url = '/api/stores/' + encodeURIComponent(stagingAuthUser.storeId) + '/orders';
+                const url = '/api/stores/' + encodeURIComponent(user.storeId) + '/orders';
                 const resp = await fetch(url, { credentials: 'same-origin' });
                 const data = await resp.json().catch(() => ({}));
+                if (request !== ordersRequest || user !== stagingAuthUser) return;
                 if (!resp.ok || !data.ok) {
-                    badgeEl.textContent = '0 đơn';
+                    badgeEl.textContent = '—';
                     listEl.innerHTML = '';
                     errEl.innerHTML = `<i class="fa-solid fa-ban"></i> <span><strong>HTTP ${resp.status} (${escapeOrderHtml(data.code || 'ERROR')}):</strong> ${escapeOrderHtml(data.error || 'Không có quyền truy cập.')}</span>`;
                     errEl.style.display = 'flex';
@@ -549,7 +435,7 @@
                 badgeEl.textContent = orders.length + ' đơn';
 
                 if (!orders.length) {
-                    listEl.innerHTML = '<div class="card-subtle muted-text" style="font-size:0.84rem;">Chưa có đơn hàng thử nào cho cửa hàng này.</div>';
+                    listEl.innerHTML = '<div class="card-subtle muted-text" style="font-size:0.84rem;">Cửa hàng chưa có đơn hàng.</div>';
                     return;
                 }
 
@@ -592,7 +478,7 @@
                             <ul class="staging-order-items">${itemsHtml}</ul>
                             <div class="staging-order-status-bar">
                                 <div style="flex:1;min-width:190px;">
-                                    <label class="field-label" style="font-size:0.74rem;margin-bottom:4px;">Cập nhật trạng thái đơn thử</label>
+                                    <label class="field-label" style="font-size:0.74rem;margin-bottom:4px;">Cập nhật trạng thái đơn</label>
                                     <select class="select staging-status-select" aria-label="Trạng thái đơn ${escapeOrderHtml(ord.orderCode)}" data-order-code="${escapeOrderHtml(ord.orderCode)}" data-prev-status="${escapeOrderHtml(statusMeta.value)}" data-ta-order-status="1">
                                         ${optionsHtml}
                                     </select>
@@ -603,17 +489,17 @@
                     `;
                 }).join('');
             } catch (err) {
-                errEl.textContent = 'Lỗi tải đơn hàng từ máy chủ cục bộ: ' + (err && err.message ? err.message : '');
+                if (request !== ordersRequest || user !== stagingAuthUser) return;
+                badgeEl.textContent = '—';
+                errEl.textContent = 'Chưa tải được đơn hàng: ' + (err && err.message ? err.message : '');
                 errEl.style.display = 'flex';
             }
         }
 
         window.addEventListener('bestsell:rolechange', () => {
             window.renderWorkspaceShell({ active: 'tenant', mode: 'tenant', title: 'Tenant Admin Dashboard' });
-            renderTenantAll();
         });
 
-        renderTenantAll();
 
         // Auto-open Orders tab if ?tab=orders or #orders
         (function checkInitialTab() {
@@ -633,27 +519,18 @@
             const act = e.target.closest('[data-ta-act]');
             if (act) {
                 const a = act.getAttribute('data-ta-act');
-                if (a === 'create-site') createNewSiteModal();
-                else if (a === 'add-lp') addQuickLp();
-                else if (a === 'reload-staff') loadLiveStoreStaff();
-                else if (a === 'save-payout') savePayout();
+                if (a === 'reload-staff') loadLiveStoreStaff();
                 else if (a === 'reload-orders') loadStagingOrders();
                 else if (a === 'logout-staging') logoutOwnerStaging();
                 return;
             }
-            const siteBtn = e.target.closest('[data-ta-toggle-site]');
-            if (siteBtn) { toggleSitePublish(Number(siteBtn.getAttribute('data-ta-toggle-site'))); return; }
-            const lpBtn = e.target.closest('[data-ta-toggle-lp]');
-            if (lpBtn) { toggleLpAds(Number(lpBtn.getAttribute('data-ta-toggle-lp'))); return; }
             const rmBtn = e.target.closest('[data-ta-remove-member]');
             if (rmBtn) { removeLiveMember(rmBtn.getAttribute('data-ta-remove-member'), rmBtn.getAttribute('data-ta-remove-email') || ''); }
         });
         document.addEventListener('change', (e) => {
             const el = e.target;
             if (!el) return;
-            if (el.hasAttribute('data-ta-toggle-mod')) {
-                toggleMod(el.getAttribute('data-ta-toggle-mod'), Boolean(el.checked));
-            } else if (el.hasAttribute('data-ta-member-role')) {
+            if (el.hasAttribute('data-ta-member-role')) {
                 changeLiveMemberRole(el.getAttribute('data-ta-member-role'), el.value);
             } else if (el.hasAttribute('data-ta-order-status')) {
                 updateStagingOrderStatus(el);

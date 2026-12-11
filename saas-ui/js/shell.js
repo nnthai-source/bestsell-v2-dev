@@ -319,8 +319,8 @@
                             <span class="ws-nav-item-left"><i class="fa-solid fa-user-shield"></i><span data-i18n="ws_account"></span></span>
                         </a>
 
-                        <div class="ws-nav-group-label" data-i18n="ws_group_platform"></div>
-                        <a href="platform-admin.html" id="wsNavPlatformAdmin" class="ws-nav-item ${opts.active === 'platform' ? 'active' : ''}">
+                        <div class="ws-nav-group-label" style="display:none" data-i18n="ws_group_platform"></div>
+                        <a href="platform-admin.html" style="display:none" id="wsNavPlatformAdmin" class="ws-nav-item ${opts.active === 'platform' ? 'active' : ''}">
                             <span class="ws-nav-item-left"><i class="fa-solid fa-shield-halved"></i><span data-i18n="ws_platform_dashboard"></span></span>
                             <span class="pill pill-neutral" id="wsNavPlatformPill">Super</span>
                         </a>
@@ -364,17 +364,11 @@
                     <div class="ws-topbar-right">
                         <a href="billing.html" style="${isPlatform ? 'display:none' : ''}" class="credit-wallet-pill" title="Quản lý tách biệt Credits gói và Credits mua thêm">
                             <i class="fa-solid fa-bolt" style="color:var(--primary-accent);"></i>
-                            <span><span data-i18n="wallet_plan_label"></span>: <strong id="topPlanCredits">${st.credits.planRemaining.toLocaleString('vi-VN')}</strong></span>
+                            <span><span data-i18n="wallet_plan_label"></span>: <strong id="topPlanCredits">—</strong></span>
                             <span style="color:var(--border-strong);">|</span>
-                            <span><span data-i18n="wallet_topup_label"></span>: <strong id="topTopupCredits" style="color:#047857;">${st.credits.topupRemaining.toLocaleString('vi-VN')}</strong></span>
+                            <span><span data-i18n="wallet_topup_label"></span>: <strong id="topTopupCredits" style="color:#047857;">—</strong></span>
                         </a>
                         <div id="wsTopbarAuthSlot" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                            ${isRealEstate ? '' : `
-                            <span class="muted-text" style="font-size:0.75rem;">RBAC:</span>
-                            <select id="globalRoleSwitcher" class="select" style="width:auto;padding:5px 10px;font-size:0.78rem;" data-shell-role-switch="1">
-                                ${roleOpts}
-                            </select>
-                            `}
                             <a href="auth.html" class="btn btn-secondary btn-xs"><i class="fa-solid fa-right-to-bracket"></i> Đăng nhập</a>
                         </div>
                         <div class="lang-switch">
@@ -501,6 +495,8 @@
                 const label = platformLink.previousElementSibling;
                 const shopItems = [];
                 for (let item = nav.firstElementChild; item && item !== label; item = item.nextElementSibling) shopItems.push(item);
+                label.style.removeProperty("display");
+                platformLink.style.removeProperty("display");
                 nav.prepend(label, platformLink);
                 if (isPlatform && shopItems.length) {
                     const group = document.createElement('details');
@@ -597,16 +593,24 @@
         window.dispatchEvent(new CustomEvent('bestsell:rolechange', { detail: { roleKey, info } }));
     };
 
-    window.refreshCreditHeader = function () {
-        const st = window.BestSellStore.get();
+    let walletRequest = 0;
+    window.refreshCreditHeader = async function () {
         const pEl = document.getElementById('topPlanCredits');
         const tEl = document.getElementById('topTopupCredits');
-        if (pEl) pEl.textContent = st.credits.planRemaining.toLocaleString('vi-VN');
-        if (tEl) tEl.textContent = st.credits.topupRemaining.toLocaleString('vi-VN');
+        if (!pEl || !tEl) return;
+        const request = ++walletRequest;
+        try {
+            const response = await fetch('/api/billing/overview', {credentials:'same-origin', cache:'no-store'});
+            if (!response.ok) throw new Error();
+            const {credits} = await response.json();
+            if (request !== walletRequest) return;
+            pEl.textContent = Number.isFinite(credits?.planRemaining) ? credits.planRemaining.toLocaleString('vi-VN') : '—';
+            tEl.textContent = Number.isFinite(credits?.topupRemaining) ? credits.topupRemaining.toLocaleString('vi-VN') : '—';
+        } catch {
+            if (request === walletRequest) pEl.textContent = tEl.textContent = '—';
+        }
     };
-
-    window.addEventListener('bestsell:statechange', window.refreshCreditHeader);
-
+    window.addEventListener('bestsell:authready', window.refreshCreditHeader);
     // Delegated CSP-safe event handlers for shell controls (no inline onclick/onchange)
     if (!window.__bestSellShellEventsBound) {
         window.__bestSellShellEventsBound = true;

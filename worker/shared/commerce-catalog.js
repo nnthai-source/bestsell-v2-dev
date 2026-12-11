@@ -891,6 +891,10 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     const targetStore = (body.storeId || url.searchParams.get("storeId") || storeId || "shophongto").trim().toLowerCase();
     const access = await catalogAccess(targetStore);
     if (!access.ok) return Response.json({ ok: false, error: access.error, message: access.message }, { status: access.status });
+    // These legacy presets use product IDs reserved for their original stores.
+    if (!["shophongto", "thao-rita"].includes(targetStore)) {
+      return Response.json({ ok: false, error: "PRESET_UNAVAILABLE", message: "Cửa hàng này chưa có bộ sản phẩm mẫu riêng." }, { status: 409 });
+    }
     await seedTenantCatalog(env.DB, targetStore, true);
     return new Response(JSON.stringify({
       ok: true,
@@ -905,13 +909,19 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   // 1. GET full catalog for store (Public Storefront & Tenant Admin)
   if ((pathname === "/api/tenant/catalog" || pathname === "/api/public/catalog") && (method === "GET" || method === "HEAD")) {
     const settings = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
+    if (pathname === "/api/public/catalog" && !settings) {
+      const known = await env.DB.prepare(
+        "SELECT 1 FROM tenant_products WHERE store_id=? UNION ALL SELECT 1 FROM store_memberships WHERE store_id=? AND status='active' LIMIT 1"
+      ).bind(storeId, storeId).first();
+      if (!known) return Response.json({ok:false,error:"STORE_NOT_FOUND"}, {status:404});
+    }
     let studioHero = null;
     let studioHeader = null;
     let studioFeatures = null;
     let studioTestimonials = null;
     try {
       const pageRow = await env.DB.prepare(
-        "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = 'home' ORDER BY CASE revision_kind WHEN 'published' THEN 1 ELSE 2 END ASC LIMIT 1"
+        "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = 'home' AND revision_kind='published' LIMIT 1"
       ).bind(storeId).first();
       if (pageRow && pageRow.blocks_json) {
         const blocks = JSON.parse(pageRow.blocks_json);
