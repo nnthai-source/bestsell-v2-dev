@@ -270,33 +270,24 @@
                 }
             }
         }
-        if (s.hotline) {
-            const cleanHotline = s.hotline.replace(/\s+/g, '');
-            const pText = document.getElementById('headerPhoneText');
-            if (pText) pText.textContent = s.hotline;
-            const pBtn = document.getElementById('headerPhoneBtn');
-            if (pBtn) pBtn.href = 'tel:' + cleanHotline;
-            const tLink = document.getElementById('topHotlineLink');
-            if (tLink) {
-                tLink.textContent = s.hotline;
-                tLink.href = 'tel:' + cleanHotline;
-            }
-            const fPhone = document.getElementById('footerPhone');
-            if (fPhone) fPhone.innerHTML = '<i class="fa-solid fa-phone"></i> Hotline: ' + s.hotline;
-        }
-        if (s.zalo) {
-            const cleanZalo = s.zalo.replace(/\s+/g, '');
-            const zBtn = document.getElementById('headerZaloBtn');
-            if (zBtn) zBtn.href = 'https://zalo.me/' + cleanZalo;
-        }
-        if (s.address) {
-            const fAddr = document.getElementById('footerAddress');
-            if (fAddr) fAddr.innerHTML = '<i class="fa-solid fa-location-dot"></i> ' + s.address;
-        }
-        if (s.email) {
-            const fEmail = document.getElementById('footerEmail');
-            if (fEmail) fEmail.innerHTML = '<i class="fa-solid fa-envelope"></i> ' + s.email;
-        }
+        document.querySelectorAll('[data-shop-contact]').forEach(link => {
+            const phone = link.dataset.shopContact === 'phone';
+            const value = String((phone ? s.hotline : s.zalo) || '').replace(/[\s().-]/g, '');
+            const valid = /^\+?[0-9]{8,15}$/.test(value);
+            link.hidden = !valid;
+            if (valid) link.href = phone ? 'tel:' + value : 'https://zalo.me/' + value;
+            else link.removeAttribute('href');
+        });
+        document.getElementById('topHotlineLink').parentElement.hidden = !s.hotline;
+        for (const [id, value] of Object.entries({
+            headerPhoneText: s.hotline, topHotlineLink: s.hotline,
+            footerPhone: s.hotline, footerAddress: s.address, footerEmail: s.email
+        })) document.getElementById(id).textContent = value || '';
+        const bankDetails = document.getElementById('shopBankDetails');
+        bankDetails.style.display = s.bank_account_no && s.bank_account_name ? '' : 'none';
+        bankDetails.querySelectorAll('[data-bank-field]').forEach(el => {
+            el.textContent = s[el.dataset.bankField] || '';
+        });
 
         // Check Login Session
         const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');

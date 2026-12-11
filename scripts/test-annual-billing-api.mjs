@@ -107,6 +107,19 @@ const tenant = invoice.tenant_id;
     await assertSiteState(true, false);
     db.prepare("INSERT INTO staging_studio_pages VALUES (?, 'home', 'published', '[]', CURRENT_TIMESTAMP)").run(tenant);
     await assertSiteState(true, true, "/sites/" + tenant + "/home");
+    const original = [{id:"first", type:"hero", heading:"Nội dung gốc", media:{photos:["a.jpg", "b.jpg"]}}];
+    const backup = await req("/api/studio/backups/home", {method:"POST", cookie:owner, body:{blocks:original}});
+    assert.equal(backup.status, 200);
+    const backupId = (await backup.json()).id;
+    const restore = page => req("/api/studio/backups/" + page + "/restore", {method:"POST", cookie:owner, body:{backupId}});
+    assert.equal((await restore("about")).status, 404);
+    const restored = await restore("home");
+    assert.equal(restored.status, 200);
+    assert.deepEqual((await restored.json()).blocks, original);
+    const draft = await req("/api/studio/draft/home", {cookie:owner});
+    assert.deepEqual((await draft.json()).blocks, original);
+    const published = await req("/api/studio/published/home", {cookie:owner});
+    assert.deepEqual((await published.json()).blocks, []);
   } finally {
     db.exec("ROLLBACK TO site_status_fixture; RELEASE site_status_fixture");
   }

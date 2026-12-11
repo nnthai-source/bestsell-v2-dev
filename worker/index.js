@@ -5879,18 +5879,12 @@ async function handleStudioApi(request, env, url) {
     if (backupMatch && pageLabels.has(backupMatch[1])) {
       const pageKey = backupMatch[1];
       const isRestore = Boolean(backupMatch[2]);
-      let session = await getAuthenticatedSession(request, env);
-      let targetStoreId = session?.store_id;
-      if (!targetStoreId) {
-        targetStoreId = url.searchParams.get("storeId") || url.searchParams.get("shop") || "";
-        if (!targetStoreId) {
-          const hostParts = (url.hostname || "").split(".");
-          if (hostParts.length >= 3 && hostParts[0] !== "www" && hostParts[0] !== "staging") {
-            targetStoreId = hostParts[0];
-          }
-        }
-        if (!targetStoreId) targetStoreId = "shophongto";
-      }
+      const session = await getAuthenticatedSession(request, env);
+      if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
+      const membershipError = requireActiveStoreMembership(session);
+      if (membershipError) return membershipError;
+      if (session.role !== "tenant_owner") return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ chủ cửa hàng có quyền quản lý bản sao lưu.");
+      const targetStoreId = session.store_id;
 
       // 1. GET: Lấy danh sách các bản sao lưu
       if (request.method === "GET") {
@@ -5906,8 +5900,8 @@ async function handleStudioApi(request, env, url) {
         const backupId = body.backupId;
         if (!backupId) return errorResponse(400, "MISSING_BACKUP_ID", "Thiếu mã bản sao lưu cần khôi phục.");
         const row = await env.DB.prepare(
-          "SELECT blocks_json FROM staging_studio_backups WHERE id = ? AND store_id = ?"
-        ).bind(backupId, targetStoreId).first();
+          "SELECT blocks_json FROM staging_studio_backups WHERE id = ? AND store_id = ? AND page_key = ?"
+        ).bind(backupId, targetStoreId, pageKey).first();
         if (!row) return errorResponse(404, "BACKUP_NOT_FOUND", "Không tìm thấy bản sao lưu này.");
         const now = new Date().toISOString();
         await env.DB.prepare(
@@ -5949,53 +5943,18 @@ async function handleStudioApi(request, env, url) {
 
   // If GET/HEAD: Cho phép đọc cấu hình các khối của cửa hàng để Builder luôn nạp đúng dữ liệu người dùng đã nhập
   if (request.method === "GET" || request.method === "HEAD") {
-    let targetStoreId = session?.store_id;
-    if (!targetStoreId) {
-      targetStoreId = url.searchParams.get("storeId") || url.searchParams.get("shop") || "";
-      if (!targetStoreId) {
-        const hostParts = (url.hostname || "").split(".");
-        if (hostParts.length >= 3 && hostParts[0] !== "www" && hostParts[0] !== "staging") {
-          targetStoreId = hostParts[0];
-        }
-      }
-      if (!targetStoreId) targetStoreId = "shophongto";
-    }
-
+    if (!session) return errorResponse(401, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
+    const membershipError = requireActiveStoreMembership(session);
+    if (membershipError) return membershipError;
+    const targetStoreId = session.store_id;
     // Ưu tiên đọc bản yêu cầu (draft hoặc published)
     let row = await env.DB.prepare(
       "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = ? AND revision_kind = ?"
     ).bind(targetStoreId, page, kind).first();
 
-    // Nếu không có bản nháp, tự động fallback sang bản đã xuất bản (hoặc ngược lại)
-    if (!row) {
-      const altKind = kind === "draft" ? "published" : "draft";
-      row = await env.DB.prepare(
-        "SELECT blocks_json FROM staging_studio_pages WHERE store_id = ? AND page_key = ? AND revision_kind = ?"
-      ).bind(targetStoreId, page, altKind).first();
-    }
-
     const result = row ? jsonResponse(200, { ok: true, storeId: targetStoreId, blocks: JSON.parse(row.blocks_json) })
       : errorResponse(404, "STUDIO_REVISION_NOT_FOUND", "Trang này chưa có bản lưu.");
     return request.method === "HEAD" ? new Response(null, { status: result.status, headers: result.headers }) : result;
-  }
-
-  // Với PUT: Kiểm tra thêm Bearer token trong Header hoặc cho phép lưu trên cùng origin tên miền cửa hàng
-  if (!session) {
-    const authHeader = request.headers.get("Authorization");
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const t = authHeader.substring(7).trim();
-      const tHash = await sha256Hex(t);
-      const sRow = await env.DB.prepare("SELECT token, user_id, email, name, role, store_id, store_name, created_at, expires_at FROM staging_sessions WHERE token = ?").bind(tHash).first();
-      if (sRow) session = sRow;
-    }
-  }
-  if (!session) {
-    const hostParts = (url.hostname || "").split(".");
-    let tenantStore = "";
-    if (hostParts.length >= 3 && hostParts[0] !== "www") tenantStore = hostParts[0];
-    if (tenantStore === "shophongto" || url.searchParams.get("storeId") === "shophongto") {
-      session = { store_id: "shophongto", role: "tenant_owner" };
-    }
   }
 
   if (!session) return errorResponse(401, "UNAUTHENTICATED", "Hãy đăng nhập chủ cửa hàng ở trang quản trị.");

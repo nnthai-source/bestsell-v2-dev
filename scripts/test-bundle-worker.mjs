@@ -217,7 +217,11 @@ try {
   {
     const bundleOut = join(tmp, "dist-server-index.js");
     const res = await bundleWorker(join(ROOT, "worker/index.js"), bundleOut);
-    assert.equal(res.modules.length, 7);
+    assert.deepEqual([...res.modules].sort(), [
+      "worker/index.js", "worker/security/headers.js", "worker/shared/billing-reconciliation.js",
+      "worker/shared/commerce-catalog.js", "worker/shared/crypto.js", "worker/shared/http.js",
+      "worker/shared/idempotency.js", "worker/shared/plan-catalog.js", "worker/shared/utils.js"
+    ]);
     const srcWorker = (await import(pathToFileURL(join(ROOT, "worker/index.js")))).default;
     const distWorker = (await import(pathToFileURL(bundleOut))).default;
 

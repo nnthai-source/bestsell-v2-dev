@@ -24,7 +24,7 @@
             } else if (billing) {
                 action = '<a href="#gia-han" class="btn ' + (plan.featured ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-select-paid="' + plan.id + '">' + label + '</a>';
             }
-            return `<article class="card" ${trial ? 'id="trialOffer"' : ''} style="display:flex;flex-direction:column;gap:12px;position:relative;${plan.featured ? 'border:2px solid var(--primary-accent);box-shadow:0 8px 24px rgba(26,115,232,0.12);' : ''}">
+            return `<article class="card" ${trial ? 'id="trialOffer"' : ''} style="${trial ? '' : 'display:flex;flex-direction:column;'}gap:12px;position:relative;${plan.featured ? 'border:2px solid var(--primary-accent);box-shadow:0 8px 24px rgba(26,115,232,0.12);' : ''}">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
                     <h3 class="h3-card" style="margin:0;">${plan.name}</h3>
                     <span class="pill ${plan.featured ? 'pill-live' : 'pill-proto'}" style="font-size:0.68rem;padding:2px 8px;">${plan.badge}</span>
@@ -37,6 +37,11 @@
                 ${action}
             </article>`;
         }).join('');
+        if (billing) {
+            const trialOffer = document.getElementById('trialOffer');
+            trialOffer.hidden = true;
+            trialOffer.insertAdjacentHTML('beforebegin', '<article class="card plan-summary" id="planSummary" aria-live="polite"><h3>Đang tải gói của cửa hàng…</h3><p></p><a href="#gia-han" hidden>Gia hạn gói</a></article>');
+        }
     }
 
     renderPlans();

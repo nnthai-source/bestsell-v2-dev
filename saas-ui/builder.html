@@ -1695,6 +1695,12 @@
         .media-url-bad { font-size:0.68rem; color:#dc2626; font-weight:700; }
         .studio-lb-bg { display:none; position:fixed; inset:0; z-index:160; background:rgba(2,6,23,0.82); align-items:center; justify-content:center; padding:16px; }
         .studio-lb-bg.open { display:flex; }
+        .lang-switch { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; flex-shrink: 0; }
+        #studioExportPreviewModal { z-index: 10000; }
+        #studioExportPreviewModal .studio-lb-box { max-height: calc(100dvh - 32px); overscroll-behavior: contain; }
+        #expHtmlPreviewFrame { max-height: 45dvh; }
+        #expPaneHtml > div:last-child { position: sticky; bottom: 0; background: white; padding: 8px 0; }
+
         .studio-lb-box { background:#0f172a; color:#fff; border-radius:16px; max-width:900px; width:100%; max-height:92vh; overflow:auto; border:1px solid rgba(148,163,184,0.28); }
         .studio-lb-box.light { background:#fff; color:#0f172a; }
         @media (max-width: 767px) {
@@ -1706,7 +1712,9 @@
             .ws-gallery-carousel .ws-gallery-card { flex:0 0 220px; min-width:200px; }
             .ws-short-card { flex:0 0 160px; min-width:152px; }
         }
-    </style>
+    #changeShopTemplate[hidden], #templateRibbonCard[hidden],
+        #publishJourney[hidden], #builderNextSteps[hidden] { display: none !important; }
+        </style>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/bestsell-favicon.png">
     <link rel="apple-touch-icon" href="assets/bestsell-icon.png">
     <link rel="stylesheet" href="css/publish-journey.css">
@@ -1746,7 +1754,7 @@
                 </div>
 
                 <!-- 2. HƯỚNG DẪN 4 BƯỚC TIẾP THEO RÕ RÀNG CHO CHỦ SHOP -->
-                <div class="card" style="padding:14px 18px;margin-bottom:12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #2563eb;">
+                <div id="builderNextSteps" class="card" style="padding:14px 18px;margin-bottom:12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #2563eb;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                         <div style="display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:0.88rem;color:#0f172a;">
                             <i class="fa-solid fa-compass" style="color:#2563eb;"></i> Lộ trình 4 bước đơn giản: Bạn cần làm gì tiếp theo?
@@ -1812,6 +1820,7 @@
                 </div>
 
                 <!-- TOP READY-MADE TEMPLATES RIBBON WITH INDUSTRY FILTER -->
+                <button type="button" class="btn btn-secondary btn-sm" id="changeShopTemplate" aria-controls="templateRibbonCard" aria-expanded="false" hidden>Đổi mẫu giao diện</button>
                 <section class="tpl-ribbon-card" id="templateRibbonCard" aria-label="Kho mẫu dựng sẵn theo ngành nghề">
                     <div class="tpl-ribbon-top">
                         <div class="tpl-ribbon-title-wrap">

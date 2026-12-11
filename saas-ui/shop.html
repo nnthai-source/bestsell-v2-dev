@@ -1490,7 +1490,7 @@
             outline: none;
         }
         .order-input:focus { border-color: var(--primary); }
-    html:not(.hongto-store) [data-hongto-only] { display: none !important; }
+    [data-shop-contact][hidden], html:not(.hongto-store) [data-hongto-only] { display: none !important; }
     </style>
 </head>
 <body>
@@ -1501,7 +1501,7 @@
         <span>•</span>
         <span>⚡ <strong>GIAO NHANH 2H:</strong> Miễn phí vận chuyển nội thành cho đơn từ 1.000.000đ</span>
         <span>•</span>
-        <span>📞 Hotline: <a href="tel:0903178339" id="topHotlineLink">0903 178 339</a></span>
+        <span>📞 Hotline: <a data-shop-contact="phone" hidden id="topHotlineLink"></a></span>
         <span>•</span>
         <a href="/saas-ui/auth.html" id="topLoginLink" style="color:#fef08a;font-weight:700;"><i class="fa-solid fa-lock"></i> Đăng nhập Quản trị</a>
     </div>
@@ -1532,13 +1532,13 @@
                     <span>Giỏ hàng</span>
                     <span class="cart-badge" id="cartBadgeCount">0</span>
                 </button>
-                <a href="https://zalo.me/0903178339" target="_blank" class="btn-header-action btn-header-zalo" id="headerZaloBtn">
+                <a data-shop-contact="zalo" hidden target="_blank" class="btn-header-action btn-header-zalo" id="headerZaloBtn">
                     <i class="fa-solid fa-comment-dots"></i>
                     <span>Zalo</span>
                 </a>
-                <a href="tel:0903178339" class="btn-header-action btn-header-hotline" id="headerPhoneBtn">
+                <a data-shop-contact="phone" hidden class="btn-header-action btn-header-hotline" id="headerPhoneBtn">
                     <i class="fa-solid fa-phone"></i>
-                    <span id="headerPhoneText">0903 178 339</span>
+                    <span id="headerPhoneText"></span>
                 </a>
                 <!-- NÚT ĐĂNG NHẬP / QUẢN TRỊ VIÊN -->
                 <a href="/saas-ui/auth.html" class="btn-header-action" id="headerLoginBtn" style="background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1;" title="Đăng nhập vào hệ thống quản lý">
@@ -1564,7 +1564,7 @@
                     <a href="#catalogAnchor" class="btn-cta-primary">
                         <i class="fa-solid fa-gift"></i> Khám phá bộ quà Tết
                     </a>
-                    <a href="https://zalo.me/0903178339" target="_blank" class="btn-cta-secondary">
+                    <a data-shop-contact="zalo" hidden target="_blank" class="btn-cta-secondary">
                         <i class="fa-solid fa-comment-medical"></i> Tư vấn chọn mùi hương
                     </a>
                 </div>
@@ -1774,7 +1774,7 @@
                 <div class="commitment-icon"><i class="fa-solid fa-qrcode"></i></div>
                 <div class="commitment-info">
                     <h4>VietQR Trực Tiếp 0 Giây</h4>
-                    <p>Tiền thanh toán về thẳng tài khoản chủ shop VietinBank 0903178339 an tâm tuyệt đối.</p>
+                    <p>Kiểm tra thông tin người nhận trước khi chuyển khoản.</p>
                 </div>
             </div>
             <div class="commitment-card">
@@ -2073,7 +2073,7 @@
                     Dịp Tết Bính Ngọ 2026, chúng tôi tự hào mang đến bộ sưu tập hộp quà phối thủ công, tôn vinh nét đẹp văn hóa truyền thống kết hợp vẻ đẹp hiện đại. Mỗi đơn hàng gửi đi đều là tâm huyết và lời chúc may mắn, tài lộc trọn vẹn dành cho quý khách.
                 </p>
                 <div style="display:flex;gap:12px;margin-top:14px;">
-                    <a href="https://zalo.me/0903178339" target="_blank" class="btn-cta-primary" style="padding:10px 18px;font-size:0.85rem;">
+                    <a data-shop-contact="zalo" hidden target="_blank" class="btn-cta-primary" style="padding:10px 18px;font-size:0.85rem;">
                         <i class="fa-solid fa-comment-dots"></i> Nhắn tin trò chuyện với shop
                     </a>
                 </div>
@@ -2133,9 +2133,9 @@
             <div class="footer-col">
                 <h3 id="footerShopName">Cửa hàng</h3>
                 <p>Chuyên cung cấp nước hoa nhập khẩu chính hãng Pháp, Mỹ và các set hộp quà Tết, yến sào thượng phẩm phục vụ khách hàng trên toàn quốc.</p>
-                <div id="footerAddress" style="font-size:0.84rem;margin-bottom:6px;"><i class="fa-solid fa-location-dot"></i> TP. Hồ Chí Minh, Việt Nam</div>
-                <div id="footerPhone" style="font-size:0.84rem;margin-bottom:6px;"><i class="fa-solid fa-phone"></i> Hotline: 0903 178 339</div>
-                <div id="footerEmail" style="font-size:0.84rem;"><i class="fa-solid fa-envelope"></i> shophongto@bestsell.vn</div>
+                <div id="footerAddress" style="font-size:0.84rem;margin-bottom:6px;"></div>
+                <div id="footerPhone" style="font-size:0.84rem;margin-bottom:6px;"></div>
+                <div id="footerEmail" style="font-size:0.84rem;"></div>
             </div>
 
             <div class="footer-col">
@@ -2159,13 +2159,13 @@
                 </ul>
             </div>
 
-            <div class="footer-col" data-hongto-only>
+            <div class="footer-col" id="shopBankDetails" style="display:none">
                 <h3>Tài khoản thanh toán</h3>
                 <p>Khách hàng quét mã VietQR tự động hoặc chuyển khoản trực tiếp qua:</p>
                 <div class="vietqr-bank-card">
-                    <div>Ngân hàng: <strong>VietinBank</strong></div>
-                    <div>Số tài khoản: <strong>0903178339</strong></div>
-                    <div>Chủ tài khoản: <strong>HỒNG TỎ</strong></div>
+                    <div>Ngân hàng: <strong data-bank-field="bank_name"></strong></div>
+                    <div>Số tài khoản: <strong data-bank-field="bank_account_no"></strong></div>
+                    <div>Chủ tài khoản: <strong data-bank-field="bank_account_name"></strong></div>
                 </div>
             </div>
         </div>
@@ -2178,10 +2178,10 @@
 
     <!-- Floating Contact Widgets -->
     <div class="floating-bar">
-        <a href="https://zalo.me/0903178339" target="_blank" class="floating-btn floating-btn-zalo" title="Chat Zalo ngay">
+        <a data-shop-contact="zalo" hidden target="_blank" class="floating-btn floating-btn-zalo" title="Chat Zalo ngay">
             <i class="fa-solid fa-comment-dots"></i>
         </a>
-        <a href="tel:0903178339" class="floating-btn floating-btn-phone" title="Gọi hotline">
+        <a data-shop-contact="phone" hidden class="floating-btn floating-btn-phone" title="Gọi hotline">
             <i class="fa-solid fa-phone"></i>
         </a>
     </div>

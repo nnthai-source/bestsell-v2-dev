@@ -51,6 +51,18 @@
         document.getElementById('subStatusBadge').textContent = serverSubscription ? ({ EXPIRED: 'Đã hết hạn', GRACE: 'Đang trong 7 ngày ân hạn', LEGACY_NO_EXPIRY: 'Chưa xác định kỳ hạn', ACTIVE: 'Đang hoạt động' }[serverSubscription.status] || 'Đang tải') : 'Đang tải';
         document.getElementById('subRenewDate').textContent = serverSubscription?.renewsAt ? new Date(serverSubscription.renewsAt).toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'}) : 'Chưa có hạn ghi nhận';
 
+        const summary = document.getElementById('planSummary');
+        const trialOffer = document.getElementById('trialOffer');
+        const paid = ['starter', 'pro_agency', 'enterprise'].includes(serverSubscription?.planTier) && !serverTrial?.isCurrent;
+        if (summary && serverSubscription && serverTrial) {
+            summary.hidden = !paid;
+            trialOffer.hidden = paid;
+            if (paid) {
+                summary.querySelector('h3').textContent = 'Gói hiện tại · ' + serverSubscription.planName;
+                summary.querySelector('p').textContent = document.getElementById('subStatusBadge').textContent + ' · ' + document.getElementById('subRenewDate').textContent;
+                summary.querySelector('a').hidden = false;
+            }
+        }
         const trialButton = document.getElementById('activateTrial');
         trialButton.disabled = !(serverTrial?.eligible && serverTrial.canActivate);
         trialButton.textContent = serverTrial?.claimed ? 'Đã kích hoạt gói khởi nghiệp' : 'Kích hoạt gói khởi nghiệp (0đ)';
@@ -323,7 +335,18 @@
                 }
             }
         } catch (error) {
-            if (error.status === 401) document.getElementById('trialLogin').hidden = false;
+            const summary = document.getElementById('planSummary');
+            if (summary) summary.querySelector('h3').textContent = error.status === 401 ? 'Đăng nhập để xem gói của cửa hàng' : 'Chưa tải được thông tin gói';
+            if (error.status === 401) {
+                const login = document.getElementById('trialLogin');
+                if (summary && login) {
+                    const link = login.cloneNode(true);
+                    link.removeAttribute('id');
+                    link.hidden = false;
+                    link.textContent = 'Đăng nhập';
+                    summary.querySelector('p').replaceChildren(link);
+                }
+            }
         }
     }
 
