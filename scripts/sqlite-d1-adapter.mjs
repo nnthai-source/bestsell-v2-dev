@@ -25,17 +25,19 @@ export function createSqliteD1Adapter(db) {
         if (!query) throw new TypeError('Batch statement belongs to another adapter.');
         return query;
       });
-      db.exec('BEGIN IMMEDIATE');
+      const nested = Boolean(db.isTransaction);
+      const sp = nested ? 'd1_batch_' + Math.random().toString(36).slice(2, 10) : null;
+      db.exec(nested ? `SAVEPOINT ${sp}` : 'BEGIN IMMEDIATE');
       try {
         const results = queries.map(({sql, parameters}) => {
           const query = db.prepare(sql);
           if (query.columns().length) return {success: true, results: query.all(...parameters)};
           return {success: true, results: [], meta: query.run(...parameters)};
         });
-        db.exec('COMMIT');
+        db.exec(nested ? `RELEASE SAVEPOINT ${sp}` : 'COMMIT');
         return results;
       } catch (error) {
-        db.exec('ROLLBACK');
+        db.exec(nested ? `ROLLBACK TO SAVEPOINT ${sp}; RELEASE SAVEPOINT ${sp}` : 'ROLLBACK');
         throw error;
       }
     }

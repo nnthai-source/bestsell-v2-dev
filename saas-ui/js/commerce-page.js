@@ -2086,7 +2086,30 @@
         setViewMode(currentViewMode);
     }
 
+    async function loadPaymentBannerHint() {
+        const hintEl = document.getElementById('comPaymentStatusHint');
+        if (!hintEl) return;
+        try {
+            const res = await fetch('/api/tenant/payment-settings', { credentials: 'same-origin', cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            const s = data?.settings;
+            if (!s) return;
+            if (s.legacyNeedsConfirmation) {
+                hintEl.textContent = '• Tài khoản ngân hàng cũ đang chờ chủ shop xác nhận lại để bật VietQR.';
+                hintEl.style.color = '#92400e';
+            } else if (!s.vietqrEnabled) {
+                hintEl.textContent = '• Hiện chỉ bật COD (chưa bật chuyển khoản VietQR).';
+                hintEl.style.color = '#92400e';
+            } else {
+                hintEl.textContent = `• Đang bật VietQR (${s.bankName || 'Ngân hàng'}${s.bankAccountNoMasked ? ' ' + s.bankAccountNoMasked : ''})${s.codEnabled ? ' và COD' : ''}.`;
+                hintEl.style.color = '#065f46';
+            }
+        } catch {}
+    }
+
     // Init
     setupEvents();
     loadCatalogFromServer();
+    loadPaymentBannerHint();
 })();

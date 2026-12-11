@@ -2032,16 +2032,17 @@
 
             <div class="order-field-group">
                 <label>Hình thức thanh toán</label>
-                <div style="display:flex;gap:10px;margin-top:4px;">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;">
-                        <input type="radio" name="coPayment" value="vietqr" checked>
-                        <strong>Chuyển khoản VietQR (Ưu tiên)</strong>
+                <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap;" id="coPaymentOptionsRow">
+                    <label id="coPayOptionVietqr" style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;">
+                        <input type="radio" name="coPayment" value="vietqr">
+                        <strong>Chuyển khoản VietQR</strong>
                     </label>
-                    <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;">
-                        <input type="radio" name="coPayment" value="cod">
+                    <label id="coPayOptionCod" style="display:flex;align-items:center;gap:6px;font-size:0.82rem;cursor:pointer;">
+                        <input type="radio" name="coPayment" value="cod" checked>
                         <span>Tiền mặt khi nhận (COD)</span>
                     </label>
                 </div>
+                <div id="coPaymentNotice" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:0.78rem;"></div>
             </div>
 
             <button type="button" class="btn-checkout-drawer" id="btnConfirmFinalOrder" style="margin-top:14px;">

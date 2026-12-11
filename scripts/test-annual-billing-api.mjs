@@ -94,6 +94,8 @@ const tenant = invoice.tenant_id;
     db.prepare("INSERT INTO tenant_store_settings(store_id,store_name,updated_at,bank_account_no,bank_bin,bank_account_name) VALUES (?, 'QA shop', CURRENT_TIMESTAMP, '0903178339','970436','HỒNG TỎ') ON CONFLICT(store_id) DO UPDATE SET bank_account_no=excluded.bank_account_no,bank_bin=excluded.bank_bin,bank_account_name=excluded.bank_account_name").run(tenant);
     assert.equal((await (await req(publicCatalog)).json()).settings.bank_account_no, "");
     db.prepare("UPDATE tenant_store_settings SET bank_account_no='0000000001', bank_account_name='QA shop' WHERE store_id=?").run(tenant);
+    assert.equal((await (await req(publicCatalog)).json()).settings.bank_account_no, "");
+    assert.equal((await req("/api/tenant/payment-settings", {method:"PUT", cookie:owner, body:{codEnabled:true, vietqrEnabled:true, showBankInFooter:true, bankBin:"970436", bankAccountNo:"0000000001", bankAccountName:"QA SHOP"}})).status, 200);
     assert.equal((await (await req(publicCatalog)).json()).settings.bank_account_no, "0000000001");
 
     const sku = "qa-site-status-product";

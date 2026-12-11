@@ -1,6 +1,18 @@
 import { monthlyGrantStatements, paidTermStatus } from "./shared/billing-reconciliation.js";
 import { PLAN_CATALOG } from "./shared/plan-catalog.js";
 import { billingOffer, reconcileBillingInvoice, settlePlanSubscription, subscriptionTerms } from "./shared/billing-reconciliation.js";
+import {
+  VN_BANKS,
+  buildOrderPaymentSnapshot,
+  ensureTenantPaymentTables,
+  getEffectiveTenantPaymentSettings,
+  last4BankAccount,
+  normalizeOrderPaymentKind,
+  snapshotRowToInstructions,
+  toPublicPaymentSettings,
+  toRoleScopedAdminPaymentSettings,
+  validatePaymentSettingsInput,
+} from "./shared/tenant-payment.js";
 // BestSell V2 — iPhone Staging Cloudflare Worker (ESM + D1 + Assets)
 // 100% fake staging data only; zero production secrets, DNS, or real payments.
 
@@ -1415,6 +1427,179 @@ async function requireOwnerSession(request, env) {
   return { session };
 }
 
+async function attachOrderPaymentSnapshots(db, orders) {
+  if (!db || !Array.isArray(orders) || orders.length === 0) return orders;
+  try {
+    const codes = orders.map((o) => o?.orderCode).filter(Boolean);
+    if (!codes.length) return orders;
+    const placeholders = codes.map(() => "?").join(", ");
+    const res = await db
+      .prepare(`SELECT * FROM staging_order_payment_snapshots WHERE order_code IN (${placeholders})`)
+      .bind(...codes)
+      .all();
+    const byCode = new Map((res?.results || []).map((r) => [r.order_code, snapshotRowToInstructions(r)]));
+    return orders.map((o) => {
+      const snap = byCode.get(o.orderCode);
+      return snap ? { ...o, paymentInstructions: snap } : o;
+    });
+  } catch {
+    return orders;
+  }
+}
+
+async function handleTenantPaymentSettings(request, env, url) {
+  if (!env?.DB) {
+    return errorResponse(503, "DB_UNAVAILABLE", "Chưa kết nối cơ sở dữ liệu.");
+  }
+  const method = request.method.toUpperCase();
+  if (method !== "GET" && method !== "PUT") {
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ.");
+  }
+  if (method === "PUT") {
+    const csrfErr = requireSameOrigin(request, url);
+    if (csrfErr) return csrfErr;
+  }
+  const session = await getAuthenticatedSession(request, env);
+  if (!session) {
+    return errorResponse(401, "UNAUTHORIZED", "Vui lòng đăng nhập để quản lý cấu hình nhận tiền.");
+  }
+  const role = String(session.role || "").toLowerCase();
+  const isPlatformAdmin = role === "platform_admin";
+  const isOwner = role === "tenant_owner";
+  const canEditPayment = isOwner || isPlatformAdmin;
+  const sessionStoreId = String(session.store_id || "").trim().toLowerCase();
+
+  if (method === "GET") {
+    const requestedStore = (url.searchParams.get("storeId") || "").trim().toLowerCase();
+    if (requestedStore && requestedStore !== sessionStoreId && !isPlatformAdmin) {
+      return errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Không được xem cấu hình nhận tiền của cửa hàng khác.");
+    }
+    const targetStore = (requestedStore && isPlatformAdmin) ? requestedStore : sessionStoreId;
+    if (!targetStore) {
+      return errorResponse(400, "STORE_REQUIRED", "Tài khoản chưa gắn cửa hàng.");
+    }
+    const effective = await getEffectiveTenantPaymentSettings(env.DB, targetStore);
+    return jsonResponse(200, {
+      ok: true,
+      storeId: targetStore,
+      storeName: targetStore === sessionStoreId ? (session.store_name || targetStore) : targetStore,
+      role,
+      canEditPayment,
+      settings: toRoleScopedAdminPaymentSettings(effective, canEditPayment),
+      banks: VN_BANKS,
+    });
+  }
+
+  // PUT /api/tenant/payment-settings
+  if (!canEditPayment) {
+    return errorResponse(403, "FORBIDDEN_ROLE", "Chỉ chủ cửa hàng mới có quyền thay đổi cấu hình nhận tiền.");
+  }
+  const { body, error } = await readJsonBody(request);
+  if (error) return error;
+
+  const requestedStore = String(body.storeId || url.searchParams.get("storeId") || "").trim().toLowerCase();
+  if (requestedStore && requestedStore !== sessionStoreId && !isPlatformAdmin) {
+    return errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Không được thay đổi cấu hình nhận tiền của cửa hàng khác.");
+  }
+  const targetStore = (requestedStore && isPlatformAdmin) ? requestedStore : sessionStoreId;
+  if (!targetStore) {
+    return errorResponse(400, "STORE_REQUIRED", "Tài khoản chưa gắn cửa hàng.");
+  }
+
+  const writeDenied = await expiredPlanWriteError(env.DB, targetStore);
+  if (writeDenied) return writeDenied;
+
+  const parsed = validatePaymentSettingsInput(body);
+  if (!parsed.ok) {
+    return errorResponse(parsed.status, parsed.code, parsed.error);
+  }
+
+  const ready = await ensureTenantPaymentTables(env.DB);
+  if (!ready) {
+    return errorResponse(503, "PAYMENT_STORAGE_UNAVAILABLE", "Không thể khởi tạo bảng cấu hình nhận tiền.");
+  }
+
+  const v = parsed.value;
+  const now = new Date().toISOString();
+  const actor = session.email || session.user_id || "owner";
+  const ip = requestClientIp(request, env);
+  const ua = requestUserAgent(request);
+
+  const upsertStmt = env.DB.prepare(`
+    INSERT INTO tenant_payment_settings (
+      store_id, cod_enabled, vietqr_enabled, show_bank_in_footer,
+      bank_bin, bank_name, bank_account_no, bank_account_name,
+      legacy_needs_confirmation, updated_by, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+    ON CONFLICT(store_id) DO UPDATE SET
+      cod_enabled = excluded.cod_enabled,
+      vietqr_enabled = excluded.vietqr_enabled,
+      show_bank_in_footer = excluded.show_bank_in_footer,
+      bank_bin = excluded.bank_bin,
+      bank_name = excluded.bank_name,
+      bank_account_no = excluded.bank_account_no,
+      bank_account_name = excluded.bank_account_name,
+      legacy_needs_confirmation = 0,
+      updated_by = excluded.updated_by,
+      updated_at = excluded.updated_at
+  `).bind(
+    targetStore,
+    v.codEnabled ? 1 : 0,
+    v.vietqrEnabled ? 1 : 0,
+    v.showBankInFooter ? 1 : 0,
+    v.bankBin,
+    v.bankName,
+    v.bankAccountNo,
+    v.bankAccountName,
+    actor,
+    now
+  );
+
+  // Never log full bank account number — last 4 digits only.
+  const auditMeta = {
+    storeId: targetStore,
+    codEnabled: v.codEnabled,
+    vietqrEnabled: v.vietqrEnabled,
+    showBankInFooter: v.showBankInFooter,
+    bankBin: v.bankBin || "",
+    bankName: v.bankName || "",
+    bankAccountLast4: last4BankAccount(v.bankAccountNo),
+    clearedBank: Boolean(v.clearedBank),
+  };
+  const auditStmt = env.DB.prepare(
+    "INSERT INTO auth_audit_logs (id, user_id, email, store_id, event_type, ip_address, user_agent, meta_json, created_at) " +
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  ).bind(
+    crypto.randomUUID(),
+    session.user_id || null,
+    session.email || null,
+    targetStore,
+    "TENANT_PAYMENT_SETTINGS_UPDATED",
+    trimMax(ip, 64),
+    trimMax(ua, 200),
+    JSON.stringify(auditMeta),
+    now
+  );
+
+  if (typeof env.DB.batch === "function") {
+    await env.DB.batch([upsertStmt, auditStmt]);
+  } else {
+    await upsertStmt.run();
+    try { await auditStmt.run(); } catch {}
+  }
+
+  const effective = await getEffectiveTenantPaymentSettings(env.DB, targetStore);
+  return jsonResponse(200, {
+    ok: true,
+    storeId: targetStore,
+    canEditPayment: true,
+    settings: toRoleScopedAdminPaymentSettings(effective, true),
+    message: v.clearedBank
+      ? "Đã xóa tài khoản ngân hàng và tắt chuyển khoản VietQR."
+      : "Đã lưu cấu hình nhận tiền của cửa hàng.",
+  });
+}
+
 async function replayPublicWrite(db, result) {
   if (result.error) return jsonResponse(result.status,
     {ok: false, code: result.error, error: "Yêu cầu gửi lại xung đột hoặc đang được xử lý."},
@@ -1425,7 +1610,8 @@ async function replayPublicWrite(db, result) {
     const order = await db.prepare("SELECT * FROM staging_orders WHERE order_code = ? AND store_id = ?")
       .bind(row.resource_id, row.tenant_id).first();
     if (!order) return errorResponse(409, "IDEMPOTENCY_RESOURCE_MISSING", "Bản ghi gốc không còn.");
-    return jsonResponse(201, {ok: true, message: "Đã tạo đơn thử thành công và lưu trên D1 staging.", order: rowToOrder(order)}, headers);
+    const [enriched] = await attachOrderPaymentSnapshots(db, [rowToOrder(order)]);
+    return jsonResponse(201, {ok: true, message: "Đã tạo đơn thử thành công và lưu trên D1 staging.", order: enriched}, headers);
   }
   const lead = await db.prepare("SELECT id FROM re_leads WHERE id = ? AND store_id = ?")
     .bind(row.deal_id, row.tenant_id).first();
@@ -1567,6 +1753,34 @@ async function handleCreateOrder(request, env, storeId) {
   const customerPhone = trimMax(body.customerPhone, 30) || "0900 111 222";
   const customerNote = trimMax(body.customerNote, 240);
   const paymentMethod = trimMax(body.paymentMethod, 40) || "COD_MOCK";
+  const paymentKind = normalizeOrderPaymentKind(paymentMethod);
+  if (!paymentKind) {
+    return errorResponse(400, "INVALID_PAYMENT_METHOD", "Phương thức thanh toán không hợp lệ.");
+  }
+
+  const effectivePayment = await getEffectiveTenantPaymentSettings(env.DB, storeId);
+  if (paymentKind === "VIETQR" && !effectivePayment.vietqrEnabled) {
+    return errorResponse(
+      400,
+      "PAYMENT_METHOD_UNAVAILABLE",
+      "Cửa hàng hiện chưa bật thanh toán chuyển khoản VietQR. Vui lòng chọn phương thức khả dụng khác."
+    );
+  }
+  if (paymentKind === "COD" && !effectivePayment.codEnabled) {
+    return errorResponse(
+      400,
+      "PAYMENT_METHOD_UNAVAILABLE",
+      "Cửa hàng hiện không áp dụng thanh toán khi nhận hàng (COD). Vui lòng chọn chuyển khoản VietQR."
+    );
+  }
+  const paymentSnapshot = buildOrderPaymentSnapshot(effectivePayment, paymentKind);
+  const paymentInstructions = snapshotRowToInstructions({
+    payment_method: paymentSnapshot.paymentMethod,
+    bank_bin: paymentSnapshot.bankBin,
+    bank_name: paymentSnapshot.bankName,
+    bank_account_no: paymentSnapshot.bankAccountNo,
+    bank_account_name: paymentSnapshot.bankAccountName,
+  });
 
   const idempotency = await prepareIdempotency(request, env, storeId, "public:orders", storeId, {
     storeId, items: requestedItems,
@@ -1658,9 +1872,28 @@ async function handleCreateOrder(request, env, storeId) {
           customerNote,
           createdAt
         );
+      const snapshotStatement = typeof env.DB.batch === "function"
+        ? env.DB
+            .prepare(
+              "INSERT INTO staging_order_payment_snapshots (order_code, store_id, payment_method, bank_bin, bank_name, bank_account_no, bank_account_name, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            )
+            .bind(
+              candidate,
+              storeId,
+              paymentSnapshot.paymentMethod,
+              paymentSnapshot.bankBin,
+              paymentSnapshot.bankName,
+              paymentSnapshot.bankAccountNo,
+              paymentSnapshot.bankAccountName,
+              createdAt
+            )
+        : null;
       if (idempotency.context) {
-        const saved = await commitIdempotency(env.DB, idempotency.context, {type: "order", id: candidate}, [orderStatement]);
+        const writeBatch = snapshotStatement ? [orderStatement, snapshotStatement] : [orderStatement];
+        const saved = await commitIdempotency(env.DB, idempotency.context, {type: "order", id: candidate}, writeBatch);
         if (!saved.created) return replayPublicWrite(env.DB, saved);
+      } else if (snapshotStatement) {
+        await env.DB.batch([orderStatement, snapshotStatement]);
       } else {
         await orderStatement.run();
       }
@@ -1685,6 +1918,7 @@ async function handleCreateOrder(request, env, storeId) {
     storeName: meta.storeName,
     status: "NEW_TEST_ORDER",
     paymentMethod,
+    paymentInstructions,
     subtotalVnd,
     shippingFeeVnd,
     totalVnd,
@@ -4651,10 +4885,12 @@ async function handleApi(request, env, url) {
         if (!meta || !catalog) {
           return errorResponse(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng staging.");
         }
+        const effectivePayment = await getEffectiveTenantPaymentSettings(env.DB, storeId);
         return jsonResponse(200, {
           ok: true,
           storeId,
           storeName: meta.storeName,
+          payment: toPublicPaymentSettings(effectivePayment),
           items: Object.values(catalog),
           fulfillmentOptions: {
             pickup: { feeVnd: 0, points: PICKUP_POINTS[storeId] || [] },
@@ -4687,7 +4923,7 @@ async function handleApi(request, env, url) {
         .prepare("SELECT * FROM staging_orders WHERE store_id = ? ORDER BY created_at DESC, id DESC")
         .bind(session.store_id)
         .all();
-      const orders = (queryResult?.results || []).map(rowToOrder);
+      const orders = await attachOrderPaymentSnapshots(env.DB, (queryResult?.results || []).map(rowToOrder));
       return jsonResponse(200, {
         ok: true,
         storeId: session.store_id,
@@ -4720,7 +4956,7 @@ async function handleApi(request, env, url) {
       .prepare("SELECT * FROM staging_orders WHERE store_id = ? ORDER BY created_at DESC, id DESC")
       .bind(session.store_id)
       .all();
-    const orders = (queryResult?.results || []).map(rowToOrder);
+    const orders = await attachOrderPaymentSnapshots(env.DB, (queryResult?.results || []).map(rowToOrder));
     return jsonResponse(200, {
       ok: true,
       storeId: session.store_id,
@@ -4752,7 +4988,8 @@ async function handleApi(request, env, url) {
       if (row.store_id !== session.store_id) {
         return errorResponse(403, "CROSS_TENANT_FORBIDDEN", "Truy cập bị chặn: mã đơn này thuộc cửa hàng khác.");
       }
-      return jsonResponse(200, { ok: true, order: rowToOrder(row) });
+      const [order] = await attachOrderPaymentSnapshots(env.DB, [rowToOrder(row)]);
+      return jsonResponse(200, { ok: true, order });
     }
   }
 
@@ -9260,6 +9497,9 @@ export default {
           headers.set("Cache-Control", "public, max-age=86400");
           return new Response(request.method === "HEAD" ? null : favResp.body, { status: 200, headers });
         }
+      }
+      if (url.pathname === "/api/tenant/payment-settings") {
+        return attachApiCsp(url, await handleTenantPaymentSettings(request, env, url));
       }
       if (url.pathname.startsWith("/api/tenant/") || url.pathname === "/api/public/catalog" || url.pathname.startsWith("/api/public/b2b-quotes")) {
         return attachApiCsp(url, await handleCommerceCatalogApi(request, env, url, getAuthenticatedSession, expiredPlanWriteError));

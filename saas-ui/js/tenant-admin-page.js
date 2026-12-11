@@ -4,13 +4,16 @@
 
         function switchTenantTab(tab, btn) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.querySelectorAll('#tenant-sites, #tenant-staff, #tenant-orders').forEach(p => p.classList.remove('active'));
-            if (btn) btn.classList.add('active');
-            document.getElementById('tenant-' + tab).classList.add('active');
+            document.querySelectorAll('#tenant-sites, #tenant-staff, #tenant-orders, #tenant-payment').forEach(p => p.classList.remove('active'));
+            const activeBtn = btn || document.querySelector(`[data-ta-tab="${tab}"]`);
+            if (activeBtn) activeBtn.classList.add('active');
+            document.getElementById('tenant-' + tab)?.classList.add('active');
             if (tab === 'orders') {
                 initStagingAuth();
             } else if (tab === 'staff') {
                 loadLiveStoreStaff();
+            } else if (tab === 'payment') {
+                loadTenantPaymentSettings();
             }
         }
 
@@ -164,10 +167,15 @@
             const sites = document.getElementById('tenantSitesBody');
             if (!u?.storeId) {
                 ++staffRequest;
+                ++paymentRequest;
                 document.getElementById('tenantStaffBody').replaceChildren();
                 document.getElementById('staffStoreSubtitle').textContent = '';
                 document.getElementById('liveStaffInviteBox').style.display = 'none';
                 document.getElementById('staffGuestHint').style.display = 'flex';
+                const payWs = document.getElementById('paymentWorkspace');
+                if (payWs) payWs.style.display = 'none';
+                const payGuest = document.getElementById('paymentGuestHint');
+                if (payGuest) payGuest.style.display = 'flex';
             }
             if (u?.storeId) {
                 sites.innerHTML = `<tr>
@@ -194,8 +202,296 @@
                     `;
                 }
                 loadLiveStoreStaff();
+                loadTenantPaymentSettings();
             }
         });
+
+        let paymentRequest = 0;
+        let paymentBanks = [];
+        let paymentState = null;
+
+        function populateBankSelect(selectedBin, filterText) {
+            const sel = document.getElementById('payBankBin');
+            if (!sel) return;
+            const q = String(filterText || '').trim().toLowerCase();
+            const currentVal = selectedBin !== undefined ? String(selectedBin || '') : sel.value;
+            const filtered = paymentBanks.filter(b => {
+                if (!q) return true;
+                return (
+                    String(b.shortName || '').toLowerCase().includes(q) ||
+                    String(b.code || '').toLowerCase().includes(q) ||
+                    String(b.name || '').toLowerCase().includes(q) ||
+                    String(b.bin || '').includes(q)
+                );
+            });
+            const list = [...filtered];
+            if (currentVal && !list.some(b => b.bin === currentVal)) {
+                const match = paymentBanks.find(b => b.bin === currentVal);
+                if (match) list.unshift(match);
+            }
+            sel.innerHTML = '<option value="">— Chọn ngân hàng —</option>' + list.map(b =>
+                `<option value="${escapeOrderHtml(b.bin)}" ${b.bin === currentVal ? 'selected' : ''}>${escapeOrderHtml(b.shortName)} (${escapeOrderHtml(b.code)}) — ${escapeOrderHtml(b.name)}</option>`
+            ).join('');
+            sel.value = currentVal;
+        }
+
+        function setPaymentAlert(tone, message) {
+            const el = document.getElementById('payFormAlert');
+            if (!el) return;
+            if (!message) {
+                el.style.display = 'none';
+                el.textContent = '';
+                return;
+            }
+            el.style.display = 'flex';
+            el.style.background = tone === 'error' ? '#fef2f2' : tone === 'warn' ? '#fffbeb' : '#ecfdf5';
+            el.style.borderColor = tone === 'error' ? '#fecaca' : tone === 'warn' ? '#fde68a' : '#a7f3d0';
+            el.style.color = tone === 'error' ? '#991b1b' : tone === 'warn' ? '#92400e' : '#065f46';
+            el.textContent = message;
+        }
+
+        function renderPaymentPreview() {
+            const pillsEl = document.getElementById('payStatusPills');
+            const bodyEl = document.getElementById('payQrPreviewBody');
+            const hintEl = document.getElementById('payPreviewHint');
+            if (!pillsEl || !bodyEl) return;
+
+            const canEdit = Boolean(paymentState?.canEditPayment);
+            const codOn = Boolean(document.getElementById('payCodEnabled')?.checked);
+            const qrOn = Boolean(document.getElementById('payVietqrEnabled')?.checked);
+            const bin = String(document.getElementById('payBankBin')?.value || '').trim();
+            const bankObj = paymentBanks.find(b => b.bin === bin);
+            const bankName = bankObj ? bankObj.shortName : (paymentState?.settings?.bankName || '');
+            const accNo = canEdit
+                ? String(document.getElementById('payBankAccountNo')?.value || '').replace(/\s+/g, '').trim()
+                : '';
+            const maskedAcc = paymentState?.settings?.bankAccountNoMasked || '';
+            const accName = String(document.getElementById('payBankAccountName')?.value || '').replace(/\s+/g, ' ').trim();
+
+            pillsEl.innerHTML = `
+                <span class="pill ${codOn ? 'pill-live' : 'pill-neutral'}">COD: ${codOn ? 'Bật' : 'Tắt'}</span>
+                <span class="pill ${qrOn ? 'pill-live' : 'pill-neutral'}">VietQR: ${qrOn ? 'Bật' : 'Tắt'}</span>
+            `;
+
+            if (!canEdit) {
+                bodyEl.innerHTML = qrOn || maskedAcc ? `
+                    <div style="font-weight:700;font-size:0.88rem;margin-bottom:8px;">Tài khoản nhận tiền hiện tại (chỉ đọc)</div>
+                    <div class="payment-meta-list">
+                        <div>Ngân hàng: <strong>${escapeOrderHtml(bankName || '—')}</strong></div>
+                        <div>Số tài khoản: <strong class="mono">${escapeOrderHtml(maskedAcc || '—')}</strong></div>
+                        <div>Chủ tài khoản: <strong>${escapeOrderHtml(accName || '—')}</strong></div>
+                    </div>
+                ` : '<div class="muted-text" style="font-size:0.82rem;padding:12px 0;">Cửa hàng hiện chỉ bật thanh toán khi nhận hàng (COD) và chưa thiết lập tài khoản VietQR.</div>';
+                if (hintEl) hintEl.textContent = 'Số tài khoản được che bớt đối với tài khoản nhân viên để bảo vệ thông tin tài chính của chủ cửa hàng.';
+                return;
+            }
+
+            const hasValidDraft = /^\d{6}$/.test(bin) && /^[A-Za-z0-9]{6,25}$/.test(accNo) && accName.length >= 2;
+            if (!hasValidDraft) {
+                bodyEl.innerHTML = `
+                    <div style="padding:18px 8px;color:var(--text-muted);font-size:0.82rem;line-height:1.5;">
+                        <i class="fa-solid fa-qrcode" style="font-size:2rem;opacity:0.35;display:block;margin-bottom:8px;"></i>
+                        Chọn ngân hàng, nhập số tài khoản (6–25 ký tự) và tên chủ tài khoản để dựng mã VietQR quét thử trực tiếp tại đây.
+                    </div>
+                `;
+                if (hintEl) hintEl.textContent = qrOn
+                    ? 'Cần nhập đầy đủ ngân hàng, số tài khoản và tên chủ tài khoản trước khi bật VietQR.'
+                    : 'Bạn có thể để tắt VietQR nếu cửa hàng chỉ nhận thanh toán khi giao hàng (COD).';
+                return;
+            }
+
+            const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bin)}-${encodeURIComponent(accNo)}-compact2.png?amount=100000&addInfo=${encodeURIComponent('DH-MAU BestSell')}&accountName=${encodeURIComponent(accName)}`;
+            bodyEl.innerHTML = `
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;">Mẫu đơn thử: <strong>100.000₫</strong> • Nội dung: <strong class="mono">DH-MAU BestSell</strong></div>
+                <img id="payQrPreviewImg" src="${escapeOrderHtml(qrUrl)}" alt="Mã VietQR thử nghiệm">
+                <div id="payQrImgFallback" style="display:none;padding:10px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:0.78rem;margin-bottom:8px;">
+                    Không tải được ảnh mã QR từ img.vietqr.io. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.
+                </div>
+                <div class="payment-meta-list">
+                    <div>Ngân hàng: <strong>${escapeOrderHtml(bankName)}</strong></div>
+                    <div>Số tài khoản: <strong class="mono">${escapeOrderHtml(accNo)}</strong></div>
+                    <div>Chủ tài khoản: <strong>${escapeOrderHtml(accName)}</strong></div>
+                </div>
+            `;
+            const img = document.getElementById('payQrPreviewImg');
+            if (img) {
+                img.addEventListener('error', () => {
+                    img.style.display = 'none';
+                    const fb = document.getElementById('payQrImgFallback');
+                    if (fb) fb.style.display = 'block';
+                });
+            }
+            if (hintEl) hintEl.textContent = 'Mở ứng dụng ngân hàng của bạn quét thử mã này (không cần chuyển tiền) để kiểm tra đúng tên chủ tài khoản trước khi lưu.';
+        }
+
+        function applyPaymentSettingsToUi(data) {
+            paymentState = data;
+            paymentBanks = Array.isArray(data.banks) && data.banks.length ? data.banks : paymentBanks;
+            const s = data.settings || {};
+            const canEdit = Boolean(data.canEditPayment);
+
+            const subtitle = document.getElementById('paymentStoreSubtitle');
+            if (subtitle) {
+                subtitle.textContent = `Cửa hàng đang mở: ${data.storeName || data.storeId} (${data.storeId}) • Thay đổi áp dụng cho các đơn hàng mới.`;
+            }
+            document.getElementById('paymentGuestHint').style.display = 'none';
+            document.getElementById('paymentLoadError').style.display = 'none';
+            document.getElementById('paymentLegacyNotice').style.display = s.legacyNeedsConfirmation ? 'flex' : 'none';
+            document.getElementById('paymentStaffNotice').style.display = canEdit ? 'none' : 'flex';
+            document.getElementById('paymentWorkspace').style.display = 'grid';
+
+            const codEl = document.getElementById('payCodEnabled');
+            const qrEl = document.getElementById('payVietqrEnabled');
+            const filterEl = document.getElementById('payBankFilter');
+            const binEl = document.getElementById('payBankBin');
+            const accNoEl = document.getElementById('payBankAccountNo');
+            const accNameEl = document.getElementById('payBankAccountName');
+            const footerEl = document.getElementById('payShowFooter');
+            const actionsEl = document.getElementById('payOwnerActions');
+
+            if (codEl) codEl.checked = Boolean(s.codEnabled);
+            if (qrEl) qrEl.checked = Boolean(s.vietqrEnabled);
+            if (filterEl) filterEl.value = '';
+            populateBankSelect(s.bankBin || '', '');
+            if (accNoEl) accNoEl.value = canEdit ? (s.bankAccountNo || '') : (s.bankAccountNoMasked || '');
+            if (accNameEl) accNameEl.value = s.bankAccountName || '';
+            if (footerEl) footerEl.checked = Boolean(s.showBankInFooter);
+
+            [codEl, qrEl, filterEl, binEl, accNoEl, accNameEl, footerEl].forEach(el => {
+                if (el) el.disabled = !canEdit;
+            });
+            if (actionsEl) actionsEl.style.display = canEdit ? 'flex' : 'none';
+
+            const clearBtn = document.getElementById('btnClearBank');
+            if (clearBtn) {
+                clearBtn.disabled = !canEdit || !(s.bankBin || s.bankAccountNo || s.bankAccountName || s.vietqrEnabled);
+            }
+
+            const metaEl = document.getElementById('payUpdatedMeta');
+            if (metaEl) {
+                metaEl.textContent = s.updatedAt
+                    ? `Cập nhật gần nhất: ${new Date(s.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}${s.updatedBy ? ' · ' + s.updatedBy : ''}`
+                    : 'Chưa lưu cấu hình riêng (đang dùng mặc định: chỉ bật COD).';
+            }
+
+            renderPaymentPreview();
+        }
+
+        async function loadTenantPaymentSettings() {
+            const request = ++paymentRequest;
+            const ws = document.getElementById('paymentWorkspace');
+            const guest = document.getElementById('paymentGuestHint');
+            const errBox = document.getElementById('paymentLoadError');
+            const errText = document.getElementById('paymentLoadErrorText');
+            if (!ws) return;
+            setPaymentAlert('', '');
+            if (errBox) errBox.style.display = 'none';
+            if (guest) guest.style.display = 'none';
+
+            try {
+                const res = await fetch('/api/tenant/payment-settings', { credentials: 'same-origin', cache: 'no-store' });
+                if (request !== paymentRequest) return;
+                if (res.status === 401) {
+                    ws.style.display = 'none';
+                    if (guest) guest.style.display = 'flex';
+                    return;
+                }
+                const data = await res.json().catch(() => ({}));
+                if (request !== paymentRequest) return;
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || data.message || ('HTTP ' + res.status));
+                }
+                applyPaymentSettingsToUi(data);
+            } catch (err) {
+                if (request !== paymentRequest) return;
+                ws.style.display = 'none';
+                if (errText) errText.textContent = 'Chưa tải được cấu hình nhận tiền: ' + (err?.message || 'Lỗi kết nối máy chủ.');
+                if (errBox) errBox.style.display = 'flex';
+            }
+        }
+
+        async function saveTenantPaymentSettings(e) {
+            e.preventDefault();
+            if (!paymentState?.canEditPayment) return;
+            setPaymentAlert('', '');
+
+            const codEnabled = Boolean(document.getElementById('payCodEnabled')?.checked);
+            const vietqrEnabled = Boolean(document.getElementById('payVietqrEnabled')?.checked);
+            const bankBin = String(document.getElementById('payBankBin')?.value || '').trim();
+            const bankObj = paymentBanks.find(b => b.bin === bankBin);
+            const bankName = bankObj ? bankObj.shortName : '';
+            const bankAccountNo = String(document.getElementById('payBankAccountNo')?.value || '').replace(/\s+/g, '').trim();
+            const bankAccountName = String(document.getElementById('payBankAccountName')?.value || '').replace(/\s+/g, ' ').trim();
+            const showBankInFooter = Boolean(document.getElementById('payShowFooter')?.checked);
+
+            if (!codEnabled && !vietqrEnabled) {
+                setPaymentAlert('error', 'Phải bật ít nhất một phương thức nhận tiền (COD hoặc chuyển khoản VietQR).');
+                return;
+            }
+            if (vietqrEnabled && (!bankBin || !/^[A-Za-z0-9]{6,25}$/.test(bankAccountNo) || bankAccountName.length < 2)) {
+                setPaymentAlert('error', 'Để bật VietQR, vui lòng chọn ngân hàng và nhập đầy đủ số tài khoản (6–25 ký tự) cùng tên chủ tài khoản.');
+                return;
+            }
+
+            const btn = document.getElementById('btnSavePayment');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/tenant/payment-settings', {
+                    method: 'PUT',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        codEnabled,
+                        vietqrEnabled,
+                        showBankInFooter,
+                        bankBin,
+                        bankName,
+                        bankAccountNo,
+                        bankAccountName,
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || data.message || 'Không thể lưu cấu hình nhận tiền.');
+                }
+                applyPaymentSettingsToUi({ ...paymentState, settings: data.settings });
+                setPaymentAlert('ok', data.message || 'Đã lưu cấu hình nhận tiền.');
+                window.showToast(data.message || 'Đã lưu cấu hình nhận tiền.');
+            } catch (err) {
+                setPaymentAlert('error', err.message || 'Không thể lưu cấu hình nhận tiền.');
+                window.showToast(err.message || 'Không thể lưu cấu hình nhận tiền.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function clearTenantBankAccount() {
+            if (!paymentState?.canEditPayment) return;
+            if (!window.confirm('Xóa thông tin tài khoản ngân hàng và tắt thanh toán chuyển khoản VietQR? Cửa hàng sẽ chuyển về chỉ nhận COD.')) return;
+            setPaymentAlert('', '');
+            const btn = document.getElementById('btnClearBank');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch('/api/tenant/payment-settings', {
+                    method: 'PUT',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ clearBank: true, codEnabled: true, vietqrEnabled: false }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || data.message || 'Không thể xóa tài khoản ngân hàng.');
+                }
+                applyPaymentSettingsToUi({ ...paymentState, settings: data.settings });
+                setPaymentAlert('ok', data.message || 'Đã xóa tài khoản ngân hàng và tắt VietQR.');
+                window.showToast(data.message || 'Đã xóa tài khoản ngân hàng.');
+            } catch (err) {
+                setPaymentAlert('error', err.message || 'Không thể xóa tài khoản ngân hàng.');
+                window.showToast(err.message || 'Không thể xóa tài khoản ngân hàng.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
 
         let stagingAuthUser = null;
 
@@ -474,7 +770,7 @@
                                 Tiền hàng: <strong>${subNum.toLocaleString('vi-VN')}₫</strong> • Phí giao: <strong>${feeLabel}</strong> • Thành tiền: <strong>${Number(ord.totalVnd || 0).toLocaleString('vi-VN')}₫</strong>
                             </div>
                             <div class="muted-text" style="font-size:0.78rem;">
-                                Khách thử: <strong>${escapeOrderHtml(cust.name)}</strong> (${escapeOrderHtml(cust.phone)}) • Thanh toán: ${escapeOrderHtml(ord.paymentMethod)} • ${escapeOrderHtml(ord.createdAt)}
+                                Khách thử: <strong>${escapeOrderHtml(cust.name)}</strong> (${escapeOrderHtml(cust.phone)}) • Thanh toán: ${escapeOrderHtml(ord.paymentMethod)}${ord.paymentInstructions?.method === 'VIETQR' && ord.paymentInstructions?.bankAccountNo ? ` (${escapeOrderHtml(ord.paymentInstructions.bankName || ord.paymentInstructions.bankBin)} • ${escapeOrderHtml(ord.paymentInstructions.bankAccountNo)})` : ''} • ${escapeOrderHtml(ord.createdAt)}
                             </div>
                             ${cust.note ? `<div class="muted-text" style="font-size:0.76rem;">Ghi chú: ${escapeOrderHtml(cust.note)}</div>` : ''}
                             <ul class="staging-order-items">${itemsHtml}</ul>
@@ -503,18 +799,37 @@
         });
 
 
-        // Auto-open Orders tab if ?tab=orders or #orders
+        // Auto-open Orders or Payment tab via ?tab=... or #hash
         (function checkInitialTab() {
             const params = new URLSearchParams(window.location.search);
-            if (params.get('tab') === 'orders' || window.location.hash === '#orders') {
+            const tab = params.get('tab') || window.location.hash.replace(/^#/, '');
+            if (tab === 'orders') {
                 switchTenantTab('orders', document.getElementById('tabBtnOrders'));
                 document.getElementById('tenant-orders')?.scrollIntoView({block:'start'});
+            } else if (tab === 'payment') {
+                switchTenantTab('payment', document.getElementById('tabBtnPayment'));
+                document.getElementById('tenant-payment')?.scrollIntoView({block:'start'});
             }
         })();
 
         // CSP script-src 'self' safe event bindings
         document.getElementById('tenantStaffInviteForm')?.addEventListener('submit', submitTenantStaffInvite);
         document.getElementById('ownerStagingLoginForm')?.addEventListener('submit', submitOwnerLogin);
+        document.getElementById('tenantPaymentForm')?.addEventListener('submit', saveTenantPaymentSettings);
+        document.getElementById('payBankFilter')?.addEventListener('input', (e) => {
+            populateBankSelect(undefined, e.target.value);
+        });
+        ['payCodEnabled', 'payVietqrEnabled', 'payBankBin', 'payBankAccountNo', 'payBankAccountName', 'payShowFooter'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', renderPaymentPreview);
+            el.addEventListener('change', renderPaymentPreview);
+        });
+        document.getElementById('payBankAccountNo')?.addEventListener('blur', (e) => {
+            if (!paymentState?.canEditPayment) return;
+            e.target.value = String(e.target.value || '').replace(/\s+/g, '').trim();
+            renderPaymentPreview();
+        });
         document.addEventListener('click', (e) => {
             const tab = e.target.closest('[data-ta-tab]');
             if (tab) { switchTenantTab(tab.getAttribute('data-ta-tab'), tab); return; }
@@ -524,6 +839,8 @@
                 if (a === 'reload-staff') loadLiveStoreStaff();
                 else if (a === 'reload-orders') loadStagingOrders();
                 else if (a === 'logout-staging') logoutOwnerStaging();
+                else if (a === 'reload-payment') loadTenantPaymentSettings();
+                else if (a === 'clear-bank') clearTenantBankAccount();
                 return;
             }
             const rmBtn = e.target.closest('[data-ta-remove-member]');

@@ -25,6 +25,7 @@
     let state = {
         storeId,
         settings: null,
+        payment: { codEnabled: true, vietqrEnabled: false, showBankInFooter: false, bankBin: '', bankName: '', bankAccountNo: '', bankAccountName: '' },
         categories: [],
         products: [],
         activeCategory: 'all',
@@ -81,6 +82,15 @@
                 const data = await res.json();
                 if (request !== catalogRequest) return;
                 state.settings = data.settings || {};
+                state.payment = data.payment || {
+                    codEnabled: true,
+                    vietqrEnabled: Boolean(state.settings.bank_bin && state.settings.bank_account_no && state.settings.bank_account_name),
+                    showBankInFooter: Boolean(state.settings.bank_bin && state.settings.bank_account_no && state.settings.bank_account_name),
+                    bankBin: state.settings.bank_bin || '',
+                    bankName: state.settings.bank_name || '',
+                    bankAccountNo: state.settings.bank_account_no || '',
+                    bankAccountName: state.settings.bank_account_name || ''
+                };
                 state.categories = data.categories || [];
                 state.products = data.products || [];
                 refreshCart();
@@ -284,10 +294,19 @@
             footerPhone: s.hotline, footerAddress: s.address, footerEmail: s.email
         })) document.getElementById(id).textContent = value || '';
         const bankDetails = document.getElementById('shopBankDetails');
-        bankDetails.style.display = s.bank_account_no && s.bank_account_name ? '' : 'none';
-        bankDetails.querySelectorAll('[data-bank-field]').forEach(el => {
-            el.textContent = s[el.dataset.bankField] || '';
-        });
+        const pay = state.payment || {};
+        const showFooterBank = Boolean(pay.vietqrEnabled && pay.showBankInFooter && pay.bankAccountNo && pay.bankAccountName);
+        if (bankDetails) {
+            bankDetails.style.display = showFooterBank ? '' : 'none';
+            bankDetails.querySelectorAll('[data-bank-field]').forEach(el => {
+                const field = el.dataset.bankField;
+                const val = field === 'bank_name' ? pay.bankName
+                    : field === 'bank_account_no' ? pay.bankAccountNo
+                    : field === 'bank_account_name' ? pay.bankAccountName
+                    : s[field];
+                el.textContent = showFooterBank ? (val || '') : '';
+            });
+        }
 
         // Check Login Session
         const token = localStorage.getItem('bestsell_token') || localStorage.getItem('token') || localStorage.getItem('bestsell_session');
@@ -1047,10 +1066,54 @@
 
         const vBox = document.getElementById('coVietqrBox');
         if (vBox) vBox.style.display = 'none';
+        syncCheckoutPaymentOptions();
 
         closeCartDrawer();
         const modal = document.getElementById('checkoutModal');
         if (modal) modal.classList.add('open');
+    }
+
+    function syncCheckoutPaymentOptions(noticeMessage) {
+        const pay = state.payment || { codEnabled: true, vietqrEnabled: false };
+        const canVietqr = Boolean(pay.vietqrEnabled && pay.bankBin && pay.bankAccountNo && pay.bankAccountName);
+        const canCod = Boolean(pay.codEnabled);
+
+        const optQr = document.getElementById('coPayOptionVietqr');
+        const optCod = document.getElementById('coPayOptionCod');
+        const radioQr = document.querySelector('input[name="coPayment"][value="vietqr"]');
+        const radioCod = document.querySelector('input[name="coPayment"][value="cod"]');
+        const noticeEl = document.getElementById('coPaymentNotice');
+        const confirmBtn = document.getElementById('btnConfirmFinalOrder');
+
+        if (optQr) optQr.style.display = canVietqr ? 'flex' : 'none';
+        if (optCod) optCod.style.display = canCod ? 'flex' : 'none';
+        if (radioQr) radioQr.disabled = !canVietqr;
+        if (radioCod) radioCod.disabled = !canCod;
+
+        const currentChecked = document.querySelector('input[name="coPayment"]:checked');
+        const currentValid = currentChecked && !currentChecked.disabled;
+        if (!currentValid) {
+            if (canVietqr && radioQr) radioQr.checked = true;
+            else if (canCod && radioCod) radioCod.checked = true;
+            else {
+                if (radioQr) radioQr.checked = false;
+                if (radioCod) radioCod.checked = false;
+            }
+        }
+
+        if (confirmBtn) confirmBtn.disabled = !(canVietqr || canCod);
+        if (noticeEl) {
+            if (noticeMessage) {
+                noticeEl.textContent = noticeMessage;
+                noticeEl.style.display = 'block';
+            } else if (!canVietqr && !canCod) {
+                noticeEl.textContent = 'Cửa hàng tạm thời chưa bật phương thức thanh toán nào. Vui lòng liên hệ cửa hàng.';
+                noticeEl.style.display = 'block';
+            } else {
+                noticeEl.textContent = '';
+                noticeEl.style.display = 'none';
+            }
+        }
     }
 
     function closeCheckoutModal() {
@@ -1076,13 +1139,18 @@
 
         let total;
         const payMethodEl = document.querySelector('input[name="coPayment"]:checked');
-        const payMethod = payMethodEl ? payMethodEl.value : 'vietqr';
-        const bankBin = String(state.settings?.bank_bin || '').trim();
-        const bankAcc = String(state.settings?.bank_account_no || '').trim();
-        const bankName = String(state.settings?.bank_name || '').trim();
-        const bankAccName = String(state.settings?.bank_account_name || '').trim();
-        if (payMethod === 'vietqr' && !(bankBin && bankAcc && bankAccName)) {
-            alert('Cửa hàng chưa cấu hình chuyển khoản. Vui lòng chọn thanh toán khi nhận hàng.');
+        const payMethod = payMethodEl && !payMethodEl.disabled ? payMethodEl.value : '';
+        if (!payMethod) {
+            alert('Cửa hàng chưa có phương thức thanh toán khả dụng.');
+            return;
+        }
+        const payCfg = state.payment || {};
+        if (payMethod === 'vietqr' && !(payCfg.vietqrEnabled && payCfg.bankBin && payCfg.bankAccountNo && payCfg.bankAccountName)) {
+            syncCheckoutPaymentOptions('Cửa hàng chưa bật chuyển khoản VietQR. Vui lòng chọn phương thức khả dụng khác.');
+            return;
+        }
+        if (payMethod === 'cod' && !payCfg.codEnabled) {
+            syncCheckoutPaymentOptions('Cửa hàng không hỗ trợ thanh toán COD. Vui lòng chọn chuyển khoản VietQR.');
             return;
         }
 
@@ -1102,25 +1170,35 @@
         };
 
         let serverOrderCode = null;
+        let serverInstructions = null;
+        let serverError = null;
         try {
             const res = await fetch(`/api/public/stores/${state.storeId}/orders`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(postPayload)
             });
-            if (res.ok) {
-                const resData = await res.json();
-                if (resData && resData.order && resData.order.orderCode) {
-                    serverOrderCode = resData.order.orderCode;
-                    total = Number(resData.order.totalVnd);
-                }
+            const resData = await res.json().catch(() => ({}));
+            if (res.ok && resData?.order?.orderCode) {
+                serverOrderCode = resData.order.orderCode;
+                total = Number(resData.order.totalVnd);
+                serverInstructions = resData.order.paymentInstructions || null;
+            } else {
+                serverError = { status: res.status, code: resData?.code || '', message: resData?.error || resData?.message || '' };
             }
         } catch (e) {
             console.warn('[Order API Error]', e);
         }
 
+        if (serverError?.code === 'PAYMENT_METHOD_UNAVAILABLE') {
+            await loadCatalog();
+            syncCheckoutPaymentOptions(serverError.message || 'Cửa hàng vừa thay đổi phương thức nhận tiền. Vui lòng kiểm tra và đặt lại.');
+            alert(serverError.message || 'Phương thức thanh toán vừa thay đổi. Vui lòng chọn phương thức khả dụng trên màn hình.');
+            return;
+        }
+
         if (!serverOrderCode || !Number.isSafeInteger(total) || total <= 0) {
-            alert('Chưa nhận được xác nhận đơn hàng hợp lệ từ máy chủ. Vui lòng kiểm tra lại trước khi thanh toán.');
+            alert(serverError?.message || 'Chưa nhận được xác nhận đơn hàng hợp lệ từ máy chủ. Vui lòng kiểm tra lại trước khi thanh toán.');
             return;
         }
         const finalOrderCode = serverOrderCode;
@@ -1149,17 +1227,23 @@
         } catch (e) {}
 
         if (payMethod === 'vietqr') {
+            const snap = serverInstructions && serverInstructions.method === 'VIETQR' ? serverInstructions : {
+                bankBin: payCfg.bankBin,
+                bankName: payCfg.bankName,
+                bankAccountNo: payCfg.bankAccountNo,
+                bankAccountName: payCfg.bankAccountName
+            };
             const qrBox = document.getElementById('coVietqrBox');
             const qrImg = document.getElementById('coVietqrImage');
-            const qrUrl = `https://img.vietqr.io/image/${bankBin}-${bankAcc}-compact.png?amount=${total}&addInfo=${encodeURIComponent(finalOrderCode + ' ' + name)}&accountName=${encodeURIComponent(bankAccName)}`;
+            const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(snap.bankBin)}-${encodeURIComponent(snap.bankAccountNo)}-compact.png?amount=${total}&addInfo=${encodeURIComponent(finalOrderCode + ' ' + name)}&accountName=${encodeURIComponent(snap.bankAccountName)}`;
             if (qrImg) qrImg.src = qrUrl;
 
             const accNameEl = document.getElementById('coBankAccName');
-            if (accNameEl) accNameEl.textContent = bankAccName;
+            if (accNameEl) accNameEl.textContent = snap.bankAccountName;
             const bankNameEl = document.getElementById('coBankName');
-            if (bankNameEl) bankNameEl.textContent = bankName;
+            if (bankNameEl) bankNameEl.textContent = snap.bankName;
             const accNoEl = document.getElementById('coBankAccNo');
-            if (accNoEl) accNoEl.textContent = bankAcc;
+            if (accNoEl) accNoEl.textContent = snap.bankAccountNo;
 
             if (qrBox) qrBox.style.display = 'block';
 

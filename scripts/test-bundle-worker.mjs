@@ -220,7 +220,7 @@ try {
     assert.deepEqual([...res.modules].sort(), [
       "worker/index.js", "worker/security/headers.js", "worker/shared/billing-reconciliation.js",
       "worker/shared/commerce-catalog.js", "worker/shared/crypto.js", "worker/shared/http.js",
-      "worker/shared/idempotency.js", "worker/shared/plan-catalog.js", "worker/shared/utils.js"
+      "worker/shared/idempotency.js", "worker/shared/plan-catalog.js", "worker/shared/tenant-payment.js", "worker/shared/utils.js"
     ]);
     const srcWorker = (await import(pathToFileURL(join(ROOT, "worker/index.js")))).default;
     const distWorker = (await import(pathToFileURL(bundleOut))).default;

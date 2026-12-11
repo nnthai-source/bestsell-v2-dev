@@ -71,6 +71,70 @@
         }
         .staging-status-msg.ok { color: #15803d; }
         .staging-status-msg.err { color: #b91c1c; }
+        .payment-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .payment-toggle-card {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-surface);
+        }
+        .payment-toggle-card input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .payment-preview-card {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-subtle);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .payment-qr-frame {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            text-align: center;
+        }
+        .payment-qr-frame img {
+            width: 210px;
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            display: block;
+            margin: 0 auto 10px;
+        }
+        .payment-meta-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.82rem;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+        }
+        @media (max-width: 820px) {
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+        }
         @media (max-width: 640px) {
             html, body { overflow-x: hidden; max-width: 100%; }
             .ws-main, .ws-content, .card {
@@ -132,6 +196,7 @@
                         <button class="tab-btn active" id="tabBtnSites" data-ta-tab="sites">Website &amp; Tên miền</button>
                         <button class="tab-btn" id="tabBtnStaff" data-ta-tab="staff">Nhân sự &amp; RBAC</button>
                         <button class="tab-btn" id="tabBtnOrders" data-ta-tab="orders">Đơn hàng cửa hàng</button>
+                        <button class="tab-btn" id="tabBtnPayment" data-ta-tab="payment">Nhận tiền &amp; Thanh toán</button>
                     </div>
 
                     <div style="padding:20px;">
@@ -250,6 +315,110 @@
                                     <span class="pill pill-live" id="ordersCountBadge" aria-live="polite">—</span>
                                 </div>
                                 <div id="stagingOrdersList" style="display:flex;flex-direction:column;gap:12px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Store Payment & Bank Settings (Direct Merchant Cashflow) -->
+                        <div class="tab-panel" id="tenant-payment">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                                <div>
+                                    <h2 class="h3-card">Nhận tiền &amp; thanh toán của cửa hàng</h2>
+                                    <p class="muted-text" style="font-size:0.8rem;" id="paymentStoreSubtitle">Thiết lập phương thức thanh toán hiển thị cho khách khi đặt hàng trên website của bạn.</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-sm" id="btnReloadPayment" data-ta-act="reload-payment"><i class="fa-solid fa-rotate"></i> Tải lại</button>
+                            </div>
+
+                            <div class="notice-bar notice-info" style="margin-bottom:14px;">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <span>Tiền khách chuyển khoản đi thẳng vào tài khoản ngân hàng của cửa hàng. BestSell không giữ tiền và không thu phí giao dịch.</span>
+                            </div>
+
+                            <div id="paymentGuestHint" class="notice-bar notice-info" style="display:none;margin-bottom:14px;">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span><a href="auth.html" style="text-decoration:underline;font-weight:700;">Đăng nhập</a> để xem và thiết lập cấu hình nhận tiền của cửa hàng.</span>
+                            </div>
+
+                            <div id="paymentLoadError" class="notice-bar" style="display:none;margin-bottom:14px;background:#fef2f2;border-color:#fecaca;color:#991b1b;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <span id="paymentLoadErrorText">Chưa tải được cấu hình nhận tiền.</span>
+                                <button type="button" class="btn btn-secondary btn-xs" data-ta-act="reload-payment">Thử lại</button>
+                            </div>
+
+                            <div id="paymentLegacyNotice" class="notice-bar" style="display:none;margin-bottom:14px;background:#fffbeb;border-color:#fde68a;color:#92400e;">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                <span>Phát hiện thông tin ngân hàng cũ chưa được xác nhận. Thanh toán VietQR đang tạm tắt trên cửa hàng cho đến khi chủ cửa hàng kiểm tra lại và bấm <strong>Lưu cấu hình nhận tiền</strong>.</span>
+                            </div>
+
+                            <div id="paymentStaffNotice" class="notice-bar notice-info" style="display:none;margin-bottom:14px;">
+                                <i class="fa-solid fa-lock"></i>
+                                <span>Chỉ chủ cửa hàng mới được thay đổi tài khoản nhận tiền. Bạn đang xem ở chế độ chỉ đọc.</span>
+                            </div>
+
+                            <div id="paymentWorkspace" class="payment-grid" style="display:none;">
+                                <form id="tenantPaymentForm" style="display:flex;flex-direction:column;gap:14px;">
+                                    <div style="display:flex;flex-direction:column;gap:10px;">
+                                        <div style="font-size:0.84rem;font-weight:700;">1. Phương thức nhận tiền khi khách đặt hàng</div>
+                                        <label class="payment-toggle-card" for="payCodEnabled">
+                                            <div>
+                                                <div style="font-weight:700;font-size:0.88rem;">Thanh toán khi nhận hàng (COD)</div>
+                                                <div class="muted-text" style="font-size:0.78rem;">Khách thanh toán tiền mặt trực tiếp khi nhận hàng. Mặc định bật cho cửa hàng mới.</div>
+                                            </div>
+                                            <input type="checkbox" id="payCodEnabled" checked>
+                                        </label>
+                                        <label class="payment-toggle-card" for="payVietqrEnabled">
+                                            <div>
+                                                <div style="font-weight:700;font-size:0.88rem;">Chuyển khoản ngân hàng qua VietQR</div>
+                                                <div class="muted-text" style="font-size:0.78rem;">Tự động tạo mã QR theo số tiền và mã đơn hàng để khách quét chuyển thẳng vào tài khoản cửa hàng.</div>
+                                            </div>
+                                            <input type="checkbox" id="payVietqrEnabled">
+                                        </label>
+                                    </div>
+
+                                    <fieldset id="payBankFields" style="border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px;margin:0;display:flex;flex-direction:column;gap:10px;min-width:0;">
+                                        <legend style="font-size:0.84rem;font-weight:700;padding:0 6px;">2. Tài khoản ngân hàng nhận tiền</legend>
+                                        <div>
+                                            <label class="field-label" for="payBankFilter">Tìm nhanh ngân hàng</label>
+                                            <input type="search" id="payBankFilter" class="input" placeholder="Gõ tên hoặc viết tắt: Vietcombank, MB, ACB, Techcombank..." autocomplete="off">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="payBankBin">Ngân hàng (tự động điền mã BIN chuẩn NAPAS) *</label>
+                                            <select id="payBankBin" class="select">
+                                                <option value="">— Chọn ngân hàng —</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="payBankAccountNo">Số tài khoản nhận tiền *</label>
+                                            <input type="text" id="payBankAccountNo" class="input mono" placeholder="Ví dụ: 0123456789" autocomplete="off" inputmode="text">
+                                        </div>
+                                        <div>
+                                            <label class="field-label" for="payBankAccountName">Tên chủ tài khoản *</label>
+                                            <input type="text" id="payBankAccountName" class="input" placeholder="Ví dụ: NGUYEN VAN A" autocomplete="off">
+                                            <div class="muted-text" style="font-size:0.74rem;margin-top:4px;">Nhập đúng tên chủ tài khoản ngân hàng để khách dễ đối chiếu khi quét mã.</div>
+                                        </div>
+                                        <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;cursor:pointer;margin-top:4px;" for="payShowFooter">
+                                            <input type="checkbox" id="payShowFooter" checked style="margin-top:3px;">
+                                            <span>Hiển thị khung tài khoản nhận tiền ở chân trang cửa hàng <em>(chỉ điều khiển hiển thị giao diện)</em></span>
+                                        </label>
+                                    </fieldset>
+
+                                    <div id="payFormAlert" class="notice-bar" style="display:none;font-size:0.82rem;" role="status"></div>
+
+                                    <div id="payOwnerActions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                                        <button type="submit" id="btnSavePayment" class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình nhận tiền</button>
+                                        <button type="button" id="btnClearBank" class="btn btn-danger-outline btn-sm" data-ta-act="clear-bank"><i class="fa-solid fa-trash-can"></i> Xóa tài khoản &amp; tắt VietQR</button>
+                                    </div>
+                                </form>
+
+                                <aside class="payment-preview-card" id="payPreviewCard" aria-label="Xem trước mã VietQR">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                                        <strong style="font-size:0.9rem;"><i class="fa-solid fa-qrcode"></i> Xem trước &amp; quét thử VietQR</strong>
+                                        <div id="payStatusPills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                                    </div>
+                                    <div class="payment-qr-frame" id="payQrPreviewBody"></div>
+                                    <div class="muted-text" style="font-size:0.76rem;line-height:1.45;" id="payPreviewHint">
+                                        Mở ứng dụng ngân hàng của bạn quét thử mã này (không cần chuyển tiền) để kiểm tra đúng tên chủ tài khoản trước khi lưu.
+                                    </div>
+                                    <div class="muted-text" style="font-size:0.72rem;" id="payUpdatedMeta"></div>
+                                </aside>
                             </div>
                         </div>
                     </div>

@@ -1,3 +1,5 @@
+import { getEffectiveTenantPaymentSettings, toPublicPaymentSettings } from "./tenant-payment.js";
+
 /**
  * BestSell V2 Commerce Catalog & Multi-tenant Storefront Module
  * Handles categories, products, store settings, and dynamic shop rendering.
@@ -1031,9 +1033,13 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       };
     });
 
+    const effectivePayment = await getEffectiveTenantPaymentSettings(env.DB, storeId);
+    const publicPayment = toPublicPaymentSettings(effectivePayment);
+
     return new Response(JSON.stringify({
       ok: true,
       storeId,
+      payment: publicPayment,
       settings: {
         ...(settings || {
           store_id: storeId,
@@ -1044,6 +1050,10 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           address: "",
           theme_color: "#e11d48"
         }),
+        bank_bin: publicPayment.bankBin,
+        bank_name: publicPayment.bankName,
+        bank_account_no: publicPayment.bankAccountNo,
+        bank_account_name: publicPayment.bankAccountName,
         builder_hero: studioHero,
         builder_header: studioHeader,
         builder_features: studioFeatures,
@@ -1386,16 +1396,68 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
     });
   }
 
-  // 5. Tenant Settings
+  // 5. Tenant Settings (store profile only; bank/payment settings live at /api/tenant/payment-settings)
   if (pathname === "/api/tenant/settings") {
+    const session = typeof getSessionFn === "function" ? await getSessionFn(request, env) : null;
+    if (!session) {
+      return new Response(JSON.stringify({ ok: false, error: "UNAUTHORIZED", message: "Vui lòng đăng nhập để truy cập cấu hình cửa hàng." }), {
+        status: 401,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    }
+    const isPlatformAdmin = String(session.role || "").toLowerCase() === "platform_admin";
+    const sessionStoreId = String(session.store_id || "").trim().toLowerCase();
+
     if (method === "GET") {
-      const row = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
-      return new Response(JSON.stringify({ ok: true, settings: row || {} }), { status: 200 });
+      const requestedStore = (url.searchParams.get("storeId") || "").trim().toLowerCase();
+      if (requestedStore && requestedStore !== sessionStoreId && !isPlatformAdmin) {
+        return new Response(JSON.stringify({ ok: false, error: "CROSS_TENANT_FORBIDDEN", message: "Không được truy cập cấu hình của cửa hàng khác." }), {
+          status: 403,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      const targetStore = (requestedStore && isPlatformAdmin) ? requestedStore : sessionStoreId;
+      const auth = await catalogAccess(targetStore);
+      if (!auth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
+          status: auth.status,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      const row = await env.DB.prepare("SELECT store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at FROM tenant_store_settings WHERE store_id = ?").bind(targetStore).first();
+      return new Response(JSON.stringify({ ok: true, storeId: targetStore, settings: row || {} }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+      });
     }
     if (method === "POST" || method === "PUT") {
       let body;
       try { body = await request.json(); } catch { body = {}; }
-      const targetStore = (body.storeId || storeId).trim().toLowerCase();
+      const forbiddenPaymentKeys = [
+        "bankName", "bank_name", "bankAccountNo", "bank_account_no",
+        "bankAccountName", "bank_account_name", "bankBin", "bank_bin",
+        "codEnabled", "cod_enabled", "vietqrEnabled", "vietqr_enabled", "showBankInFooter", "show_bank_in_footer"
+      ];
+      if (body && typeof body === "object" && forbiddenPaymentKeys.some((k) => body[k] !== undefined)) {
+        return new Response(JSON.stringify({
+          ok: false,
+          code: "PAYMENT_SETTINGS_SEPARATE_ENDPOINT",
+          error: "PAYMENT_SETTINGS_SEPARATE_ENDPOINT",
+          message: "Cấu hình nhận tiền và tài khoản ngân hàng chỉ được cập nhật qua mục Nhận tiền & Thanh toán (/api/tenant/payment-settings)."
+        }), {
+          status: 400,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+
+      const requestedStore = String(body.storeId || url.searchParams.get("storeId") || "").trim().toLowerCase();
+      if (requestedStore && requestedStore !== sessionStoreId && !isPlatformAdmin) {
+        return new Response(JSON.stringify({ ok: false, error: "CROSS_TENANT_FORBIDDEN", message: "Không được cập nhật cấu hình của cửa hàng khác." }), {
+          status: 403,
+          headers: { "Content-Type": "application/json; charset=utf-8" }
+        });
+      }
+      const targetStore = (requestedStore && isPlatformAdmin) ? requestedStore : sessionStoreId;
       const auth = await catalogAccess(targetStore);
       if (!auth.ok) {
         return new Response(JSON.stringify({ ok: false, error: auth.error, message: auth.message }), {
@@ -1404,23 +1466,25 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
         });
       }
 
-      const storeName = (body.storeName || body.store_name || "Shop Hồng Tỏ Thân Thiện").trim();
-      const logo = (body.logo || "").trim();
-      const banner = (body.banner || "").trim();
-      const hotline = (body.hotline || "").trim();
-      const zalo = (body.zalo || "").trim();
-      const email = (body.email || "").trim();
-      const address = (body.address || "").trim();
-      const themeColor = (body.themeColor || body.theme_color || "#e11d48").trim();
-      const bankName = (body.bankName ?? body.bank_name)?.trim() ?? null;
-      const bankAccountNo = (body.bankAccountNo ?? body.bank_account_no)?.trim() ?? null;
-      const bankAccountName = (body.bankAccountName ?? body.bank_account_name)?.trim() ?? null;
-      const bankBin = (body.bankBin ?? body.bank_bin)?.trim() ?? null;
+      const existing = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(targetStore).first();
+      const pick = (a, b, fallback) => {
+        if (a !== undefined) return String(a || "").trim();
+        if (b !== undefined) return String(b || "").trim();
+        return fallback;
+      };
+      const storeName = pick(body.storeName, body.store_name, existing?.store_name || session.store_name || ("Cửa hàng " + targetStore));
+      const logo = pick(body.logo, undefined, existing?.logo || "");
+      const banner = pick(body.banner, undefined, existing?.banner || "");
+      const hotline = pick(body.hotline, undefined, existing?.hotline || "");
+      const zalo = pick(body.zalo, undefined, existing?.zalo || "");
+      const email = pick(body.email, undefined, existing?.email || "");
+      const address = pick(body.address, undefined, existing?.address || "");
+      const themeColor = pick(body.themeColor, body.theme_color, existing?.theme_color || "#e11d48");
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
-        INSERT INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(store_id) DO UPDATE SET
           store_name = excluded.store_name,
           logo = excluded.logo,
@@ -1430,14 +1494,13 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           email = excluded.email,
           address = excluded.address,
           theme_color = excluded.theme_color,
-          bank_name = COALESCE(excluded.bank_name, tenant_store_settings.bank_name),
-          bank_account_no = COALESCE(excluded.bank_account_no, tenant_store_settings.bank_account_no),
-          bank_account_name = COALESCE(excluded.bank_account_name, tenant_store_settings.bank_account_name),
-          bank_bin = COALESCE(excluded.bank_bin, tenant_store_settings.bank_bin),
           updated_at = excluded.updated_at
-      `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, bankName, bankAccountNo, bankAccountName, bankBin, now).run();
+      `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, now).run();
 
-      return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo, bankName, bankAccountNo }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, storeId: targetStore, storeName, hotline, zalo, email, address, themeColor }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
     }
   }
 
