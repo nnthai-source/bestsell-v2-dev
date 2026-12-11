@@ -148,6 +148,15 @@
         data.isPublished = data.published?.status === 200;
         data.previewed = readPreview(data.scope, data.content);
         if (options.metrics) {
+            if (data.mode !== 'realestate') {
+                const result = await get('/api/account/site-status', signal);
+                if (result.status === 200 && result.data.storeId === user.storeId) {
+                    data.siteStatus = result.data;
+                    data.selected ||= result.data.hasData;
+                    data.isPublished = result.data.isLive;
+                    data.publicUrl = result.data.publicUrl;
+                }
+            }
             if (data.mode === 'realestate') {
                 const qs = data.project ? '?projectId=' + encodeURIComponent(data.project.projectId) : '';
                 [data.analytics, data.bookings] = await Promise.all([get('/api/deals/analytics' + qs, signal), get('/api/bookings' + qs, signal)]);
@@ -207,8 +216,9 @@
             if (['localhost', '127.0.0.1'].includes(location.hostname)) host.append(node('p', 'co-notice', 'Môi trường thử trên máy: số liệu lấy từ cơ sở dữ liệu thử, không phải khách truy cập hay doanh thu production.'));
             const grid = node('div', 'co-grid');
             const site = node('section', 'co-card'); site.append(node('h3', '', 'Website của tôi'));
-            site.append(preview(d.content, d.saved ? 'Bản nháp đã lưu trên máy chủ' : d.isPublished ? 'Dữ liệu bản đã xuất bản' : 'Chưa có nội dung được xác minh'));
-            site.append(node('p', 'co-muted', d.isPublished ? 'Có bản đã xuất bản' + (d.saved && M.fingerprint(d.content) !== M.fingerprint(d.publishedContent) ? ' · Bản nháp đang có thay đổi chưa xuất bản.' : '.') : d.saved ? 'Đang là bản nháp — khách chưa xem được nội dung này.' : 'Chọn mẫu và lưu nội dung đầu tiên để bắt đầu.'));
+            if (d.siteStatus && !d.saved && !d.publishedContent) site.append(node('strong', '', d.isPublished ? 'Website đã xuất bản' : d.siteStatus.hasData ? 'Cửa hàng đã có nội dung' : 'Cửa hàng mới'));
+            else site.append(preview(d.content, d.saved ? 'Bản nháp đã lưu trên máy chủ' : d.isPublished ? 'Dữ liệu bản đã xuất bản' : 'Chưa có nội dung được xác minh'));
+            site.append(node('p', 'co-muted', d.isPublished ? 'Có bản đã xuất bản' + (d.saved && M.fingerprint(d.content) !== M.fingerprint(d.publishedContent) ? ' · Bản nháp đang có thay đổi chưa xuất bản.' : '.') : d.saved ? 'Đang là bản nháp — khách chưa xem được nội dung này.' : d.siteStatus?.hasData ? 'Bạn có thể tiếp tục hoàn thiện website.' : 'Chọn mẫu và lưu nội dung đầu tiên để bắt đầu.'));
             const editorUrl = mode === 'realestate' ? 're-master-admin.html' + (d.project ? '?project=' + encodeURIComponent(d.project.slug) : '?action=new') : 'builder.html?page=' + page;
             const editorLink = (entry = 'continue') => editorUrl + (editorUrl.includes('?') ? '&' : '?') + 'journey=' + entry;
             const actions = node('div', 'co-actions'); actions.append(link('Chỉnh sửa website', editorLink(), 'btn btn-primary btn-sm co-primary'));
@@ -216,7 +226,9 @@
             site.append(actions);
             if (d.authenticated && ((mode === 'realestate' && d.projectList?.status !== 200) || d.draft?.status === 403)) site.append(node('p', 'co-error co-muted', errorLabel(d.draft?.status===403 ? d.draft : d.projectList)));
             const journeyCard = node('section', 'co-card'); journeyCard.append(node('h3', '', 'Hành trình tạo website')); const journey = node('div'); journeyCard.append(journey);
-            drawPath(journey, { compact: platformView, scope: platformView ? d.scope + ":platform" : d.scope, content: d.content, showPreview:false, actionLabels:{publish:'Mở màn hình xuất bản',save:'Mở trình chỉnh sửa để lưu'}, state: M.progress({ authenticated: d.authenticated, selected: d.selected, content: d.content, saved: d.saved, preview: d.previewed, published: d.isPublished && M.fingerprint(d.content) === M.fingerprint(d.publishedContent) }),
+            if (d.siteStatus?.isLive && !d.publishedContent) {
+                journey.append(node('strong', '', 'Website đang hoạt động'), node('p', 'co-muted', 'Bạn có thể tiếp tục cập nhật nội dung và xem trang khách đang truy cập.'));
+            } else drawPath(journey, { compact: platformView, scope: platformView ? d.scope + ":platform" : d.scope, content: d.content, showPreview:false, actionLabels:{publish:'Mở màn hình xuất bản',save:'Mở trình chỉnh sửa để lưu'}, state: M.progress({ authenticated: d.authenticated, selected: d.selected, content: d.content, saved: d.saved, preview: d.previewed, published: d.isPublished && M.fingerprint(d.content) === M.fingerprint(d.publishedContent) }),
                 onAction: action => {
                     if (action === 'account') location.href = 'auth.html';
                     else if (action === 'choose') location.href = 'templates.html';

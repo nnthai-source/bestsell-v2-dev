@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shop Hồng Tỏ Thân Thiện – Nước hoa chính hãng & Hộp quà Tết 2026</title>
+    <title>Cửa hàng trực tuyến</title>
     <link rel="stylesheet" href="assets/fonts/fonts.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="icon" type="image/png" href="assets/bestsell-favicon.png">
@@ -1490,6 +1490,7 @@
             outline: none;
         }
         .order-input:focus { border-color: var(--primary); }
+    html:not(.hongto-store) [data-hongto-only] { display: none !important; }
     </style>
 </head>
 <body>
@@ -1511,7 +1512,7 @@
             <a href="/saas-ui/shop.html" class="shop-brand" id="shopBrandLink">
                 <img src="assets/images/shophongto/lancome-tresor.png" alt="Logo" class="shop-logo" id="shopLogoImg">
                 <div class="shop-name-block">
-                    <h1 id="shopName">Shop Hồng Tỏ Thân Thiện</h1>
+                    <h1 id="shopName">Cửa hàng</h1>
                     <p><i class="fa-solid fa-circle-check"></i> Nước Hoa Chính Hãng &amp; Quà Tết 2026</p>
                 </div>
             </a>
@@ -1552,7 +1553,7 @@
     <section class="shop-hero">
         <div class="hero-inner">
             <div class="hero-left">
-                <div class="hero-badge-tag">
+                <div class="hero-badge-tag" data-hongto-only>
                     <i class="fa-solid fa-sparkles"></i> Bộ sưu tập quà Tết Bính Ngọ 2026
                 </div>
                 <h2 class="hero-title">Quà Tết sum vầy &amp; hương sắc thượng hạng</h2>
@@ -1665,7 +1666,7 @@
     </section>
 
     <!-- 4.1 COMBO QUÀ TẾT NÔNG SẢN & HƯƠNG SẮC HỒNG TỎ 2026 -->
-    <section class="combos-section" id="combosTet2026">
+    <section class="combos-section" id="combosTet2026" data-hongto-only>
         <div class="combos-headline">
             <span class="badge-festive"><i class="fa-solid fa-fire"></i> Ưu đãi Tết Bính Ngọ 2026</span>
             <h2>Combo Quà Tết Nông Sản &amp; Hương Sắc</h2>
@@ -1816,7 +1817,7 @@
         <div class="catalog-meta-row">
             <div>
                 <h2 id="currentCategoryHeading">Tất cả sản phẩm</h2>
-                <p id="currentCategoryDesc">Khám phá các sản phẩm nước hoa và hộp quà Tết chuẩn mực tại Shop Hồng Tỏ</p>
+                <p id="currentCategoryDesc">Khám phá các sản phẩm của cửa hàng.</p>
             </div>
             <div>
                 <span style="font-size:0.85rem;font-weight:700;color:var(--primary);" id="prodCountText">Hiển thị <span id="prodCountNumber">0</span> sản phẩm</span>
@@ -1838,7 +1839,7 @@
                     <div class="qv-photos" id="qvPhotos" role="group" aria-label="Ảnh sản phẩm" hidden></div>
                 </div>
                 <div class="qv-info">
-                    <span class="qv-brand-badge" id="qvBrand">Shop Hồng Tỏ</span>
+                    <span class="qv-brand-badge" id="qvBrand"></span>
                     <h2 id="qvName">Tên sản phẩm</h2>
                     <div class="card-rating">
                         <span class="card-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>
@@ -2053,15 +2054,15 @@
                 <p style="font-size:0.75rem;color:var(--muted);margin-bottom:10px;">Quét mã bằng app ngân hàng bất kỳ để chuyển khoản trực tiếp cho cửa hàng.</p>
                 <img id="coVietqrImage" src="" alt="Mã VietQR" style="width:200px;height:200px;margin:0 auto 10px;border-radius:8px;border:1px solid #cbd5e1;">
                 <div style="font-size:0.82rem;color:#334155;line-height:1.5;">
-                    <div>Chủ TK: <strong id="coBankAccName">HỒNG TỎ</strong> • Ngân hàng: <strong id="coBankName">VietinBank</strong></div>
-                    <div>Số tài khoản: <strong id="coBankAccNo">0903178339</strong></div>
+                    <div>Chủ TK: <strong id="coBankAccName">—</strong> • Ngân hàng: <strong id="coBankName">—</strong></div>
+                    <div>Số tài khoản: <strong id="coBankAccNo">—</strong></div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- 9. SOCIAL PROOF & BRAND STORY -->
-    <section class="story-section">
+    <section class="story-section" data-hongto-only>
         <div class="story-inner">
             <div class="story-content">
                 <h2>Shop Hồng Tỏ Thân Thiện – Uy tín khởi nguồn từ sự tận tâm</h2>
@@ -2130,7 +2131,7 @@
     <footer class="shop-footer">
         <div class="footer-inner">
             <div class="footer-col">
-                <h3 id="footerShopName">Shop Hồng Tỏ Thân Thiện</h3>
+                <h3 id="footerShopName">Cửa hàng</h3>
                 <p>Chuyên cung cấp nước hoa nhập khẩu chính hãng Pháp, Mỹ và các set hộp quà Tết, yến sào thượng phẩm phục vụ khách hàng trên toàn quốc.</p>
                 <div id="footerAddress" style="font-size:0.84rem;margin-bottom:6px;"><i class="fa-solid fa-location-dot"></i> TP. Hồ Chí Minh, Việt Nam</div>
                 <div id="footerPhone" style="font-size:0.84rem;margin-bottom:6px;"><i class="fa-solid fa-phone"></i> Hotline: 0903 178 339</div>
@@ -2158,7 +2159,7 @@
                 </ul>
             </div>
 
-            <div class="footer-col">
+            <div class="footer-col" data-hongto-only>
                 <h3>Tài khoản thanh toán</h3>
                 <p>Khách hàng quét mã VietQR tự động hoặc chuyển khoản trực tiếp qua:</p>
                 <div class="vietqr-bank-card">

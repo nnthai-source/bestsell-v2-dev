@@ -78,7 +78,7 @@
                 <div class="card-subtle" style="padding:12px;">
                     <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:6px;">
                         <span>${q.label}</span>
-                        <strong>${q.used} / ${q.max}</strong>
+                        <strong>${q.used.toLocaleString('vi-VN')} / ${q.max.toLocaleString('vi-VN')}</strong>
                     </div>
                     <div class="progress-track"><div class="progress-fill" style="width:${p}%;"></div></div>
                 </div>

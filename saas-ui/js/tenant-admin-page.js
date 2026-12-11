@@ -141,6 +141,8 @@
                 if (state.storeId !== storeId || typeof state.isLive !== 'boolean' || typeof state.hasData !== 'boolean') {
                     throw new Error('INVALID_SITE_STATUS');
                 }
+                cell.parentElement.querySelector('[data-subdomain]').textContent = state.subdomain || '—';
+                cell.parentElement.querySelector('[data-custom-domain]').textContent = state.customDomain ? state.customDomain + ' · HTTPS' : '—';
                 cell.textContent = state.isLive ? 'Đã xuất bản' : state.hasData ? 'Chưa xuất bản' : 'Chưa có nội dung';
                 if (state.isLive && state.publicUrl) {
                     const url = new URL(state.publicUrl, window.location.origin);
@@ -170,7 +172,7 @@
             if (u?.storeId) {
                 sites.innerHTML = `<tr>
                     <td>${escapeOrderHtml(u.storeName || u.storeId)}</td>
-                    <td colspan="2">Chưa xác minh tên miền</td>
+                    <td data-subdomain>—</td><td data-custom-domain>—</td>
                     <td data-site-status>Đang tải…</td>
                     <td><a href="builder.html?page=home" class="btn btn-secondary btn-xs">Mở trình thiết kế</a></td>
                 </tr>`;

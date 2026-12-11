@@ -3081,17 +3081,21 @@ async function handleAuthV2Routes(request, env, url) {
         (SELECT slug FROM re_projects WHERE store_id=?1 AND published_json IS NOT NULL ORDER BY published_at DESC, slug LIMIT 1) AS liveProject,
         EXISTS(SELECT 1 FROM tenant_products WHERE store_id=?1 AND status='active') AS liveShop
     `).bind(store, JSON.stringify(seeds.map(product => product.id))).first();
-    let publicDomain = null;
+    let subdomain = null;
+    let customDomain = null;
     if (state.liveProject && !state.liveShop && !state.livePage) {
-      const domain = await db.prepare(`
-        SELECT d.domain FROM site_domains d JOIN re_projects p ON p.site_id=d.site_id AND p.store_id=d.tenant_id
+      const domains = await db.prepare(`
+        SELECT d.domain, d.verification_token='bestsell-managed-subdomain' AS managed
+        FROM site_domains d JOIN re_projects p ON p.site_id=d.site_id AND p.store_id=d.tenant_id
         WHERE p.store_id=? AND p.slug=? AND d.dns_status='verified' AND d.ssl_status='active'
-        ORDER BY (d.verification_token='bestsell-managed-subdomain'), d.verified_at DESC, d.domain LIMIT 1
-      `).bind(store, state.liveProject).first();
-      publicDomain = domain?.domain || null;
+        ORDER BY d.is_primary DESC, d.verified_at DESC, d.domain
+      `).bind(store, state.liveProject).all();
+      subdomain = domains.results.find(row => row.managed)?.domain || null;
+      customDomain = domains.results.find(row => !row.managed)?.domain || null;
     }
+    const publicDomain = customDomain || subdomain;
     return jsonResponse(200, {
-      storeId: store,
+      storeId: store, subdomain, customDomain,
       hasData: Boolean(state.customProducts || state.studioContent || state.projects),
       isLive: Boolean(state.livePage || state.liveProject || state.liveShop),
       publicUrl: state.liveShop ? "/saas-ui/shop.html?shop=" + encodeURIComponent(store)

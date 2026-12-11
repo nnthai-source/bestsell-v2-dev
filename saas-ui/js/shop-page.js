@@ -123,7 +123,17 @@
             brandLink.href = isSub ? '/saas-ui/shop.html' : ('/saas-ui/shop.html?shop=' + encodeURIComponent(state.storeId));
         }
 
+        document.documentElement.classList.toggle('hongto-store', state.storeId === 'shophongto');
         if (state.storeId !== 'shophongto') {
+            const heroTitle = document.querySelector('.hero-title');
+            const heroSubtitle = document.querySelector('.hero-subtitle');
+            if (heroTitle) heroTitle.textContent = s.store_name || 'Cửa hàng trực tuyến';
+            if (heroSubtitle) heroSubtitle.textContent = 'Khám phá các sản phẩm của cửa hàng.';
+            const reviews = document.querySelector('.reviews-section');
+            if (reviews && !s.builder_testimonials?.reviews?.length) reviews.hidden = true;
+            const banner = document.querySelector('.hero-banner-frame');
+            if (banner && !s.builder_hero?.image && !s.banner) banner.hidden = true;
+
             const combosEl = document.getElementById('combosTet2026');
             if (combosEl) combosEl.style.display = 'none';
             const storySec = document.querySelector('.story-section');
@@ -131,20 +141,20 @@
             const colGrid = document.querySelector('.collections-grid');
             if (colGrid && colGrid.parentElement) colGrid.parentElement.style.display = 'none';
             const searchInput = document.getElementById('searchStoreInput');
-            if (searchInput) searchInput.placeholder = 'Tìm kiếm thiết bị, sản phẩm...';
+            if (searchInput) searchInput.placeholder = 'Tìm sản phẩm…';
             const catDesc = document.getElementById('currentCategoryDesc');
-            if (catDesc && s.store_name) catDesc.textContent = 'Danh mục và trang thiết bị chính hãng tại ' + s.store_name;
+            if (catDesc && s.store_name) catDesc.textContent = 'Sản phẩm tại ' + s.store_name;
             const subTitle = document.querySelector('.shop-name-block p');
-            if (subTitle) subTitle.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + escapeHtml(s.builder_hero?.subtitle || 'Thiết bị hàng hải chính hãng');
+            if (subTitle) subTitle.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + escapeHtml(s.builder_hero?.subtitle || (state.storeId === 'thao-rita' ? 'Thiết bị hàng hải chính hãng' : 'Cửa hàng trực tuyến'));
             const footerNote = document.querySelector('.footer-col p');
-            if (footerNote && s.store_name) footerNote.textContent = s.store_name + ' – Cung cấp thiết bị hàng hải, giải pháp kết nối vệ tinh và giám sát hành trình.';
+            if (footerNote && s.store_name) footerNote.textContent = state.storeId === 'thao-rita' ? s.store_name + ' – Cung cấp thiết bị hàng hải, giải pháp kết nối vệ tinh và giám sát hành trình.' : s.store_name;
             const footerBottom = document.querySelector('.footer-bottom div');
             if (footerBottom && s.store_name) footerBottom.textContent = '© 2026 ' + s.store_name + '. Nền tảng bán hàng trực tuyến cung cấp bởi BestSell.vn';
 
             // Đổi nút phụ Zalo thành Tư vấn kỹ thuật hàng hải
             const ctaZalo = document.getElementById('headerZaloBtn') || document.querySelector('.btn-cta-secondary');
             if (ctaZalo && !s.builder_hero?.cta2) {
-                ctaZalo.innerHTML = '<i class="fa-solid fa-headset"></i> Tư vấn kỹ thuật hàng hải 24/7';
+                ctaZalo.textContent = state.storeId === 'thao-rita' ? 'Tư vấn kỹ thuật hàng hải' : 'Liên hệ cửa hàng';
             }
         }
 
@@ -208,6 +218,7 @@
             }
             if (h.badge) {
                 const bEl = document.getElementById('heroBadgeText') || document.querySelector('.hero-badge-tag');
+                if (bEl) bEl.removeAttribute('data-hongto-only');
                 if (bEl) bEl.innerHTML = '<i class="fa-solid fa-sparkles"></i> ' + escapeHtml(h.badge);
             }
             if (h.cta) {
@@ -416,7 +427,7 @@
         const descEl = document.getElementById('currentCategoryDesc');
         if (state.activeCategory === 'all') {
             if (headingEl) headingEl.textContent = state.searchQuery ? `Kết quả tìm kiếm cho "${state.searchQuery}"` : 'Tất cả sản phẩm';
-            if (descEl) descEl.textContent = state.searchQuery ? `Tìm thấy ${list.length} sản phẩm phù hợp` : 'Xem toàn bộ sản phẩm nước hoa và hộp quà Tết chất lượng cao tại cửa hàng';
+            if (descEl) descEl.textContent = state.searchQuery ? `Tìm thấy ${list.length} sản phẩm phù hợp` : 'Xem tất cả sản phẩm của cửa hàng.';
         } else {
             const curCat = state.categories.find(c => 
                 c.id === state.activeCategory || 
@@ -518,7 +529,7 @@
                         </button>
                     </div>
                     <div class="card-body">
-                        <span class="card-brand">${escapeHtml(p.brand || 'Shop Hồng Tỏ')}</span>
+                        <span class="card-brand">${escapeHtml(p.brand || state.settings?.store_name || '')}</span>
                         <h3 class="card-title" data-act="quick-view" data-idx="${prodIdx}" style="cursor:pointer;">${escapeHtml(p.name)}</h3>
                         <div class="card-rating">
                             <span class="card-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span>
@@ -684,7 +695,7 @@
         renderProductPhotos(p);
 
         const brandEl = document.getElementById('qvBrand');
-        if (brandEl) brandEl.textContent = p.brand || 'Shop Hồng Tỏ';
+        if (brandEl) brandEl.textContent = p.brand || state.settings?.store_name || '';
 
         const nameEl = document.getElementById('qvName');
         if (nameEl) nameEl.textContent = p.name;
@@ -941,7 +952,7 @@
                 <div class="cart-empty-state">
                     <i class="fa-solid fa-basket-shopping"></i>
                     <h4 style="color:var(--ink);margin-bottom:6px;">Giỏ hàng còn trống</h4>
-                    <p style="font-size:0.82rem;">Hãy chọn những set quà Tết hoặc nước hoa yêu thích để thêm vào giỏ nhé!</p>
+                    <p style="font-size:0.82rem;">Chọn sản phẩm bạn muốn mua để thêm vào giỏ.</p>
                 </div>
             `;
             if (footer) footer.style.display = 'none';
@@ -1075,6 +1086,15 @@
         let total;
         const payMethodEl = document.querySelector('input[name="coPayment"]:checked');
         const payMethod = payMethodEl ? payMethodEl.value : 'vietqr';
+        const bankBin = String(state.settings?.bank_bin || '').trim();
+        const bankAcc = String(state.settings?.bank_account_no || '').trim();
+        const bankName = String(state.settings?.bank_name || '').trim();
+        const bankAccName = String(state.settings?.bank_account_name || '').trim();
+        if (payMethod === 'vietqr' && !(bankBin && bankAcc && bankAccName)) {
+            alert('Cửa hàng chưa cấu hình chuyển khoản. Vui lòng chọn thanh toán khi nhận hàng.');
+            return;
+        }
+
 
         // Prepare order for Server API (POST /api/public/stores/:storeId/orders)
         const postPayload = {
@@ -1137,11 +1157,6 @@
             localStorage.setItem(ORDERS_KEY, JSON.stringify(savedOrders));
         } catch (e) {}
 
-        const bankBin = (state.settings && state.settings.bank_bin) ? String(state.settings.bank_bin).trim() : '970436';
-        const bankAcc = (state.settings && state.settings.bank_account_no) ? String(state.settings.bank_account_no).trim() : '0903178339';
-        const bankName = (state.settings && state.settings.bank_name) ? String(state.settings.bank_name).trim() : 'VietinBank';
-        const bankAccName = (state.settings && state.settings.bank_account_name) ? String(state.settings.bank_account_name).trim() : 'HỒNG TỎ';
-
         if (payMethod === 'vietqr') {
             const qrBox = document.getElementById('coVietqrBox');
             const qrImg = document.getElementById('coVietqrImage');
@@ -1159,7 +1174,7 @@
 
             alert(`✅ Đặt hàng thành công! Mã đơn: ${finalOrderCode}. Quý khách vui lòng quét mã VietQR bên dưới để thanh toán chuyển khoản ${formatVnd(total)}.`);
         } else {
-            alert(`✅ Đặt hàng thành công! Mã đơn: ${finalOrderCode}. Shop Hồng Tỏ sẽ liên hệ quý khách qua số ${phone} để xác nhận và giao hàng tận nơi. Quý khách thanh toán tiền mặt khi nhận hàng.`);
+            alert(`✅ Đặt hàng thành công! Mã đơn: ${finalOrderCode}. ${state.settings?.store_name || 'Cửa hàng'} sẽ liên hệ quý khách qua số ${phone} để xác nhận và giao hàng tận nơi. Quý khách thanh toán tiền mặt khi nhận hàng.`);
             closeCheckoutModal();
         }
 

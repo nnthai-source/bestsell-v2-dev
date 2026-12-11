@@ -81,7 +81,7 @@ const tenant = invoice.tenant_id;
   async function assertSiteState(hasData, isLive, publicUrl = null) {
     const result = await req(statusPath + "?storeId=unrelated-shop", {cookie:owner});
     assert.equal(result.status, 200);
-    assert.deepEqual(await result.json(), {storeId:tenant, hasData, isLive, publicUrl});
+    assert.deepEqual(await result.json(), {storeId:tenant, hasData, isLive, publicUrl, subdomain:null, customDomain:null});
   }
   db.exec("SAVEPOINT site_status_fixture");
   try {
@@ -89,6 +89,13 @@ const tenant = invoice.tenant_id;
       db.prepare("DELETE FROM " + table + " WHERE store_id=?").run(tenant);
     }
     await assertSiteState(false, false);
+    const publicCatalog = "/api/public/catalog?storeId=" + encodeURIComponent(tenant);
+    assert.equal((await req(publicCatalog)).status, 200);
+    db.prepare("INSERT INTO tenant_store_settings(store_id,store_name,updated_at,bank_account_no,bank_bin,bank_account_name) VALUES (?, 'QA shop', CURRENT_TIMESTAMP, '0903178339','970436','HỒNG TỎ') ON CONFLICT(store_id) DO UPDATE SET bank_account_no=excluded.bank_account_no,bank_bin=excluded.bank_bin,bank_account_name=excluded.bank_account_name").run(tenant);
+    assert.equal((await (await req(publicCatalog)).json()).settings.bank_account_no, "");
+    db.prepare("UPDATE tenant_store_settings SET bank_account_no='0000000001', bank_account_name='QA shop' WHERE store_id=?").run(tenant);
+    assert.equal((await (await req(publicCatalog)).json()).settings.bank_account_no, "0000000001");
+
     const sku = "qa-site-status-product";
     db.prepare("INSERT INTO tenant_products (id, store_id, name, slug, status, created_at, updated_at) VALUES (?, ?, 'QA product', ?, 'hidden', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(sku, tenant, sku);
     await assertSiteState(true, false);
@@ -172,7 +179,10 @@ try {
   db.prepare("INSERT INTO site_domains(domain, site_id, tenant_id, verification_token, expires_at, created_at, updated_at) VALUES ('qa-property.example.org', ?, ?, 'fixture', '2099-01-01', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(site.site_id, tenant);
   assert.equal((await readStatus()).publicUrl, "https://tea.bestsell.vn/");
   db.prepare("UPDATE site_domains SET dns_status='verified', ssl_status='active' WHERE domain='qa-property.example.org'").run();
-  assert.equal((await readStatus()).publicUrl, "https://qa-property.example.org/");
+  const verified = await readStatus();
+  assert.equal(verified.publicUrl, "https://qa-property.example.org/");
+  assert.equal(verified.subdomain, "tea.bestsell.vn");
+  assert.equal(verified.customDomain, "qa-property.example.org");
 } finally {
   db.exec("ROLLBACK TO project_status_fixture; RELEASE project_status_fixture");
 }

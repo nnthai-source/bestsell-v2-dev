@@ -317,10 +317,10 @@ export async function ensureCommerceCatalogTables(db) {
       address TEXT DEFAULT '',
       subdomain TEXT DEFAULT '',
       theme_color TEXT DEFAULT '#e11d48',
-      bank_name TEXT DEFAULT 'VietinBank',
-      bank_account_no TEXT DEFAULT '0903178339',
-      bank_account_name TEXT DEFAULT 'HỒNG TỎ',
-      bank_bin TEXT DEFAULT '970436',
+      bank_name TEXT DEFAULT '',
+      bank_account_no TEXT DEFAULT '',
+      bank_account_name TEXT DEFAULT '',
+      bank_bin TEXT DEFAULT '',
       updated_at TEXT NOT NULL
     );
   `).run();
@@ -378,10 +378,10 @@ export async function ensureCommerceCatalogTables(db) {
       CREATE INDEX IF NOT EXISTS idx_b2b_quotes_store ON b2b_quote_requests (store_id, status, created_at DESC);
     `).run();
   } catch {}
-  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_name TEXT DEFAULT 'VietinBank'").run(); } catch {}
-  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_no TEXT DEFAULT '0903178339'").run(); } catch {}
-  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_name TEXT DEFAULT 'HỒNG TỎ'").run(); } catch {}
-  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_bin TEXT DEFAULT '970436'").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_name TEXT DEFAULT ''").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_no TEXT DEFAULT ''").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_account_name TEXT DEFAULT ''").run(); } catch {}
+  try { await db.prepare("ALTER TABLE tenant_store_settings ADD COLUMN bank_bin TEXT DEFAULT ''").run(); } catch {}
 }
 
 export async function seedTenantCatalog(db, storeId = "shophongto", forceReset = false) {
@@ -909,6 +909,12 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
   // 1. GET full catalog for store (Public Storefront & Tenant Admin)
   if ((pathname === "/api/tenant/catalog" || pathname === "/api/public/catalog") && (method === "GET" || method === "HEAD")) {
     const settings = await env.DB.prepare("SELECT * FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
+    // Older databases prefilled these exact beneficiary details even for unrelated shops.
+    if (pathname === "/api/public/catalog" && storeId !== "shophongto" &&
+        settings?.bank_account_no === "0903178339" && settings.bank_bin === "970436" &&
+        settings.bank_account_name?.trim().toUpperCase() === "HỒNG TỎ") {
+      Object.assign(settings, { bank_name: "", bank_account_no: "", bank_account_name: "", bank_bin: "" });
+    }
     if (pathname === "/api/public/catalog" && !settings) {
       const known = await env.DB.prepare(
         "SELECT 1 FROM tenant_products WHERE store_id=? UNION ALL SELECT 1 FROM store_memberships WHERE store_id=? AND status='active' LIMIT 1"
@@ -1406,10 +1412,10 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
       const email = (body.email || "").trim();
       const address = (body.address || "").trim();
       const themeColor = (body.themeColor || body.theme_color || "#e11d48").trim();
-      const bankName = (body.bankName || body.bank_name || "VietinBank").trim();
-      const bankAccountNo = (body.bankAccountNo || body.bank_account_no || "0903178339").trim();
-      const bankAccountName = (body.bankAccountName || body.bank_account_name || "HỒNG TỎ").trim();
-      const bankBin = (body.bankBin || body.bank_bin || "970436").trim();
+      const bankName = (body.bankName ?? body.bank_name)?.trim() ?? null;
+      const bankAccountNo = (body.bankAccountNo ?? body.bank_account_no)?.trim() ?? null;
+      const bankAccountName = (body.bankAccountName ?? body.bank_account_name)?.trim() ?? null;
+      const bankBin = (body.bankBin ?? body.bank_bin)?.trim() ?? null;
       const now = new Date().toISOString();
 
       await env.DB.prepare(`
@@ -1424,10 +1430,10 @@ export async function handleCommerceCatalogApi(request, env, url, getSessionFn =
           email = excluded.email,
           address = excluded.address,
           theme_color = excluded.theme_color,
-          bank_name = excluded.bank_name,
-          bank_account_no = excluded.bank_account_no,
-          bank_account_name = excluded.bank_account_name,
-          bank_bin = excluded.bank_bin,
+          bank_name = COALESCE(excluded.bank_name, tenant_store_settings.bank_name),
+          bank_account_no = COALESCE(excluded.bank_account_no, tenant_store_settings.bank_account_no),
+          bank_account_name = COALESCE(excluded.bank_account_name, tenant_store_settings.bank_account_name),
+          bank_bin = COALESCE(excluded.bank_bin, tenant_store_settings.bank_bin),
           updated_at = excluded.updated_at
       `).bind(targetStore, storeName, logo, banner, hotline, zalo, email, address, targetStore, themeColor, bankName, bankAccountNo, bankAccountName, bankBin, now).run();
 
