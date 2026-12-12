@@ -219,16 +219,16 @@ export async function migrateLegacyTenantPayment(db, storeId = null) {
       continue;
     }
 
-    const complete = hasCompleteBankDetails({ bankBin, bankAccountNo, bankAccountName });
     const knownBank = findBankByBin(bankBin);
-    const bankName = bankNameRaw || knownBank?.shortName || "";
+    // Always derive canonical bankName from BIN when BIN is known so display never contradicts QR.
+    const bankName = knownBank ? knownBank.shortName : bankNameRaw;
 
-    // Only shophongto's canonical tenant-owned config is verified for auto-enable on migration.
-    // Any other pre-0020 row (including thao-rita with copied phone/BIN) stays OFF pending owner confirmation.
-    const isVerifiedLegacyOwner = sid === "shophongto" && complete && Boolean(knownBank);
-    const vietqrEnabled = isVerifiedLegacyOwner ? 1 : 0;
-    const legacyNeedsConfirmation = isVerifiedLegacyOwner ? 0 : 1;
-    const updatedBy = isVerifiedLegacyOwner ? "legacy_migration_verified" : "legacy_migration_unconfirmed";
+    // Never auto-enable VietQR from legacy tenant_store_settings rows: legacy columns had
+    // hardcoded seed defaults and lack verified proof of owner confirmation.
+    // Keep COD enabled, VietQR disabled, and flag legacy_needs_confirmation = 1 until owner saves.
+    const vietqrEnabled = 0;
+    const legacyNeedsConfirmation = 1;
+    const updatedBy = "legacy_migration_unconfirmed";
 
     try {
       const res = await db.prepare(`
@@ -275,10 +275,11 @@ export async function getEffectiveTenantPaymentSettings(db, storeId) {
 
     const bankBin = String(row.bank_bin || "").trim();
     const knownBank = findBankByBin(bankBin);
-    const bankName = String(row.bank_name || "").trim() || knownBank?.shortName || "";
+    // Always prefer canonical bank name from NAPAS BIN so QR and displayed bank name never conflict.
+    const bankName = knownBank ? knownBank.shortName : String(row.bank_name || "").trim();
     const bankAccountNo = cleanBankAccountNo(row.bank_account_no || "");
     const bankAccountName = String(row.bank_account_name || "").trim();
-    const complete = hasCompleteBankDetails({ bankBin, bankAccountNo, bankAccountName });
+    const complete = Boolean(knownBank) && hasCompleteBankDetails({ bankBin, bankAccountNo, bankAccountName });
     const legacyNeedsConfirmation = Boolean(row.legacy_needs_confirmation);
     const codEnabled = Boolean(row.cod_enabled);
     const vietqrEnabled = Boolean(row.vietqr_enabled) && complete && !legacyNeedsConfirmation;
@@ -470,12 +471,14 @@ export function normalizeOrderPaymentKind(rawMethod) {
 
 export function buildOrderPaymentSnapshot(effective, methodKind) {
   if (methodKind === "VIETQR") {
+    const bin = String(effective?.bankBin || "").trim();
+    const knownBank = findBankByBin(bin);
     return {
       paymentMethod: "VIETQR",
-      bankBin: effective.bankBin || "",
-      bankName: effective.bankName || "",
-      bankAccountNo: effective.bankAccountNo || "",
-      bankAccountName: effective.bankAccountName || "",
+      bankBin: bin,
+      bankName: knownBank ? knownBank.shortName : (effective?.bankName || ""),
+      bankAccountNo: effective?.bankAccountNo || "",
+      bankAccountName: effective?.bankAccountName || "",
     };
   }
   return {
@@ -491,10 +494,11 @@ export function snapshotRowToInstructions(row) {
   if (!row) return null;
   const method = normalizeOrderPaymentKind(row.payment_method) || row.payment_method;
   if (method === "VIETQR" && row.bank_bin && row.bank_account_no && row.bank_account_name) {
+    const knownBank = findBankByBin(row.bank_bin);
     return {
       method: "VIETQR",
       bankBin: row.bank_bin,
-      bankName: row.bank_name || "",
+      bankName: knownBank ? knownBank.shortName : (row.bank_name || ""),
       bankAccountNo: row.bank_account_no,
       bankAccountName: row.bank_account_name,
     };

@@ -405,8 +405,8 @@ export async function seedTenantCatalog(db, storeId = "shophongto", forceReset =
     if (!forceReset && await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first()) return;
     try {
       await db.prepare(`
-        INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
         "thao-rita",
         "SDVICO – Thảo Rita",
@@ -418,10 +418,6 @@ export async function seedTenantCatalog(db, storeId = "shophongto", forceReset =
         "Hải Phòng & TP. Hồ Chí Minh - Trạm dịch vụ kỹ thuật hàng hải SDVICO",
         "thao-rita",
         "#0b2545",
-        "VietinBank",
-        "0903178339",
-        "THẢO RITA",
-        "970436",
         now
       ).run();
     } catch {}
@@ -486,25 +482,14 @@ export async function seedTenantCatalog(db, storeId = "shophongto", forceReset =
   }
 
   // 2. SHOP HỒNG TỎ (Default)
-  try {
-    await db.prepare(`
-      UPDATE tenant_store_settings
-      SET bank_name = COALESCE(NULLIF(bank_name, ''), 'VietinBank'),
-          bank_account_no = COALESCE(NULLIF(bank_account_no, ''), '0903178339'),
-          bank_account_name = COALESCE(NULLIF(bank_account_name, ''), 'HỒNG TỎ'),
-          bank_bin = COALESCE(NULLIF(bank_bin, ''), '970436')
-      WHERE store_id = 'shophongto'
-    `).run();
-  } catch {}
-
   const countRow = await db.prepare("SELECT COUNT(*) as c FROM tenant_categories WHERE store_id = ?").bind(storeId).first();
   const settingsRow = await db.prepare("SELECT store_id FROM tenant_store_settings WHERE store_id = ?").bind(storeId).first();
   if (!forceReset && ((countRow && countRow.c > 0) || settingsRow)) return;
 
-  // Settings
+  // Settings (profile only; bank/payment settings are managed solely via tenant_payment_settings)
   await db.prepare(`
-    INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, logo, banner, hotline, zalo, email, address, subdomain, theme_color, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     storeId,
     "Shop Hồng Tỏ Thân Thiện",
@@ -516,10 +501,6 @@ export async function seedTenantCatalog(db, storeId = "shophongto", forceReset =
     "TP. Hồ Chí Minh",
     storeId,
     "#e11d48",
-    "VietinBank",
-    "0903178339",
-    "HỒNG TỎ",
-    "970436",
     now
   ).run();
 

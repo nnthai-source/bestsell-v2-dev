@@ -46,7 +46,7 @@ function createMigratedDb() {
   }
   legacyDb.prepare(
     "INSERT INTO tenant_store_settings (store_id, store_name, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
-  ).run("shophongto", "Shop Hồng Tỏ", "Vietcombank", "0903178339", "HỒNG TỎ", "970436", "2026-01-01T00:00:00Z");
+  ).run("shophongto", "Shop Hồng Tỏ", "VietinBank", "0903178339", "HỒNG TỎ", "970436", "2026-01-01T00:00:00Z");
   legacyDb.prepare(
     "INSERT INTO tenant_store_settings (store_id, store_name, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
   ).run("thao-rita", "SDVICO – Thảo Rita", "VietinBank", "0903178339", "THẢO RITA", "970436", "2026-01-01T00:00:00Z");
@@ -57,15 +57,20 @@ function createMigratedDb() {
   const firstRun = await migrateLegacyTenantPayment(adapter);
   assert.equal(firstRun.migrated, 2); // shophongto + thao-rita; cloned-shop ignored
 
+  // Even shophongto legacy row stays COD-only / VietQR-off until owner explicitly confirms,
+  // and contradictory bank_name ('VietinBank') is canonicalized from BIN 970436 -> 'Vietcombank'.
   const ht = await getEffectiveTenantPaymentSettings(adapter, "shophongto");
-  assert.equal(ht.vietqrEnabled, true);
-  assert.equal(ht.legacyNeedsConfirmation, false);
+  assert.equal(ht.codEnabled, true);
+  assert.equal(ht.vietqrEnabled, false, "Legacy shophongto row without owner confirmation must NOT auto-enable VietQR");
+  assert.equal(ht.legacyNeedsConfirmation, true);
   assert.equal(ht.bankAccountNo, "0903178339");
+  assert.equal(ht.bankName, "Vietcombank", "Contradictory legacy bank_name must resolve canonically from BIN 970436");
 
   const tr = await getEffectiveTenantPaymentSettings(adapter, "thao-rita");
   assert.equal(tr.codEnabled, true);
   assert.equal(tr.vietqrEnabled, false, "Suspected copied legacy row must NOT auto-enable VietQR");
   assert.equal(tr.legacyNeedsConfirmation, true);
+  assert.equal(tr.bankName, "Vietcombank", "Contradictory thao-rita bank_name must resolve canonically from BIN 970436");
 
   const cl = await getEffectiveTenantPaymentSettings(adapter, "cloned-shop");
   assert.equal(cl.vietqrEnabled, false);
@@ -77,7 +82,7 @@ function createMigratedDb() {
   assert.equal(secondRun.migrated, 0);
   const htAfter = await getEffectiveTenantPaymentSettings(adapter, "shophongto");
   assert.equal(htAfter.bankAccountNo, "7777888899");
-  console.log("PASS [2]: Legacy migration handles shophongto/thao-rita/cloned rows cleanly and is idempotent.");
+  console.log("PASS [2]: Legacy migration keeps unconfirmed rows COD-only, resolves BIN-canonical bankName, and is idempotent.");
 }
 
 // 3. Full Worker E2E API matrix: RBAC, tenant isolation, validation, audit log, order enforcement, snapshots, reset safety
@@ -314,7 +319,76 @@ assert.equal((await req("/api/public/stores/mocvi-farm/orders", {
   body: { items: [{ sku: "MV-GT-250", qty: 1 }], fulfillmentMethod: "pickup", customerName: "Khách Sau Xóa", customerPhone: "0904444444", paymentMethod: "VIETQR" },
 })).status, 400);
 
-// Catalog reset on shophongto MUST NOT wipe saved tenant_payment_settings
+// Legacy shophongto row with valid BIN (970436) but DIFFERENT account number & contradictory bank_name ('VietinBank'):
+// Must keep COD-only before confirmation, canonicalize bankName to 'Vietcombank', and enable QR only after owner saves.
+{
+  for (const col of ["bank_name", "bank_account_no", "bank_account_name", "bank_bin"]) {
+    try { db.exec(`ALTER TABLE tenant_store_settings ADD COLUMN ${col} TEXT DEFAULT ''`); } catch {}
+  }
+  db.prepare("DELETE FROM tenant_payment_settings WHERE store_id='shophongto'").run();
+  db.prepare(
+    "INSERT OR REPLACE INTO tenant_store_settings (store_id, store_name, bank_name, bank_account_no, bank_account_name, bank_bin, updated_at) VALUES ('shophongto', 'Shop Hồng Tỏ', 'VietinBank', '8888999900', 'HONG TO KHAC', '970436', datetime('now'))"
+  ).run();
+  db.prepare(
+    "INSERT OR REPLACE INTO tenant_products (id, store_id, name, slug, price, stock, sku, status, variants_json, created_at, updated_at) VALUES ('PRD-HT-PAYQA', 'shophongto', 'Nước Hoa QA', 'nuoc-hoa-qa', 500000, 10, 'SKU-HT-PAYQA', 'active', ?, datetime('now'), datetime('now'))"
+  ).run(JSON.stringify([{ sku: "SKU-HT-PAYQA", label: "100ml", price: 500000, stock: 10 }]));
+
+  // Before owner confirms: public catalog hides bank, COD order succeeds, VIETQR order rejected
+  const htPubBefore = await (await req("/api/public/catalog?storeId=shophongto")).json();
+  assert.equal(htPubBefore.payment.codEnabled, true);
+  assert.equal(htPubBefore.payment.vietqrEnabled, false);
+  assert.equal(htPubBefore.payment.bankAccountNo, "");
+  assert.equal(htPubBefore.settings.bank_account_no, "");
+
+  const htCodBefore = await req("/api/public/stores/shophongto/orders", {
+    method: "POST",
+    body: { items: [{ sku: "SKU-HT-PAYQA", qty: 1 }], fulfillmentMethod: "delivery", deliveryAddress: "12 Le Loi, Q1", customerName: "Khách HT COD", customerPhone: "0905555551", paymentMethod: "COD" },
+  });
+  assert.equal(htCodBefore.status, 201);
+
+  const htQrBefore = await req("/api/public/stores/shophongto/orders", {
+    method: "POST",
+    body: { items: [{ sku: "SKU-HT-PAYQA", qty: 1 }], fulfillmentMethod: "delivery", deliveryAddress: "12 Le Loi, Q1", customerName: "Khách HT QR", customerPhone: "0905555552", paymentMethod: "VIETQR" },
+  });
+  assert.equal(htQrBefore.status, 400);
+  assert.equal((await htQrBefore.json()).code, "PAYMENT_METHOD_UNAVAILABLE");
+
+  // Admin/owner GET sees legacy_needs_confirmation = true & canonical bankName 'Vietcombank' (from BIN 970436)
+  const htAdminBefore = await (await req("/api/tenant/payment-settings?storeId=shophongto", { cookie: adminCookie })).json();
+  assert.equal(htAdminBefore.settings.legacyNeedsConfirmation, true);
+  assert.equal(htAdminBefore.settings.vietqrEnabled, false);
+  assert.equal(htAdminBefore.settings.bankName, "Vietcombank");
+
+  // Owner confirms & saves (even sending contradictory bankName 'VietinBank' with BIN 970436) -> canonicalizes to 'Vietcombank'
+  const htConfirm = await req("/api/tenant/payment-settings", {
+    method: "PUT",
+    cookie: adminCookie,
+    body: { storeId: "shophongto", codEnabled: true, vietqrEnabled: true, showBankInFooter: true, bankBin: "970436", bankName: "VietinBank", bankAccountNo: "8888999900", bankAccountName: "HONG TO XAC NHAN" },
+  });
+  assert.equal(htConfirm.status, 200);
+  const htConfirmed = (await htConfirm.json()).settings;
+  assert.equal(htConfirmed.vietqrEnabled, true);
+  assert.equal(htConfirmed.legacyNeedsConfirmation, false);
+  assert.equal(htConfirmed.bankName, "Vietcombank");
+
+  // After owner saves: public catalog & public VIETQR order both use BIN-canonical 'Vietcombank'
+  const htPubAfter = await (await req("/api/public/catalog?storeId=shophongto")).json();
+  assert.equal(htPubAfter.payment.vietqrEnabled, true);
+  assert.equal(htPubAfter.payment.bankName, "Vietcombank");
+  assert.equal(htPubAfter.payment.bankAccountNo, "8888999900");
+
+  const htQrAfter = await req("/api/public/stores/shophongto/orders", {
+    method: "POST",
+    body: { items: [{ sku: "SKU-HT-PAYQA", qty: 1 }], fulfillmentMethod: "delivery", deliveryAddress: "12 Le Loi, Q1", customerName: "Khách HT QR Sau", customerPhone: "0905555553", paymentMethod: "VIETQR" },
+  });
+  assert.equal(htQrAfter.status, 201);
+  const htQrOrder = (await htQrAfter.json()).order;
+  assert.equal(htQrOrder.paymentInstructions.bankBin, "970436");
+  assert.equal(htQrOrder.paymentInstructions.bankName, "Vietcombank");
+  assert.equal(htQrOrder.paymentInstructions.bankAccountNo, "8888999900");
+}
+
+// Catalog reset on shophongto MUST NOT wipe saved tenant_payment_settings or inject default bank into tenant_store_settings
 assert.equal((await req("/api/tenant/payment-settings", {
   method: "PUT",
   cookie: adminCookie,
@@ -328,6 +402,8 @@ assert.equal((await req("/api/tenant/catalog/reset", {
 const htAfterReset = await (await req("/api/tenant/payment-settings?storeId=shophongto", { cookie: adminCookie })).json();
 assert.equal(htAfterReset.settings.bankAccountNo, "5555666677", "Catalog reset must preserve saved payment settings");
 assert.equal(htAfterReset.settings.bankName, "Techcombank");
+const htStoreRowAfterReset = db.prepare("SELECT bank_account_no, bank_bin FROM tenant_store_settings WHERE store_id='shophongto'").get();
+assert.equal(htStoreRowAfterReset.bank_account_no || "", "", "Catalog reset must not seed default bank into tenant_store_settings");
 
 // Platform billing invoice remains completely independent of merchant payment account
 const saasInvRes = await req("/api/billing/invoices/create", { method: "POST", cookie: mocviOwner, body: { sku: "plan-starter-12m-v2" } });
